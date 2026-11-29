@@ -8,5 +8,6 @@ export default defineConfig([
   // API tests read loosely typed JSON answers.
   { files: ["tests/**/*.ts"], rules: { "@typescript-eslint/no-explicit-any": "off" } },
   { rules: { "@typescript-eslint/no-unused-vars": ["warn", { argsIgnorePattern: "^_", varsIgnorePattern: "^_" }] } },
-  globalIgnores([".next/**", "node_modules/**", "next-env.d.ts", "playwright-report/**", "test-results/**"]),
+  // Review tooling (plain Node scripts that make screenshots and videos for the owner's review), not app code.
+  globalIgnores([".next/**", "node_modules/**", "next-env.d.ts", "playwright-report/**", "test-results/**", "docs/review/**"]),
 ]);

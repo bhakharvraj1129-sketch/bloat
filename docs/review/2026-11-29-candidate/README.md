@@ -66,7 +66,7 @@ node docs/review/2026-11-29-candidate/scripts/bundle.cjs /tmp/review/state.json 
 Script size (gzip, as the browser receives it) and time until each screen's content shows, median of 3.
 Run it against a build of the published commit on another port to compare.
 
-`sheet.py` puts screenshots side by side: `SW=420 python3 sheet.py out.png a.png b.png …`.
+`board.py` puts screenshots side by side with labels: `python3 board.py out.png "Title" 390 1700 "Label=a.png" "Label=b.png" …`. `overflow.cjs` lists anything wider than a 195 px screen (200% zoom on a phone).
 
 ## Not proven here
 
