@@ -183,6 +183,12 @@ Only questions still waiting for the owner, grouped by **who can use the affecte
 
 Balloons (choice 38), the chart system you approved and the app-experience work (choice 39) are built and tested together on `patterns-charts`, locally only. Nothing is published: the shared preview stays as it is until you approve this one candidate; it then goes out through the usual Preview workflow. D39 and D41 are answered (see Settled). No new question was needed.
 
+On 29 Nov you did not approve the candidate's appearance (its functions and fixes stay) and asked for reference-led design first:
+
+| # | Decision | Built now | Recommended default, and why |
+|---|---|---|---|
+| D42 | Visual direction from the reference board (https://claude.ai/artifact/HujPPzUgKfpfM4Vu3fqjh7, notes in `docs/review/2026-11-29-references/README.md`) | Nothing built from it; the candidate's look is unchanged | Approve "Summary first": one summary per screen, then detail; sentence-case labels; white cards without outlines on a slightly deeper grey; bold (not extra-bold) headings with Plus Jakarta Sans only for titles and the main number; teal kept for the one main action and selected states; logged week days in a light teal fill. Then a small light-mode prototype (Today, Possible triggers with Balloons, History with a chosen day, Add meal with save and failure) before any change to the app. Colours, fonts, score ramp, motion timings, Balloons and safety wording stay as they are |
+
 **Not on for anyone** (off, paused, hidden or not built)
 
 | # | Decision | Built now | Recommended default, and why |
