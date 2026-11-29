@@ -135,6 +135,32 @@ test.describe("app experience", () => {
     await context.close();
   });
 
+  test("200% zoom on a phone (195 px, no phone emulation, which would widen the page to fit): no screen is wider than the screen", async ({ browser }) => {
+    test.setTimeout(120_000);
+    const context = await browser.newContext({ viewport: { width: 195, height: 422 } });
+    const page = await account(context, { pro: true });
+    const day = (n: number) => new Date(Date.now() - n * 864e5).toISOString().slice(0, 10);
+    const at = (date: string, time: string) => new Date(`${date}T${time}:00-05:00`).toISOString();
+    for (const n of [3, 2]) {
+      const d = day(n);
+      const ep = await page.request.post("/v1/episodes", { headers: { "idempotency-key": crypto.randomUUID(), "x-bloat-test-now": at(d, "23:30") }, data: { strength: 5 + n, started: { mode: "exact", local: `${d}T13:10`, zone: "America/New_York" } } });
+      expect(ep.status()).toBe(201);
+      const id = (await ep.json()).episode.id;
+      expect((await page.request.post(`/v1/episodes/${id}/end`, { headers: { "idempotency-key": crypto.randomUUID(), "x-bloat-test-now": at(d, "23:30") }, data: { ended: { mode: "exact", local: `${d}T14:40`, zone: "America/New_York" } } })).status()).toBe(200);
+      await page.request.put(`/v1/days/${d}/review`, { headers: { "idempotency-key": crypto.randomUUID(), "x-bloat-test-now": at(day(n - 1), "08:00") }, data: { worst: 5 + n, whole_day: "yes", food_coverage: "all", habits: {} } });
+    }
+    const wide: string[] = [];
+    for (const [path, view] of [["/today"], ["/history"], ["/history", "Calendar"], ["/insights"], ["/journey"], ["/report"], ["/me"], ["/doctor"], [`/day/${day(2)}`]] as const) {
+      await page.goto(path, { waitUntil: "networkidle" });
+      await expect(page.getByRole("heading", { level: 1 }).first()).toBeVisible({ timeout: 20000 });
+      if (view) await page.getByRole("radio", { name: view }).click();
+      const [sw, w] = await page.evaluate(() => [document.scrollingElement!.scrollWidth, document.documentElement.clientWidth]);
+      if (sw > w + 1) wide.push(`${path}${view ? ` (${view})` : ""}: ${sw} > ${w}`);
+    }
+    expect(wide).toEqual([]);
+    await context.close();
+  });
+
   test("a newer build is offered once as a reload, never while something is unsaved, and never reloads by itself", async ({ context }) => {
     const page = await account(context);
     await page.route("**/v1/version", (r) => r.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ build: "newer-build" }) }));

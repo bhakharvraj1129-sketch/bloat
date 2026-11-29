@@ -61,7 +61,7 @@ export function DayDetail({ date }: { date: string }) {
 
   return (
     <Screen title={formatDate(date, data.date_format)} back="/history">
-      <Card className="flex items-center gap-4">
+      <Card className="flex flex-wrap items-center gap-4">
         <ScoreBadge size="lg" value={data.score ?? data.highest_logged ?? (data.provisional_zero ? 0 : null)} unknown={data.score === null && data.highest_logged === null && !data.provisional_zero} />
         <div className="flex flex-col gap-0.5">
           <Label>{data.score !== null ? "Bloat Score" : data.highest_logged !== null ? "Highest logged" : "Bloat Score"}</Label>
@@ -148,7 +148,7 @@ export function DayDetail({ date }: { date: string }) {
           <Label id="acts" heading>Habits</Label>
           <Card className="px-4 py-1"><ul>
             {data.activities.map((a) => (
-              <li key={a.id} className="flex items-center justify-between gap-3 border-b border-line py-2 last:border-0">
+              <li key={a.id} className="flex flex-wrap items-center justify-between gap-3 border-b border-line py-2 last:border-0">
                 <span className="grow">{a.label}</span><span className="t-caption">{a.answer === "yes" ? "Yes" : a.answer === "no" ? "No" : "Not sure"}{a.source === "review" ? " · review" : ""}</span>
                 <button type="button" className="min-h-11 px-2 font-semibold text-alert" aria-label={`Delete ${a.label}`}
                   onClick={() => setConfirm({ path: `/v1/days/${date}/activities`, what: `"${a.label}" for this day`, habit: a.activity_id, note: "It becomes unknown, not No." })}>Delete</button>
@@ -163,13 +163,13 @@ export function DayDetail({ date }: { date: string }) {
           <Label id="other" heading>Bowel and exercise</Label>
           <Card className="px-4 py-1"><ul>
             {data.bowel.map((b) => (
-              <li key={b.id} className="flex items-center justify-between gap-3 border-b border-line py-2 last:border-0">
+              <li key={b.id} className="flex flex-wrap items-center justify-between gap-3 border-b border-line py-2 last:border-0">
                 <span>Bowel movement{b.stool_type ? `: ${optionLabel("BW-02", b.stool_type).toLowerCase()}` : ""} <span className="t-caption">· {clock(b.occurred_at)}</span></span>
                 <button type="button" className="min-h-11 px-2 font-semibold text-alert" onClick={() => setConfirm({ path: `/v1/bowel/${b.id}`, what: "this bowel record" })}>Delete</button>
               </li>
             ))}
             {data.exercise.map((x) => (
-              <li key={x.id} className="flex items-center justify-between gap-3 border-b border-line py-2 last:border-0">
+              <li key={x.id} className="flex flex-wrap items-center justify-between gap-3 border-b border-line py-2 last:border-0">
                 <span>{optionLabel("EX-01", x.type)}, {x.minutes} min <span className="t-caption">· {clock(x.started_at)}</span></span>
                 <button type="button" className="min-h-11 px-2 font-semibold text-alert" onClick={() => setConfirm({ path: `/v1/exercise/${x.id}`, what: "this exercise record" })}>Delete</button>
               </li>

@@ -124,7 +124,7 @@ export function DayChart({ days, dateFormat, context }: { days: DayRow[]; dateFo
       {sel && (
         <div className="flex flex-wrap items-center gap-x-3 gap-y-1 rounded-sm bg-subtle px-3 py-2">
           <SelectedMark d={sel} />
-          <p role="status" aria-live="polite" className="flex min-w-[9rem] flex-1 flex-col text-sm">
+          <p role="status" aria-live="polite" className="flex min-w-[min(9rem,100%)] flex-1 flex-col text-sm">
             <span className="font-semibold text-ink">{formatDate(sel.date, dateFormat)}</span>
             <span className="text-ink">{dayText(sel)}{sel.status === "LATE" || sel.status === "CONFLICT" ? ` (${STATUS[sel.status].toLowerCase()})` : ""}</span>
             {(sel.episodes > 0 || sel.meals > 0) && <span className="text-ink-muted">{sel.episodes} bloating, {sel.meals} {sel.meals === 1 ? "meal" : "meals"}</span>}
@@ -174,20 +174,20 @@ export function MonthCalendar({ days, today, dateFormat, context }: { days: DayR
   const logged = cells.filter((d) => byDate.has(d) && d <= today);
   return (
     <Card className="flex flex-col gap-3">
-      <div className="flex items-center justify-between gap-2">
+      <div className="flex flex-wrap items-center justify-between gap-2">
         <Label>Month at a glance</Label>
-        <div className="flex items-center gap-1">
+        <div className="flex min-w-0 items-center gap-1 max-[299px]:w-full max-[299px]:justify-between">
           <button type="button" aria-label="Previous month" disabled={at === 0} onClick={() => setAt((a) => Math.max(0, a - 1))}
-            className="inline-flex h-11 w-11 items-center justify-center rounded-sm text-ink hover:bg-subtle disabled:opacity-40"><ChevronLeft size={20} aria-hidden /></button>
-          <span className="min-w-32 text-center font-semibold" aria-live="polite">{title}</span>
+            className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-sm text-ink hover:bg-subtle disabled:opacity-40"><ChevronLeft size={20} aria-hidden /></button>
+          <span className="min-w-0 text-center font-semibold min-[300px]:min-w-32" aria-live="polite">{title}</span>
           <button type="button" aria-label="Next month" disabled={at >= months.length - 1} onClick={() => setAt((a) => Math.min(months.length - 1, a + 1))}
-            className="inline-flex h-11 w-11 items-center justify-center rounded-sm text-ink hover:bg-subtle disabled:opacity-40"><ChevronRight size={20} aria-hidden /></button>
+            className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-sm text-ink hover:bg-subtle disabled:opacity-40"><ChevronRight size={20} aria-hidden /></button>
         </div>
       </div>
-      <div className="grid grid-cols-7 gap-1.5 text-center" aria-hidden>
+      <div className="grid grid-cols-7 gap-1.5 text-center max-[299px]:gap-0.5" aria-hidden>
         {WEEKDAYS.map((w, i) => <span key={i} className="text-xs text-ink-muted">{w}</span>)}
       </div>
-      <ol className="m-0 grid list-none grid-cols-7 gap-1.5 p-0" aria-label={`Days in ${title}`}>
+      <ol className="m-0 grid list-none grid-cols-7 gap-1.5 p-0 max-[299px]:gap-0.5" aria-label={`Days in ${title}`}>
         {Array.from({ length: lead }, (_, i) => <li key={`lead-${i}`} aria-hidden />)}
         {cells.map((date) => {
           const n = Number(date.slice(8));
@@ -206,7 +206,7 @@ export function MonthCalendar({ days, today, dateFormat, context }: { days: DayR
               <Link href={`/day/${date}`} data-press title={`${formatDate(date, dateFormat)}: ${dayText(d)}`} aria-label={`${formatDate(date, dateFormat)}: ${dayText(d)}${d.status !== "CONFIRMED" && d.status !== "PROVISIONAL" && !unknown ? `, ${STATUS[d.status].toLowerCase()}` : ""}${inContext(date) ? ", context logged" : ""}`}
                 className={cx("relative flex aspect-square flex-col items-center justify-center rounded-sm border-2 no-underline transition-[outline-color] hover:outline-2 hover:outline-offset-1 hover:outline-ink", date === today && "outline-2 outline-offset-1 outline-brand")}
                 style={style}>
-                <span className="absolute left-1 top-0.5 text-[0.625rem] leading-none opacity-80">{n}</span>
+                <span className="absolute left-1 top-0.5 text-[0.625rem] leading-none opacity-80 max-[299px]:hidden">{n}</span>
                 <span className="font-display text-sm font-bold tabular leading-none">{unknown ? "?" : v}</span>
                 {d.status === "LATE" && <Clock aria-hidden size={10} strokeWidth={2.4} className="absolute right-1 top-1 opacity-80" />}
                 {inContext(date) && <span aria-hidden className="absolute bottom-1 h-1 w-3 rounded-pill bg-ink-muted/70" />}
@@ -355,7 +355,7 @@ export function TrendLine({ points }: { points: Array<{ label: string; value: nu
           <LineChart data={data} margin={{ top: 16, right: 28, left: 0, bottom: 0 }} accessibilityLayer={false}>
             <CartesianGrid vertical={false} stroke="var(--line)" />
             <YAxis domain={[0, 10]} ticks={[0, 5, 10]} tickLine={false} axisLine={false} width={26} tick={AXIS_TICK} />
-            <XAxis dataKey="i" tickLine={false} axisLine={{ stroke: "var(--line)" }} ticks={ticks} interval={0} tick={AXIS_TICK} tickFormatter={(i: number) => data[i]?.label ?? ""} />
+            <XAxis dataKey="i" tickLine={false} axisLine={{ stroke: "var(--line)" }} ticks={ticks} interval="preserveStartEnd" minTickGap={8} tick={AXIS_TICK} tickFormatter={(i: number) => data[i]?.label ?? ""} />
             <Tooltip cursor={{ stroke: "var(--control)", strokeWidth: 1 }} isAnimationActive={false}
               content={({ active, payload }) => { const p = active ? (payload?.[0]?.payload as (typeof data)[number] | undefined) : undefined; return p ? <TipCard title={`Week of ${p.label}`} rows={[{ value: p.value === null ? "–" : p.value.toFixed(1), label: p.value === null ? "no scored days" : `average${p.days ? ` · ${p.days} ${p.days === 1 ? "day" : "days"}` : ""}`, mark: "var(--brand)" }]} /> : null; }} />
             {data.filter((d) => d.value === null).map((d) => <ReferenceDot key={`gap-${d.i}`} x={d.i} y={0} r={0} ifOverflow="visible" label={{ value: "?", position: "top", offset: 6, fill: "var(--ink-muted)", fontSize: 12 }} />)}

@@ -16,7 +16,7 @@ export function ProHistory({ data, days, dateFormat, today }: { data: ProHistory
   const avg = data.seven_day_average;
   return (
     <>
-      <Card className="flex items-center justify-between gap-4">
+      <Card className="flex flex-wrap items-center justify-between gap-4">
         <div>
           <Label>7-day average</Label>
           {avg.available ? <Caption>{avg.label}</Caption> : <Caption>Needs 4 scored days in the last 7. You have {avg.days}.</Caption>}

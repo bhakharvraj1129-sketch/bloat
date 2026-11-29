@@ -53,7 +53,7 @@ export function Journey() {
             <section key="since" className="flex flex-col gap-2" aria-labelledby="j-since">
               <Label id="j-since">Since you started</Label>
               <Card className="flex flex-col gap-4">
-                <div className="grid grid-cols-2 gap-4">
+                <div className="grid grid-cols-2 gap-4 max-[299px]:grid-cols-1">
                   <Fig label="Days tracked" value={String(d.since.days_tracked)} note={`of ${d.since.days} days`} />
                   <Fig label="Completeness" value={d.since.completeness === null ? "–" : `${d.since.completeness}%`} note={`${d.since.confirmed_days} confirmed days`} />
                   <Fig label="Bloating days" value={String(d.since.bloating_days_30)} note="in the last 30 days" />
@@ -81,7 +81,7 @@ export function Journey() {
               <Label id="j-usual">Your usual</Label>
               {d.your_usual.available ? (
                 <Card className="flex flex-col gap-4">
-                  <div className="grid grid-cols-2 gap-4">
+                  <div className="grid grid-cols-2 gap-4 max-[299px]:grid-cols-1">
                     <Fig label="Typical daily score" value={String(d.your_usual.recent.typical_score ?? "–")} note={`${d.your_usual.recent.confirmed_days} confirmed days`} />
                     <Fig label="Episodes a week" value={String(d.your_usual.recent.episodes_per_week ?? "–")} note={`last ${d.your_usual.recent.days} days`} />
                     <Fig label="Typical episode" value={mins(d.your_usual.recent.typical_episode_minutes)} note="median length" />

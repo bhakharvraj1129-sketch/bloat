@@ -61,7 +61,7 @@ function WeekStrip({ state }: { state: State }) {
         <h2 id="week-title" className="t-body-strong">This week</h2>
         <span className="t-caption">Days you log fill in</span>
       </div>
-      <ol className="grid grid-cols-7 gap-1 text-center">
+      <ol className="grid grid-cols-7 gap-1 text-center max-[299px]:grid-cols-4 max-[299px]:gap-y-3">
         {week.map((d, i) => {
           const isToday = d.date === today.date;
           const n = Number(d.date.slice(8));
@@ -211,7 +211,7 @@ export function Today() {
         <div className="flex flex-col gap-4 lg:gap-6">
           <section aria-labelledby="add-title" className="flex flex-col gap-3">
             <h2 id="add-title" className="t-title">Add to today</h2>
-            <div className={cx("grid gap-2.5", pro ? "grid-cols-3" : "grid-cols-2")}>
+            <div className={cx("grid gap-2.5 max-[299px]:grid-cols-1", pro ? "grid-cols-3" : "grid-cols-2")}>
               <AddTile label="Meal" name={keepEye ? "Add meal (optional)" : "Add meal"} hint={keepEye ? "Optional" : undefined} icon={Utensils} onClick={() => setSheet("meal")} />
               <AddTile label="Activity" name="Add activity" icon={Footprints} onClick={() => setSheet("activity")} />
               {pro && <AddTile label="Bowel movement" name="Log bowel movement" icon={Droplet} onClick={() => setSheet("bowel")} />}

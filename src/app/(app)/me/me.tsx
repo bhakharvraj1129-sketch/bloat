@@ -161,7 +161,7 @@ export function Me({ testMode, passwordSignIn = false }: { testMode: boolean; pa
           <p>Country: <strong>{countryCfg(s.profile.country)?.name}</strong></p>
           {s.profile.country === "IN" && <PinField region={shown("region") ?? null} onPlace={(place) => { if (!profile.saving) patch({ region: place.state }); }} />}
           <RegionSelect country={s.profile.country as Country} value={shown("region") ?? ""} onChange={(v) => { if (!profile.saving) patch({ region: v || null }); }} />
-          <div className="flex items-center justify-between gap-3">
+          <div className="flex flex-wrap items-center justify-between gap-3">
             <p>Time zone: <strong>{zoneLabel(s.profile.analysis_time_zone)}</strong></p>
             <Button variant="quiet" full={false} onClick={() => setSheet("zone")}>Change</Button>
           </div>
@@ -171,7 +171,7 @@ export function Me({ testMode, passwordSignIn = false }: { testMode: boolean; pa
           </div>
           <ThemeSwitch />
           <MotionSwitch />
-          <div className="flex items-center justify-between gap-3">
+          <div className="flex flex-wrap items-center justify-between gap-3">
             <p>What you want to find out: <strong>{s.profile.goals.length ? s.profile.goals.map((g) => optionLabel("ON-16", g)).join(", ") : "Not chosen"}</strong></p>
             <Button variant="quiet" full={false} onClick={() => setSheet("goal")}>Change</Button>
           </div>
