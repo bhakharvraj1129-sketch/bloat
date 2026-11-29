@@ -3,15 +3,19 @@ import { useEffect, useState, useSyncExternalStore } from "react";
 import { toast } from "sonner";
 import { RefreshCw, WifiOff } from "lucide-react";
 import { hasUnsaved } from "@/lib/client/nav";
-import { Button, Caption, Card } from "./ui";
 
 // The installed web app (29 Nov 2026 audit). The service worker caches the public shell only; private
 // screens and /v1 answers are never stored (plan B01, B04), and sign-out clears every cache. It takes over at
 // once, and app code is never cached by it, so a reload always brings the newest build.
 
-type InstallEvent = Event & { prompt: () => Promise<void>; userChoice: Promise<{ outcome: string }> };
+export type InstallEvent = Event & { prompt: () => Promise<void>; userChoice: Promise<{ outcome: string }> };
 let installEvent: InstallEvent | null = null;
 const installListeners = new Set<() => void>();
+
+/** The browser's install offer, kept from page load (it is only offered once). */
+export function currentInstallEvent(): InstallEvent | null { return installEvent; }
+export function clearInstallEvent() { installEvent = null; installListeners.forEach((l) => l()); }
+export function onInstallChange(cb: () => void) { installListeners.add(cb); return () => { installListeners.delete(cb); }; }
 
 /** Registers the service worker, keeps the browser's install offer for later, and watches for a newer build. */
 export function PwaRegister() {
@@ -108,47 +112,3 @@ export function ConnectionBanner() {
   );
 }
 
-// ---------- Install ----------
-const HIDE_KEY = "bb-install-hidden";
-const standalone = () => matchMedia("(display-mode: standalone)").matches || (navigator as Navigator & { standalone?: boolean }).standalone === true;
-function hiddenByChoice(): boolean {
-  try { return localStorage.getItem(HIDE_KEY) === "1"; } catch { return false; }
-}
-type InstallWay = "none" | "prompt" | "ios" | "menu";
-function installWay(): InstallWay {
-  if (standalone() || hiddenByChoice()) return "none";
-  if (installEvent) return "prompt";
-  const ua = navigator.userAgent;
-  if (/iPhone|iPad|iPod/.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1)) return "ios";
-  return "menu";
-}
-function subscribeInstall(cb: () => void) { installListeners.add(cb); return () => { installListeners.delete(cb); }; }
-
-/**
- * In You: how to keep Bloat Buddy on the home screen, in the way this browser offers it. "Not now" hides it
- * on this device for good, so it never nags; it is gone once the app is installed.
- */
-export function InstallCard() {
-  const way = useSyncExternalStore(subscribeInstall, installWay, () => "none" as InstallWay);
-  if (way === "none") return null;
-  const hide = () => {
-    try { localStorage.setItem(HIDE_KEY, "1"); } catch { /* hidden until the page is closed */ }
-    installListeners.forEach((l) => l());
-  };
-  return (
-    <Card className="flex flex-col gap-3">
-      <p className="t-body-strong">Keep Bloat Buddy on your home screen</p>
-      <Caption>
-        {way === "prompt" && "It opens like an app, in its own window. Your records stay on the server, not on this device."}
-        {way === "ios" && "In Safari, tap Share, then Add to Home Screen. It opens like an app, and your records stay on the server."}
-        {way === "menu" && "If your browser's menu offers Install app or Add to Home screen, Bloat Buddy opens like an app from there."}
-      </Caption>
-      <div className="flex flex-wrap gap-2">
-        {way === "prompt" && (
-          <Button full={false} onClick={async () => { const e = installEvent; if (!e) return; await e.prompt(); await e.userChoice.catch(() => null); installEvent = null; installListeners.forEach((l) => l()); }}>Install</Button>
-        )}
-        <Button variant="secondary" full={false} onClick={hide}>Not now</Button>
-      </div>
-    </Card>
-  );
-}

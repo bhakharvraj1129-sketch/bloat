@@ -266,12 +266,22 @@ test("chart controls by keyboard: range, month buttons and every table toggle wo
   await expect(range.getByRole("radio", { name: "Week" })).toBeChecked();
   await page.keyboard.press("ArrowDown");
   await expect(range.getByRole("radio", { name: "Month" })).toBeChecked();
+  // The Chart / Calendar switch (choice 39) works by keyboard too; the month buttons live in the calendar.
+  const view = page.getByRole("radiogroup", { name: "Show your days as" });
+  await view.getByRole("radio", { name: "Chart" }).focus();
+  await page.keyboard.press("ArrowRight");
+  await expect(view.getByRole("radio", { name: "Calendar" })).toBeChecked();
+  await expect(view.getByRole("radio", { name: "Calendar" })).toBeFocused();
+  await expect(page.getByRole("list", { name: /^Days in / })).toBeVisible();
   const prev = page.getByRole("button", { name: "Previous month" });
   if (await prev.isEnabled()) {
     await prev.focus(); await page.keyboard.press("Enter");
     await expect(page.getByRole("button", { name: "Next month" })).toBeEnabled();
     await page.getByRole("button", { name: "Next month" }).focus(); await page.keyboard.press(" ");
   }
+  await view.getByRole("radio", { name: "Calendar" }).focus();
+  await page.keyboard.press("ArrowLeft");
+  await expect(view.getByRole("radio", { name: "Chart" })).toBeChecked();
   for (const path of ["/history", "/journey", `/day/${addDays(full.today, -1)}`, "/insights"]) {
     await page.goto(path, { waitUntil: "networkidle" });
     const toggles = page.getByRole("button", { name: "Show as a table" });

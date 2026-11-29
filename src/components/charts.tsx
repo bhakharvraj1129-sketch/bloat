@@ -135,7 +135,7 @@ export function DayChart({ days, dateFormat, context }: { days: DayRow[]; dateFo
           </div>
         </div>
       )}
-      {sel && <Link href={`/day/${sel.date}`} className="-mt-1 self-start text-sm font-semibold">Open {formatDate(sel.date, dateFormat, false)}</Link>}
+      {sel && <Link href={`/day/${sel.date}`} className="-my-2 inline-flex min-h-11 items-center self-start text-sm font-semibold">Open {formatDate(sel.date, dateFormat, false)}</Link>}
       <TableView caption="Daily Bloat Score" head={["Day", "Score", "Status"]}
         rows={[...shown].reverse().map((d) => [formatDate(d.date, dateFormat), dayValue(d) ?? "?", STATUS[d.status]])} />
     </Card>

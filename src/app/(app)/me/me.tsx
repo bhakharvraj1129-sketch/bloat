@@ -6,7 +6,7 @@ import { Check, ChevronRight, Lock } from "lucide-react";
 import { Button, Caption, Card, Chip, ErrorState, Field, Label, Loading, ProTag, SaveStatus, Screen, Segmented, Sheet, inputClass } from "@/components/ui";
 import { QuestionField } from "@/components/question";
 import { MotionSwitch, ThemeSwitch } from "@/components/theme-switch";
-import { InstallCard } from "@/components/pwa";
+import { InstallCard } from "@/components/install-card";
 import { RegionSelect, ZoneSelect } from "@/components/zone-select";
 import { zoneLabel, type Country } from "@/lib/regions";
 import { formatDate, localDate } from "@/lib/time";
