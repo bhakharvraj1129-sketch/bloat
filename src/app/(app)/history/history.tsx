@@ -47,17 +47,17 @@ export function History() {
         {!anything ? (
           <Empty title="No days yet">Log bloating or a meal on Today and your days will appear here.</Empty>
         ) : (
-          <Card className="px-4 py-1">
+          <Card className="@container px-4 py-1">
             <SmoothList>
               {data.days.map((d) => (
                 <li key={d.date} className="border-b border-line last:border-0">
-                  <Link href={`/day/${d.date}`} className="flex min-h-16 items-center gap-3 py-2 text-ink no-underline max-[299px]:flex-wrap">
+                  <Link href={`/day/${d.date}`} className="flex min-h-16 items-center gap-3 py-2 text-ink no-underline @max-[22rem]:flex-wrap">
                     <ScoreBadge value={d.score ?? d.highest_logged} unknown={d.score === null} size="md" label={d.score !== null ? `Bloat Score ${d.score}` : "No confirmed score"} />
                     <span className="flex grow flex-col">
                       <span className="font-semibold">{formatDate(d.date, data.date_format)}{d.date === data.today ? " · today" : ""}</span>
                       <span className="t-caption">{statusText(d)}{d.baseline ? ` · ${d.baseline} your usual` : ""}</span>
                     </span>
-                    <span className="t-caption text-right tabular max-[299px]:basis-full max-[299px]:text-left">{d.episodes} {d.episodes === 1 ? "episode" : "episodes"}<br />{d.meals} {d.meals === 1 ? "meal" : "meals"}</span>
+                    <span className="t-caption text-right tabular @max-[22rem]:basis-full @max-[22rem]:pl-14 @max-[22rem]:text-left">{d.episodes} {d.episodes === 1 ? "episode" : "episodes"}<br />{d.meals} {d.meals === 1 ? "meal" : "meals"}</span>
                   </Link>
                 </li>
               ))}

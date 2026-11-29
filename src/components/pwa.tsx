@@ -3,6 +3,7 @@ import { useEffect, useState, useSyncExternalStore } from "react";
 import { toast } from "sonner";
 import { RefreshCw, WifiOff } from "lucide-react";
 import { hasUnsaved } from "@/lib/client/nav";
+import { savesInFlight } from "@/lib/client/api";
 
 // The installed web app (29 Nov 2026 audit). The service worker caches the public shell only; private
 // screens and /v1 answers are never stored (plan B01, B04), and sign-out clears every cache. It takes over at
@@ -39,8 +40,11 @@ const EVERY_MS = 30 * 60_000;
 
 /**
  * When the page was loaded from an older build than the one now served, offer a reload: checked when the app
- * comes back to the front and every 30 minutes while it is open. It never reloads by itself, never appears
- * while something is unsaved or a sheet is open, and asks once per newer build.
+ * comes back to the front and every 30 minutes while it is open (at most once a minute). A failed or offline
+ * check, or an answer without a build name, offers nothing. The notice never reloads by itself and never appears
+ * while something is unsaved, a save is still on the network or a sheet is open (it waits). "Reload" checks all
+ * of that again at the moment of the tap, so work started after the notice appeared is kept: the notice stays and
+ * says what to do. "Later" closes it, and it is not offered again for that build on this page.
  */
 function useUpdateNotice() {
   useEffect(() => {
@@ -48,7 +52,7 @@ function useUpdateNotice() {
     let last = 0;
     let offered: string | null = null;
     let waiting: string | null = null;
-    const busy = () => hasUnsaved() || !!document.querySelector('[role="dialog"]');
+    const busy = () => hasUnsaved() || savesInFlight() || !!document.querySelector('[role="dialog"]');
     const offer = (build: string) => {
       if (offered === build) return;
       if (busy()) { waiting = build; return; }
@@ -56,7 +60,17 @@ function useUpdateNotice() {
       waiting = null;
       toast("A newer version of Bloat Buddy is ready.", {
         id: "update", duration: Infinity, icon: <RefreshCw size={18} strokeWidth={2.4} aria-hidden />,
-        action: { label: "Reload", onClick: () => { if (!hasUnsaved()) location.reload(); } },
+        action: {
+          label: "Reload",
+          onClick: (event) => {
+            if (busy()) {
+              event.preventDefault(); // keep the notice: nothing is reloaded over unfinished work
+              toast("Save or close what you're working on first, then tap Reload.", { id: "update-wait" });
+              return;
+            }
+            location.reload();
+          },
+        },
         cancel: { label: "Later", onClick: () => {} },
       });
     };
@@ -65,8 +79,8 @@ function useUpdateNotice() {
       last = Date.now();
       try {
         const r = await fetch("/v1/version", { cache: "no-store", credentials: "same-origin" });
-        const build = r.ok ? ((await r.json()) as { build: string | null }).build : null;
-        if (build && build !== MINE) offer(build);
+        const build = r.ok ? ((await r.json()) as { build?: unknown }).build : null;
+        if (typeof build === "string" && build && build !== "local" && build !== MINE) offer(build);
       } catch {
         /* offline: try again later */
       }

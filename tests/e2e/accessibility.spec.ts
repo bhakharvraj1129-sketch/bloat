@@ -1,4 +1,5 @@
 import { expect, test, type BrowserContext, type Locator, type Page } from "@playwright/test";
+import { sheetHistorySettled } from "./sheet-history";
 
 // Keyboard-only main journeys and 200% browser zoom (23 Nov 2026). LOCAL stack, synthetic accounts.
 //
@@ -370,6 +371,7 @@ test.describe("focus after a save removes the button that opened the sheet (K1)"
     await page.keyboard.press("Enter");
     await page.keyboard.press("Escape");
     await expect(edit).toBeFocused();
+    await sheetHistorySettled(page); // the closed sheet steps the history back; let it finish before the next load
     // Saving Log bloating, then moving focus elsewhere at once: when Today reloads a moment later
     // and replaces I feel bloated, focus stays where the person put it.
     await page.goto("/today");

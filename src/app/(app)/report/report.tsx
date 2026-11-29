@@ -1,7 +1,7 @@
 "use client";
 import { useEffect, useState } from "react";
 import { Caption, Card, ErrorState, Label, Loading, ScoreBadge, Screen } from "@/components/ui";
-import { BalloonPairList } from "@/components/balloons";
+import { BalloonPairList } from "@/components/balloon-rows";
 import { DoctorLineBox, type DoctorLineData } from "@/components/doctorline";
 import { api, ApiFailure } from "@/lib/client/api";
 import { useRouter } from "next/navigation";

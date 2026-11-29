@@ -2,7 +2,7 @@
 import { useEffect, useRef, useState, type KeyboardEvent } from "react";
 import Link from "next/link";
 import { ArrowLeftRight, Check, ChevronLeft, ChevronRight, Info, Link2, Minus } from "lucide-react";
-import { LazyMotion, animate, domMax, m, useMotionValue, type PanInfo } from "motion/react";
+import { LazyMotion, animate, m, useMotionValue, type PanInfo } from "motion/react";
 import { useReduceMotion } from "@/lib/client/motion-pref";
 import { Card, cx } from "./ui";
 import { TableView, scoreFill, scoreInk, scoreOutline, useChartsHidden } from "./chart-kit";
@@ -25,6 +25,9 @@ export type BalloonItem = BalloonSource & {
 };
 type Section = "worth_watching" | "no_clear_difference";
 type Props = { worth: BalloonItem[]; noClear: BalloonItem[]; pairs: CoOccurrence[] | undefined; line: string };
+
+/** Drag (swiping) arrives a moment after the cards draw; everything else, including the buttons, works at once. */
+const loadMotionMax = () => import("./motion-max").then((mod) => mod.default);
 
 const STRING_H = 26;
 /** Room for the widest balloon, its knot and string, so the two balloons' strings always line up. */
@@ -141,7 +144,7 @@ function MiniPair({ item }: { item: BalloonItem }) {
     return s === 0 ? <span className="h-2 w-2 rounded-full border border-dashed border-control" />
       : <span className="rounded-full" style={{ width: s, height: s, background: scoreFill(v), border: scoreOutline(v) === "none" ? undefined : `1px solid ${scoreOutline(v)}` }} />;
   };
-  return <span aria-hidden className="hidden w-[4.5rem] items-center justify-center gap-1.5 min-[360px]:flex">{dot(item.mean_with)}{dot(item.mean_without)}</span>;
+  return <span aria-hidden className="hidden w-[4.5rem] items-center justify-center gap-1.5 @min-[20rem]:flex">{dot(item.mean_with)}{dot(item.mean_without)}</span>;
 }
 
 function rowLabel(i: BalloonItem) {
@@ -195,11 +198,11 @@ function BalloonDeck({ worth, noClear, pairs, line }: Props) {
           {rows.map(({ e, k }) => (
             <li key={e.item.target.id}>
               <button type="button" onClick={() => pick(k)} aria-current={k === index ? "true" : undefined} aria-label={`${rowLabel(e.item)} Show this card.`}
-                className={cx("-mx-2 grid min-h-[3.25rem] w-[calc(100%+1rem)] grid-cols-[1.25rem_minmax(0,1fr)_auto_auto] items-center gap-2 rounded-sm px-2 min-[360px]:grid-cols-[1.5rem_minmax(0,1fr)_auto_auto] min-[360px]:gap-2.5 text-left", k === index ? "bg-subtle" : "hover:bg-subtle")}>
+                className={cx("-mx-2 grid min-h-[3.25rem] w-[calc(100%+1rem)] grid-cols-[1.25rem_minmax(0,1fr)_auto_auto] items-center gap-2 rounded-sm px-2 @min-[20rem]:grid-cols-[1.5rem_minmax(0,1fr)_auto_auto] @min-[20rem]:gap-2.5 text-left", k === index ? "bg-subtle" : "hover:bg-subtle")}>
                 <ItemIcon id={e.item.target.id} className={section === "worth_watching" ? "text-ink" : "text-ink-muted"} />
                 <span className={cx("text-[0.9375rem] leading-5 [overflow-wrap:break-word]", section === "worth_watching" ? "text-ink" : "text-ink-muted")}>{e.item.target.label}</span>
                 <MiniPair item={e.item} />
-                <span className={cx("text-right font-display font-extrabold tabular min-[360px]:min-w-[3.25rem]", section === "worth_watching" ? "text-ink" : "text-ink-muted")}>{signed(e.item.difference)}</span>
+                <span className={cx("text-right font-display font-extrabold tabular @min-[20rem]:min-w-[3.25rem]", section === "worth_watching" ? "text-ink" : "text-ink-muted")}>{signed(e.item.difference)}</span>
               </button>
             </li>
           ))}
@@ -318,7 +321,7 @@ export function Balloons(props: Props) {
   // Until the account's choice is known (or if it can't be read) the numbers show as text: never a chart by mistake, never no numbers.
   if (hidden !== false) return <BalloonText {...props} />;
   return (
-    <LazyMotion features={domMax} strict>
+    <LazyMotion features={loadMotionMax} strict>
     <div className="flex flex-col gap-3">
       {!wide && !props.worth.length && <Card><p className="t-caption">{BALLOON.worthEmpty}</p></Card>}
       {wide ? <BalloonGrid {...props} /> : <BalloonDeck {...props} />}
@@ -338,7 +341,7 @@ export function WaitingBalloon({ confirmed, needed }: { confirmed: number; neede
   const label = confirmed >= needed ? `${confirmed} confirmed days` : `${confirmed} of ${needed} confirmed days`;
   return (
     <Card className="flex flex-col items-center gap-4 text-center">
-      <LazyMotion features={domMax} strict>
+      <LazyMotion features={loadMotionMax} strict>
         <div role="img" aria-label={label} className="flex flex-col items-center pt-2">
           <span className="relative block h-32 w-32 overflow-hidden rounded-full border-2 border-brand bg-brand-tint">
             <m.span className="absolute inset-x-0 bottom-0 origin-bottom bg-brand" style={{ height: `${share * 100}%` }}
@@ -352,54 +355,5 @@ export function WaitingBalloon({ confirmed, needed }: { confirmed: number; neede
       <p className="flex items-baseline gap-2"><span className="font-display text-[2.5rem] font-extrabold leading-none tabular">{confirmed}</span><span className="text-ink-muted">{confirmed >= needed ? "confirmed days" : `of ${needed} confirmed days`}</span></p>
       <p className="max-w-[34ch] text-[0.9375rem] leading-6 text-ink-muted">{waitingText(confirmed, needed)}</p>
     </Card>
-  );
-}
-
-/** The fields a short "worth watching" row needs (Your journey and the weekly report send these). */
-export type BalloonPairRow = {
-  label: string; with_days: number; without_days: number; mean_with: number | null; mean_without: number | null;
-  difference?: number | null; first_half: number | null; second_half: number | null;
-};
-
-/** Small balloons for a row, on the SAME fixed 0 to 10 area scale as Possible triggers, only smaller (0.3x). */
-const MINI = 0.3;
-function MiniBalloon({ value }: { value: number | null }) {
-  const w = balloonWidth(value);
-  if (w === null) return <span className="w-3 text-center text-xs text-ink-muted">–</span>;
-  const s = w * MINI;
-  if (s === 0) return <span className="h-2.5 w-2.5 rounded-full border border-dashed border-control" />;
-  return <span className="rounded-full" style={{ width: s, height: s, background: scoreFill(value), border: scoreOutline(value) === "none" ? undefined : `1px solid ${scoreOutline(value)}` }} />;
-}
-
-/**
- * Worth-watching items as short rows: the exact averages and day counts in words, the server's difference,
- * the halves result, and two small balloons on the fixed scale (left: with it, right: without). The balloons
- * are hidden with Hide charts and on very narrow screens; the words never are. Static, so it prints.
- */
-export function BalloonPairList({ rows, label }: { rows: BalloonPairRow[]; label: string }) {
-  const hidden = useChartsHidden();
-  return (
-    <div className="flex flex-col gap-2">
-    <ul className="m-0 flex list-none flex-col p-0" aria-label={label}>
-      {rows.map((r) => (
-        <li key={r.label} className="flex items-center gap-3 border-b border-line py-2.5 last:border-0">
-          <span className="flex min-w-0 grow flex-col gap-0.5 [overflow-wrap:anywhere]">
-            <span className="font-semibold text-ink">{r.label}</span>
-            <span className="t-caption tabular">
-              {r.mean_with === null ? BALLOON.noAverage : r.mean_with.toFixed(1)} on {daysWord(r.with_days)} with, {r.mean_without === null ? BALLOON.noAverage : r.mean_without.toFixed(1)} on {daysWord(r.without_days)} without
-            </span>
-            <span className="t-caption">{HALVES_SHORT[halvesState(r.first_half, r.second_half)]}</span>
-          </span>
-          {hidden === false && (
-            <span aria-hidden className="hidden h-11 w-[5.5rem] shrink-0 items-end justify-center gap-2 min-[360px]:flex">
-              <MiniBalloon value={r.mean_with} /><MiniBalloon value={r.mean_without} />
-            </span>
-          )}
-          {r.difference !== undefined && r.difference !== null && <span className="w-12 shrink-0 text-right font-display font-extrabold tabular text-ink">{signed(r.difference)}</span>}
-        </li>
-      ))}
-    </ul>
-    {hidden === false && <p className="t-caption hidden min-[360px]:block">Small balloons: with it on the left, without on the right, on the same scale as Possible triggers.</p>}
-    </div>
   );
 }

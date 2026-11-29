@@ -1,5 +1,5 @@
 import type { NextConfig } from "next";
-import { execFileSync } from "node:child_process";
+import { buildName } from "./scripts/build-name";
 
 const securityHeaders = [
   { key: "X-Content-Type-Options", value: "nosniff" },
@@ -8,17 +8,7 @@ const securityHeaders = [
   { key: "Permissions-Policy", value: "geolocation=(), microphone=(), camera=(self)" },
 ];
 
-// The build's name (the commit), inlined into both the browser and the server code of the same build, so an
-// open page can tell when a newer build is being served (src/components/pwa.tsx). Not a secret.
-function buildName(): string {
-  if (process.env.VERCEL_GIT_COMMIT_SHA) return process.env.VERCEL_GIT_COMMIT_SHA.slice(0, 12);
-  try {
-    return execFileSync("git", ["rev-parse", "--short=12", "HEAD"], { encoding: "utf8" }).trim();
-  } catch {
-    return "local";
-  }
-}
-
+// The build's name (scripts/build-name.ts): the same in the browser and server code of one build.
 const nextConfig: NextConfig = {
   reactStrictMode: true,
   env: { NEXT_PUBLIC_BLOAT_BUILD: buildName() },

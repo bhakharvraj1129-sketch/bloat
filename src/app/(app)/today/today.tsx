@@ -56,12 +56,12 @@ function WeekStrip({ state }: { state: State }) {
   const { week, today, profile } = state;
   if (!week?.length) return null;
   return (
-    <Card as="section" aria-labelledby="week-title" className="flex flex-col gap-3.5">
+    <Card as="section" aria-labelledby="week-title" className="@container flex flex-col gap-3.5">
       <div className="flex items-baseline justify-between gap-3">
         <h2 id="week-title" className="t-body-strong">This week</h2>
         <span className="t-caption">Days you log fill in</span>
       </div>
-      <ol className="grid grid-cols-7 gap-1 text-center max-[299px]:grid-cols-4 max-[299px]:gap-y-3">
+      <ol className="grid grid-cols-7 gap-1 text-center @max-[14rem]:grid-cols-4 @max-[14rem]:gap-y-3">
         {week.map((d, i) => {
           const isToday = d.date === today.date;
           const n = Number(d.date.slice(8));
@@ -149,12 +149,12 @@ export function Today() {
       {state.pending_review && (
         <Link href={`/review/${state.pending_review.date}`} data-press className="group flex min-h-16 items-center gap-4 rounded-lg border border-brand bg-brand-tint px-5 py-4 text-ink no-underline md:px-6">
           <Sunrise size={24} strokeWidth={2} aria-hidden className="shrink-0 text-brand-text" />
-          <span className="flex grow flex-col"><span className="font-bold">Review yesterday</span><span className="t-caption">A few quick questions set your Bloat Score</span></span>
-          <ChevronRight size={20} strokeWidth={2} className="transition-transform duration-150 group-hover:translate-x-0.5" aria-hidden />
+          <span className="flex min-w-0 grow flex-col"><span className="font-bold">Review yesterday</span><span className="t-caption">A few quick questions set your Bloat Score</span></span>
+          <ChevronRight size={20} strokeWidth={2} className="shrink-0 transition-transform duration-150 group-hover:translate-x-0.5" aria-hidden />
         </Link>
       )}
 
-      <div className="grid items-start gap-4 lg:grid-cols-[1.35fr_1fr] lg:gap-6">
+      <div className="grid grid-cols-1 items-start gap-4 lg:grid-cols-[1.35fr_1fr] lg:gap-6">
         <div className="flex flex-col gap-4 lg:gap-6">
           <Card as="section" aria-labelledby="feeling" className="flex flex-col gap-5">
             <div className="flex flex-col gap-1">
@@ -178,12 +178,12 @@ export function Today() {
             <div className="flex flex-col gap-3">
               {ep ? (
                 <>
-                  <button type="button" data-focus-key="today-bloating" onClick={() => setSheet("ongoing")} className="group flex min-h-20 items-center gap-4 rounded-md bg-brand px-4 py-3.5 text-left text-on-brand hover:opacity-90">
+                  <button type="button" data-focus-key="today-bloating" onClick={() => setSheet("ongoing")} className="group flex min-h-20 flex-wrap items-center gap-x-4 gap-y-2 rounded-md bg-brand px-4 py-3.5 text-left text-on-brand hover:opacity-90">
                     {ep.current_strength !== null && (
                       <span aria-hidden className="inline-flex h-12 w-12 shrink-0 items-center justify-center rounded-full border-2 border-on-brand font-display text-xl font-extrabold tabular">{ep.current_strength}</span>
                     )}
-                    <span className="flex grow flex-col"><span className="text-lg font-bold">Bloating ongoing</span><span className="text-[0.875rem]">Since {formatClock(Date.parse(ep.started_at), profile.time_zone, profile.units)}{ep.current_strength !== null ? ` · strength ${ep.current_strength}` : ""}</span></span>
-                    <ChevronRight size={20} strokeWidth={2} className="transition-transform duration-150 group-hover:translate-x-0.5" aria-hidden />
+                    <span className="flex min-w-[min(8rem,100%)] grow basis-0 flex-col"><span className="text-lg font-bold">Bloating ongoing</span><span className="text-[0.875rem]">Since {formatClock(Date.parse(ep.started_at), profile.time_zone, profile.units)}{ep.current_strength !== null ? ` · strength ${ep.current_strength}` : ""}</span></span>
+                    <ChevronRight size={20} strokeWidth={2} className="shrink-0 transition-transform duration-150 group-hover:translate-x-0.5" aria-hidden />
                   </button>
                   <Button variant="secondary" onClick={() => setSheet("end")}>It&apos;s gone</Button>
                 </>
@@ -211,11 +211,11 @@ export function Today() {
         <div className="flex flex-col gap-4 lg:gap-6">
           <section aria-labelledby="add-title" className="flex flex-col gap-3">
             <h2 id="add-title" className="t-title">Add to today</h2>
-            <div className={cx("grid gap-2.5 max-[299px]:grid-cols-1", pro ? "grid-cols-3" : "grid-cols-2")}>
+            <div className="@container"><div className={cx("grid gap-2.5 @max-[16rem]:grid-cols-1", pro ? "grid-cols-3" : "grid-cols-2")}>
               <AddTile label="Meal" name={keepEye ? "Add meal (optional)" : "Add meal"} hint={keepEye ? "Optional" : undefined} icon={Utensils} onClick={() => setSheet("meal")} />
               <AddTile label="Activity" name="Add activity" icon={Footprints} onClick={() => setSheet("activity")} />
               {pro && <AddTile label="Bowel movement" name="Log bowel movement" icon={Droplet} onClick={() => setSheet("bowel")} />}
-            </div>
+            </div></div>
             {keepEye && (
               <Card className="flex flex-col gap-1">
                 <Label>Keeping an eye on</Label>
@@ -251,9 +251,9 @@ export function Today() {
           <Card className="py-2 md:py-3">
             <SmoothList>
               {state.timeline.map((t) => (
-                <li key={`${t.kind}-${t.id}`} className="flex items-center gap-3 border-b border-line py-3 last:border-0">
+                <li key={`${t.kind}-${t.id}`} className="flex flex-wrap items-center gap-x-3 gap-y-1 border-b border-line py-3 last:border-0">
                   <span className="w-16 shrink-0 t-caption tabular">{t.at ? formatClock(Date.parse(t.at), profile.time_zone, profile.units) : "Today"}</span>
-                  <span className="grow">{t.kind === "episode" ? `Bloating${t.strongest ? `, strongest ${t.strongest}` : ""}${t.open ? " (ongoing)" : ""}` : t.text}</span>
+                  <span className="min-w-[min(8rem,100%)] grow basis-0">{t.kind === "episode" ? `Bloating${t.strongest ? `, strongest ${t.strongest}` : ""}${t.open ? " (ongoing)" : ""}` : t.text}</span>
                   {t.kind === "episode" ? <ScoreBadge size="sm" value={t.strongest ?? null} /> : <span className="t-caption">{t.kind === "meal" ? "Meal" : "Activity"}</span>}
                 </li>
               ))}

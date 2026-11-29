@@ -8,6 +8,12 @@ export default defineConfig([
   // API tests read loosely typed JSON answers.
   { files: ["tests/**/*.ts"], rules: { "@typescript-eslint/no-explicit-any": "off" } },
   { rules: { "@typescript-eslint/no-unused-vars": ["warn", { argsIgnorePattern: "^_", varsIgnorePattern: "^_" }] } },
-  // Review tooling (plain Node scripts that make screenshots and videos for the owner's review), not app code.
-  globalIgnores([".next/**", "node_modules/**", "next-env.d.ts", "playwright-report/**", "test-results/**", "docs/review/**"]),
+  // Review tooling: plain Node CommonJS scripts that make screenshots, videos and measurements for the owner's
+  // review. Linted as Node scripts (require() is how CommonJS loads modules), not exempted.
+  {
+    files: ["docs/review/**/*.cjs"],
+    languageOptions: { sourceType: "commonjs", globals: { require: "readonly", module: "writable", process: "readonly", console: "readonly", __dirname: "readonly", crypto: "readonly", document: "readonly", window: "readonly", history: "readonly", navigator: "readonly", location: "readonly", getComputedStyle: "readonly", innerWidth: "readonly", innerHeight: "readonly", addEventListener: "readonly", sessionStorage: "readonly", localStorage: "readonly", fetch: "readonly", setTimeout: "readonly" } },
+    rules: { "@typescript-eslint/no-require-imports": "off" },
+  },
+  globalIgnores([".next/**", "node_modules/**", "next-env.d.ts", "playwright-report/**", "test-results/**"]),
 ]);

@@ -19,7 +19,8 @@ function installWay(): InstallWay {
 
 /**
  * In You: how to keep Bloat Buddy on the home screen, in the way this browser offers it. "Not now" hides it
- * on this device for good, so it never nags; it is gone once the app is installed.
+ * on this device for good, so it never nags; so does any answer to the browser's own install prompt (installed,
+ * or declined there: it is not asked again); it is gone once the app runs installed.
  */
 export function InstallCard() {
   const way = useSyncExternalStore(onInstallChange, installWay, () => "none" as InstallWay);
@@ -38,7 +39,7 @@ export function InstallCard() {
       </Caption>
       <div className="flex flex-wrap gap-2">
         {way === "prompt" && (
-          <Button full={false} onClick={async () => { const e = currentInstallEvent(); if (!e) return; await e.prompt(); await e.userChoice.catch(() => null); clearInstallEvent(); }}>Install</Button>
+          <Button full={false} onClick={async () => { const e = currentInstallEvent(); if (!e) return; await e.prompt(); await e.userChoice.catch(() => null); hide(); }}>Install</Button>
         )}
         <Button variant="secondary" full={false} onClick={hide}>Not now</Button>
       </div>

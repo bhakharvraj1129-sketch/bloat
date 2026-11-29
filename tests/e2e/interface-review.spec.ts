@@ -1,3 +1,4 @@
+import { sheetHistorySettled } from "./sheet-history";
 import { expect, test, type Browser, type BrowserContext, type Page } from "@playwright/test";
 import { execFileSync } from "node:child_process";
 
@@ -53,11 +54,6 @@ async function makeAccount(browser: Browser, populated: boolean): Promise<Acct> 
 async function signedIn(context: BrowserContext, a: Acct): Promise<Page> {
   const page = await context.newPage();
   await page.goto("/");
-  // On a first visit the offline helper (service worker) installs, activates and takes control of the page; a
-  // page load started before it has finished activating can be cancelled (net::ERR_ABORTED). Wait until it is in
-  // control and fully active, as a person would by the time they tap anything.
-  await page.waitForFunction(() => !("serviceWorker" in navigator) || navigator.serviceWorker.controller?.state === "activated", null, { timeout: 10_000 }).catch(() => {});
-  await page.waitForLoadState("networkidle");
   expect((await page.request.post("/v1/auth/test-login", { data: { email: a.email, password: PASSWORD } })).ok()).toBe(true);
   return page;
 }
@@ -336,10 +332,9 @@ test("drawers at 320 px in dark: Log bloating and Add meal fit, scroll inside, a
     await page.keyboard.press("Escape");
     const discard = page.getByRole("button", { name: "Close without saving" });
     if (await discard.isVisible().catch(() => false)) await discard.click();
-    // Closing a sheet also steps the browser history back; let that finish before the next page load
-    // (starting one at the same moment cancels it: net::ERR_ABORTED).
-    await expect(page.getByRole("dialog")).toHaveCount(0);
-    await page.waitForLoadState("networkidle");
+    // Closing a sheet also steps the browser history back; a page load started before that finishes is
+    // cancelled (net::ERR_ABORTED), so wait for it (observable state, bounded).
+    await sheetHistorySettled(page);
   }
   await context.close();
 });

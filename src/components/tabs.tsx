@@ -32,26 +32,26 @@ function TabLink({ id, href, label, icon: Icon, on }: (typeof TABS)[number] & { 
       className={cx("flex min-h-12 flex-col items-center justify-center gap-1 text-xs no-underline", on ? "font-bold text-brand-text" : "font-medium text-ink-muted")}
       data-tab={id}>
       {/* The active tab's icon sits in a soft pill that grows in from the middle (250ms). */}
-      <span className={cx("flex h-7 w-full max-w-14 items-center justify-center rounded-pill", on && "tab-pill bg-brand-tint")}>
+      <span className={cx("flex h-7 w-full min-w-11 max-w-14 items-center justify-center rounded-pill", on && "tab-pill bg-brand-tint")}>
         <Icon size={22} strokeWidth={on ? 2.2 : 1.75} aria-hidden />
       </span>
-      {/* Very narrow screens (200% zoom on a phone): every tab keeps its icon and its name for screen readers,
-          but only the current tab shows its word, so the words never squeeze or overlap. Text keeps its size. */}
-      <span className={cx("whitespace-nowrap", !on && "max-[299px]:sr-only")}>{label}</span>
+      <span className="whitespace-nowrap">{label}</span>
     </Link>
   );
 }
 
-// Phones: Today, History, a raised log button, Patterns, You. Each tab has its word.
+// Phones: Today, History, a raised log button, Patterns, You. Each tab always shows its word. When the bar has
+// little room for the words (200% zoom, or larger text: measured in rem, so it follows the text size), the four
+// tabs share the row by their words' widths and the log button floats just above the bar's right end.
 export function TabBar() {
   const owner = useOwner();
   const [left, right] = [TABS.slice(0, 2), TABS.slice(2)];
   return (
-    <nav aria-label="Main" className="fixed inset-x-0 bottom-0 z-30 border-t border-line bg-surface pb-[max(env(safe-area-inset-bottom),0.5rem)] pt-1.5 md:hidden">
-      <ul className="mx-auto grid max-w-lg grid-cols-5 items-center px-1.5 max-[299px]:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_auto_minmax(0,1fr)_minmax(0,1fr)] max-[299px]:px-1">
+    <nav aria-label="Main" className="@container fixed inset-x-0 bottom-0 z-30 border-t border-line bg-surface pb-[max(env(safe-area-inset-bottom),0.5rem)] pt-1.5 md:hidden">
+      <ul className="relative mx-auto grid max-w-lg grid-cols-5 items-center px-1.5 @max-[19rem]:grid-cols-[repeat(4,auto)] @max-[19rem]:justify-between @max-[19rem]:px-3">
         {left.map((t) => <li key={t.id}><TabLink {...t} on={owner === t.id} /></li>)}
-        <li className="flex justify-center">
-          <Link href={LOG_HREF} replace={owner === "today"} data-press className="group -mt-5 inline-flex h-14 w-14 items-center justify-center rounded-md bg-brand text-on-brand no-underline hover:opacity-90">
+        <li className="flex justify-center @max-[19rem]:absolute @max-[19rem]:bottom-full @max-[19rem]:right-3 @max-[19rem]:mb-5">
+          <Link href={LOG_HREF} replace={owner === "today"} data-press className="group -mt-5 inline-flex h-14 w-14 items-center justify-center rounded-md bg-brand text-on-brand no-underline hover:opacity-90 @max-[19rem]:mt-0 @max-[19rem]:h-12 @max-[19rem]:w-12">
             <Plus size={26} strokeWidth={2.4} className="transition-transform duration-150 group-active:rotate-90" aria-hidden />
             <span className="sr-only">Log bloating</span>
           </Link>

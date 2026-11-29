@@ -1,12 +1,14 @@
-// At 195 px wide (200% zoom on a 390 px phone), without phone emulation (which widens the viewport to fit),
-// list every screen's elements that stick out past the right edge.
+// mode "zoom": a 195 px wide viewport (what 200% browser zoom gives a 390 px window), without phone emulation
+// (which widens the page to fit). mode "text": a 390 px viewport with the root text size doubled. Lists every
+// screen's elements that stick out past the right edge. Usage: node overflow.cjs <state.json> [base] [zoom|text]
 const { chromium } = require("playwright");
-const [state, base = "http://127.0.0.1:3100"] = process.argv.slice(2);
+const [state, base = "http://127.0.0.1:3100", mode = "zoom"] = process.argv.slice(2);
 (async () => {
   const b = await chromium.launch();
-  const ctx = await b.newContext({ baseURL: base, storageState: state, viewport: { width: 195, height: 422 }, reducedMotion: "reduce" });
+  const ctx = await b.newContext({ baseURL: base, storageState: state, viewport: mode === "text" ? { width: 390, height: 844 } : { width: 195, height: 422 }, reducedMotion: "reduce" });
+  if (mode === "text") await ctx.addInitScript(() => { document.addEventListener("DOMContentLoaded", () => { const s = document.createElement("style"); s.textContent = "html{font-size:200% !important}"; document.head.appendChild(s); }); });
   const p = await ctx.newPage();
-  for (const [path, click] of [["/today"], ["/history"], ["/history", "Calendar"], ["/insights"], ["/journey"], ["/report"], ["/me"], ["/doctor"], ["/day/" + new Date(Date.now() - 2 * 864e5).toISOString().slice(0, 10)]]) {
+  for (const [path, click] of [["/today"], ["/history"], ["/history", "Calendar"], ["/insights"], ["/journey"], ["/report"], ["/me"], ["/doctor"], ["/day/" + new Date(Date.now() - 2 * 864e5).toISOString().slice(0, 10)], ["/report"], ["/insights"]]) {
     await p.goto(path, { waitUntil: "networkidle" }); await p.waitForTimeout(500);
     if (click) { await p.getByRole("radio", { name: click }).click(); await p.waitForTimeout(400); }
     const r = await p.evaluate(() => {

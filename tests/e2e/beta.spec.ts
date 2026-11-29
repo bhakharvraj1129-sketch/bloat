@@ -1,4 +1,5 @@
 import { expect, test, type BrowserContext, type Page } from "@playwright/test";
+import { sheetHistorySettled } from "./sheet-history";
 
 // Invited beta without AI (26 Nov 2026). LOCAL stack, synthetic accounts only.
 //
@@ -80,7 +81,7 @@ test.describe("invited beta: switched-off features are not offered", () => {
     await expect(meal.getByText("Photo and ingredient check")).toHaveCount(0);
     await page.keyboard.press("Escape");
     await expect(meal).toBeHidden();
-    await page.waitForTimeout(300); // the sheet's history entry is undone as it closes
+    await sheetHistorySettled(page); // the sheet's history entry is undone as it closes
     await page.goto("/upgrade");
     await expect(page.getByText(/Possible triggers, with day counts/)).toBeVisible(); // the list has loaded; non-AI Pro features stay listed
     await expect(page.getByText(/Ingredient check for typed dishes and photos/)).toHaveCount(0);

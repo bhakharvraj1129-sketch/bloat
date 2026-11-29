@@ -15,6 +15,11 @@ export function newKey(): string {
 
 type Opts = { key?: string; ifMatch?: number; form?: FormData };
 
+// Saves still on the network. A reload now would drop their answer (the save may still land, but the screen could
+// not say so), so the update notice's Reload waits until there are none.
+let inFlight = 0;
+export function savesInFlight(): boolean { return inFlight > 0; }
+
 export async function api<T = unknown>(method: string, path: string, body?: unknown, opts: Opts = {}): Promise<T> {
   const mutation = method !== "GET";
   const key = mutation ? opts.key ?? newKey() : null;
@@ -26,10 +31,13 @@ export async function api<T = unknown>(method: string, path: string, body?: unkn
   else if (body !== undefined) { headers["Content-Type"] = "application/json"; payload = JSON.stringify(body); }
   else if (mutation) { headers["Content-Type"] = "application/json"; payload = "{}"; }
   let res: Response;
+  if (mutation) inFlight++;
   try {
     res = await fetch(path, { method, headers, body: payload, credentials: "same-origin", cache: "no-store" });
   } catch {
     throw new ApiFailure(0, "NETWORK", "Connection lost. We can't tell yet whether this was saved.", null, key);
+  } finally {
+    if (mutation) inFlight--;
   }
   if (res.status === 204) return undefined as T;
   let data: unknown = null;

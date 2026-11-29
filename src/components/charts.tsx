@@ -172,22 +172,24 @@ export function MonthCalendar({ days, today, dateFormat, context }: { days: DayR
   const inContext = (date: string) => context.some((c) => date >= c.from && date <= c.to);
   const cells = Array.from({ length: count }, (_, i) => `${ym}-${String(i + 1).padStart(2, "0")}`);
   const logged = cells.filter((d) => byDate.has(d) && d <= today);
+  // Where seven columns would be too narrow to read (200% zoom, larger text: measured in rem), the month shows as
+  // a list of dated days instead, each with its full date, number and status in words.
   return (
-    <Card className="flex flex-col gap-3">
+    <Card className="@container flex flex-col gap-3">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <Label>Month at a glance</Label>
-        <div className="flex min-w-0 items-center gap-1 max-[299px]:w-full max-[299px]:justify-between">
+        <div className="flex min-w-0 items-center gap-1 @max-[14rem]:w-full @max-[14rem]:justify-between">
           <button type="button" aria-label="Previous month" disabled={at === 0} onClick={() => setAt((a) => Math.max(0, a - 1))}
             className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-sm text-ink hover:bg-subtle disabled:opacity-40"><ChevronLeft size={20} aria-hidden /></button>
-          <span className="min-w-0 text-center font-semibold min-[300px]:min-w-32" aria-live="polite">{title}</span>
+          <span className="min-w-0 text-center font-semibold @min-[14rem]:min-w-32" aria-live="polite">{title}</span>
           <button type="button" aria-label="Next month" disabled={at >= months.length - 1} onClick={() => setAt((a) => Math.min(months.length - 1, a + 1))}
             className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-sm text-ink hover:bg-subtle disabled:opacity-40"><ChevronRight size={20} aria-hidden /></button>
         </div>
       </div>
-      <div className="grid grid-cols-7 gap-1.5 text-center max-[299px]:gap-0.5" aria-hidden>
+      <div className="grid grid-cols-7 gap-1.5 text-center @max-[14rem]:hidden" aria-hidden>
         {WEEKDAYS.map((w, i) => <span key={i} className="text-xs text-ink-muted">{w}</span>)}
       </div>
-      <ol className="m-0 grid list-none grid-cols-7 gap-1.5 p-0 max-[299px]:gap-0.5" aria-label={`Days in ${title}`}>
+      <ol className="m-0 grid list-none grid-cols-7 gap-1.5 p-0 @max-[14rem]:hidden" aria-label={`Days in ${title}`}>
         {Array.from({ length: lead }, (_, i) => <li key={`lead-${i}`} aria-hidden />)}
         {cells.map((date) => {
           const n = Number(date.slice(8));
@@ -206,10 +208,26 @@ export function MonthCalendar({ days, today, dateFormat, context }: { days: DayR
               <Link href={`/day/${date}`} data-press title={`${formatDate(date, dateFormat)}: ${dayText(d)}`} aria-label={`${formatDate(date, dateFormat)}: ${dayText(d)}${d.status !== "CONFIRMED" && d.status !== "PROVISIONAL" && !unknown ? `, ${STATUS[d.status].toLowerCase()}` : ""}${inContext(date) ? ", context logged" : ""}`}
                 className={cx("relative flex aspect-square flex-col items-center justify-center rounded-sm border-2 no-underline transition-[outline-color] hover:outline-2 hover:outline-offset-1 hover:outline-ink", date === today && "outline-2 outline-offset-1 outline-brand")}
                 style={style}>
-                <span className="absolute left-1 top-0.5 text-[0.625rem] leading-none opacity-80 max-[299px]:hidden">{n}</span>
+                <span className="absolute left-1 top-0.5 text-[0.625rem] leading-none opacity-80">{n}</span>
                 <span className="font-display text-sm font-bold tabular leading-none">{unknown ? "?" : v}</span>
                 {d.status === "LATE" && <Clock aria-hidden size={10} strokeWidth={2.4} className="absolute right-1 top-1 opacity-80" />}
                 {inContext(date) && <span aria-hidden className="absolute bottom-1 h-1 w-3 rounded-pill bg-ink-muted/70" />}
+              </Link>
+            </li>
+          );
+        })}
+      </ol>
+      <ol className="m-0 hidden list-none flex-col p-0 @max-[14rem]:flex" aria-label={`Logged days in ${title}`}>
+        {logged.length === 0 && <li className="t-caption">Nothing logged in {title}.</li>}
+        {logged.map((date) => {
+          const d = byDate.get(date)!;
+          const v = dayValue(d);
+          const unknown = d.status === "UNKNOWN" || v === null;
+          return (
+            <li key={date} className="border-b border-line last:border-0">
+              <Link href={`/day/${date}`} className="flex min-h-11 flex-wrap items-center gap-x-2 gap-y-0.5 py-1.5 text-ink no-underline">
+                <span className="font-semibold">{formatDate(date, dateFormat)}{date === today ? " · today" : ""}</span>
+                <span className="text-sm">{unknown ? "No score" : `${d.score !== null ? "Score" : "Highest"} ${v}`}{d.status !== "CONFIRMED" ? ` · ${STATUS[d.status].toLowerCase()}` : ""}{inContext(date) ? " · context logged" : ""}</span>
               </Link>
             </li>
           );

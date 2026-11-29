@@ -3,7 +3,7 @@ import Link from "next/link";
 import type { ReactNode } from "react";
 import { Caption, Card, Label, LinkButton } from "@/components/ui";
 import { CoverageDonut, Dumbbell, HourChart, TrendLine, ValueBars } from "@/components/charts";
-import { BalloonPairList } from "@/components/balloons";
+import { BalloonPairList } from "@/components/balloon-rows";
 import { ChartGate } from "@/components/chart-kit";
 import { DoctorLineBox, type DoctorLineData } from "@/components/doctorline";
 import { ProScreen, signed } from "@/components/pro";
@@ -53,13 +53,13 @@ export function Journey() {
             <section key="since" className="flex flex-col gap-2" aria-labelledby="j-since">
               <Label id="j-since">Since you started</Label>
               <Card className="flex flex-col gap-4">
-                <div className="grid grid-cols-2 gap-4 max-[299px]:grid-cols-1">
+                <div className="@container"><div className="grid grid-cols-2 gap-4 @max-[16rem]:grid-cols-1">
                   <Fig label="Days tracked" value={String(d.since.days_tracked)} note={`of ${d.since.days} days`} />
                   <Fig label="Completeness" value={d.since.completeness === null ? "–" : `${d.since.completeness}%`} note={`${d.since.confirmed_days} confirmed days`} />
                   <Fig label="Bloating days" value={String(d.since.bloating_days_30)} note="in the last 30 days" />
                   <Fig label="Typical strength" value={d.since.typical_strength === null ? "–" : String(d.since.typical_strength)} note={`${d.since.strength_readings} readings`} />
                   <Fig label="Typical episode" value={mins(d.since.typical_episode_minutes)} note={`${d.since.episodes_with_length} with a known end`} />
-                </div>
+                </div></div>
                 <ChartGate fallback={<div className="flex flex-col gap-1">
                   {d.since.trend.some((w) => w.value !== null) && <Caption>Weekly average Bloat Score: {d.since.trend.map((w) => `week of ${formatDate(w.week_start, d.date_format, false)} ${w.value === null ? "no scored days" : `${w.value.toFixed(1)} (${w.days} ${w.days === 1 ? "day" : "days"})`}`).join("; ")}.</Caption>}
                   {d.monthly.coverage.days > 0 && <Caption>Of {d.monthly.coverage.days} finished days: {d.monthly.coverage.confirmed} confirmed, {d.monthly.coverage.late} late review, {d.monthly.coverage.days - d.monthly.coverage.confirmed - d.monthly.coverage.late} with no score yet (not confirmed, needs a check, or nothing logged).</Caption>}
@@ -81,12 +81,12 @@ export function Journey() {
               <Label id="j-usual">Your usual</Label>
               {d.your_usual.available ? (
                 <Card className="flex flex-col gap-4">
-                  <div className="grid grid-cols-2 gap-4 max-[299px]:grid-cols-1">
+                  <div className="@container"><div className="grid grid-cols-2 gap-4 @max-[16rem]:grid-cols-1">
                     <Fig label="Typical daily score" value={String(d.your_usual.recent.typical_score ?? "–")} note={`${d.your_usual.recent.confirmed_days} confirmed days`} />
                     <Fig label="Episodes a week" value={String(d.your_usual.recent.episodes_per_week ?? "–")} note={`last ${d.your_usual.recent.days} days`} />
                     <Fig label="Typical episode" value={mins(d.your_usual.recent.typical_episode_minutes)} note="median length" />
                     <Fig label="Got in the way" value={d.your_usual.weekly_impact ? IMPACT[d.your_usual.weekly_impact] ?? "–" : "–"} note="last weekly answer" />
-                  </div>
+                  </div></div>
                   {d.your_usual.first_30 && d.your_usual.first_30.typical_score !== null && d.your_usual.recent.typical_score !== null && (
                     <ChartGate>
                       <Dumbbell fromLabel="First 30 days" toLabel="Recent" rows={[{ label: "Typical daily score", from: d.your_usual.first_30.typical_score, to: d.your_usual.recent.typical_score, note: `${d.your_usual.first_30.confirmed_days} and ${d.your_usual.recent.confirmed_days} confirmed days` }]} />
