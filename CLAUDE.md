@@ -40,7 +40,8 @@ Motion rules (owner's spec, 27 Nov 2026):
 - The start page is a story you can play with (DECISIONS.md choice 35, the owner's 28 Nov request; countquill.com was the level of life, not a design to copy). Every control in the app gives a deliberate response (tab pill, chip tick, number pick, week fill, arrow nudge, theme cross-fade). Anything new should do the same, within these limits.
 - A tap answers within 150ms (buttons shrink to 0.97 when pressed). A button whose label ends in "…" shows a loader. A finished save shows a toast with a tick (`savedToast()` in `src/lib/client/feedback.tsx`), not an inline notice.
 - Sheets are Vaul drawers (`Sheet` in `ui.tsx`) and keep the unsaved-changes check. Loading shows a page skeleton (`Loading`), never a blank screen or a lone spinner.
-- "Reduce motion" turns every animation off (a global CSS rule plus `useReducedMotion()`/`reducedMotion()` in code).
+- "Reduce motion" turns every animation off, whether it comes from the device or from the setting in You (`html[data-motion="reduce"]`, kept on the device as `bb-motion`): a global CSS rule plus `useReduceMotion()` (`src/lib/client/motion-pref.ts`) / `reducedMotion()` in code, and `MotionConfig` for Motion. Never use Motion's own `useReducedMotion()`: it ignores the app setting.
+- No count-up numbers (former D39): exact scores, averages and counts appear at once.
 - Form problems appear under the field (`FieldMessage`), in ink with an icon: the alert red stays for warning signs and destructive actions. The PIN code only fills in the state; it is never saved.
 
 Chart rules (owner's request of 28 Nov 2026, DECISIONS.md choice 36):
@@ -77,7 +78,7 @@ The publishing gate also runs the beta-settings checks on a second server from t
 ```bash
 BLOAT_AI_PROVIDER=off BLOAT_OFF_FEATURES=learn_library,daily_cards,experiments_habit,experiments_swap BLOAT_SIGN_IN_METHOD=password pnpm exec next start -p 3200 &
 BLOAT_OFF_BASE_URL=http://127.0.0.1:3200 pnpm exec vitest run --project api tests/api/acceptance-round.test.ts
-E2E_PORT=3200 E2E_SIGN_IN=password pnpm exec playwright test --trace off tests/e2e/acceptance-round.spec.ts tests/e2e/chart-preference.spec.ts tests/e2e/motion.spec.ts tests/e2e/charts.spec.ts tests/e2e/interface-review.spec.ts
+E2E_PORT=3200 E2E_SIGN_IN=password pnpm exec playwright test --trace off tests/e2e/acceptance-round.spec.ts tests/e2e/chart-preference.spec.ts tests/e2e/motion.spec.ts tests/e2e/charts.spec.ts tests/e2e/interface-review.spec.ts tests/e2e/balloons.spec.ts tests/e2e/experience.spec.ts
 ```
 
 After changing a migration that is not yet applied to `bloat-test`, run `pnpm db:reset`. Never edit a migration that has been applied; add a new one.
