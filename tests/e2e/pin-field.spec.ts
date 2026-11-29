@@ -36,15 +36,18 @@ function pinOf(route: Route): string {
 async function delayPin(page: Page, slow: string) {
   let release!: () => void;
   const gate = new Promise<void>((r) => { release = r; });
-  let answered = false;
+  let answered = false, started = false;
   await page.route("**/v1/places/pincode**", async (route) => {
     if (pinOf(route) !== slow) return route.continue();
+    started = true;
     const answer = await route.fetch();
     await gate;
     await route.fulfill({ response: answer }).catch(() => {});
     answered = true;
   });
-  return { release, answered: () => answered };
+  // started: the lookup really left the page (the field may wait a moment before asking; under load that
+  // can take longer than the test's next step, so tests wait for it instead of assuming it).
+  return { release, answered: () => answered, started: () => started };
 }
 
 const savedRegion = (page: Page) => page.evaluate(async () => (await (await fetch("/v1/me/state", { cache: "no-store" })).json()).profile.region as string | null);
@@ -56,6 +59,9 @@ async function openYou(page: Page, browser: Browser) {
   expect((await page.request.post("/v1/auth/test-login", { data: { email, password: PASSWORD } })).ok()).toBe(true);
   await page.goto("/me");
   await expect(page.getByLabel("PIN code (optional)")).toBeVisible({ timeout: 20000 });
+  // Type only once the screen has settled (its data loaded and controls wired up), as a person would:
+  // typing in the first milliseconds could land before the field listens, and no lookup would start.
+  await page.waitForLoadState("networkidle");
 }
 
 async function noPinKept(page: Page, ...pins: string[]) {
@@ -70,6 +76,7 @@ test.describe("PIN code lookup answers only for the PIN on screen", () => {
     const slow = await delayPin(page, "380001"); // Gujarat, held back
     const pin = page.getByLabel("PIN code (optional)");
     await pin.fill("380001");
+    await expect.poll(slow.started).toBe(true);
     await pin.fill("560001"); // Karnataka, answers first
     await expect(page.getByText("Bengaluru Urban, Karnataka")).toBeVisible({ timeout: 20000 });
     await expect.poll(() => savedRegion(page), { timeout: 20000 }).toBe("Karnataka");
@@ -87,6 +94,7 @@ test.describe("PIN code lookup answers only for the PIN on screen", () => {
     const slow = await delayPin(page, "380001");
     const pin = page.getByLabel("PIN code (optional)");
     await pin.fill("380001");
+    await expect.poll(slow.started).toBe(true);
     await pin.fill("");
     slow.release();
     await expect.poll(slow.answered).toBe(true);
@@ -99,6 +107,7 @@ test.describe("PIN code lookup answers only for the PIN on screen", () => {
     await openYou(page, browser);
     const slow = await delayPin(page, "380001");
     await page.getByLabel("PIN code (optional)").fill("380001");
+    await expect.poll(slow.started).toBe(true);
     await stateButton(page).click();
     await page.getByRole("combobox", { name: "Search states and union territories" }).fill("Kerala");
     await page.getByRole("option", { name: /Kerala/ }).click();
@@ -114,6 +123,7 @@ test.describe("PIN code lookup answers only for the PIN on screen", () => {
     await openYou(page, browser);
     const slow = await delayPin(page, "380001");
     await page.getByLabel("PIN code (optional)").fill("380001");
+    await expect.poll(slow.started).toBe(true);
     await page.getByRole("link", { name: "Today", exact: true }).first().click();
     await expect(page).toHaveURL(/\/today$/);
     slow.release();
