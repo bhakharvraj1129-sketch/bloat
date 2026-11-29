@@ -203,9 +203,9 @@ html[data-motion-paused] .ticker-track, html[data-motion-paused] .hero-pattern, 
 
 /* Scroll reveals: sections fade and rise once as they come into view (set by landing-motion.tsx). */
 @media (prefers-reduced-motion: no-preference) {
-  .js [data-reveal]:not([data-inview]) { opacity: 0; transform: translateY(18px); }
+  .js:not([data-motion="reduce"]) [data-reveal]:not([data-inview]) { opacity: 0; transform: translateY(18px); }
   [data-reveal] { transition: opacity var(--dur-slow) var(--ease-out), transform var(--dur-slow) var(--ease-out); }
-  .js [data-reveal-group]:not([data-inview]) > * { opacity: 0; transform: translateY(18px); }
+  .js:not([data-motion="reduce"]) [data-reveal-group]:not([data-inview]) > * { opacity: 0; transform: translateY(18px); }
   [data-reveal-group] > * { transition: opacity var(--dur-slow) var(--ease-out), transform var(--dur-slow) var(--ease-out); transition-delay: calc(var(--i, 0) * 60ms); }
 }
 
@@ -215,7 +215,7 @@ html[data-motion-paused] .ticker-track, html[data-motion-paused] .hero-pattern, 
 .bento-week > span { transition: background-color var(--dur-base) var(--ease-out), border-color var(--dur-base) var(--ease-out); transition-delay: calc(var(--i, 0) * 120ms); }
 .bento-week > span[data-on] { transition-property: background-color, border-color; }
 [data-inview] .bento-week > span[data-on] { background: var(--brand); border-color: var(--brand); }
-@media (prefers-reduced-motion: no-preference) { .js .bento-type > span { opacity: 0; } }
+@media (prefers-reduced-motion: no-preference) { .js:not([data-motion="reduce"]) .bento-type > span { opacity: 0; } }
 .bento-type > span { white-space: pre; transition: opacity 60ms linear; transition-delay: calc(var(--i, 0) * 60ms); }
 [data-inview] .bento-type > span { opacity: 1; }
 .bento-tick { opacity: 0; transform: scale(0.6); transition: opacity var(--dur-base) var(--ease-out) 900ms, transform var(--dur-base) var(--ease-out) 900ms; }
@@ -252,6 +252,7 @@ html[data-motion-paused] .ticker-track, html[data-motion-paused] .hero-pattern, 
 .footer-wrap { contain: paint; }
 .footer-mark { font-family: var(--font-display); font-weight: 800; letter-spacing: -0.05em; line-height: 0.8; color: var(--line); font-size: clamp(3.5rem, 15vw, 13rem); white-space: nowrap; }
 
+/* Still pictures for Reduce motion, from the device (media query) or from You (data-motion on <html>). */
 @media (prefers-reduced-motion: reduce) {
   .ticker { mask-image: none; }
   .ticker-track { width: auto; flex-wrap: wrap; row-gap: 0.75rem; }
@@ -260,6 +261,21 @@ html[data-motion-paused] .ticker-track, html[data-motion-paused] .hero-pattern, 
   .steps-line { transform: none; }
   .bento-bars > span, .bento-sun, .bento-page, .bento-lock path.shackle, .bento-tick { transform: none; opacity: 1; }
 }
+:root[data-motion="reduce"] .ticker { mask-image: none; }
+:root[data-motion="reduce"] .ticker-track { width: auto; flex-wrap: wrap; row-gap: 0.75rem; }
+:root[data-motion="reduce"] .ticker-track > [aria-hidden] { display: none; }
+:root[data-motion="reduce"] .promise-word { opacity: 1; }
+:root[data-motion="reduce"] .steps-line { transform: none; }
+:root[data-motion="reduce"] :is(.bento-bars > span, .bento-sun, .bento-page, .bento-lock path.shackle, .bento-tick) { transform: none; opacity: 1; }
+/* Opening (29 Nov 2026): the first screen of a visit (html[data-opening], set before the first paint once per
+   tab) reveals the logo: the tile settles in, the wave draws, the name follows; 400ms in all, nothing waits
+   for it, and it is never replayed on later screens. Reduce motion: the global rule below shows it at once. */
+:root[data-opening] .logo-tile { animation: logo-tile var(--dur-base) var(--ease-out) both; transform-origin: center; }
+:root[data-opening] .logo-wave { animation: logo-wave 320ms var(--ease-out) 80ms both; }
+:root[data-opening] .logo-name { animation: logo-name var(--dur-base) var(--ease-out) 150ms both; }
+@keyframes logo-tile { from { opacity: 0; transform: scale(0.88); } to { opacity: 1; transform: none; } }
+@keyframes logo-wave { from { stroke-dasharray: 0 1; } to { stroke-dasharray: 1 0; } }
+@keyframes logo-name { from { opacity: 0; transform: translateX(-4px); } to { opacity: 1; transform: none; } }
 /* ---------- In-app interactions (owner, 28 Nov 2026: every control answers deliberately). ---------- */
 /* Tab bar: the active tab's icon sits in a pill that grows in from the middle. */
 .tab-pill { animation: pill-in var(--dur-base) var(--ease-out); }
@@ -282,3 +298,4 @@ details[open]::details-content { block-size: auto; }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; transition: none !important; }
 }
+:root[data-motion="reduce"] *, :root[data-motion="reduce"] *::before, :root[data-motion="reduce"] *::after { animation: none !important; transition: none !important; }

@@ -1,6 +1,7 @@
 "use client";
 import { useId, useState, type ReactNode } from "react";
-import { AnimatePresence, LazyMotion, domAnimation, m, useReducedMotion } from "motion/react";
+import { AnimatePresence, LazyMotion, domAnimation, m } from "motion/react";
+import { useReduceMotion } from "@/lib/client/motion-pref";
 import { Plus } from "lucide-react";
 import { DUR, EASE_OUT } from "@/lib/motion";
 
@@ -13,7 +14,7 @@ export type Question = { q: string; a: ReactNode };
 export function Faq({ items }: { items: Question[] }) {
   const id = useId();
   const [open, setOpen] = useState<number | null>(0);
-  const reduce = useReducedMotion();
+  const reduce = useReduceMotion();
   return (
     <LazyMotion features={domAnimation} strict>
       <ul className="flex list-none flex-col gap-3 p-0" data-reveal-group>

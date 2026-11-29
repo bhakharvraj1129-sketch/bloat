@@ -1,21 +1,21 @@
 "use client";
 import { useEffect, useState } from "react";
 import { Caption, Card, ErrorState, Label, Loading, ScoreBadge, Screen } from "@/components/ui";
+import { BalloonPairList } from "@/components/balloons";
 import { DoctorLineBox, type DoctorLineData } from "@/components/doctorline";
 import { api, ApiFailure } from "@/lib/client/api";
 import { useRouter } from "next/navigation";
 import { formatDate } from "@/lib/time";
-import { signed } from "@/components/pro";
-import { MeterList, SegmentedBar, ValueBars } from "@/components/charts";
+import { CoverageDonut, MeterList, WeekColumns, type WeekDay } from "@/components/charts";
 import { ChartGate } from "@/components/chart-kit";
 
 type Snap = {
-  from: string; to: string; days: Array<{ date: string; status: string; score: number | null; highest_logged: number | null }>;
+  from: string; to: string; days: Array<{ date: string; status: WeekDay["status"]; score: number | null; highest_logged: number | null }>;
   counts: { confirmed: number; late: number; missing: number };
   seven_day_average: { available: true; value: number; label: string } | { available: false; days: number; needed: number };
   episodes: { count: number; reported_hours: number; partial: boolean; usual_start_hour: number | null };
   triggers_changed: Array<{ label: string; section: string }>;
-  worth_watching: Array<{ label: string; with_days: number; without_days: number; mean_with: number | null; mean_without: number | null; first_half: number | null; second_half: number | null }>;
+  worth_watching: Array<{ label: string; with_days: number; without_days: number; mean_with: number | null; mean_without: number | null; difference?: number | null; first_half: number | null; second_half: number | null }>;
   experiment: { name: string; phase: string } | null; bowel: { entries: number; strained: number; incomplete: number; no_days: number };
   habits: Array<{ label: string; days: number }>; next_best_log: string | null; doctor_line: DoctorLineData | null; footer: string; comparison_line: string;
 };
@@ -25,19 +25,21 @@ const SECTION: Record<string, string> = { worth_watching: "Worth watching", no_c
 export function Report() {
   const router = useRouter();
   const [snap, setSnap] = useState<Snap | null>(null);
+  const [dateFormat, setDateFormat] = useState<"MM/DD" | "DD/MM">("MM/DD");
   const [error, setError] = useState<ApiFailure | null>(null);
   const [tick, setTick] = useState(0);
   useEffect(() => {
     let alive = true;
-    api<{ snapshot: Snap }>("POST", "/v1/reports", { kind: "pattern" })
-      .then((r) => { if (alive) setSnap(r.snapshot); })
+    api<{ snapshot: Snap; date_format?: "MM/DD" | "DD/MM" }>("POST", "/v1/reports", { kind: "pattern" })
+      .then((r) => { if (alive) { if (r.date_format) setDateFormat(r.date_format); setSnap(r.snapshot); } })
       .catch((e) => { if (!alive) return; if (e instanceof ApiFailure && e.code === "PLAN_REQUIRED") router.replace("/upgrade"); else setError(e instanceof ApiFailure ? e : null); });
     return () => { alive = false; };
   }, [tick, router]);
 
   if (error) return <Screen title="Weekly report" eyebrow="Patterns" back="/insights"><ErrorState error={error} onRetry={() => { setError(null); setTick((t) => t + 1); }} /></Screen>;
   if (!snap) return <Screen title="Weekly report" eyebrow="Patterns" back="/insights"><Loading /></Screen>;
-  const fmt = (d: string) => formatDate(d, "DD/MM", false);
+  const fmt = (d: string) => formatDate(d, dateFormat, false);
+  const finished = snap.counts.confirmed + snap.counts.late + snap.counts.missing;
   return (
     <Screen title="Weekly report" eyebrow="Patterns" back="/insights">
       <Caption>{fmt(snap.from)} to {fmt(snap.to)} · {snap.counts.confirmed} confirmed, {snap.counts.late} late, {snap.counts.missing} without a score</Caption>
@@ -47,21 +49,13 @@ export function Report() {
           <div><Label>7-day average</Label>{snap.seven_day_average.available ? <Caption>{snap.seven_day_average.label}</Caption> : <Caption>Needs 4 scored days. This week has {snap.seven_day_average.days}.</Caption>}</div>
           <span className="t-score text-[2.5rem] leading-10">{snap.seven_day_average.available ? snap.seven_day_average.value.toFixed(1) : "–"}</span>
         </div>
-        <ChartGate>
-          <SegmentedBar label="This week's days" parts={[
-            { label: "Confirmed", value: snap.counts.confirmed, color: "var(--brand)", ink: "var(--on-brand)" },
-            { label: "Late review", value: snap.counts.late, color: "var(--score-moderate)", ink: "var(--on-score)" },
-            { label: "No score", value: snap.counts.missing, color: "var(--line)", ink: "var(--ink)" },
-          ]} />
+        <ChartGate fallback={<WeekBadges days={snap.days} fmt={fmt} />}>
+          <WeekColumns days={snap.days} dateFormat={dateFormat} />
+          <div className="flex flex-col gap-1.5 border-t border-line pt-3">
+            <p className="t-caption">How this week&apos;s days ended</p>
+            <CoverageDonut confirmed={snap.counts.confirmed} late={snap.counts.late} days={finished} period={`${fmt(snap.from)} to ${fmt(snap.to)}`} label="This week's days" />
+          </div>
         </ChartGate>
-        <ul className="grid grid-cols-7 gap-1" aria-label="Daily scores this week">
-          {snap.days.map((d) => (
-            <li key={d.date} className="flex flex-col items-center gap-1">
-              <ScoreBadge size="sm" value={d.score ?? d.highest_logged} unknown={d.score === null} label={`${fmt(d.date)}: ${d.score ?? "no confirmed score"}`} />
-              <span className="t-caption">{fmt(d.date).split(" ")[0]}</span>
-            </li>
-          ))}
-        </ul>
       </Card>
       <Card>
         <Label>Bloating</Label>
@@ -69,7 +63,7 @@ export function Report() {
       </Card>
       <Card className="flex flex-col gap-2">
         <Label>Possible triggers</Label>
-        {snap.worth_watching.length ? snap.worth_watching.map((p) => <div key={p.label} className="flex flex-col gap-2"><p>{p.label}: {p.mean_with?.toFixed(1)} on {p.with_days} days with, {p.mean_without?.toFixed(1)} on {p.without_days} days without. <span className="t-caption">First half {signed(p.first_half)} · second half {signed(p.second_half)}</span></p>{p.mean_with !== null && p.mean_without !== null && <ChartGate><ValueBars label={`Average Bloat Score with and without ${p.label}`} rows={[{ label: "Days with", value: p.mean_with, days: p.with_days }, { label: "Days without", value: p.mean_without, days: p.without_days }]} /></ChartGate>}</div>) : <Caption>Nothing is worth watching yet.</Caption>}
+        {snap.worth_watching.length ? <BalloonPairList label="Possible triggers worth watching" rows={snap.worth_watching} /> : <Caption>Nothing is worth watching yet.</Caption>}
         {snap.triggers_changed.length > 0 && <Caption>Changed since the last report: {snap.triggers_changed.map((c) => `${c.label} is now under "${SECTION[c.section]}"`).join("; ")}.</Caption>}
         <Caption>{snap.comparison_line}</Caption>
       </Card>
@@ -83,5 +77,19 @@ export function Report() {
       {snap.next_best_log && <Card><Label>Next best log</Label><p className="mt-1">{snap.next_best_log}</p></Card>}
       <p className="t-caption text-ink">{snap.footer}</p>
     </Screen>
+  );
+}
+
+/** The week as score badges: the text twin of the columns when charts are hidden. */
+function WeekBadges({ days, fmt }: { days: Snap["days"]; fmt: (d: string) => string }) {
+  return (
+    <ul className="grid grid-cols-7 gap-1" aria-label="Daily scores this week">
+      {days.map((d) => (
+        <li key={d.date} className="flex flex-col items-center gap-1">
+          <ScoreBadge size="sm" value={d.score ?? d.highest_logged} unknown={d.score === null} label={`${fmt(d.date)}: ${d.score ?? "no confirmed score"}`} />
+          <span className="t-caption">{Number(d.date.slice(8))}</span>
+        </li>
+      ))}
+    </ul>
   );
 }

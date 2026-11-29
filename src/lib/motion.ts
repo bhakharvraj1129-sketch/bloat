@@ -11,8 +11,13 @@ export const EASE_OUT = [0.2, 0, 0, 1] as const;
 /** The same curve as GSAP and CSS understand it. */
 export const EASE_OUT_CSS = "cubic-bezier(0.2, 0, 0, 1)";
 
-/** True when the person asked their device for less motion: then nothing moves, it just appears. */
+/**
+ * True when motion should be off: the device asks for less motion, or Reduce motion is on in You (set on
+ * <html data-motion="reduce">). Then nothing moves, it just appears. React code uses useReduceMotion()
+ * from src/lib/client/motion-pref.ts, which follows changes live.
+ */
 export function reducedMotion(): boolean {
-  if (typeof window === "undefined" || !window.matchMedia) return false;
-  return window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  if (typeof window === "undefined") return false;
+  if (document.documentElement.dataset.motion === "reduce") return true;
+  return !!window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 }

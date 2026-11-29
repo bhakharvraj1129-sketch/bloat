@@ -5,7 +5,7 @@ import { useState } from "react";
 import { Check, ChevronRight, Lock } from "lucide-react";
 import { Button, Caption, Card, Chip, ErrorState, Field, Label, Loading, ProTag, SaveStatus, Screen, Segmented, Sheet, inputClass } from "@/components/ui";
 import { QuestionField } from "@/components/question";
-import { ThemeSwitch } from "@/components/theme-switch";
+import { MotionSwitch, ThemeSwitch } from "@/components/theme-switch";
 import { RegionSelect, ZoneSelect } from "@/components/zone-select";
 import { zoneLabel, type Country } from "@/lib/regions";
 import { formatDate, localDate } from "@/lib/time";
@@ -169,6 +169,7 @@ export function Me({ testMode, passwordSignIn = false }: { testMode: boolean; pa
             <Segmented label="Units" value={shown("units")} onChange={(v) => { if (!profile.saving) patch({ units: v }); }} options={[{ value: "us", label: "US" }, { value: "metric", label: "Metric" }]} />
           </div>
           <ThemeSwitch />
+          <MotionSwitch />
           <div className="flex items-center justify-between gap-3">
             <p>What you want to find out: <strong>{s.profile.goals.length ? s.profile.goals.map((g) => optionLabel("ON-16", g)).join(", ") : "Not chosen"}</strong></p>
             <Button variant="quiet" full={false} onClick={() => setSheet("goal")}>Change</Button>

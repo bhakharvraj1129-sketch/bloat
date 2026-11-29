@@ -32,10 +32,12 @@ function TabLink({ id, href, label, icon: Icon, on }: (typeof TABS)[number] & { 
       className={cx("flex min-h-12 flex-col items-center justify-center gap-1 text-xs no-underline", on ? "font-bold text-brand-text" : "font-medium text-ink-muted")}
       data-tab={id}>
       {/* The active tab's icon sits in a soft pill that grows in from the middle (250ms). */}
-      <span className={cx("flex h-7 w-14 items-center justify-center rounded-pill", on && "tab-pill bg-brand-tint")}>
+      <span className={cx("flex h-7 w-full max-w-14 items-center justify-center rounded-pill", on && "tab-pill bg-brand-tint")}>
         <Icon size={22} strokeWidth={on ? 2.2 : 1.75} aria-hidden />
       </span>
-      {label}
+      {/* Very narrow screens (200% zoom on a phone): every tab keeps its icon and its name for screen readers,
+          but only the current tab shows its word, so the words never squeeze or overlap. Text keeps its size. */}
+      <span className={cx("whitespace-nowrap", !on && "max-[299px]:sr-only")}>{label}</span>
     </Link>
   );
 }
@@ -46,7 +48,7 @@ export function TabBar() {
   const [left, right] = [TABS.slice(0, 2), TABS.slice(2)];
   return (
     <nav aria-label="Main" className="fixed inset-x-0 bottom-0 z-30 border-t border-line bg-surface pb-[max(env(safe-area-inset-bottom),0.5rem)] pt-1.5 md:hidden">
-      <ul className="mx-auto grid max-w-lg grid-cols-5 items-center px-1.5">
+      <ul className="mx-auto grid max-w-lg grid-cols-5 items-center px-1.5 max-[299px]:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_auto_minmax(0,1fr)_minmax(0,1fr)] max-[299px]:px-1">
         {left.map((t) => <li key={t.id}><TabLink {...t} on={owner === t.id} /></li>)}
         <li className="flex justify-center">
           <Link href={LOG_HREF} replace={owner === "today"} data-press className="group -mt-5 inline-flex h-14 w-14 items-center justify-center rounded-md bg-brand text-on-brand no-underline hover:opacity-90">

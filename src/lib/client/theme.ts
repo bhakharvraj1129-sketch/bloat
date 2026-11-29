@@ -1,3 +1,5 @@
+import { reducedMotion } from "@/lib/motion";
+
 // The theme picked in You, kept on this device only (no health data). "system" follows the device.
 export const THEME_KEY = "bb-theme";
 export type ThemeChoice = "system" | "light" | "dark";
@@ -40,6 +42,6 @@ export function applyTheme(choice: ThemeChoice) {
   }
   // Cross-fade to the new theme (250ms, globals.css) where the browser can; otherwise switch at once.
   const doc = document as Document & { startViewTransition?: (update: () => void) => unknown };
-  if (doc.startViewTransition && !matchMedia("(prefers-reduced-motion: reduce)").matches) doc.startViewTransition(set);
+  if (doc.startViewTransition && !reducedMotion()) doc.startViewTransition(set);
   else set();
 }

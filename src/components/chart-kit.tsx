@@ -118,10 +118,12 @@ export function useChartsHidden(): boolean | null {
 }
 
 /** Draws its chart only when charts are not hidden. The numbers beside a chart stay either way. */
-export function ChartGate({ children, hide }: { children: ReactNode; hide?: boolean }) {
+export function ChartGate({ children, hide, fallback }: { children: ReactNode; hide?: boolean; fallback?: ReactNode }) {
   const h = useChartsHidden();
-  if (hide ?? h ?? true) return null;
-  return <>{children}</>;
+  const hidden = hide ?? h;
+  // While the account's choice is still being checked (null), neither shows, so nothing flashes.
+  if (hidden === false) return <>{children}</>;
+  return hidden === true && fallback ? <>{fallback}</> : null;
 }
 
 // ---------- Tooltip ----------

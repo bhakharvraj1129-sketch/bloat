@@ -2,7 +2,8 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { Caption, Card, Label, LinkButton } from "@/components/ui";
-import { Dumbbell, HourChart, SegmentedBar, TrendLine, ValueBars } from "@/components/charts";
+import { CoverageDonut, Dumbbell, HourChart, TrendLine, ValueBars } from "@/components/charts";
+import { BalloonPairList } from "@/components/balloons";
 import { ChartGate } from "@/components/chart-kit";
 import { DoctorLineBox, type DoctorLineData } from "@/components/doctorline";
 import { ProScreen, signed } from "@/components/pro";
@@ -10,7 +11,7 @@ import { useLoad } from "@/lib/client/hooks";
 import { formatDate, formatDuration, formatRange } from "@/lib/time";
 
 type Figures = { days: number; confirmed_days: number; typical_score: number | null; episodes_per_week: number | null; typical_episode_minutes: number | null; completeness: number | null };
-type Pattern = { label: string; with_days: number; without_days: number; mean_with: number | null; mean_without: number | null; first_half: number | null; second_half: number | null };
+type Pattern = { label: string; with_days: number; without_days: number; mean_with: number | null; mean_without: number | null; difference?: number | null; first_half: number | null; second_half: number | null };
 type Cycle = { state: string; cycles?: number; needed_cycles?: number; windows?: Record<string, number>; before?: { mean: number; days: number }; period?: { mean: number; days: number }; other?: { mean: number; days: number }; before_vs_other?: { difference: number; first_half: number | null; second_half: number | null } };
 type Med = { medicine: string; event: string; date: string; state: string; before_days: number; after_days: number; before_mean: number | null; after_mean: number | null; needed_before: number; needed_after: number };
 type Data = {
@@ -59,21 +60,18 @@ export function Journey() {
                   <Fig label="Typical strength" value={d.since.typical_strength === null ? "–" : String(d.since.typical_strength)} note={`${d.since.strength_readings} readings`} />
                   <Fig label="Typical episode" value={mins(d.since.typical_episode_minutes)} note={`${d.since.episodes_with_length} with a known end`} />
                 </div>
-                <ChartGate>
+                <ChartGate fallback={<div className="flex flex-col gap-1">
+                  {d.since.trend.some((w) => w.value !== null) && <Caption>Weekly average Bloat Score: {d.since.trend.map((w) => `week of ${formatDate(w.week_start, d.date_format, false)} ${w.value === null ? "no scored days" : `${w.value.toFixed(1)} (${w.days} ${w.days === 1 ? "day" : "days"})`}`).join("; ")}.</Caption>}
+                  {d.monthly.coverage.days > 0 && <Caption>Of {d.monthly.coverage.days} finished days: {d.monthly.coverage.confirmed} confirmed, {d.monthly.coverage.late} late review, {d.monthly.coverage.days - d.monthly.coverage.confirmed - d.monthly.coverage.late} with no score yet (not confirmed, needs a check, or nothing logged).</Caption>}
+                </div>}>
                   <div className="flex flex-col gap-1">
                     <p className="t-caption">Weekly average Bloat Score</p>
                     <TrendLine points={d.since.trend.map((w) => ({ label: formatDate(w.week_start, d.date_format, false), value: w.value, days: w.days }))} />
                   </div>
-                  {d.monthly.coverage.days > 0 && (
-                    <div className="flex flex-col gap-1.5">
-                      <p className="t-caption">Your finished days</p>
-                      <SegmentedBar label="Your finished days" parts={[
-                        { label: "Confirmed", value: d.monthly.coverage.confirmed, color: "var(--brand)", ink: "var(--on-brand)" },
-                        { label: "Late review", value: d.monthly.coverage.late, color: "var(--score-moderate)", ink: "var(--on-score)" },
-                        { label: "No score", value: Math.max(0, d.monthly.coverage.days - d.monthly.coverage.confirmed - d.monthly.coverage.late), color: "var(--line)", ink: "var(--ink)" },
-                      ]} />
-                    </div>
-                  )}
+                  <div className="flex flex-col gap-1.5">
+                    <p className="t-caption">How your finished days ended</p>
+                    <CoverageDonut confirmed={d.monthly.coverage.confirmed} late={d.monthly.coverage.late} days={d.monthly.coverage.days} period={range} />
+                  </div>
                 </ChartGate>
               </Card>
             </section>
@@ -111,14 +109,7 @@ export function Journey() {
               <Card className="flex flex-col gap-3">
                 <p className="t-body-strong">Patterns worth watching</p>
                 {d.records.worth_watching.length ? (
-                  <ul className="flex flex-col gap-2">
-                    {d.records.worth_watching.map((p) => (
-                      <li key={p.label} className="flex flex-col gap-2">
-                        <span>{p.label}: average {p.mean_with?.toFixed(1)} on {p.with_days} days with, {p.mean_without?.toFixed(1)} on {p.without_days} days without. <span className="t-caption">First half {signed(p.first_half)} · second half {signed(p.second_half)}</span></span>
-                        {p.mean_with !== null && p.mean_without !== null && <ChartGate><ValueBars label={`Average Bloat Score with and without ${p.label}`} rows={[{ label: "Days with", value: p.mean_with, days: p.with_days }, { label: "Days without", value: p.mean_without, days: p.without_days }]} /></ChartGate>}
-                      </li>
-                    ))}
-                  </ul>
+                  <BalloonPairList label="Patterns worth watching" rows={d.records.worth_watching} />
                 ) : <Caption>None yet. {d.records.header}</Caption>}
                 <Caption>{d.comparison_line}</Caption>
                 <Link href="/insights" className="font-semibold">Open possible triggers</Link>

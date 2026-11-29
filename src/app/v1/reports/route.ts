@@ -29,8 +29,11 @@ export const POST = route({ body, mutation: true, feature: "pattern_report" }, a
     if (snapshot.to >= u.today) throw new ApiError(422, "WEEK_NOT_FINISHED", "The weekly report covers a finished week.");
     // One snapshot per week: an existing, still-valid one is returned as it was first made.
     const { data: prior } = await ctx.db.from("reports").select("id,snapshot,created_at").eq("user_id", ctx.userId).eq("kind", "pattern").eq("range_from", snapshot.from).eq("stale", false).maybeSingle();
-    if (prior) return ok({ id: prior.id, snapshot: prior.snapshot, created_at: prior.created_at, reused: true });
-    return ctx.commit([{ op: "insert", table: "reports", row: { id, kind: "pattern", range_from: snapshot.from, range_to: snapshot.to, snapshot, versions: REPORT_VERSIONS } }], 201, { id, snapshot, reused: false });
+    // The account's date format travels beside the snapshot (not inside it), so the dates follow the setting
+    // as it is now, even on a report made earlier.
+    const date_format = u.profile.date_format;
+    if (prior) return ok({ id: prior.id, snapshot: prior.snapshot, created_at: prior.created_at, reused: true, date_format });
+    return ctx.commit([{ op: "insert", table: "reports", row: { id, kind: "pattern", range_from: snapshot.from, range_to: snapshot.to, snapshot, versions: REPORT_VERSIONS } }], 201, { id, snapshot, reused: false, date_format });
   }
   if (!isDate(b.from) || !isDate(b.to) || b.from > b.to || diffDays(b.to, b.from) > 91) throw new ApiError(422, "VALIDATION", "Choose a range of up to 92 days.");
   const to = b.to >= u.today ? addDays(u.today, -1) : b.to;

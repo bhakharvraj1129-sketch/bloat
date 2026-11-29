@@ -16,7 +16,6 @@ import { ActivitySheet, BowelSheet, ExerciseSheet } from "@/components/today/act
 import { ProToday } from "@/components/today/pro";
 import { question, tagLabel } from "@/lib/registry";
 import { SmoothList } from "@/components/glide";
-import { CountUp } from "@/components/count-up";
 
 type SheetName = null | "log" | "ongoing" | "end" | "end-earlier" | "still" | "meal" | "activity" | "exercise" | "bowel";
 
@@ -122,8 +121,11 @@ export function Today() {
     setSheetState(state.open_episode ? "ongoing" : "log");
   }
 
-  if (loading && !state) return <Screen title="Today" width="wide"><Loading what="Loading today" /></Screen>;
-  if (error && !state) return <Screen title="Today" width="wide"><ErrorState error={error} onRetry={reload} /></Screen>;
+  // The logo sits in the same place while Today loads, so the opening reveal plays with the first paint and
+  // the content simply arrives beside it.
+  const mark = <LogoMark size={36} className="md:hidden" />;
+  if (loading && !state) return <Screen title="Today" width="wide" action={mark}><Loading what="Loading today" /></Screen>;
+  if (error && !state) return <Screen title="Today" width="wide" action={mark}><ErrorState error={error} onRetry={reload} /></Screen>;
   if (!state || !state.onboarded) return null;
 
   const { today, profile, open_episode: ep } = state;
@@ -139,7 +141,7 @@ export function Today() {
   const confirmed = Math.min(progress.confirmed_days, progress.confirmed_needed);
   return (
     <Screen title="Today" width="wide" eyebrow={`${formatDate(today.date, profile.date_format)}${state.pro?.phase ? ` · ${state.pro.phase.label}` : ""}`}
-      action={<LogoMark size={36} className="md:hidden" />}>
+      action={mark}>
       {state.paused && <Card><p className="t-body-strong">Pro is paused</p><Caption>Your records are kept and free logging keeps working. <Link href="/me">Resume in You</Link></Caption></Card>}
 
       {!!state.consents_due?.length && <Reconfirm due={state.consents_due} onDone={() => { savedToast("Confirmed. Thank you."); reload(); }} />}
@@ -165,7 +167,7 @@ export function Today() {
                   <Label>Highest logged so far</Label>
                   {/* One spoken name for the figure, the same as what the screen shows (a provisional zero is 0). */}
                   <p className="font-display text-[2.5rem] font-extrabold leading-none tracking-[-0.02em] tabular" role="img" aria-label={`${highest} out of 10`}>
-                    <CountUp value={highest} /><span className="ml-1.5 align-baseline font-body text-lg font-medium tracking-normal text-ink-muted">/ 10</span>
+                    {highest}<span className="ml-1.5 align-baseline font-body text-lg font-medium tracking-normal text-ink-muted">/ 10</span>
                   </p>
                 </div>
                 <p className="font-semibold">

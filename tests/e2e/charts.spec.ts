@@ -64,7 +64,13 @@ test.describe("charts", () => {
 
     await c.page.goto("/journey");
     await expect(c.page.getByRole("img", { name: /Weekly average Bloat Score/ })).toBeVisible({ timeout: 20000 });
-    await expect(c.page.getByRole("img", { name: /^Your finished days: Confirmed 14/ })).toBeVisible();
+    // The doughnut: three groups that never overlap and add up to the stated total, with the period named.
+    const donut = c.page.getByRole("img", { name: /^Your finished days, .+ to .+: \d+ days\. Confirmed 14, Late review 0, No score yet \d+\.$/ });
+    await expect(donut).toBeVisible();
+    const [, total, none] = (await donut.getAttribute("aria-label"))!.match(/: (\d+) days\..*No score yet (\d+)\.$/)!;
+    expect(14 + 0 + Number(none)).toBe(Number(total));
+    // Worth watching as small balloon rows: the exact numbers in words beside the balloons.
+    await expect(c.page.getByRole("list", { name: "Patterns worth watching" })).toContainText("7.0 on 7 days with, 2.0 on 7 days without");
     await c.page.getByRole("button", { name: "Show as a table" }).first().click();
     await expect(c.page.getByRole("table", { name: "Weekly average Bloat Score" })).toBeVisible();
 
@@ -77,6 +83,10 @@ test.describe("charts", () => {
     await c.page.goto("/journey");
     await expect(c.page.getByText("Days tracked")).toBeVisible({ timeout: 20000 });
     await expect(c.page.getByRole("img", { name: /Weekly average Bloat Score/ })).toHaveCount(0);
+    await expect(c.page.getByRole("img", { name: /^Your finished days/ })).toHaveCount(0);
+    await expect(c.page.getByText(/^Of \d+ finished days: 14 confirmed, 0 late review, \d+ with no score yet/)).toBeVisible();
+    await expect(c.page.getByText(/Weekly average Bloat Score: week of /)).toBeVisible();
+    await expect(c.page.getByRole("list", { name: "Patterns worth watching" })).toContainText("7.0 on 7 days with, 2.0 on 7 days without");
   });
 
   test("History: the month calendar prints each day's number, rings today and marks a late review; the table twin and the chart's details work", async ({ context }) => {
@@ -84,6 +94,12 @@ test.describe("charts", () => {
     await logDay(c, addDays(c.today, -6), 6, true);
     await logDay(c, addDays(c.today, -5), 3, false, 3); // reviewed three days later: a late review
     await c.page.goto("/history");
+    // One switch shows the chart or the calendar (approved 29 Nov 2026); the chart comes first.
+    const view = c.page.getByRole("radiogroup", { name: "Show your days as" });
+    await expect(view.getByRole("radio", { name: "Chart" })).toHaveAttribute("aria-checked", "true", { timeout: 20000 });
+    await expect(c.page.getByRole("list", { name: /^Days in / })).toHaveCount(0);
+    await view.getByRole("radio", { name: "Calendar" }).click();
+    await expect(c.page.getByRole("img", { name: /^Daily Bloat Score for/ })).toHaveCount(0);
     const cal = c.page.getByRole("list", { name: /^Days in / });
     await expect(cal).toBeVisible({ timeout: 20000 });
     // Early in a month the two days can sit in the month before: step back once if needed.
@@ -98,15 +114,29 @@ test.describe("charts", () => {
     await expect(card.getByRole("table")).toContainText("Late review");
     await card.getByRole("button", { name: "Hide the table" }).click();
     await expect(card.getByRole("table")).toHaveCount(0);
+    // The choice is kept for this tab: back from a day, the calendar is still shown.
+    await cal.getByRole("link", { name: /: Bloat Score 6$/ }).click();
+    await expect(c.page).toHaveURL(/\/day\//);
+    await c.page.goBack();
+    await expect(c.page.getByRole("list", { name: /^Days in / })).toBeVisible({ timeout: 20000 });
+    await view.getByRole("radio", { name: "Chart" }).click();
     // The daily chart: pointing at a day shows its details card.
     const plot = c.page.getByRole("img", { name: /^Daily Bloat Score for/ });
-    const marks = plot.locator(".recharts-bar-rectangle path");
+    // The bars themselves (the chosen day also gets an outline path with no fill, which is not a bar).
+    const marks = plot.locator('.recharts-bar-rectangle path:not([fill="none"])');
     await expect(marks).toHaveCount(2); // the two finished days; days without a score are a "?", not a bar
+    await expect(plot.locator('.recharts-bar-rectangle path[fill="none"]')).toHaveCount(1); // one chosen day
     await marks.first().hover();
     await expect(c.page.locator(".recharts-tooltip-wrapper")).toContainText("Confirmed");
-    // Tapping a bar names the day and links to it.
-    await marks.first().click();
-    await expect(c.page.getByRole("status").filter({ hasText: "Bloat Score 6" })).toContainText("Open this day");
+    // The chosen day is always shown under the chart (no hovering needed): the latest day with a record first.
+    const chosen = c.page.getByRole("status").filter({ hasText: /Bloat Score 3/ });
+    await expect(chosen).toContainText("late review");
+    // Previous day moves the choice; tapping a bar chooses that day; the link opens it.
+    await c.page.getByRole("button", { name: "Previous day" }).click();
+    await expect(c.page.getByRole("status").filter({ hasText: "Bloat Score 6" })).toBeVisible();
+    await marks.last().click();
+    await expect(c.page.getByRole("status").filter({ hasText: "Bloat Score 3" })).toBeVisible();
+    await expect(c.page.getByRole("link", { name: /^Open / })).toBeVisible();
   });
 
   test("Day: the day at a glance draws the day's entries for Pro, and is not offered on Free", async ({ context, browser }) => {

@@ -2,7 +2,6 @@
 import { useEffect, useRef, useState } from "react";
 import { Check, Pause, Play } from "lucide-react";
 import { reducedMotion } from "@/lib/motion";
-import { CountUp } from "@/components/count-up";
 import { useBrowserValue } from "@/lib/client/browser-value";
 
 // The start page's sample phone (owner, 28 Nov 2026): a drawing of the Today screen that logs
@@ -79,7 +78,7 @@ export function HeroDemo() {
           <div className="demo-swap flex flex-col gap-2.5 rounded-md border border-line bg-surface p-3.5 [grid-area:1/1]" data-hidden={!saved || undefined}>
             <span className="text-[0.8125rem] text-ink-muted">Bloating now</span>
             <span className="flex items-baseline gap-1.5">
-              <span className="font-display text-[2.125rem] font-extrabold tabular leading-none text-ink">{saved ? <CountUp value={4} /> : "0"}</span>
+              <span className="font-display text-[2.125rem] font-extrabold tabular leading-none text-ink">{saved ? "4" : "0"}</span>
               <span className="text-sm text-ink-muted">of 10 · since 2:14 pm</span>
             </span>
             <span className="grid grid-cols-2 gap-2">

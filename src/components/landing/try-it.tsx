@@ -2,7 +2,6 @@
 import { useId, useState } from "react";
 import { Check, RotateCcw } from "lucide-react";
 import { Button, Chip, ChipGroup, StrengthScale } from "@/components/ui";
-import { CountUp } from "@/components/count-up";
 
 // "Try it" on the start page (owner, 28 Nov 2026): the real strength scale and choices from Log
 // bloating, on a sample card that fills in as you tap. It stays on this page: nothing is saved or
@@ -41,7 +40,7 @@ export function TryIt() {
         <div className="flex flex-col gap-4 rounded-lg border border-line bg-surface p-5 md:p-7" aria-live="polite">
           <p className="text-ink-muted">Bloating now</p>
           <p className="flex items-baseline gap-2">
-            {shown === null ? <span className="inline-block h-12 w-12 rounded-sm border-2 border-dashed border-line" aria-hidden /> : <span className="t-score leading-none"><CountUp value={shown} /></span>}
+            {shown === null ? <span className="inline-block h-12 w-12 rounded-sm border-2 border-dashed border-line" aria-hidden /> : <span className="t-score leading-none">{shown}</span>}
             <span className="text-ink-muted">{shown === null ? "Pick how strong it feels" : `of 10 · ${WHEN[saved?.when ?? when]}`}</span>
           </p>
           <div className="grid grid-cols-10 gap-1" aria-hidden>

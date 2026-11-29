@@ -1,6 +1,7 @@
 "use client";
 import { useEffect, useState, type ReactNode } from "react";
-import { LazyMotion, domAnimation, m, useReducedMotion } from "motion/react";
+import { LazyMotion, domAnimation, m } from "motion/react";
+import { useReduceMotion } from "@/lib/client/motion-pref";
 import { useAutoAnimate } from "@formkit/auto-animate/react";
 import { DUR, DUR_MS, EASE_OUT } from "@/lib/motion";
 
@@ -10,7 +11,7 @@ let settled = false;
 
 /** A screen glides in (fade and a short rise, 250ms) instead of snapping. Nothing moves with reduce motion. */
 export function Glide({ children }: { children: ReactNode }) {
-  const reduce = useReducedMotion();
+  const reduce = useReduceMotion();
   const [animate] = useState(() => settled);
   useEffect(() => { settled = true; }, []);
   return (
@@ -24,7 +25,11 @@ export function Glide({ children }: { children: ReactNode }) {
 
 /** A list whose items slide into place when they are added, removed or reordered (AutoAnimate, 250ms). */
 export function useSmoothList<T extends HTMLElement>() {
-  return useAutoAnimate<T>({ duration: DUR_MS.base, easing: "ease-out" })[0];
+  const reduce = useReduceMotion();
+  const [ref, enable] = useAutoAnimate<T>({ duration: DUR_MS.base, easing: "ease-out" });
+  // AutoAnimate follows the device's setting by itself; this also honours Reduce motion in You.
+  useEffect(() => { enable(!reduce); }, [reduce, enable]);
+  return ref;
 }
 
 /** A <ul> that animates its items in, out and into new places. */

@@ -1,13 +1,15 @@
 "use client";
 import { useState } from "react";
 import Link from "next/link";
-import { Area, AreaChart, Bar, BarChart, CartesianGrid, Cell, ReferenceArea, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
-import { LazyMotion, domAnimation, m, useReducedMotion } from "motion/react";
+import { Bar, BarChart, CartesianGrid, Cell, LabelList, Line, LineChart, ReferenceArea, ReferenceDot, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
+import { LazyMotion, domAnimation, m } from "motion/react";
+import { useReduceMotion } from "@/lib/client/motion-pref";
 import { ChevronLeft, ChevronRight, Clock } from "lucide-react";
 import { Caption, Card, Label, Segmented, cx } from "./ui";
 import { AXIS_TICK, Key, ScoreLegend, TableView, TipCard, scoreFill, scoreInk, scoreOutline } from "./chart-kit";
 import { formatDate } from "@/lib/time";
 import { DUR, DUR_MS, EASE_OUT } from "@/lib/motion";
+import { useSessionChoice } from "@/lib/client/session-choice";
 import type { DayRow } from "@/app/(app)/history/history";
 
 // Charts (Recharts and plain SVG/CSS; owner's toolkit of 27 Nov, chart system of 28 Nov 2026, DECISIONS.md
@@ -17,18 +19,28 @@ import type { DayRow } from "@/app/(app)/history/history";
 // twin, and grows in over 400ms (once, and again when its data changes); with reduce motion it just appears.
 
 function useChartMotion() {
-  const reduce = useReducedMotion();
+  const reduce = useReduceMotion();
   return { isAnimationActive: !reduce, animationDuration: DUR_MS.slow, animationEasing: "ease-out" as const };
 }
 
 const STATUS: Record<DayRow["status"], string> = { CONFIRMED: "Confirmed", LATE: "Late review", PROVISIONAL: "Not yet confirmed", CONFLICT: "Check this day", UNKNOWN: "No score" };
-const dayValue = (d: DayRow) => d.score ?? d.highest_logged;
-const dayText = (d: DayRow) => {
+const dayValue = (d: Pick<DayRow, "score" | "highest_logged">) => d.score ?? d.highest_logged;
+const dayText = (d: Pick<DayRow, "score" | "highest_logged">) => {
   const v = dayValue(d);
   if (d.score !== null) return `Bloat Score ${d.score}`;
   if (v !== null) return `Highest logged ${v}, not confirmed`;
   return "No score";
 };
+
+/** Whole percentages of a total that add up to exactly 100 (largest remainder), so a legend never shows 99 or 101. */
+export function sharesOf100(values: number[], total: number): number[] {
+  if (total <= 0) return values.map(() => 0);
+  const raw = values.map((v) => (v / total) * 100);
+  const out = raw.map(Math.floor);
+  const order = raw.map((r, i) => ({ i, rest: r - Math.floor(r) })).sort((a, b) => b.rest - a.rest || a.i - b.i);
+  for (let k = 0; k < 100 - out.reduce((a, b) => a + b, 0); k++) out[order[k % order.length]!.i]! += 1;
+  return out;
+}
 
 /** A bar path with a 4px rounded top and a square base. */
 function barPath(x: number, y: number, w: number, h: number) {
@@ -71,7 +83,7 @@ function DayTip({ active, payload, dateFormat }: { active?: boolean; payload?: A
 
 /** Daily Bloat Score for a week, a month or everything, with context shading. Tap or point at a day for its details. */
 export function DayChart({ days, dateFormat, context }: { days: DayRow[]; dateFormat: "MM/DD" | "DD/MM"; context: Array<{ from: string; to: string; kind: string }> }) {
-  const [range, setRange] = useState<"week" | "month" | "all">("month");
+  const [range, setRange] = useSessionChoice("bb-history-range", "month", ["week", "month", "all"] as const);
   const [picked, setPicked] = useState<DayRow | null>(null);
   const motion = useChartMotion();
   const shown = range === "week" ? days.slice(-7) : range === "month" ? days.slice(-30) : days;
@@ -81,6 +93,9 @@ export function DayChart({ days, dateFormat, context }: { days: DayRow[]; dateFo
     return { date: d.date, value: unknown ? 0 : v!, status: d.status, unknown, row: d };
   });
   const labelEvery = Math.max(1, Math.ceil(shown.length / 6));
+  // The chosen day: the one tapped, else the latest day with a record. Details never depend on hovering.
+  const sel = (picked && shown.some((d) => d.date === picked.date) ? picked : null) ?? [...shown].reverse().find((d) => d.status !== "UNKNOWN") ?? shown[shown.length - 1] ?? null;
+  const selAt = sel ? shown.findIndex((d) => d.date === sel.date) : -1;
   const areas = context.map((c) => {
     const a = shown.find((d) => d.date >= c.from)?.date;
     const b = [...shown].reverse().find((d) => d.date <= c.to)?.date;
@@ -97,24 +112,45 @@ export function DayChart({ days, dateFormat, context }: { days: DayRow[]; dateFo
           <BarChart data={data} margin={{ top: 10, right: 4, left: 0, bottom: 0 }} accessibilityLayer={false} barCategoryGap="18%">
             <CartesianGrid vertical={false} stroke="var(--line)" />
             {areas.map((c, i) => <ReferenceArea key={i} x1={c.a} x2={c.b} fill="var(--brand-tint)" fillOpacity={0.7} ifOverflow="extendDomain" />)}
-            <XAxis dataKey="date" tickLine={false} axisLine={{ stroke: "var(--line)" }} interval={labelEvery - 1} tick={AXIS_TICK} tickFormatter={(d: string) => formatDate(d, dateFormat, false)} />
+            <XAxis dataKey="date" tickLine={false} axisLine={{ stroke: "var(--line)" }} ticks={shown.filter((_, i) => (shown.length - 1 - i) % labelEvery === 0).map((d) => d.date)} interval="preserveStartEnd" minTickGap={10} tick={AXIS_TICK} tickFormatter={(d: string) => formatDate(d, dateFormat, false)} />
             <YAxis domain={[0, 10]} ticks={[0, 5, 10]} tickLine={false} axisLine={false} width={26} tick={AXIS_TICK} />
             <Tooltip cursor={{ fill: "var(--subtle)" }} content={<DayTip dateFormat={dateFormat} />} isAnimationActive={false} />
-            <Bar dataKey="value" maxBarSize={22} shape={<DayMark picked={picked?.date ?? null} />} onClick={(_, i) => setPicked(shown[i] ?? null)} {...motion} />
+            <Bar dataKey="value" maxBarSize={22} shape={<DayMark picked={sel?.date ?? null} />} onClick={(_, i) => setPicked(shown[i] ?? null)} {...motion} />
           </BarChart>
         </ResponsiveContainer>
       </div>
       <ScoreLegend />
       <Caption>Solid: confirmed. Hollow: late review. Dashed: highest logged, not yet confirmed. ?: no score.{context.length ? " Shaded: context you logged, such as a period or a medicine change." : ""}</Caption>
-      {picked && (
-        <p role="status" className="t-caption text-ink">
-          {formatDate(picked.date, dateFormat)}: {dayText(picked)}. <Link href={`/day/${picked.date}`} className="font-semibold">Open this day</Link>
-        </p>
+      {sel && (
+        <div className="flex flex-wrap items-center gap-x-3 gap-y-1 rounded-sm bg-subtle px-3 py-2">
+          <SelectedMark d={sel} />
+          <p role="status" aria-live="polite" className="flex min-w-[9rem] flex-1 flex-col text-sm">
+            <span className="font-semibold text-ink">{formatDate(sel.date, dateFormat)}</span>
+            <span className="text-ink">{dayText(sel)}{sel.status === "LATE" || sel.status === "CONFLICT" ? ` (${STATUS[sel.status].toLowerCase()})` : ""}</span>
+            {(sel.episodes > 0 || sel.meals > 0) && <span className="text-ink-muted">{sel.episodes} bloating, {sel.meals} {sel.meals === 1 ? "meal" : "meals"}</span>}
+          </p>
+          <div className="ml-auto flex shrink-0 items-center gap-1">
+            <button type="button" aria-label="Previous day" disabled={selAt <= 0} onClick={() => setPicked(shown[selAt - 1] ?? null)} className="inline-flex h-11 w-11 items-center justify-center rounded-sm text-ink hover:bg-surface disabled:opacity-35"><ChevronLeft size={20} aria-hidden /></button>
+            <button type="button" aria-label="Next day" disabled={selAt >= shown.length - 1} onClick={() => setPicked(shown[selAt + 1] ?? null)} className="inline-flex h-11 w-11 items-center justify-center rounded-sm text-ink hover:bg-surface disabled:opacity-35"><ChevronRight size={20} aria-hidden /></button>
+          </div>
+        </div>
       )}
+      {sel && <Link href={`/day/${sel.date}`} className="-mt-1 self-start text-sm font-semibold">Open {formatDate(sel.date, dateFormat, false)}</Link>}
       <TableView caption="Daily Bloat Score" head={["Day", "Score", "Status"]}
         rows={[...shown].reverse().map((d) => [formatDate(d.date, dateFormat), dayValue(d) ?? "?", STATUS[d.status]])} />
     </Card>
   );
+}
+
+/** The chosen day's number in the score ramp (a "?" when it has no score), the same marks as the bars. */
+function SelectedMark({ d }: { d: DayRow }) {
+  const v = dayValue(d);
+  const unknown = d.status === "UNKNOWN" || v === null;
+  const solid = d.status === "CONFIRMED";
+  const style = unknown ? { background: "var(--surface)", borderColor: "var(--control)", borderStyle: "dashed" as const, color: "var(--ink-muted)" }
+    : solid ? { background: scoreFill(v), borderColor: scoreOutline(v) === "none" ? scoreFill(v) : scoreOutline(v), color: scoreInk(v) }
+    : { background: "var(--surface)", borderColor: scoreFill(v) === "var(--score-mild)" ? "var(--control)" : scoreFill(v), borderStyle: d.status === "LATE" ? "solid" as const : "dashed" as const, color: "var(--ink)" };
+  return <span aria-hidden className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full border-2 font-display text-lg font-extrabold tabular" style={style}>{unknown ? "?" : v}</span>;
 }
 
 // ===================================================================================== Month calendar
@@ -191,7 +227,7 @@ export function MonthCalendar({ days, today, dateFormat, context }: { days: DayR
 /** Labelled bars on the 0 to 10 Bloat Score scale, for comparing averages. One measure, so one colour;
  *  each bar is named in text and its average and day count are printed at its end. */
 export function ValueBars({ rows, label, emphasis }: { rows: Array<{ label: string; value: number; days: number }>; label: string; emphasis?: number }) {
-  const reduce = useReducedMotion();
+  const reduce = useReduceMotion();
   return (
     <LazyMotion features={domAnimation} strict>
       <div className="flex flex-col gap-1.5">
@@ -213,45 +249,6 @@ export function ValueBars({ rows, label, emphasis }: { rows: Array<{ label: stri
           <span className="relative h-4 text-[0.6875rem] text-ink-muted"><span className="absolute left-0">0</span><span className="absolute left-1/2 -translate-x-1/2">5</span><span className="absolute right-0">10</span></span>
           <span />
         </div>
-      </div>
-    </LazyMotion>
-  );
-}
-
-/** "Points the same way in both halves": the difference in each half of the period, either side of zero. */
-export function HalvesCheck({ first, second }: { first: number | null; second: number | null }) {
-  const reduce = useReducedMotion();
-  const vals = [first, second];
-  const max = Math.max(2, ...vals.map((v) => Math.ceil(Math.abs(v ?? 0))));
-  const same = first !== null && second !== null && first !== 0 && second !== 0 && Math.sign(first) === Math.sign(second);
-  const fmt = (v: number | null) => (v === null ? "–" : `${v > 0 ? "+" : v < 0 ? "−" : ""}${Math.abs(v).toFixed(1)}`);
-  return (
-    <LazyMotion features={domAnimation} strict>
-      <div className="flex flex-col gap-1.5 rounded-sm border border-line p-3">
-        <p className="t-caption text-ink">Difference in each half of the period</p>
-        <ul className="m-0 flex list-none flex-col gap-2 p-0">
-          {[["First half", first], ["Second half", second]].map(([name, v], i) => {
-            const val = v as number | null;
-            const w = val === null ? 0 : (Math.abs(val) / max) * 50;
-            return (
-              <li key={name as string} className="grid grid-cols-[5.5rem_1fr_3rem] items-center gap-2">
-                <span className="text-sm text-ink">{name as string}</span>
-                <span className="relative h-3" aria-hidden>
-                  <span className="absolute inset-y-[-3px] left-1/2 w-0.5 -translate-x-1/2 bg-ink" />
-                  {val !== null && val !== 0 && (
-                    <m.span className={cx("absolute inset-y-0", val > 0 ? "left-1/2 origin-left rounded-r-[4px]" : "right-1/2 origin-right rounded-l-[4px]")} style={{ width: `${w}%`, background: "var(--ink-muted)" }}
-                      initial={reduce ? false : { scaleX: 0 }} animate={{ scaleX: 1 }} transition={{ duration: DUR.slow, ease: EASE_OUT, delay: i * 0.06 }} />
-                  )}
-                </span>
-                <span className="text-right text-sm font-semibold tabular text-ink">{fmt(val)}</span>
-              </li>
-            );
-          })}
-        </ul>
-        <div className="grid grid-cols-[5.5rem_1fr_3rem] gap-2 text-[0.6875rem] text-ink-muted" aria-hidden>
-          <span /><span className="flex justify-between"><span>lower with it</span><span>higher with it</span></span><span />
-        </div>
-        <p className="t-caption">{first === null || second === null ? "Not enough days in one of the halves." : same ? "Both halves point the same way." : "The halves point different ways."}</p>
       </div>
     </LazyMotion>
   );
@@ -287,30 +284,9 @@ export function Dumbbell({ rows, fromLabel, toLabel }: { rows: Array<{ label: st
 
 // ===================================================================================== Parts and counts
 
-/** One whole split into parts (for example confirmed, late and unscored days), with a legend of counts. */
-export function SegmentedBar({ parts, label }: { parts: Array<{ label: string; value: number; color: string; ink: string }>; label: string }) {
-  const total = parts.reduce((a, p) => a + p.value, 0);
-  if (!total) return null;
-  return (
-    <div className="flex flex-col gap-2">
-      <div className="flex h-7 w-full gap-0.5" role="img" aria-label={`${label}: ${parts.map((p) => `${p.label} ${p.value}`).join(", ")}`}>
-        {parts.filter((p) => p.value > 0).map((p) => {
-          const share = p.value / total;
-          return (
-            <span key={p.label} className="flex items-center overflow-visible rounded-[4px] px-2 text-xs font-semibold tabular" style={{ flexGrow: p.value, flexBasis: 0, background: p.color, color: p.ink }}>
-              {share >= 0.18 ? `${Math.round(share * 100)}%` : ""}
-            </span>
-          );
-        })}
-      </div>
-      <Key items={parts.map((p) => ({ label: `${p.label} ${p.value}`, color: p.color }))} />
-    </div>
-  );
-}
-
 /** Rows of a name, a thin meter and a figure (for example "4 of 7 days"). */
 export function MeterList({ rows, max, unit, label }: { rows: Array<{ label: string; value: number }>; max: number; unit: (v: number) => string; label: string }) {
-  const reduce = useReducedMotion();
+  const reduce = useReduceMotion();
   return (
     <LazyMotion features={domAnimation} strict>
       <ul className="m-0 flex list-none flex-col gap-2.5 p-0" aria-label={label}>
@@ -344,13 +320,14 @@ export function HourChart({ hours }: { hours: number[] }) {
       <p className="text-sm font-semibold text-ink">{sentence}</p>
       <div role="img" aria-label={`Bloating starts by hour of day. ${sentence}`} className="h-[120px] w-full">
         <ResponsiveContainer width="100%" height="100%">
-          <BarChart data={data} margin={{ top: 4, right: 18, left: 18, bottom: 0 }} accessibilityLayer={false} barCategoryGap="20%">
+          <BarChart data={data} margin={{ top: 18, right: 18, left: 18, bottom: 0 }} accessibilityLayer={false} barCategoryGap="20%">
             <CartesianGrid vertical={false} stroke="var(--line)" />
-            <XAxis dataKey="h" tickLine={false} axisLine={{ stroke: "var(--line)" }} ticks={[0, 6, 12, 18, 23]} interval={0} tick={AXIS_TICK} tickFormatter={(h: number) => label(h)} />
+            <XAxis dataKey="h" tickLine={false} axisLine={{ stroke: "var(--line)" }} ticks={[0, 6, 12, 18, 23]} interval="preserveStartEnd" minTickGap={6} tick={AXIS_TICK} tickFormatter={(h: number) => label(h)} />
             <YAxis hide domain={[0, max]} />
             <Tooltip cursor={{ fill: "var(--subtle)" }} isAnimationActive={false}
               content={({ active, payload }) => { const p = active ? (payload?.[0]?.payload as { h: number; n: number } | undefined) : undefined; return p ? <TipCard title={`${label(p.h)} to ${label((p.h + 1) % 24)}`} rows={[{ value: String(p.n), label: p.n === 1 ? "start" : "starts" }]} /> : null; }} />
             <Bar dataKey="n" maxBarSize={12} radius={[4, 4, 0, 0]} {...motion}>
+              <LabelList dataKey="n" position="top" offset={4} content={(p) => Number(p.value) === max ? <text x={Number(p.x ?? 0) + Number(p.width ?? 0) / 2} y={Number(p.y ?? 0) - 4} textAnchor="middle" fontSize={11} fontWeight={700} fill="var(--ink)">{String(p.value)}</text> : <g />} />
               {data.map((d) => <Cell key={d.h} fill={d.n === max ? "var(--brand)" : "var(--control)"} fillOpacity={d.n ? 1 : 0.25} />)}
             </Bar>
           </BarChart>
@@ -361,7 +338,7 @@ export function HourChart({ hours }: { hours: number[] }) {
   );
 }
 
-/** Weekly average Bloat Score as a line with a soft area. Weeks without scores are gaps, never zeros. */
+/** Weekly average Bloat Score as a line. A week without scores is a real gap (the line stops), marked "?", never a zero. */
 export function TrendLine({ points }: { points: Array<{ label: string; value: number | null; days?: number }> }) {
   const motion = useChartMotion();
   const known = points.filter((p) => p.value !== null);
@@ -375,19 +352,115 @@ export function TrendLine({ points }: { points: Array<{ label: string; value: nu
     <div className="flex flex-col gap-2">
       <div role="img" aria-label={`Weekly average Bloat Score: ${known.map((p) => `${p.label} ${p.value!.toFixed(1)}`).join(", ")}.`} className="h-[160px] w-full">
         <ResponsiveContainer width="100%" height="100%">
-          <AreaChart data={data} margin={{ top: 12, right: 28, left: 0, bottom: 0 }} accessibilityLayer={false}>
+          <LineChart data={data} margin={{ top: 16, right: 28, left: 0, bottom: 0 }} accessibilityLayer={false}>
             <CartesianGrid vertical={false} stroke="var(--line)" />
             <YAxis domain={[0, 10]} ticks={[0, 5, 10]} tickLine={false} axisLine={false} width={26} tick={AXIS_TICK} />
             <XAxis dataKey="i" tickLine={false} axisLine={{ stroke: "var(--line)" }} ticks={ticks} interval={0} tick={AXIS_TICK} tickFormatter={(i: number) => data[i]?.label ?? ""} />
             <Tooltip cursor={{ stroke: "var(--control)", strokeWidth: 1 }} isAnimationActive={false}
               content={({ active, payload }) => { const p = active ? (payload?.[0]?.payload as (typeof data)[number] | undefined) : undefined; return p ? <TipCard title={`Week of ${p.label}`} rows={[{ value: p.value === null ? "–" : p.value.toFixed(1), label: p.value === null ? "no scored days" : `average${p.days ? ` · ${p.days} ${p.days === 1 ? "day" : "days"}` : ""}`, mark: "var(--brand)" }]} /> : null; }} />
-            <Area type="linear" dataKey="value" stroke="var(--brand)" strokeWidth={2} fill="var(--brand)" fillOpacity={0.1} connectNulls={false}
+            {data.filter((d) => d.value === null).map((d) => <ReferenceDot key={`gap-${d.i}`} x={d.i} y={0} r={0} ifOverflow="visible" label={{ value: "?", position: "top", offset: 6, fill: "var(--ink-muted)", fontSize: 12 }} />)}
+            <Line type="linear" dataKey="value" stroke="var(--brand)" strokeWidth={2} connectNulls={false}
               dot={{ r: 4, fill: "var(--brand)", stroke: "var(--surface)", strokeWidth: 2 }} activeDot={{ r: 5, fill: "var(--brand)", stroke: "var(--surface)", strokeWidth: 2 }}
               label={(p: { x?: number | string; y?: number | string; index?: number }) => p.index === last.i ? <text x={Number(p.x ?? 0) + 8} y={Number(p.y ?? 0) + 4} fontSize={12} fontWeight={700} fill="var(--ink)">{last.value!.toFixed(1)}</text> : <g />} {...motion} />
-          </AreaChart>
+          </LineChart>
         </ResponsiveContainer>
       </div>
-      <TableView caption="Weekly average Bloat Score" head={["Week of", "Average", "Days"]} rows={data.map((d) => [d.label, d.value === null ? "–" : d.value.toFixed(1), d.days ?? "–"])} />
+      {data.some((d) => d.value === null) && <Caption>?: a week with no scored days. The line stops there instead of guessing (it is never 0).</Caption>}
+      <TableView caption="Weekly average Bloat Score" head={["Week of", "Average", "Days"]} rows={data.map((d) => [d.label, d.value === null ? "No scored days" : d.value.toFixed(1), d.days ?? "–"])} />
+    </div>
+  );
+}
+
+// ===================================================================================== Parts of a whole
+
+/**
+ * How finished days ended, as a doughnut: confirmed, late review, and no score yet. The three groups are
+ * the server's own counts: they do not overlap and together make every finished day of the stated period.
+ * "No score yet" covers days not confirmed, days that need a check and days with nothing logged, so it is
+ * never called "not logged". Percentages show only from 10 days up; with no finished day there is no ring.
+ */
+export function CoverageDonut({ confirmed, late, days, period, label = "Your finished days" }: { confirmed: number; late: number; days: number; period: string | null; label?: string }) {
+  const reduce = useReduceMotion();
+  if (!days) return <Caption>No finished days yet, so there is nothing to divide.</Caption>;
+  // The three groups must fit the total exactly; if the counts ever disagree, show no ring rather than a wrong one.
+  if (confirmed < 0 || late < 0 || confirmed + late > days) return null;
+  const none = days - confirmed - late;
+  const parts = [
+    { key: "confirmed", label: "Confirmed", note: "", value: confirmed, fill: "var(--brand)", stroke: "var(--brand)", dash: undefined as string | undefined },
+    { key: "late", label: "Late review", note: "", value: late, fill: "var(--brand-tint)", stroke: "var(--brand)", dash: undefined },
+    { key: "none", label: "No score yet", note: "not confirmed, needs a check, or nothing logged", value: none, fill: "var(--surface)", stroke: "var(--control)", dash: "3 2.5" },
+  ];
+  const R = 46, r = 30, C = 60, GAP = parts.filter((p) => p.value > 0).length > 1 ? 0.035 : 0; // radians of space between slices
+  // Percentages are a presentation choice: shown from 10 days up, rounded so the three always add up to 100.
+  const shares = sharesOf100(parts.map((p) => p.value), days);
+  const pct = (i: number) => (days >= 10 ? ` · ${shares[i]}%` : "");
+  let a0 = -Math.PI / 2;
+  const arcs = parts.filter((p) => p.value > 0).map((p) => {
+    const sweep = (p.value / days) * Math.PI * 2;
+    const s = a0 + GAP / 2, e = a0 + sweep - GAP / 2;
+    a0 += sweep;
+    if (p.value === days) return { ...p, d: `M ${C} ${C - R} A ${R} ${R} 0 1 1 ${C - 0.01} ${C - R} Z M ${C} ${C - r} A ${r} ${r} 0 1 0 ${C - 0.01} ${C - r} Z` };
+    const big = e - s > Math.PI ? 1 : 0;
+    const pt = (rad: number, a: number) => `${(C + rad * Math.cos(a)).toFixed(2)} ${(C + rad * Math.sin(a)).toFixed(2)}`;
+    return { ...p, d: `M ${pt(R, s)} A ${R} ${R} 0 ${big} 1 ${pt(R, e)} L ${pt(r, e)} A ${r} ${r} 0 ${big} 0 ${pt(r, s)} Z` };
+  });
+  return (
+    <LazyMotion features={domAnimation} strict>
+      <div className="flex flex-wrap items-center gap-x-6 gap-y-3">
+        <m.svg width={120} height={120} viewBox="0 0 120 120" role="img" aria-label={`${label}${period ? `, ${period}` : ""}: ${days} days. ${parts.map((p) => `${p.label} ${p.value}`).join(", ")}.`}
+          initial={reduce ? false : { opacity: 0, scale: 0.96 }} animate={{ opacity: 1, scale: 1 }} transition={{ duration: reduce ? 0 : DUR.fast, ease: EASE_OUT }} className="shrink-0">
+          {arcs.map((a) => <path key={a.key} d={a.d} fillRule="evenodd" fill={a.fill} stroke={a.stroke} strokeWidth={a.key === "confirmed" ? 0 : 1.25} strokeDasharray={a.dash} />)}
+          <text x={C} y={C + 2} textAnchor="middle" className="font-display" fontSize={22} fontWeight={800} fill="var(--ink)">{days}</text>
+          <text x={C} y={C + 17} textAnchor="middle" fontSize={10} fill="var(--ink-muted)">days</text>
+        </m.svg>
+        <div className="flex min-w-0 flex-col gap-2">
+          {period && <p className="t-caption">{period}</p>}
+          <ul className="m-0 flex list-none flex-col gap-1.5 p-0 text-sm">
+            {parts.map((p, i) => (
+              <li key={p.key} className="flex items-start gap-2">
+                <span aria-hidden className="mt-[3px] h-3 w-3 shrink-0 rounded-[3px] border" style={{ background: p.fill, borderColor: p.stroke, borderStyle: p.dash ? "dashed" : "solid" }} />
+                <span className="text-ink"><strong className="font-semibold tabular">{p.value}</strong> {p.label.toLowerCase()}{pct(i)}{p.note && <span className="block text-xs text-ink-muted">{p.note}</span>}</span>
+              </li>
+            ))}
+          </ul>
+        </div>
+      </div>
+    </LazyMotion>
+  );
+}
+
+/** A week of days for the weekly report: columns on the fixed 0 to 10 scale with the number printed. Static, so it prints. */
+export type WeekDay = Pick<DayRow, "date" | "status" | "score" | "highest_logged">;
+export function WeekColumns({ days, dateFormat }: { days: WeekDay[]; dateFormat: "MM/DD" | "DD/MM" }) {
+  const H = 96, top = 18, colW = 26, W = days.length * 44;
+  return (
+    <div className="flex flex-col gap-1.5">
+      <svg width="100%" viewBox={`0 0 ${W} ${H + top + 30}`} style={{ maxWidth: W * 1.25 }} role="img" aria-label={`This week's days: ${days.map((d) => `${formatDate(d.date, dateFormat, false)} ${dayText(d)}`).join("; ")}.`}>
+        <line x1={0} x2={days.length * 44} y1={top + H} y2={top + H} stroke="var(--line)" />
+        {days.map((d, i) => {
+          const v = dayValue(d);
+          const unknown = d.status === "UNKNOWN" || v === null;
+          const x = i * 44 + (44 - colW) / 2;
+          const h = unknown ? 0 : Math.max(3, (v! / 10) * H);
+          const solid = d.status === "CONFIRMED";
+          return (
+            <g key={d.date}>
+              {unknown ? <text x={x + colW / 2} y={top + H - 6} textAnchor="middle" fontSize={13} fill="var(--ink-muted)">?</text> : (
+                <>
+                  <path d={barPath(x, top + H - h, colW, h)} fill={solid ? scoreFill(v) : "var(--surface)"} stroke={solid ? (scoreOutline(v) === "none" ? scoreFill(v) : scoreOutline(v)) : scoreFill(v) === "var(--score-mild)" ? "var(--control)" : scoreFill(v)}
+                    strokeWidth={solid ? 1 : 2} strokeDasharray={d.status === "PROVISIONAL" || d.status === "CONFLICT" ? "3 3" : undefined} />
+                  <text x={x + colW / 2} y={top + H - h - 5} textAnchor="middle" fontSize={12} fontWeight={700} fill="var(--ink)">{v}</text>
+                </>
+              )}
+              <text x={x + colW / 2} y={top + H + 16} textAnchor="middle" fontSize={11} fill="var(--ink-muted)">{new Date(`${d.date}T12:00:00Z`).toLocaleDateString("en-US", { weekday: "narrow", timeZone: "UTC" })}</text>
+              <text x={x + colW / 2} y={top + H + 28} textAnchor="middle" fontSize={10} fill="var(--ink-muted)">{Number(d.date.slice(8))}</text>
+            </g>
+          );
+        })}
+      </svg>
+      <Caption>Solid: confirmed. Hollow: late review. Dashed: not confirmed yet. ?: no score.</Caption>
+      <TableView caption="This week's days" head={["Day", "Score", "Status"]}
+        rows={days.map((d) => [formatDate(d.date, dateFormat), dayValue(d) ?? "?", STATUS[d.status]])} />
     </div>
   );
 }
