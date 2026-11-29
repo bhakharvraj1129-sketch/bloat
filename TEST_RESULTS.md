@@ -1,8 +1,61 @@
 # Test results
 
-Last run: 29 Nov 2026 (the integrated review candidate: charts, motion and app experience, local only on branch `patterns-charts`, not published; see the first section). Before that: 29 Nov 2026 (Balloons on Possible triggers, local only on branch `patterns-charts`, not published; see the first section). Before that: 28 Nov 2026 (the outside review checked and fixed, the interface review and the stronger gate, commit `96c31de`, published by run 26 as `dpl_DnksGeN4cRVvviFHtwyeAW1vQwdL`). Before that: charts, graphs and pattern diagrams, commit `0bfa329`, published by run 25 as `dpl_7aBmbLFDaUjXm6WBcfqWm2XKDKG1`. Before that: the animated start page with before-and-after and flip cards, commit `0fc6d11`, published by run 24 as `dpl_9ZxDR1j2tSNyrWqDRtqT1RB6CV9C` (run 23 did not publish). Before that: the motion and design pass, commit `7953a6a`, published by run 22 as `dpl_FCsJjMaBkxJ87uNHu8tKyK8MUvGK`. Before that: 27 Nov 2026 (the owner's answers D33 to D35 and the state list, commit `c91169c`, published by run 21 as `dpl_9Gxh4m9E7Pf4d3nqvDoRnauck6R9`). Before that: design v2, commit `3120a26`, run 20. Before that: the first invited acceptance round, commit `35c947b`. The newest results are first; older sections follow. Local, CI and hosted results are kept apart below. Synthetic accounts and mock billing everywhere; labelled mock AI in local tests only (the candidate has AI off).
+Last run: 29 Nov 2026 (the integrated candidate's second verification round, commit `04c3fa7`, local only, not published; see the first section). Before that: 29 Nov 2026 (the integrated review candidate: charts, motion and app experience, local only on branch `patterns-charts`, not published; see the first section). Before that: 29 Nov 2026 (Balloons on Possible triggers, local only on branch `patterns-charts`, not published; see the first section). Before that: 28 Nov 2026 (the outside review checked and fixed, the interface review and the stronger gate, commit `96c31de`, published by run 26 as `dpl_DnksGeN4cRVvviFHtwyeAW1vQwdL`). Before that: charts, graphs and pattern diagrams, commit `0bfa329`, published by run 25 as `dpl_7aBmbLFDaUjXm6WBcfqWm2XKDKG1`. Before that: the animated start page with before-and-after and flip cards, commit `0fc6d11`, published by run 24 as `dpl_9ZxDR1j2tSNyrWqDRtqT1RB6CV9C` (run 23 did not publish). Before that: the motion and design pass, commit `7953a6a`, published by run 22 as `dpl_FCsJjMaBkxJ87uNHu8tKyK8MUvGK`. Before that: 27 Nov 2026 (the owner's answers D33 to D35 and the state list, commit `c91169c`, published by run 21 as `dpl_9Gxh4m9E7Pf4d3nqvDoRnauck6R9`). Before that: design v2, commit `3120a26`, run 20. Before that: the first invited acceptance round, commit `35c947b`. The newest results are first; older sections follow. Local, CI and hosted results are kept apart below. Synthetic accounts and mock billing everywhere; labelled mock AI in local tests only (the candidate has AI off).
 
 Each result is one of: **passed** (it ran and the outcome was right), **expected failure** (marked to fail until a known defect is fixed; never counted as passed), **skipped** (did not run), **failed**, or **not performed** (nobody has run it).
+
+## Integrated candidate, second verification round (29 Nov 2026): local results, branch `patterns-charts`, not published
+
+**Final candidate: commit `04c3fa7`** (app code last changed in `296a7ac`; `04c3fa7` changes one test). Built from that commit (`/v1/version` answered `04c3fa739124`). Two servers from the same build: normal (port 3100) and beta settings (port 3200: AI off, Learn, daily cards and experiments off, password sign-in). Local Supabase reset before the final runs (local only). Chromium only (Pixel 7 emulation); Firefox and WebKit are not installed here. Playwright retries are 0 (none configured); traces kept for any failure.
+
+**Final complete runs on `04c3fa7`:**
+
+| Run | Tests | Passed | Failed | Skipped | Retried | Not run | Notes |
+|---|---|---|---|---|---|---|---|
+| Typecheck | all | all | 0 | | | | |
+| Lint | all | all | 0 | | | | 0 errors, 5 warnings in files this work did not change; review scripts linted as Node CommonJS |
+| Rule tests | 125 | 125 | 0 | 0 | 0 | 0 | 5 new (`build-name.test.ts`) |
+| API, normal | 180 | 170 | 0 | 10 | 0 | 0 | The 10 are beta-only |
+| API, beta settings | 10 | 10 | 0 | 0 | 0 | 0 | |
+| **Full browser suite, normal** | **350** | **343** | **0** | **7** | **0** | **0** | The 7 need the beta settings or password sign-in and run in the next row |
+| **Browser, complete beta-settings set** | **65** | **65** | **0** | **0** | **0** | **0** | The gate's 41, Balloons 5, experience 19 |
+
+**Earlier runs this round (kept, in order):**
+
+| Run | Commit | Settings | Tests | Passed | Failed | Skipped | Not run | What happened |
+|---|---|---|---|---|---|---|---|---|
+| Experience file, first | working tree | normal | 19 | 16 | 3 | 0 | 0 | Three test-data mistakes (History lists days from the account's start); tests corrected |
+| Full browser suite | `296a7ac` | normal | 350 | 342 | 1 | 7 | 0 | The new page-load test expected the new offline helper to control the first page within 10 s |
+| Beta set | `296a7ac` | beta | 65 | 64 | 1 | 0 | 0 | Same test |
+| Experience file | test fixed (uncommitted) | normal | 19 | 19 | 0 | 0 | 0 | |
+| Every file before and including experience | test fixed (uncommitted) | normal | 74 | 72 | 0 | 2 | 0 | Then committed as `04c3fa7` |
+| Sheet-close probe, old wait | `ba312bc` build | normal | 20 loads | 16 | 4 cancelled | | | Root cause of net::ERR_ABORTED reproduced |
+| Sheet-close probe, new wait | same | normal | 20 loads | 20 | 0 | | | |
+| First-visit probes | `ba312bc` build | normal, beta, under CPU load | 170 loads | 170 | 0 | | | First visit, repeat visit, service worker blocked: no cancelled load |
+
+**Correction to the first round:** its last full run was not a clean pass. It had **341** tests (not 340; it included the new 195 px test): 333 passed, 1 failed, 6 skipped, 1 not run (the beta-only password-forms test, in the same in-order group after the failure); only targeted reruns passed after it. The two runs before it: 340 tests, 320 passed, 1 failed, 6 skipped, 13 not run; then 330 passed, 1 failed, 6 skipped, 3 not run.
+
+**Navigation flake, root cause proven:** closing a sheet removes its history entry with history.back() a moment later; a page load the test started before that step finished was cancelled (net::ERR_ABORTED). The old test wait (dialog gone + network idle) did not cover it, because "network idle" returns at once on a page that is already idle. Fix: tests wait for that observable state (`tests/e2e/sheet-history.ts`), in three tests; a 300 ms pause in `beta.spec.ts` was replaced the same way. The earlier service-worker explanation was wrong and its extra wait was removed. A person cannot act inside that window; the app's own navigation already waits (`sheetsSettled()`).
+
+**Large text (simulations, not real browser zoom or a phone's text setting):** checked with a 195 x 422 CSS px viewport and with the root text doubled on a 390 px window. Before: with doubled text the bar's words collided, Today, History, the calendar header, Possible triggers, Your journey and the weekly report were wider than the window; at 195 px Today with records overflowed, the bar showed only the current tab's word and the calendar's cells were unreadable. After: no screen wider than the window in either mode, every tab's word visible, the calendar a list of dated days where seven columns do not fit (`experience.spec.ts`; `boards/5-large-text-before-after.png`).
+
+**Update and install:** the version answer is never stored (`Cache-Control: no-store`) and names the build (Vercel's deployment id on hosted builds, proven by the naming rule's unit tests, not on a real deployment); failed, offline, non-JSON, empty and "local" answers give no notice; the notice waits while a sheet is open; Reload checked again at the tap kept the page for a sheet opened and for a save started after the notice appeared; it never reloaded by itself; Later is final for that build on that page (fake clock). Install: the browser's prompt **simulated** in the test, accepted and dismissed, hides the card for good; no real installation. Sign-out: the offline helper held only public files, sign-out emptied it, and the next account saw only its own records.
+
+**Performance** (median of 3, gzip as received, local server; "own" = Next.js prefetching blocked; "slow" = Chromium throttled to 1.6 Mbps / 750 kbps / 150 ms with a 4x slower CPU; a desktop profile, not a phone; the run-to-run spread was about 10%):
+
+| Screen | Own script, before → now (KB) | Prefetched for the tab bar, before → now (KB) | Time to content, slow profile, before → now (ms) |
+|---|---|---|---|
+| Start page | 287 → 285 | 25 → 22 | 2528 → 2447 |
+| Today | 275 → 269 | 247 → 260 | 3816 → 3724 |
+| History | 442 → 438 | 53 → 65 | 3980 → 3918 |
+| Possible triggers | 443 → 346 | 54 → 158 | 4226 → 3622 |
+| Your journey | 432 → 463 | 68 → 51 | 4648 → 4344 |
+| Weekly report | 431 → 462 | 70 → 54 | 4225 → 4335 |
+| You | 409 → 411 | 180 → 182 | 4080 → 4109 |
+
+Possible triggers no longer needs the chart library itself (its prefetch now fetches History's charts ahead instead). Your journey and the weekly report carry about 31 KB more of their own: the update, offline and install code every signed-in screen now has (about 11 KB), fixed wording used by the balloon rows (about 11 KB) and Motion's core for the doughnut (about 8 KB). Two avoidable loads were removed before this measurement: Balloons' drag code now loads only with Balloons, and the balloon rows left the Balloons file (Journey and the report were 479 and 478 KB before that).
+
+**Not performed:** real browser zoom, a phone's own text size, real phones, screen readers, Firefox, WebKit, installing the app, the update notice against a real new deployment, printing, copy and download in a browser test, anything hosted.
 
 ## Integrated review candidate: charts, motion and app experience (29 Nov 2026): local results, branch `patterns-charts`, not published
 
@@ -14,7 +67,7 @@ DECISIONS.md choice 39 (and 38 for Balloons). Candidate commit: see PROGRESS.md.
 | Rule tests (`pnpm test`) | 120 | 0 | 0 | Includes the banned-words scan over the new screen text |
 | API tests, normal server | 170 | 0 | 10 | The 10 are the beta checks, run on the second server; `privacy.test.ts` 9 of 9 on its own (earlier run) |
 | API, beta settings | 10 | 0 | 0 | |
-| Browser tests, normal server (full suite, final candidate) | 333 | 1 | 6 | 340 tests in 19 files; 10 new in `experience.spec.ts`. The failure: the drawers check stopped at its first page load (`net::ERR_ABORTED`, test timing, the known flake of 29 Nov); 1 more (password forms, beta-only) did not run after it. The 6 skipped need the beta settings or password sign-in and ran on the second server. See the next row |
+| Browser tests, normal server (full suite, final candidate) | 333 | 1 | 6 | 341 tests in 19 files (corrected from 340; 1 more did not run, see below); 10 new in `experience.spec.ts`. Not a clean pass. The failure: the drawers check stopped at its first page load (`net::ERR_ABORTED`, test timing, the known flake of 29 Nov); 1 more (password forms, beta-only) did not run after it. The 6 skipped need the beta settings or password sign-in and ran on the second server. See the next row |
 | Interface review again, after tightening its sign-in helper (wait until the offline helper is fully active) | 13 | 0 | 1 | The drawers check alone first: 10 of 10. The skipped one is the password-forms check; on the beta server the same file: 14 of 14 |
 | Browser, beta settings and password sign-in | 56 | 0 | 0 | The gate's 41, the 5 Balloons tests and the 10 experience tests (the gate now runs the last two files too) |
 
