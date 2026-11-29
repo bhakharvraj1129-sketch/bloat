@@ -48,19 +48,19 @@ async function logDay(c: Ctx, date: string, score: number, ateQuickly: boolean, 
 }
 
 test.describe("charts", () => {
-  test("Patterns and Your journey: with and without bars, the halves check, the trend and coverage; Hide charts keeps the numbers", async ({ context }) => {
+  test("Patterns and Your journey: balloons with and without, the halves check, the trend and coverage; Hide charts keeps the numbers", async ({ context }) => {
     test.setTimeout(120_000);
     const c = await account(context);
     for (let k = 14; k >= 1; k--) await logDay(c, addDays(c.today, -k), k % 2 ? 7 : 2, k % 2 === 1);
 
+    // Balloons (owner's choice, 29 Nov 2026) replace the with/without bars and the halves box.
     await c.page.goto("/insights");
-    const bars = c.page.getByRole("list", { name: "Average Bloat Score with and without Ate quickly" });
-    await expect(bars).toBeVisible({ timeout: 20000 });
-    await expect(bars.getByRole("listitem")).toHaveCount(2);
-    await expect(bars.getByRole("listitem").first()).toContainText("7.0 · 7 days");
-    await expect(bars.getByRole("listitem").last()).toContainText("2.0 · 7 days");
-    await expect(c.page.getByText("Difference in each half of the period")).toBeVisible();
-    await expect(c.page.getByText("Both halves point the same way.")).toBeVisible();
+    const card = c.page.locator('article[aria-label="Ate quickly"]').first();
+    await expect(card).toBeVisible({ timeout: 20000 });
+    await expect(card.getByRole("img", { name: /^Average Bloat Score 7\.0 on 7 days with it, 2\.0 on 7 days without\. Difference \+5\.0\.$/ })).toBeVisible();
+    await expect(card.locator('[data-balloon="With it"]')).toContainText("7.0");
+    await expect(card.locator('[data-balloon="Without"]')).toContainText("2.0");
+    await expect(card.getByText("Same in both halves")).toBeVisible();
 
     await c.page.goto("/journey");
     await expect(c.page.getByRole("img", { name: /Weekly average Bloat Score/ })).toBeVisible({ timeout: 20000 });
@@ -72,8 +72,8 @@ test.describe("charts", () => {
     expect((await c.api("PATCH", "/v1/me/profile", { hide_charts: true })).status).toBeLessThan(300);
     await c.page.goto("/insights");
     await expect(c.page.getByText(/Average 7\.0 on 7 days with, 2\.0 on 7 days without/)).toBeVisible({ timeout: 20000 });
-    await expect(c.page.getByRole("list", { name: "Average Bloat Score with and without Ate quickly" })).toHaveCount(0);
-    await expect(c.page.getByText("Difference in each half of the period")).toHaveCount(0);
+    await expect(c.page.locator("[data-balloon]")).toHaveCount(0);
+    await expect(c.page.getByText("Both halves point the same way.").first()).toBeVisible();
     await c.page.goto("/journey");
     await expect(c.page.getByText("Days tracked")).toBeVisible({ timeout: 20000 });
     await expect(c.page.getByRole("img", { name: /Weekly average Bloat Score/ })).toHaveCount(0);

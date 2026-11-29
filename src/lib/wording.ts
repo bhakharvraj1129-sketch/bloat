@@ -3,6 +3,7 @@
 // Canada and India (for example "pass gas", "urgent care", the local emergency number), so it is
 // labelled "Adapted from NHS, Bloating" and never claimed to be an exact quote. Every NHS warning sign is kept.
 import { emergencyNumber } from "./registry";
+import type { HalvesState } from "./balloons";
 
 export const CONSENT_VERSION = "2026-11-27";
 /** Required consents whose wording changed: a grant older than this version is confirmed again once (D33). */
@@ -18,6 +19,55 @@ export const TAGLINE = "Track your bloating. Spot your possible triggers. Bring 
 
 export const COMPARISON_LINE = "This is a difference in your records, not a medical measure.";
 export const TRIGGERS_FOOTER = "These are patterns in your own records, not proof of a cause.";
+
+// ---- Balloons on Possible triggers (owner's choice, 29 Nov 2026). Labels only: every number comes from the server.
+export const BALLOON = {
+  with: "With it",
+  without: "Without",
+  worth: "Worth watching",
+  noClear: "No clear difference",
+  suspected: "You suspected this",
+  previous: "Previous item",
+  next: "Next item",
+  noAverage: "No average",
+  withIt: "with it",
+  hidden: "Charts are hidden in You. Every number is still here.",
+  tableCaption: "Average Bloat Score with and without each item",
+  tableHead: ["Item", "With it", "Days with", "Without", "Days without", "Difference", "Both halves"],
+  worthEmpty: "Nothing here yet. An item appears when its average differs by 1 point or more and points the same way in both halves of the period.",
+} as const;
+
+/** The halves check, in a few words for the card and as a full sentence for the table and text view. */
+export const HALVES_SHORT: Record<HalvesState, string> = {
+  same: "Same in both halves", differ: "Halves differ", one_zero: "No difference in one half", both_zero: "No difference in either half", unavailable: "One half is short of days",
+};
+export const HALVES_SENTENCE: Record<HalvesState, string> = {
+  same: "Both halves point the same way.", differ: "The halves point different ways.", one_zero: "One half shows no difference.",
+  both_zero: "Neither half shows a difference.", unavailable: "Not enough days in one of the halves.",
+};
+
+export const balloonPosition = (n: number, total: number, label: string) => `${n} of ${total}: ${label}`;
+export const usuallyWithLabel = (other: string) => `Usually with ${other.charAt(0).toLowerCase()}${other.slice(1)}`;
+export const daysWord = (n: number) => `${n} ${n === 1 ? "day" : "days"}`;
+
+/** Before anything is compared. Reaching the fewest days is not a promise: each item needs days on both sides. */
+export function waitingText(confirmed: number, needed: number): string {
+  const each = needed / 2;
+  return confirmed >= needed
+    ? `Each item still needs ${each} confirmed days with it and ${each} without. The list below shows what each one is short of.`
+    : `Each item needs ${each} confirmed days with it and ${each} without, so ${needed} is the fewest possible, not a promise.`;
+}
+
+/** What one item is still short of, from the server's counts. */
+export function needText(i: { state: string; with_days: number; without_days: number; needed_with: number; needed_without: number }): string {
+  if (i.state === "NEEDS_CORRECTION") return "Waiting for a day to be corrected.";
+  if (i.state === "NO_ELIGIBLE_DATA") return "No usable days yet. A usable day has a confirmed score and a clear yes or no for this.";
+  if (i.state === "ONE_GROUP_ONLY") return i.with_days ? `${i.with_days} days with it, none without. Your records can't compare it yet.` : `${i.without_days} days without it, none with.`;
+  const parts = [];
+  if (i.needed_with) parts.push(`${i.needed_with} more ${i.needed_with === 1 ? "day" : "days"} with it`);
+  if (i.needed_without) parts.push(`${i.needed_without} more ${i.needed_without === 1 ? "day" : "days"} without it`);
+  return `${parts.join(" and ")} needed. So far: ${i.with_days} with, ${i.without_days} without.`;
+}
 export const MEDICINE_LINE = "This is a difference in your records, not proof the medicine caused it.";
 export const AI_FIXED_TEXT =
   "These are foods often linked to gas or bloating (sources: NIH, NHS). AI suggestion, may be wrong. Mark each one.";
