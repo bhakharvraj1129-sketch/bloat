@@ -53,9 +53,11 @@ async function makeAccount(browser: Browser, populated: boolean): Promise<Acct> 
 async function signedIn(context: BrowserContext, a: Acct): Promise<Page> {
   const page = await context.newPage();
   await page.goto("/");
-  // On a first visit the offline helper (service worker) installs and takes control of the page; a page load
-  // started at that moment can be cancelled (net::ERR_ABORTED). Wait until it is in control, as a person would.
-  await page.waitForFunction(() => !("serviceWorker" in navigator) || !!navigator.serviceWorker.controller, null, { timeout: 10_000 }).catch(() => {});
+  // On a first visit the offline helper (service worker) installs, activates and takes control of the page; a
+  // page load started before it has finished activating can be cancelled (net::ERR_ABORTED). Wait until it is in
+  // control and fully active, as a person would by the time they tap anything.
+  await page.waitForFunction(() => !("serviceWorker" in navigator) || navigator.serviceWorker.controller?.state === "activated", null, { timeout: 10_000 }).catch(() => {});
+  await page.waitForLoadState("networkidle");
   expect((await page.request.post("/v1/auth/test-login", { data: { email: a.email, password: PASSWORD } })).ok()).toBe(true);
   return page;
 }
