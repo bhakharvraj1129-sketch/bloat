@@ -53,6 +53,9 @@ async function makeAccount(browser: Browser, populated: boolean): Promise<Acct> 
 async function signedIn(context: BrowserContext, a: Acct): Promise<Page> {
   const page = await context.newPage();
   await page.goto("/");
+  // On a first visit the offline helper (service worker) installs and takes control of the page; a page load
+  // started at that moment can be cancelled (net::ERR_ABORTED). Wait until it is in control, as a person would.
+  await page.waitForFunction(() => !("serviceWorker" in navigator) || !!navigator.serviceWorker.controller, null, { timeout: 10_000 }).catch(() => {});
   expect((await page.request.post("/v1/auth/test-login", { data: { email: a.email, password: PASSWORD } })).ok()).toBe(true);
   return page;
 }
@@ -321,6 +324,10 @@ test("drawers at 320 px in dark: Log bloating and Add meal fit, scroll inside, a
     await page.keyboard.press("Escape");
     const discard = page.getByRole("button", { name: "Close without saving" });
     if (await discard.isVisible().catch(() => false)) await discard.click();
+    // Closing a sheet also steps the browser history back; let that finish before the next page load
+    // (starting one at the same moment cancels it: net::ERR_ABORTED).
+    await expect(page.getByRole("dialog")).toHaveCount(0);
+    await page.waitForLoadState("networkidle");
   }
   await context.close();
 });
