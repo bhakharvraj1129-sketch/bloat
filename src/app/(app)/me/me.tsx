@@ -6,6 +6,7 @@ import { Check, ChevronRight, Lock } from "lucide-react";
 import { Button, Caption, Card, Chip, ErrorState, Field, Label, Loading, ProTag, SaveStatus, Screen, Segmented, Sheet, inputClass } from "@/components/ui";
 import { QuestionField } from "@/components/question";
 import { MotionSwitch, ThemeSwitch } from "@/components/theme-switch";
+import { InstallCard } from "@/components/pwa";
 import { RegionSelect, ZoneSelect } from "@/components/zone-select";
 import { zoneLabel, type Country } from "@/lib/regions";
 import { formatDate, localDate } from "@/lib/time";
@@ -178,6 +179,8 @@ export function Me({ testMode, passwordSignIn = false }: { testMode: boolean; pa
           {switchStatus(["units", "region", "goals", "answers"]) ?? (!switchKey && <SaveStatus state={profile.state === "saved" ? "idle" : profile.state} error={profile.error} />)}
         </Card>
       </section>
+
+      <InstallCard />
 
       <section className="flex flex-col gap-2" aria-labelledby="habits">
         <Label id="habits">Habits to follow</Label>

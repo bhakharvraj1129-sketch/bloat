@@ -8,7 +8,7 @@ import { Suspense } from "react";
 import { PwaRegister } from "@/components/pwa";
 import { LeaveGuard, NavTracker } from "@/components/nav";
 import { THEME_KEY } from "@/lib/client/theme";
-import { MOTION_KEY } from "@/lib/client/motion-pref";
+import { MOTION_KEY } from "@/lib/motion";
 import { MotionPrefs, OpeningDone } from "@/components/motion-prefs";
 import { AppToaster } from "@/components/toaster";
 

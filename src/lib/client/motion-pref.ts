@@ -1,11 +1,13 @@
 "use client";
 import { useSyncExternalStore } from "react";
+import { MOTION_KEY } from "@/lib/motion";
+
+export { MOTION_KEY };
 
 // "Reduce motion" chosen in You, kept on this device only (no health data). It can only take motion away:
 // motion is off when the device asks for less OR this setting is on; the app never turns motion back on
 // against the device. The choice is set on <html data-motion="reduce"> before the first paint (layout.tsx),
 // where the global CSS rules, Motion, Recharts, AutoAnimate and GSAP all read it.
-export const MOTION_KEY = "bb-motion";
 
 const listeners = new Set<() => void>();
 

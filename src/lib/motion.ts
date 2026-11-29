@@ -2,6 +2,9 @@
 // src/app/globals.css, the one tokens file. Owner's rules (27 Nov 2026): a tap answers within
 // 150ms, overlays take 250ms, nothing takes longer than 400ms, no bounce, nothing delays the user.
 
+/** The device-only key for Reduce motion chosen in You (read before the first paint in layout.tsx). */
+export const MOTION_KEY = "bb-motion";
+
 /** Seconds, for Motion and GSAP. */
 export const DUR = { press: 0.12, fast: 0.15, base: 0.25, slow: 0.4 } as const;
 /** Milliseconds, for Recharts and AutoAnimate. */

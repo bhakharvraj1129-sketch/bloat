@@ -1,4 +1,5 @@
 import { SideNav, TabBar } from "@/components/tabs";
+import { ConnectionBanner } from "@/components/pwa";
 
 // Signed-in frame: a sidebar from tablet width up, a bottom bar (four tabs and a log button) on phones.
 export default function AppLayout({ children }: { children: React.ReactNode }) {
@@ -7,6 +8,7 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
       <SideNav />
       <div className="min-w-0">{children}</div>
       <TabBar />
+      <ConnectionBanner />
     </div>
   );
 }

@@ -5,6 +5,7 @@ import { Button, Caption, Card, Chip, Field, Label, SaveStatus, inputClass } fro
 import { ProScreen } from "@/components/pro";
 import { useLoad, useSave } from "@/lib/client/hooks";
 import { api } from "@/lib/client/api";
+import { savedToast } from "@/lib/client/feedback";
 import { question } from "@/lib/registry";
 import type { State } from "@/components/today/types";
 import { DoctorReportView } from "@/components/report/doctor-report";
@@ -69,7 +70,7 @@ export function Doctor() {
                 <Caption>Sections you switched off are left out of every part of the report, including the summary.</Caption>
                 <Card className="flex flex-col gap-2"><DoctorReportView snapshot={made.snapshot} /></Card>
               </section>
-              <a href={made.pdf_url} className="inline-flex min-h-12 items-center justify-center rounded-sm bg-brand px-5 font-semibold text-on-brand no-underline" download>Download PDF</a>
+              <PdfDownload url={made.pdf_url} />
               <Caption>Downloaded copies can&apos;t be recalled. Once you save or send the file, Bloat Buddy can no longer remove it.</Caption>
 
               <section className="flex flex-col gap-3" aria-labelledby="share">
@@ -78,6 +79,7 @@ export function Doctor() {
                   <Card className="flex flex-col gap-2">
                     <p className="t-body-strong">Link ready</p>
                     <p className="break-all tabular">{typeof location !== "undefined" ? location.origin : ""}{share.url}</p>
+                    <CopyLink text={`${typeof location !== "undefined" ? location.origin : ""}${share.url}`} />
                     <Caption>Works until {new Date(share.expires_at).toLocaleDateString(undefined, { day: "numeric", month: "long", year: "numeric" })}. This link is shown once: copy it now. {share.note}</Caption>
                     <SaveStatus state={revoke.state === "saved" ? "idle" : revoke.state} error={revoke.error} onCheck={async () => { if ((await revoke.check()).ok) setRevoked(true); }} />
                     <Button variant="danger" disabled={revoke.saving} onClick={async () => { if ((await revoke.run("DELETE", `/v1/reports/${made.id}/shares?share=${share.share_id}`)) !== null) setRevoked(true); }}>{revoke.saving ? "Revoking…" : "Revoke link"}</Button>
@@ -96,7 +98,7 @@ export function Doctor() {
                     <Button variant="secondary" disabled={!agree || !recipient.trim() || !purpose.trim() || shareSave.saving} onClick={async () => {
                       const out = await shareSave.run("POST", `/v1/reports/${made.id}/shares`, { recipient: recipient.trim(), purpose: purpose.trim(), expires_in_days: days, consent: true });
                       if (out) { setShare(out); setRevoked(false); setAgree(false); }
-                    }}>Create share link</Button>
+                    }}>{shareSave.saving ? "Creating link…" : "Create share link"}</Button>
                   </>
                 )}
               </section>
@@ -105,5 +107,51 @@ export function Doctor() {
         </>
       )}
     </ProScreen>
+  );
+}
+
+/**
+ * The PDF, fetched first so the button can say it is working and say plainly if it failed; only a finished
+ * file is handed to the browser to save. Nothing is kept by the app afterwards.
+ */
+function PdfDownload({ url }: { url: string }) {
+  const [state, setState] = useState<"idle" | "busy" | "failed" | "offline">("idle");
+  return (
+    <div className="flex flex-col gap-2">
+      <Button disabled={state === "busy"} onClick={async () => {
+        setState("busy");
+        try {
+          const r = await fetch(url, { credentials: "same-origin", cache: "no-store" });
+          if (!r.ok) { setState("failed"); return; }
+          const blob = await r.blob();
+          const name = /filename="?([^";]+)"?/.exec(r.headers.get("content-disposition") ?? "")?.[1] ?? "bloat-buddy-report.pdf";
+          const href = URL.createObjectURL(blob);
+          const a = Object.assign(document.createElement("a"), { href, download: name });
+          document.body.append(a);
+          a.click();
+          a.remove();
+          setTimeout(() => URL.revokeObjectURL(href), 10_000);
+          setState("idle");
+          savedToast("PDF downloaded.");
+        } catch {
+          setState("offline");
+        }
+      }}>{state === "busy" ? "Preparing PDF…" : "Download PDF"}</Button>
+      {state === "failed" && <p role="alert" className="t-caption text-ink">The PDF couldn&apos;t be made just now. Nothing was downloaded. Try again.</p>}
+      {state === "offline" && <p role="alert" className="t-caption text-ink">Connection lost. Nothing was downloaded. Check your connection and try again.</p>}
+    </div>
+  );
+}
+
+/** Copies the share link (shown once), with a confirmation, or a plain way out if copying is blocked. */
+function CopyLink({ text }: { text: string }) {
+  const [failed, setFailed] = useState(false);
+  return (
+    <div className="flex flex-col gap-1">
+      <Button variant="secondary" onClick={async () => {
+        try { await navigator.clipboard.writeText(text); setFailed(false); savedToast("Link copied."); } catch { setFailed(true); }
+      }}>Copy link</Button>
+      {failed && <p role="alert" className="t-caption text-ink">Copying isn&apos;t allowed here. Select the link above and copy it.</p>}
+    </div>
   );
 }
