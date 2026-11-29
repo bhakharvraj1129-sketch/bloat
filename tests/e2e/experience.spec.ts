@@ -215,10 +215,15 @@ test.describe("app experience", () => {
       const page = await account(context); // a first visit: the start page, then sign-in
       await page.goto("/today", { waitUntil: "networkidle" });
       await expect(page.getByRole("heading", { name: "How are you feeling?" })).toBeVisible({ timeout: 20000 });
-      if (serviceWorkers === "allow") await expect.poll(() => page.evaluate(() => navigator.serviceWorker.controller?.state ?? null), { timeout: 10_000 }).toBe("activated");
-      else expect(await page.evaluate(() => !!navigator.serviceWorker?.controller)).toBe(false);
+      // The offline helper: on a first visit it installs and becomes active (its install fetches the public shell,
+      // which can take a while on a busy machine, so the wait is generous but bounded); a page loaded after that
+      // (the repeat visit below) is always controlled by it. With service workers blocked there is none.
+      const activeWorker = () => page.evaluate(async () => (await navigator.serviceWorker?.getRegistration())?.active?.state ?? null);
+      if (serviceWorkers === "allow") await expect.poll(activeWorker, { timeout: 30_000 }).toBe("activated");
+      else expect(await activeWorker()).toBeNull();
       await page.reload({ waitUntil: "networkidle" }); // a repeat visit
       await expect(page.getByRole("heading", { name: "How are you feeling?" })).toBeVisible();
+      expect(await page.evaluate(() => navigator.serviceWorker?.controller?.state ?? null)).toBe(serviceWorkers === "allow" ? "activated" : null);
       const second = await context.newPage();
       await second.goto("/history", { waitUntil: "networkidle" });
       await expect(second.getByRole("heading", { name: "History", level: 1 })).toBeVisible();
