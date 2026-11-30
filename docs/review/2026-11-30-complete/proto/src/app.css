@@ -1,0 +1,84 @@
+@import "tailwindcss" source(none);
+@source "./";
+@import "tw-animate-css";
+
+/* Bundled fonts only (no font service): Inter with optical sizes for text, Plus Jakarta Sans for greetings,
+   titles and the main numbers. Both are already dependencies of the app. */
+@font-face { font-family: "Inter P"; src: url("../../../../../node_modules/@fontsource-variable/inter/files/inter-latin-opsz-normal.woff2") format("woff2-variations"); font-weight: 100 900; font-display: swap; }
+@font-face { font-family: "Jakarta P"; src: url("../../../../../node_modules/@fontsource/plus-jakarta-sans/files/plus-jakarta-sans-latin-600-normal.woff2") format("woff2"); font-weight: 600; font-display: swap; }
+@font-face { font-family: "Jakarta P"; src: url("../../../../../node_modules/@fontsource/plus-jakarta-sans/files/plus-jakarta-sans-latin-700-normal.woff2") format("woff2"); font-weight: 700; font-display: swap; }
+
+@theme inline {
+  --font-sans: "Inter P", -apple-system, "Segoe UI", Arial, sans-serif;
+  --font-display: "Jakarta P", "Inter P", -apple-system, "Segoe UI", Arial, sans-serif;
+  --color-ground: var(--ground); --color-card: var(--card); --color-inset: var(--inset); --color-hair: var(--hair); --color-edge: var(--edge);
+  --color-ink: var(--ink); --color-ink-2: var(--ink-2); --color-ink-3: var(--ink-3);
+  --color-brand: var(--brand); --color-on-brand: var(--on-brand); --color-brand-soft: var(--brand-soft); --color-brand-text: var(--brand-text);
+  --color-meal: var(--meal); --color-meal-soft: var(--meal-soft);
+  --color-move: var(--move); --color-move-soft: var(--move-soft);
+  --color-bowel: var(--bowel); --color-bowel-soft: var(--bowel-soft);
+  --color-pattern: var(--pattern); --color-pattern-soft: var(--pattern-soft);
+  --color-alert: var(--alert); --color-alert-soft: var(--alert-soft);
+  --color-sim: var(--sim); --color-sim-soft: var(--sim-soft);
+  --color-s1: var(--s1); --color-s2: var(--s2); --color-s3: var(--s3); --color-s4: var(--s4);
+  /* shadcn's variables mapped to the tokens: no new colours */
+  --color-background: var(--card); --color-foreground: var(--ink); --color-primary: var(--brand); --color-primary-foreground: var(--on-brand);
+  --color-secondary: var(--inset); --color-secondary-foreground: var(--ink); --color-muted: var(--inset); --color-muted-foreground: var(--ink-2);
+  --color-accent: var(--inset); --color-accent-foreground: var(--ink); --color-border: var(--hair); --color-input: var(--edge); --color-ring: var(--brand);
+  --color-destructive: var(--alert); --color-popover: var(--card); --color-popover-foreground: var(--ink); --color-card-foreground: var(--ink);
+  --radius-sm: 8px; --radius-md: 12px; --radius-lg: 16px; --radius-xl: 22px;
+  --shadow-card: var(--sh-card); --shadow-lift: var(--sh-lift); --shadow-float: var(--sh-float);
+}
+
+/* Light theme */
+.app {
+  --ground: #f3f4f1; --card: #ffffff; --inset: #f1f2ef; --hair: #e4e6e2; --edge: #d9ddd8;
+  --ink: #14191a; --ink-2: #4c575a; --ink-3: #66726f;
+  --brand: #0b7a6e; --on-brand: #ffffff; --brand-soft: #e1f2ef; --brand-text: #0a6b60;
+  --meal: #c4600f; --meal-soft: #fcefe2; --move: #23864d; --move-soft: #e5f3ea; --bowel: #2f6cc8; --bowel-soft: #e8effa;
+  --pattern: #5f4fc4; --pattern-soft: #eeebfb; --alert: #a52a1f; --alert-soft: #fbe7e4; --sim: #8a5a00; --sim-soft: #fff4d6;
+  --s1: #ddf0ec; --s2: #93d3c7; --s3: #16786c; --s4: #0a4a43; --s-ink-low: #14191a; --s-ink-high: #ffffff; --s-ring: #9aa3ad;
+  --sky-morning: #fde9d6; --sky-day: #dcefe9; --sky-evening: #e6e1f6;
+  --sh-card: 0 1px 2px rgb(20 30 30 / 0.04), 0 1px 3px rgb(20 30 30 / 0.05);
+  --sh-lift: 0 2px 4px rgb(20 30 30 / 0.05), 0 8px 20px rgb(20 30 30 / 0.07);
+  --sh-float: 0 4px 10px rgb(20 30 30 / 0.07), 0 14px 34px rgb(20 30 30 / 0.13);
+  color-scheme: light;
+}
+/* Dark theme: its own steps, chosen for the dark ground (the app's dark score ramp, brightest = strongest) */
+.app.dark {
+  --ground: #0d1112; --card: #161b1c; --inset: #1d2324; --hair: #263031; --edge: #33403f;
+  --ink: #eef2f2; --ink-2: #b5bfbf; --ink-3: #95a1a1;
+  --brand: #2dd4bf; --on-brand: #06201c; --brand-soft: #12302c; --brand-text: #5eead4;
+  --meal: #f2a35e; --meal-soft: #3a2614; --move: #5fcf8f; --move-soft: #15301f; --bowel: #7fa9f0; --bowel-soft: #172742;
+  --pattern: #a99bf5; --pattern-soft: #241f45; --alert: #f87171; --alert-soft: #3a1714; --sim: #f5c451; --sim-soft: #3a2c08;
+  --s1: #12302c; --s2: #1d5c53; --s3: #2db3a0; --s4: #8feadb; --s-ink-low: #eef2f2; --s-ink-high: #06201c; --s-ring: #4f5d5c;
+  --sky-morning: #2a1f17; --sky-day: #10282a; --sky-evening: #1d1a33;
+  --sh-card: 0 0 0 1px rgb(255 255 255 / 0.05); --sh-lift: 0 0 0 1px rgb(255 255 255 / 0.07), 0 10px 24px rgb(0 0 0 / 0.35);
+  --sh-float: 0 0 0 1px rgb(255 255 255 / 0.08), 0 16px 36px rgb(0 0 0 / 0.5);
+  color-scheme: dark;
+}
+.app { font-family: var(--font-sans); font-optical-sizing: auto; color: var(--ink); background: var(--ground); -webkit-font-smoothing: antialiased; }
+.app .display { font-family: var(--font-display); letter-spacing: -0.02em; }
+.app .tnum { font-variant-numeric: tabular-nums; }
+.app :focus-visible { outline: 2.5px solid var(--brand); outline-offset: 2px; }
+.app .press { transition: transform 120ms cubic-bezier(0.2, 0, 0, 1), background-color 150ms, color 150ms, box-shadow 150ms; }
+.app .press:active:not(:disabled) { transform: scale(0.97); }
+.app .spin { animation: spin 0.9s linear infinite; }
+@keyframes spin { to { transform: rotate(360deg); } }
+.app .fresh { animation: fresh 1.4s cubic-bezier(0.2, 0, 0, 1) 1; }
+@keyframes fresh { from { box-shadow: 0 0 0 2px var(--brand), var(--sh-card); } to { box-shadow: 0 0 0 0 transparent, var(--sh-card); } }
+.app .skeleton { background: linear-gradient(90deg, var(--inset) 0%, var(--hair) 50%, var(--inset) 100%); background-size: 200% 100%; animation: shimmer 1.2s linear infinite; border-radius: 10px; }
+@keyframes shimmer { to { background-position: -200% 0; } }
+.app .scan { position: absolute; left: 0; right: 0; height: 2px; background: var(--brand); box-shadow: 0 0 12px var(--brand); animation: scan 1.6s cubic-bezier(0.4, 0, 0.6, 1) infinite alternate; }
+@keyframes scan { from { top: 8%; } to { top: 92%; } }
+/* Reduce motion: from the device or from You. Every transition and animation stops; the scan line stays still. */
+.app.reduce *, .app.reduce *::before, .app.reduce *::after { transition: none !important; animation: none !important; }
+.app.reduce .press:active { transform: none; }
+/* Vaul handle and overlay in the tokens */
+.app [data-slot="drawer-content"] > div:first-child:empty { width: 40px; height: 5px; border-radius: 99px; background: var(--edge); margin-top: 8px; }
+.app [data-slot="drawer-overlay"] { background: rgb(8 12 12 / 0.38); }
+.app.dark [data-slot="drawer-overlay"] { background: rgb(0 0 0 / 0.6); }
+.app input::placeholder, .app textarea::placeholder { color: var(--ink-3); }
+.app ::selection { background: var(--brand-soft); }
+.no-scrollbar::-webkit-scrollbar { display: none; }
+.no-scrollbar { scrollbar-width: none; }
