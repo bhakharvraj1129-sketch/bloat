@@ -164,7 +164,7 @@ export function MealSheet({ open, onOpenChange, state, onSaved }: Props) {
   }
   async function saveGroupsByHand() {
     if (!meal) return;
-    const out = await after.run("PUT", `/v1/meals/${meal.id}/food-groups`, { food_groups: groupsBody(groups) }, { ifMatch: meal.revision });
+    const out = await after.run("PUT", `/v1/meals/${meal.id}/food-groups`, { groups: groupsBody(groups) }, { ifMatch: meal.revision });
     if (out) { onSaved("Food groups saved."); close(); }
   }
 
