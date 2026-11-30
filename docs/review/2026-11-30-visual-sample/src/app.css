@@ -1,0 +1,69 @@
+/* Visual sample: the proposed "quiet diary" system, led by the Bevel Journal reference.
+   Every token here is a PROPOSAL for review; the app's globals.css is unchanged.
+   - Neutral interface (white, cool greys, near-black ink); colour is kept for the person's data.
+   - Bloat Score colours are the app's ramp, unchanged in meaning and value.
+   - Soft shadows (proposed; the app's rule today is "no shadows").
+   - Inter with optical sizing (display cut at large sizes) replaces Plus Jakarta Sans for headings. */
+@import "tailwindcss" source(none);
+@source "./";
+@import "tw-animate-css";
+
+@font-face {
+  font-family: "Inter Sample"; font-style: normal; font-weight: 100 900; font-display: swap;
+  src: url("../../../../node_modules/@fontsource-variable/inter/files/inter-latin-opsz-normal.woff2") format("woff2");
+}
+
+@theme {
+  --font-sans: "Inter Sample", -apple-system, "Segoe UI", Arial, sans-serif;
+  /* Neutrals */
+  --color-ground: #f2f3f5;     /* content background (Bevel's cool grey) */
+  --color-card: #ffffff;
+  --color-hair: #e6e8eb;       /* hairlines */
+  --color-edge: #e3e5e8;       /* control borders */
+  --color-fill: #f0f1f3;       /* tracks, inputs */
+  --color-ink: #16181d;        /* text, primary buttons, selected state */
+  --color-ink-2: #5d646e;      /* secondary text, 5.9:1 on white */
+  --color-ink-3: #6e7580;      /* small labels, 4.7:1 on white */
+  /* Category icons (identity only, never a judgement) */
+  --color-cat-meal: #d9731a;
+  --color-cat-move: #2f9a5c;
+  --color-cat-bowel: #3a78d6;
+  --color-cat-bloat: #0b7a6e;  /* the brand teal, kept for the logo and the bloating icon */
+  /* Bloat Score ramp: unchanged from the app */
+  --color-score-1: #ddf0ec; --color-score-2: #93d3c7; --color-score-3: #16786c; --color-score-4: #0a4a43;
+  /* Warnings and destructive actions: unchanged meaning */
+  --color-alert: #b42318;
+  /* The names the shadcn components use, mapped onto the tokens above */
+  --color-background: #f2f3f5; --color-foreground: #16181d;
+  --color-popover: #ffffff; --color-popover-foreground: #16181d;
+  --color-primary: #16181d; --color-primary-foreground: #ffffff;
+  --color-secondary: #f0f1f3; --color-secondary-foreground: #16181d;
+  --color-muted: #f0f1f3; --color-muted-foreground: #5d646e;
+  --color-accent: #f0f1f3; --color-accent-foreground: #16181d;
+  --color-border: #e3e5e8; --color-input: #e3e5e8; --color-ring: #16181d; --color-destructive: #b42318;
+  --radius-sm: 8px; --radius-md: 10px; --radius-lg: 14px; --radius-xl: 20px;
+  /* Soft depth (proposed) */
+  --shadow-card: 0 1px 2px rgb(16 24 40 / 0.04), 0 1px 3px rgb(16 24 40 / 0.05);
+  --shadow-lift: 0 2px 4px rgb(16 24 40 / 0.05), 0 6px 16px rgb(16 24 40 / 0.07);
+  --shadow-float: 0 4px 10px rgb(16 24 40 / 0.06), 0 12px 32px rgb(16 24 40 / 0.12);
+  /* Motion: the app's timings, unchanged */
+  --ease-calm: cubic-bezier(0.2, 0, 0, 1);
+}
+
+.sample { font-family: var(--font-sans); font-optical-sizing: auto; -webkit-font-smoothing: antialiased; color: var(--color-ink); font-feature-settings: "cv11" 1, "ss01" 1; }
+.sample .tnum { font-variant-numeric: tabular-nums; }
+.sample :focus-visible { outline: 2.5px solid var(--color-ink); outline-offset: 2px; }
+.sample button { cursor: pointer; }
+.sample button:disabled { cursor: not-allowed; }
+/* Press feedback: a tap answers at once (120ms). It is only feedback: saving is shown separately. */
+.sample .press { transition: scale 120ms var(--ease-calm), background-color 150ms var(--ease-calm), color 150ms var(--ease-calm), box-shadow 150ms var(--ease-calm); }
+.sample .press:active:not(:disabled) { scale: 0.97; }
+/* Vaul handle from the shadcn drawer, at the iOS size used by the references */
+.sample [data-slot="drawer-content"] > div:first-child { width: 40px; height: 5px; margin-top: 8px; background: #d5d8dc; }
+.sample [data-slot="drawer-overlay"] { background: rgb(16 24 40 / 0.28); backdrop-filter: none; }
+/* Reduce motion: nothing slides, grows or animates */
+.sample.reduce *, .sample.reduce *::before, .sample.reduce *::after { transition: none !important; animation: none !important; }
+.fresh { animation: fresh 1.6s var(--ease-calm); }
+@keyframes fresh { from { box-shadow: 0 0 0 2px var(--color-ink), var(--shadow-card); } to { box-shadow: 0 0 0 0 transparent, var(--shadow-card); } }
+.spin { animation: spin 0.8s linear infinite; }
+@keyframes spin { to { transform: rotate(360deg); } }

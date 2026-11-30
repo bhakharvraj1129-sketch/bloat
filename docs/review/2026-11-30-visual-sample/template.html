@@ -1,0 +1,120 @@
+<title>Bloat Buddy Visual Sample</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<style>/*CSS*/</style>
+
+<div class="pg">
+  <header class="intro">
+    <span class="badge"><i></i>Design exploration. Not approved, not published, not the app.</span>
+    <h1>Visual sample: Today and Patterns</h1>
+    <p class="lead">Two connected phone screens and the Add meal sheet, redesigned with the reference board's images as the visual target: Bevel Journal for Today's composition, Apple Health for the data detail, Ultrahuman and stoic. for logging. It runs here with the same made-up diary as the rejected prototype and a pretend server; nothing reaches the app, the database or the shared preview. History, the computer layout and dark mode wait for your approval of this look.</p>
+  </header>
+
+  <div id="sample-root"></div>
+
+  <section aria-labelledby="refcmp">
+    <h2 class="big" id="refcmp">Reference and proposed, at the same size</h2>
+    <p>Each proposed screen beside its specific reference, both at a 390 x 844 phone screen, without a phone frame. The references are shown for this private review only.</p>
+    <div class="pair-card"><h3>Today beside Bevel Journal</h3><p>Same composition: header band, hairline-ruled week strip with a raised capsule for the chosen day, grey ground, separate white rows with coloured glyphs, grey values and square buttons, floating pill navigation.</p><div class="scroll-x"><img src="shots/ref-today.png" alt="Bevel Journal beside the proposed Today" loading="lazy"></div></div>
+    <div class="pair-card"><h3>Possible triggers beside Bevel and Apple Health</h3><p>The same header and rows as Today; the balloon card is the first object, its figures under a hairline as Apple Health places its summary.</p><div class="scroll-x"><img src="shots/ref-patterns.png" alt="Bevel Journal and Apple Health beside the proposed Possible triggers" loading="lazy"></div></div>
+    <div class="pair-card"><h3>Add meal beside Ultrahuman and stoic.</h3><p>Day and time pills and one large field (Ultrahuman), answer tiles filled in ink when chosen (stoic.), in the light system.</p><div class="scroll-x"><img src="shots/ref-meal.png" alt="Ultrahuman and stoic. beside the proposed Add meal" loading="lazy"></div></div>
+  </section>
+
+  <section aria-labelledby="oldnew">
+    <h2 class="big" id="oldnew">Rejected prototype and this sample, same made-up data</h2>
+    <p>Both use the same diary (21 Oct to 29 Nov, today Monday 30 November, 2:35 pm), so every difference is design.</p>
+    <div class="pair-card"><h3>Today</h3><div class="scroll-x"><img src="shots/old-new-today.png" alt="Rejected prototype Today beside the new Today" loading="lazy"></div></div>
+    <div class="pair-card"><h3>Possible triggers</h3><div class="scroll-x"><img src="shots/old-new-patterns.png" alt="Rejected prototype Possible triggers beside the new one" loading="lazy"></div></div>
+    <div class="pair-card"><h3>Add meal</h3><div class="scroll-x"><img src="shots/old-new-meal.png" alt="Rejected prototype Add meal beside the new one" loading="lazy"></div></div>
+  </section>
+
+  <section aria-labelledby="states">
+    <h2 class="big" id="states">Feedback and empty states</h2>
+    <p>The same screens in the states that matter most: what a save looks like, what happens when the connection drops, the check before unsaved typing is lost, and the screens before there is enough data.</p>
+    <div class="states">
+      <figure><img src="shots/state-today-saved.png" alt="Today after a meal is saved: the new row and the Meal saved toast" loading="lazy"><figcaption>After Save: the toast arrives with the server&rsquo;s answer and the new row is marked.</figcaption></figure>
+      <figure><img src="shots/state-meal-lost.png" alt="Add meal after a lost connection, with Check save status" loading="lazy"><figcaption>Connection lost: it can&rsquo;t tell yet, so it offers Check save status and claims nothing.</figcaption></figure>
+      <figure><img src="shots/state-meal-guard.png" alt="Add meal asking Close without saving?" loading="lazy"><figcaption>Unsaved typing: a swipe, Escape or a tap outside asks first.</figcaption></figure>
+      <figure><img src="shots/state-today-new.png" alt="Today for a new account" loading="lazy"><figcaption>New account: Today asks how you are feeling.</figcaption></figure>
+      <figure><img src="shots/state-patterns-two.png" alt="Possible triggers two weeks in, waiting for more confirmed days" loading="lazy"><figcaption>Two weeks in: Possible triggers waits, with the count of confirmed days.</figcaption></figure>
+      <figure><img src="shots/state-patterns-hidden.png" alt="Possible triggers with charts hidden, numbers as text" loading="lazy"><figcaption>Hide charts in You: the same numbers as text.</figcaption></figure>
+    </div>
+  </section>
+
+  <section aria-labelledby="rec">
+    <h2 class="big" id="rec">Motion recording</h2>
+    <p>About 40 seconds of the sample alone (the reference images are left out of the recording), with a caption line under it: opening Add meal, picking answers, Save (pressing only shrinks the button; "Meal saved." comes with the pretend server's answer), the new row arriving, a lost connection and Check save status, a failed save that keeps the typing, a swipe with unsaved input, Patterns with the balloon arrows and a swipe on the card, Hide charts, Reduce motion, two weeks in and a new account. The grey dot shows each tap.</p>
+    <div class="rec"><video src="vid/sample-motion.mp4" controls playsinline preload="metadata" aria-label="Recording of the visual sample"></video></div>
+  </section>
+
+  <section aria-labelledby="src">
+    <h2 class="big" id="src">Reusable code actually used</h2>
+    <p>Found first, then adapted. Every piece is open source and already installed in the app. None of Bevel's, Apple's, Ultrahuman's or stoic.'s code, logos, artwork or wording is used: their patterns are recreated with these parts and our own assets.</p>
+    <div class="tbl-wrap"><table>
+      <thead><tr><th>Piece</th><th>Source</th><th>Licence</th><th>Depends on</th><th>What changed</th></tr></thead>
+      <tbody>
+        <tr><td>Drawer (Add meal sheet)</td><td>shadcn/ui registry <code>@shadcn/drawer</code>, style radix-nova, fetched with the shadcn CLI 4.23.1</td><td>MIT</td><td>vaul 1.1.2, cn</td><td>Import paths only. Classes at the call site set the look. Vaul's swipe-to-close is turned off while something is typed; our own handle, Escape and outside-tap handling ask "Close without saving?".</td></tr>
+        <tr><td>Toggle Group and Toggle (answer tiles)</td><td>shadcn/ui <code>@shadcn/toggle-group</code>, <code>@shadcn/toggle</code></td><td>MIT</td><td>radix-ui 1.8.1 (Radix Toggle Group), class-variance-authority, cn</td><td>Import paths only. Laid out as a two-column grid; chosen tile filled in ink with a tick. Tapping the chosen tile clears it.</td></tr>
+        <tr><td>Tabs (Patterns' three screens)</td><td>shadcn/ui <code>@shadcn/tabs</code></td><td>MIT</td><td>radix-ui (Radix Tabs)</td><td>Import paths only. Styled as a segmented control with a raised white segment.</td></tr>
+        <tr><td>Item (every diary row)</td><td>shadcn/ui <code>@shadcn/item</code> with <code>@shadcn/separator</code></td><td>MIT</td><td>radix-ui (Slot, Separator)</td><td>Import paths only. Classes give the reference's proportions: 52 px rows, 15 px corners, soft shadow.</td></tr>
+        <tr><td>Button</td><td>shadcn/ui <code>@shadcn/button</code></td><td>MIT</td><td>radix-ui (Slot), class-variance-authority</td><td>Import paths only. Primary in ink; outline buttons white with a hairline.</td></tr>
+        <tr><td>Selection and list motion</td><td>Pattern from motion.dev free examples "Shared layout animation" and "Exit animation"</td><td>Motion library MIT; the examples' code has no licence on their pages, so it was not copied</td><td>motion 14.14.0</td><td>Written here with the Motion API: cards slide and fade with AnimatePresence, new rows arrive with layout animation, 250 ms ease-out, nothing with reduce motion.</td></tr>
+        <tr><td>Toasts</td><td>sonner 2.0.8</td><td>MIT</td><td>none</td><td>Custom content: an ink pill with a tick for saves, a white pill for notes.</td></tr>
+        <tr><td>Icons</td><td>lucide-react 1.73.0</td><td>ISC</td><td>none</td><td>Coloured by kind (meal, activity, bowel movement); Bloat's wave drawn here.</td></tr>
+        <tr><td>Type</td><td>Inter (variable, with optical sizes), @fontsource-variable/inter 5.3.0</td><td>SIL Open Font License 1.1</td><td>none</td><td>The optical-size file, so large titles use Inter's display cut.</td></tr>
+        <tr><td>Styling</td><td>Tailwind CSS 4.3.5 through @tailwindcss/postcss, as in the app; tw-animate-css 1.4.0</td><td>MIT</td><td>postcss</td><td>A separate theme for this sample (below). The app's globals.css is unchanged.</td></tr>
+        <tr><td>Bloat's own rules</td><td>src/lib/balloons.ts, src/lib/wording.ts, src/lib/motion.ts, docs/data (questions, thresholds), the rejected prototype's made-up diary</td><td>this project</td><td></td><td>Used unchanged.</td></tr>
+      </tbody>
+    </table></div>
+  </section>
+
+  <section aria-labelledby="chg">
+    <h2 class="big" id="chg">What changed from the rejected prototype</h2>
+    <div class="tbl-wrap"><table>
+      <thead><tr><th>Choice</th><th>Rejected prototype</th><th>This sample</th></tr></thead>
+      <tbody>
+        <tr><td>Overall look</td><td>The old Bloat look with new labels: teal everywhere, cards in the old shapes</td><td>A neutral interface (white, cool greys, near-black ink). Colour is kept for the person's data and for category glyphs</td></tr>
+        <tr><td>Composition of Today</td><td>A stack of cards on one grey page</td><td>Bevel's: a white header band with title, subtitle, pill buttons and the hairline-ruled week strip, then rows on grey</td></tr>
+        <tr><td>Rows</td><td>One white card with divided rows</td><td>Separate white rows, 52 px tall, 15 px corners, soft shadow, coloured glyph, firm title, grey value, square hairline button</td></tr>
+        <tr><td>Week strip</td><td>A card with letters, dates and chips</td><td>Weekday names between full-width hairlines; dates; marks; today in a raised white capsule</td></tr>
+        <tr><td>Type</td><td>Plus Jakarta Sans titles, Inter text</td><td>Inter only, with its display cut for titles (27 px, weight 700, tight spacing); semibold 15.5 px row titles</td></tr>
+        <tr><td>Depth</td><td>No shadows (the app's rule)</td><td>Soft shadows on rows, the balloon card, the capsule and the floating bar (proposed)</td></tr>
+        <tr><td>Primary action</td><td>Solid teal buttons</td><td>Ink buttons with white text (stoic., Withings)</td></tr>
+        <tr><td>Selection</td><td>Teal tint with a tick</td><td>Filled ink with white text (stoic.); segmented controls with a raised white segment</td></tr>
+        <tr><td>Navigation</td><td>A fixed bar with a teal centre button</td><td>A floating white pill with a raised white add button; current tab in ink</td></tr>
+        <tr><td>Possible triggers</td><td>Summary tiles above the card</td><td>The balloon card first; the count moves into the list label</td></tr>
+        <tr><td>Add meal</td><td>A form of chips on white</td><td>Day and time pills, one large field, recent dishes as tiles, answers as two-column tiles, an ink Save</td></tr>
+      </tbody>
+    </table></div>
+  </section>
+
+  <section aria-labelledby="tok">
+    <h2 class="big" id="tok">Proposed tokens for this direction</h2>
+    <p>For your approval. The Bloat Score colours keep their values and meaning everywhere; the warning red keeps its meaning.</p>
+    <div class="tbl-wrap"><table>
+      <thead><tr><th>Token</th><th>App today</th><th>Proposed</th></tr></thead>
+      <tbody>
+        <tr><td>Page ground</td><td><span class="sw" style="background:#f6f8f8"></span>#f6f8f8</td><td><span class="sw" style="background:#f2f3f5"></span>#f2f3f5, with white header bands</td></tr>
+        <tr><td>Text</td><td><span class="sw" style="background:#14191a"></span>#14191a and #4a5456</td><td><span class="sw" style="background:#16181d"></span>#16181d and <span class="sw" style="background:#5d646e"></span>#5d646e (5.9:1 on white); small labels #6e7580 (4.7:1)</td></tr>
+        <tr><td>Main action and selection</td><td><span class="sw" style="background:#0b7a6e"></span>teal #0b7a6e</td><td><span class="sw" style="background:#16181d"></span>ink #16181d; teal stays for the logo, the bloating glyph and the score colours</td></tr>
+        <tr><td>Category glyphs</td><td>none</td><td><span class="sw" style="background:#d9731a"></span>meal #d9731a, <span class="sw" style="background:#2f9a5c"></span>activity #2f9a5c, <span class="sw" style="background:#3a78d6"></span>bowel movement #3a78d6 (identity only)</td></tr>
+        <tr><td>Bloat Score colours</td><td><span class="sw" style="background:#ddf0ec"></span><span class="sw" style="background:#93d3c7"></span><span class="sw" style="background:#16786c"></span><span class="sw" style="background:#0a4a43"></span>1–3, 4–6, 7–8, 9–10</td><td>Unchanged</td></tr>
+        <tr><td>Hairlines and borders</td><td>#e1e6e6 on every card</td><td>#e6e8eb hairlines; #e3e5e8 on outline buttons only</td></tr>
+        <tr><td>Shadows</td><td>none</td><td>card 0 1px 3px; lifted 0 6px 16px; floating 0 12px 32px, all at 4 to 12% opacity</td></tr>
+        <tr><td>Corners</td><td>controls 12, cards 20</td><td>rows 15, tiles 14, balloon card 22, sheet 26, pills fully round</td></tr>
+        <tr><td>Type</td><td>Plus Jakarta Sans 800 titles, Inter text</td><td>Inter with optical sizes: titles 27/32 weight 700, sections 18 weight 600, rows 15.5 weight 600, values 14.5 weight 500, captions 13 to 14.5</td></tr>
+        <tr><td>Motion</td><td>120, 150, 250, 400 ms, ease-out</td><td>Unchanged</td></tr>
+      </tbody>
+    </table></div>
+  </section>
+
+  <section aria-labelledby="lim">
+    <h2 class="big" id="lim">Checks and limits</h2>
+    <div class="box"><ul>
+      <li>Kept: every number, threshold and safety sentence; Balloons' fixed scale, exact values, missing shown apart from zero, swipe, arrows, keys, Hide charts and reduce motion; unanswered stays unanswered; saves are only "saved" when the server says so.</li>
+      <li>Checked in desktop Chromium at phone size, with and without reduce motion. Not checked inside the claude.ai viewer, on a real phone, with a screen reader, or in Safari or Firefox.</li>
+      <li>Only Today, Possible triggers and Add meal are built. History, You, Log bloating and other links show a short note.</li>
+      <li>Light mode only. History, the computer layout and dark mode come after your approval.</li>
+    </ul></div>
+  </section>
+</div>
+<script>/*JS*/</script>

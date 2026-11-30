@@ -7,7 +7,8 @@ tested candidate (`patterns-charts`), the backend, the shared preview, participa
 unchanged.
 
 - **Private review page (runs the prototype):** https://claude.ai/artifact/PYbm1Vj3H2pXcnWGyiHPtu
-- **Status:** waiting for the owner's visual approval. Approval to explore is not approval to publish.
+- **Status:** rejected by the owner on 30 Nov 2026 as still too like the old interface. Replaced by the visual
+  sample in `../2026-11-30-visual-sample/README.md`.
 
 ## What it covers
 
