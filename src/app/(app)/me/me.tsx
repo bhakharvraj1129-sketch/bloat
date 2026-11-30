@@ -158,6 +158,7 @@ export function Me({ testMode, passwordSignIn = false }: { testMode: boolean; pa
       <section className="flex flex-col gap-2" aria-labelledby="profile">
         <Label id="profile">Profile</Label>
         <Card className="flex flex-col gap-4">
+          <NameField value={shown("preferred_name") ?? ""} saving={profile.saving} onSave={(v) => patch({ preferred_name: v.trim() || null })} />
           <p>Country: <strong>{countryCfg(s.profile.country)?.name}</strong></p>
           {s.profile.country === "IN" && <PinField region={shown("region") ?? null} onPlace={(place) => { if (!profile.saving) patch({ region: place.state }); }} />}
           <RegionSelect country={s.profile.country as Country} value={shown("region") ?? ""} onChange={(v) => { if (!profile.saving) patch({ region: v || null }); }} />
@@ -593,5 +594,19 @@ function DeleteSheet({ onClose }: { onClose: () => void }) {
       }}>{busy ? "Deleting…" : "Delete my account"}</Button>
       <Button variant="secondary" disabled={busy} onClick={onClose}>Keep my account</Button>
     </Sheet>
+  );
+}
+
+/** Preferred name for the greeting on Today. Optional; saved only when the person presses Save. */
+function NameField({ value, saving, onSave }: { value: string; saving: boolean; onSave: (v: string) => void }) {
+  const [v, setV] = useState(value);
+  const changed = v.trim() !== value.trim();
+  return (
+    <Field label="Preferred name (optional)" hint="Shown on Today. Leave it empty if you prefer.">
+      <div className="flex gap-2">
+        <input className={inputClass} name="given-name" autoComplete="given-name" maxLength={40} value={v} onChange={(e) => setV(e.target.value)} />
+        <Button full={false} variant="secondary" disabled={!changed || saving} onClick={() => onSave(v)}>Save</Button>
+      </div>
+    </Field>
   );
 }

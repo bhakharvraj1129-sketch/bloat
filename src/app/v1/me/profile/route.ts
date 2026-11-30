@@ -9,6 +9,8 @@ import { checkAnswer, question, REGISTRY_VERSION } from "@/lib/registry";
 import { regionName } from "@/lib/regions";
 
 const body = z.strictObject({
+  // Preferred name for the greeting on Today. null or "" removes it. Never used anywhere else.
+  preferred_name: z.string().trim().max(40).regex(/^[^\p{Cc}]*$/u, "Use letters, spaces and ordinary punctuation.").nullable().optional(),
   units: z.enum(["us", "metric"]).optional(),
   region: z.string().trim().max(80).nullable().optional(),
   // Zone change: send preview=true first to see when it takes effect; history never moves.
@@ -31,6 +33,7 @@ export const PATCH = route({ body, mutation: true }, async (ctx) => {
   const set: Record<string, unknown> = {};
   const ops: Op[] = [];
   if (b.units) set.units = b.units;
+  if (b.preferred_name !== undefined) set.preferred_name = b.preferred_name ? b.preferred_name : null;
   if (b.region !== undefined) {
     // A state or province from the country's list (or none), saved as listed.
     const region = b.region ? regionName(u.profile.residence_country, b.region) : null;

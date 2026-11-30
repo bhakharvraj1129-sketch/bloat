@@ -4,7 +4,7 @@ import { ApiError, route } from "@/server/http";
 import { loadUser, resolveTime } from "@/server/userdata";
 import { timeInput } from "@/server/schemas";
 import type { Op } from "@/server/db";
-import { checkStatusFor, ingredientOps, ingredientsBody, loadSuggestion } from "@/server/meals";
+import { checkStatusFor, foodGroupRows, foodGroupsField, ingredientOps, ingredientsBody, loadSuggestion } from "@/server/meals";
 
 const body = z.strictObject({
   save_key: z.string().min(8).max(128),
@@ -17,6 +17,8 @@ const body = z.strictObject({
   source: z.enum(["typed", "photo", "recent", "saved_dish"]).default("typed"),
   saved_dish_id: z.uuid().optional(),
   ...ingredientsBody,
+  // Food groups marked by hand, without the ingredient check (D30). Not combined with the check's answers.
+  food_groups: foodGroupsField.optional(),
 });
 
 // Save a meal (plan A11). Meals always save: Free saves the basic fields; Pro adds ingredients.
@@ -24,8 +26,11 @@ const body = z.strictObject({
 export const POST = route({ capability: "recording", body, mutation: true, feature: "meals_basic" }, async (ctx) => {
   const u = await loadUser(ctx.db, ctx.userId, ctx.now);
   const b = ctx.body;
-  const wantsPro = b.mode !== undefined || b.ingredients !== undefined || b.save_as_dish !== undefined || b.saved_dish_id !== undefined || b.source === "photo" || b.source === "saved_dish";
+  const wantsPro = b.mode !== undefined || b.ingredients !== undefined || b.food_groups !== undefined || b.save_as_dish !== undefined || b.saved_dish_id !== undefined || b.source === "photo" || b.source === "saved_dish";
   if (wantsPro && ctx.plan !== "pro") throw new ApiError(403, "PLAN_REQUIRED", "This is part of Bloat Buddy Pro.");
+  if (b.food_groups && (b.mode !== undefined || b.ingredients !== undefined || b.saved_dish_id !== undefined)) {
+    throw new ApiError(422, "FOOD_GROUPS_CONFLICT", "Use either the ingredient check or food groups by hand for one meal.");
+  }
 
   const { data: dup } = await ctx.db.from("meals").select("id").eq("user_id", ctx.userId).eq("save_key", b.save_key).maybeSingle();
   if (dup) throw new ApiError(409, "IDEMPOTENCY_KEY_REUSED", "This meal was already saved.", { meal_id: dup.id });
@@ -47,6 +52,10 @@ export const POST = route({ capability: "recording", body, mutation: true, featu
       savedDishConfirmed = !!ver?.confirmed;
       rows = list.map((i) => ({ meal_id: id, name: i.name, food_group: i.food_group, answer: i.answer, source: "saved_dish", ai_listed: false }));
       status = "checked";
+    } else if (b.food_groups) {
+      // Marked by hand: only the groups the person answered are stored; "manual" keeps every other group unknown.
+      rows = foodGroupRows(id, b.food_groups);
+      status = "manual";
     } else {
       const suggestion = await loadSuggestion(ctx.db, ctx.userId, b.save_key);
       const mode = b.mode ?? (b.ingredients ? "marked" : undefined);

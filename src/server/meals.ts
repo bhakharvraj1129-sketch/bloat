@@ -4,6 +4,7 @@ import type { Db } from "./supabase";
 import { ApiError, notFound } from "./http";
 import type { Op } from "./db";
 import { deriveGroup } from "@/lib/food-keywords";
+import { FOOD_TAG_IDS, tagLabel } from "@/lib/registry";
 import type { CheckItem } from "./ai/check";
 import { PROMPT_VERSION } from "./ai/types";
 import type { Meal } from "@/lib/domain/types";
@@ -21,6 +22,23 @@ export const ingredientsBody = {
   ingredients: z.array(ingredientInput).max(30).optional(),
   save_as_dish: z.strictObject({ place: z.string().trim().max(80).optional() }).optional(),
 };
+
+/**
+ * Food groups marked by hand (D30, owner's 30 Nov 2026 message): one answer per food group, chosen by the
+ * person, with no AI involved. A group left out stays unknown: it is never stored as "didn't have".
+ */
+export const foodGroupInput = z.strictObject({
+  food_group: z.enum(FOOD_TAG_IDS as [string, ...string[]]),
+  answer: z.enum(["had", "didnt_have", "not_sure"]),
+});
+export const foodGroupsField = z.array(foodGroupInput).min(1).max(12)
+  .refine((g) => new Set(g.map((x) => x.food_group)).size === g.length, { message: "Each food group can be answered once." });
+
+/** Rows for hand-marked food groups. Named after the group, so they can be told apart and replaced. */
+export function foodGroupRows(mealId: string, groups: Array<z.infer<typeof foodGroupInput>>) {
+  return groups.map((g) => ({ meal_id: mealId, name: tagLabel(g.food_group), food_group: g.food_group, answer: g.answer, source: "user_added", source_label: null, ai_listed: false }));
+}
+export const MANUAL_GROUP_NAMES = FOOD_TAG_IDS.map((t) => tagLabel(t));
 
 export async function getMeal(db: Db, userId: string, id: string): Promise<Meal> {
   const { data } = await db.from("meals").select("*").eq("user_id", userId).eq("id", id).maybeSingle();

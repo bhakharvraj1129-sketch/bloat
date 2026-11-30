@@ -1,6 +1,6 @@
 import { randomUUID } from "node:crypto";
 import { z } from "zod";
-import { ApiError, route } from "@/server/http";
+import { ApiError, notFound, route } from "@/server/http";
 import { loadUser, resolveTime } from "@/server/userdata";
 import { strength, timeInput } from "@/server/schemas";
 import type { Op } from "@/server/db";
@@ -42,7 +42,14 @@ export const POST = route({ capability: "recording", body, mutation: true, featu
     ops.push(...symptomOps(id, b.symptoms));
   }
   if (b.suspicion) {
-    ops.push({ op: "insert", table: "episode_suspicions", row: { episode_id: id, ...b.suspicion } });
+    // EP-04 (D21): the person's own suspicion, never a cause. A meal must be one of theirs; another
+    // person's meal ID answers like a missing one, as in /v1/episodes/[id]/suspicions.
+    if (b.suspicion.kind === "meal") {
+      const { data: own } = await ctx.db.from("meals").select("id").eq("user_id", ctx.userId).eq("id", b.suspicion.meal_id ?? "").maybeSingle();
+      if (!own) notFound("Meal");
+    }
+    if (b.suspicion.kind === "activity" && !b.suspicion.activity_id) throw new ApiError(422, "VALIDATION", "Choose which habit you suspect.");
+    ops.push({ op: "insert", table: "episode_suspicions", row: { episode_id: id, kind: b.suspicion.kind, meal_id: b.suspicion.kind === "meal" ? b.suspicion.meal_id : null, activity_id: b.suspicion.kind === "activity" ? b.suspicion.activity_id : null } });
   }
   ops.push({ op: "insert", table: "product_events", row: { name: "episode_started", props: {} } });
   try {

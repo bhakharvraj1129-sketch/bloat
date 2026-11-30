@@ -30,3 +30,11 @@ export type SignInMethod = "password" | "email_code";
 export function signInMethod(): SignInMethod {
   return process.env.BLOAT_SIGN_IN_METHOD === "password" ? "password" : "email_code";
 }
+
+/**
+ * Password recovery by email (BLOAT_PASSWORD_RESET=1). Off until a real email sender is set up and tested:
+ * while it is off, the sign-in screen keeps telling testers to ask the person who invited them.
+ */
+export function passwordResetEnabled(): boolean {
+  return process.env.BLOAT_PASSWORD_RESET === "1";
+}

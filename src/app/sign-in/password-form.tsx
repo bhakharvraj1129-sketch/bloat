@@ -1,4 +1,5 @@
 "use client";
+import Link from "next/link";
 import { FieldMessage } from "@/components/field-message";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
@@ -16,7 +17,7 @@ import { safeNext } from "@/lib/next-path";
 // The password goes from the browser straight to Supabase Auth. It never reaches Bloat Buddy's server,
 // never appears in a URL (the inputs have no "name", so even a form sent before the page is ready
 // carries nothing), and is cleared from memory after each try.
-export function PasswordSignIn() {
+export function PasswordSignIn({ reset = false }: { reset?: boolean }) {
   const router = useRouter();
   const params = useSearchParams();
   const fromHelp = params.get("new") === "1";
@@ -113,7 +114,8 @@ export function PasswordSignIn() {
       </form>
       {message && <p id="signin-error" role="alert" className="t-caption text-ink">{message}</p>}
       {/* No email is sent while Bloat Buddy is invite-only, so a forgotten password is reset by the person who invited you. */}
-      <Caption>Forgot your password? Ask the person who invited you to set a new temporary one. Once you&apos;re signed in, you can change it in You.</Caption>
+      {reset ? <Link href="/sign-in/forgot" className="font-semibold">Forgot your password?</Link>
+        : <Caption>Forgot your password? Ask the person who invited you to set a new temporary one. Once you&apos;re signed in, you can change it in You.</Caption>}
     </AuthPage>
   );
 }

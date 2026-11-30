@@ -10,6 +10,7 @@ import { api, ApiFailure, deviceZone, newKey } from "@/lib/client/api";
 import { question, tagLabel } from "@/lib/registry";
 import { AI_FIXED_TEXT } from "@/lib/wording";
 import type { State } from "./types";
+import { FoodGroupsField, groupsBody, type GroupAnswer } from "./food-groups";
 
 type Item = { name: string; food_group: string; source_label: "seen_in_photo" | "usually_in_recipe" };
 type Check = { status: string; dishes: string[]; items: Item[]; message: string | null; provider_label: string };
@@ -49,6 +50,7 @@ export function MealSheet({ open, onOpenChange, state, onSaved }: Props) {
   const [asDish, setAsDish] = useState(false);
   const [place, setPlace] = useState("");
   const [notice, setNotice] = useState<string | null>(null);
+  const [groups, setGroups] = useState<Record<string, GroupAnswer>>({});
   const [checkFailed, setCheckFailed] = useState(false); // the check request itself failed: it can be tried again
   const fileRef = useRef<HTMLInputElement>(null);
   const save = useSave<{ meal: { ai_check_status: string } }>();
@@ -152,13 +154,14 @@ export function MealSheet({ open, onOpenChange, state, onSaved }: Props) {
           <QuestionField id="ML-06" value={origin} onChange={(v) => setOrigin(v as string | null)} hide={["skip"]} />
           <AmbiguousChoice error={save.error} onChoose={(o) => finish(dishId ? { ...base(o), saved_dish_id: dishId } : base(o))} />
           <SaveStatus state={save.state} error={save.error?.code === "AMBIGUOUS_TIME" ? null : save.error} onCheck={async () => { if ((await save.check()).ok) { onSaved(); onOpenChange(false); } }} />
+          {pro && !checkOn && !dishId && <FoodGroupsField value={groups} onChange={setGroups} />}
           {checkOn && !dishId ? (
             <>
               <Button onClick={runCheck} disabled={!text.trim() || timeMissing(when) || checking || save.saving}>{checking ? "Checking…" : "Next: check ingredients"}</Button>
               <Button variant="secondary" onClick={() => finish(base())} disabled={!text.trim() || timeMissing(when) || save.saving}>Save without the check</Button>
             </>
           ) : (
-            <Button onClick={() => finish(dishId ? { ...base(), saved_dish_id: dishId } : base())} disabled={!text.trim() || timeMissing(when) || save.saving}>{save.saving ? "Saving…" : "Save"}</Button>
+            <Button onClick={() => finish(dishId ? { ...base(), saved_dish_id: dishId } : Object.keys(groups).length ? { ...base(), food_groups: groupsBody(groups) } : base())} disabled={!text.trim() || timeMissing(when) || save.saving}>{save.saving ? "Saving…" : "Save"}</Button>
           )}
           {!text.trim() && <Caption>Type what you had to save.</Caption>}
         </>

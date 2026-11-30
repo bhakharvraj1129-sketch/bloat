@@ -106,6 +106,15 @@ For each run:
 
 What happens to a token issued before an account is deleted (checked locally by `tests/api/slice-a-account.test.ts`): the app checks every request with Supabase Auth, so `/v1` answers 401 at once; Supabase refuses the user lookup (403) and the refresh token (400). The access token itself stays signature-valid until it expires (Supabase's default is one hour), but a direct database read with it returns no rows, and direct writes are refused (403).
 
+## Password reset and invitation emails (built, switched off)
+
+Set `BLOAT_PASSWORD_RESET=1` only after all of these (owner decision D45):
+1. A sending domain and provider set as custom SMTP in Supabase (Authentication, Emails, SMTP settings) for `bloat-test`.
+2. The two templates from `supabase/templates/` (recovery and invite) pasted into Supabase's email templates; their links point to `{{ .SiteURL }}/auth/confirm?token_hash={{ .TokenHash }}&type=...`.
+3. The preview address in Supabase's Site URL and Redirect URLs.
+4. A real reset and a real invitation sent and opened on a phone, recorded in TEST_RESULTS.md.
+Until then the variable stays unset and sign-in keeps telling testers to ask the person who invited them.
+
 ## Sign-in method (temporary, testing only)
 
 Since 18 Nov 2026 the preview offers **email and password** sign-in, for accounts the owner makes in Supabase. It is the temporary testing method while email delivery is limited. Real users will sign in with email codes before anyone outside is invited.

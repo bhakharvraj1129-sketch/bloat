@@ -56,9 +56,16 @@ export function LogBloatingSheet({ open, onOpenChange, state, onSaved }: SheetPr
   const [symptoms, setSymptoms] = useState<string[] | null>(null);
   const [more, setMore] = useState(false);
   const [advice, setAdvice] = useState<AdviceItem[] | null>(null);
+  // EP-04 (D21): optional, the person's own suspicion; never a cause and never used to change comparisons.
+  const [suspect, setSuspect] = useState<"choose_an_entry" | "not_sure" | "skip" | null>(null);
+  const [entry, setEntry] = useState<string | null>(null);
   const save = useSave<{ advice: AdviceItem[] }>();
   const pro = state.plan === "pro";
   const hidden = state.adaptive?.more_symptoms ?? [];
+  // Entries offered for EP-04: today's meals and habit taps up to the start time (all of today's for "now").
+  const startMs = when.mode === "exact" && when.local ? Date.parse(when.local) : Number.POSITIVE_INFINITY;
+  const candidates = (state.timeline ?? []).filter((t) => (t.kind === "meal" || (t.kind === "activity" && t.activity_id)) && (!t.at || Date.parse(t.at) <= startMs))
+    .map((t) => ({ key: `${t.kind}-${t.id}`, id: t.id, kind: t.kind, activity_id: t.activity_id, label: `${t.text}${t.at ? `, ${formatClock(Date.parse(t.at), state.profile.time_zone, state.profile.units)}` : ""}` }));
 
   async function submit(offset?: number) {
     const started = when.mode === "now" || when.mode === "unknown" ? { mode: "now", zone: deviceZone() } : { ...when, ...(offset !== undefined ? { offset_min: offset } : {}) };
@@ -66,6 +73,9 @@ export function LogBloatingSheet({ open, onOpenChange, state, onSaved }: SheetPr
     if (warnings.length) body.warning_signs = warnings;
     if (pro && feel?.length) body.feel = feel;
     if (pro && symptoms?.length) body.symptoms = symptoms;
+    const chosen = candidates.find((c) => c.key === entry);
+    if (pro && suspect === "not_sure") body.suspicion = { kind: "not_sure" };
+    if (pro && suspect === "choose_an_entry" && chosen) body.suspicion = chosen.kind === "meal" ? { kind: "meal", meal_id: chosen.id } : { kind: "activity", activity_id: chosen.activity_id };
     const out = await save.run("POST", "/v1/episodes", body);
     if (out) {
       onSaved();
@@ -104,6 +114,18 @@ export function LogBloatingSheet({ open, onOpenChange, state, onSaved }: SheetPr
             <QuestionField id="EP-08" value={symptoms} onChange={(v) => setSymptoms(v as string[] | null)} hide={["skip"]} optionFilter={(o) => more || !hidden.includes(o.value) || (symptoms ?? []).includes(o.value)} />
             {!more && hidden.length > 0 && <Button variant="quiet" full={false} onClick={() => setMore(true)}>More</Button>}
             <Advice items={symptomPreview} />
+          </div>
+          <div className="flex flex-col gap-3">
+            <Label>{question("EP-04").prompt} <span className="font-normal text-ink-muted">(optional)</span></Label>
+            <ChipGroup label={question("EP-04").prompt}>
+              {options("EP-04").map((o) => <Chip key={o.value} role="radio" selected={suspect === o.value} onClick={() => { setSuspect(suspect === o.value ? null : (o.value as "choose_an_entry" | "not_sure" | "skip")); setEntry(null); }}>{o.label}</Chip>)}
+            </ChipGroup>
+            {suspect === "choose_an_entry" && (candidates.length ? (
+              <ChipGroup label="Which entry?">
+                {candidates.map((c) => <Chip key={c.key} role="radio" selected={entry === c.key} onClick={() => setEntry(entry === c.key ? null : c.key)}>{c.label}</Chip>)}
+              </ChipGroup>
+            ) : <Caption>Nothing logged today before this started. Choose Not sure or Skip.</Caption>)}
+            <Caption>This stays your own suspicion. It is shown with this record and is never counted as a cause.</Caption>
           </div>
         </>
       ) : (

@@ -252,6 +252,16 @@ otp_expiry = 3600
 # admin_email = "admin@email.com"
 # sender_name = "Admin"
 
+# Recovery and invitation emails link to /auth/confirm with token_hash (Supabase SSR pattern).
+# Local only: the hosted project needs the same templates set in its dashboard (DEPLOYMENT.md).
+[auth.email.template.recovery]
+subject = "Reset your Bloat Buddy password"
+content_path = "./supabase/templates/recovery.html"
+
+[auth.email.template.invite]
+subject = "You're invited to the Bloat Buddy beta"
+content_path = "./supabase/templates/invite.html"
+
 # Uncomment to customize email template
 # [auth.email.template.invite]
 # subject = "You have been invited"

@@ -147,6 +147,14 @@ describe("Food exposure (plan A10, fixes 0.1 and 0.2)", () => {
   });
   const D = "2026-06-10", PREV = "2026-06-09", NEXT = "2026-06-11";
 
+  it("D30 food groups marked by hand: had and didn't have count, every other group stays unknown even for a home meal", () => {
+    const m = meal(D, "13:00", { origin: "home", ai_check_status: "manual", items: [["Beans, peas and lentils", "TAG-04", "had", "user_added"], ["Milk and dairy with lactose", "TAG-01", "didnt_have", "user_added"], ["Spicy food", "TAG-08", "not_sure", "user_added"]] });
+    expect(mealKnowledge(m.m, m.ingredients, "TAG-04")).toBe("contains");
+    expect(mealKnowledge(m.m, m.ingredients, "TAG-01")).toBe("not_contains");
+    expect(mealKnowledge(m.m, m.ingredients, "TAG-08")).toBe("unknown");
+    expect(mealKnowledge(m.m, m.ingredients, "TAG-03")).toBe("unknown");
+  });
+
   it("Q133 restaurant meal with onion 'Not sure' and dairy 'Didn't have': usable for dairy, unknown for onion only", () => {
     const m = meal(D, "13:00", { origin: "restaurant_or_takeaway", items: [["onion", "TAG-03", "not_sure"], ["cream", "TAG-01", "didnt_have"]] });
     expect(mealKnowledge(m.m, m.ingredients, "TAG-03")).toBe("unknown");

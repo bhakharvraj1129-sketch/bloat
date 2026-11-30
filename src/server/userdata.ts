@@ -5,7 +5,7 @@ import { addDays, dayBoundsUtc, zoneForDate, zonedToUtc, offsetMinutes, isValidZ
 import type { Bowel, CycleEvent, Episode, Exercise, Ingredient, Mark, Meal, Medicine, MedicineChange, Observation, Review, Sample } from "@/lib/domain/types";
 
 export type Profile = {
-  user_id: string; residence_country: "US" | "CA" | "IN"; region: string | null; time_zone: string;
+  user_id: string; preferred_name?: string | null; residence_country: "US" | "CA" | "IN"; region: string | null; time_zone: string;
   analysis_time_zone: string; units: "us" | "metric"; date_format: "MM/DD" | "DD/MM"; cuisines: string[];
   subcuisines: string[]; food_preferences: string[]; goals: string[]; logging_mode: "full" | "keep_an_eye";
   watched_groups: string[]; keep_meal_photos: boolean; hide_charts: boolean; onboarding_completed_at: string | null;
