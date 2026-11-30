@@ -1,0 +1,100 @@
+// Screenshots of the CURRENT app (the tested candidate) showing the same made-up diary as the prototype:
+// Alex, India, 21 Oct to 29 Nov 2026 plus today (Mon 30 Nov, 2:35 pm, strength 5 then 7). One disposable
+// synthetic account is made on the LOCAL stack through the real API with a fixed clock (BLOAT_TEST_LOGIN=1
+// locally only). Never a participant account, never the hosted project.
+// Usage: node current-app.cjs <base url> <out dir>
+const { chromium } = require("playwright");
+const { createClient } = require("@supabase/supabase-js");
+const { randomUUID } = require("node:crypto");
+const fs = require("node:fs");
+const path = require("node:path");
+const { createRequire } = require("node:module");
+
+const [base = "http://127.0.0.1:3100", out = "current"] = process.argv.slice(2);
+const root = path.resolve(__dirname, "../../../../..");
+const SUPA = "http://127.0.0.1:54321";
+const ANON = fs.readFileSync(path.join(root, ".env.local"), "utf8").match(/NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY=(.*)/)?.[1]?.trim();
+const ZONE = "Asia/Kolkata", OFF = "+05:30";
+
+function loadDiary() {
+  const req = createRequire(path.join(root, "package.json"));
+  let esbuild;
+  try { esbuild = req("esbuild"); } catch {
+    const store = path.join(root, "node_modules/.pnpm");
+    const dir = fs.readdirSync(store).filter((d) => d.startsWith("esbuild@")).sort().pop();
+    esbuild = createRequire(path.join(store, dir, "node_modules/esbuild/package.json"))("esbuild");
+  }
+  const r = esbuild.buildSync({ entryPoints: [path.join(root, "docs/review/2026-11-30-prototype/src/data.ts")], bundle: true, write: false, format: "cjs", platform: "node",
+    alias: { "@data": path.join(root, "docs/data"), "@": path.join(root, "src") }, loader: { ".json": "json" } });
+  const m = { exports: {} };
+  new Function("module", "exports", "require", r.outputFiles[0].text)(m, m.exports, require);
+  return m.exports;
+}
+const toHM = (t) => { const x = /^(\d{1,2}):(\d{2}) (am|pm)$/.exec(t); return `${String((Number(x[1]) % 12) + (x[3] === "pm" ? 12 : 0)).padStart(2, "0")}:${x[2]}`; };
+const exact = (date, hm) => ({ mode: "exact", local: `${date}T${hm}`, zone: ZONE });
+const addDays = (d, n) => new Date(new Date(`${d}T12:00:00Z`).getTime() + n * 86400000).toISOString().slice(0, 10);
+const HABIT = { ate_quickly: "ACT-01", talked_while_eating: "ACT-02", walked_after_meal: "ACT-08" };
+
+(async () => {
+  const { pastDays } = loadDiary();
+  const days = pastDays("full");
+  const email = `alex-current-${Date.now()}@example.com`, password = "synthetic-password-1";
+  const { data, error } = await createClient(SUPA, ANON, { auth: { persistSession: false } }).auth.signUp({ email, password });
+  if (error) throw error;
+  const token = data.session.access_token;
+  const call = async (method, p, body, now) => {
+    const r = await fetch(`${base}${p}`, { method, headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json", "Idempotency-Key": randomUUID(), ...(now ? { "x-bloat-test-now": now } : {}) }, body: body ? JSON.stringify(body) : undefined });
+    const j = await r.json().catch(() => null);
+    if (r.status >= 300) throw new Error(`${method} ${p} ${r.status} ${JSON.stringify(j).slice(0, 200)}`);
+    return j;
+  };
+  const start = `${days[0].date}T07:00:00${OFF}`;
+  await call("POST", "/v1/onboarding/commit", { age_18_or_older: "yes", country: "IN", time_zone: ZONE, units: "metric", help: { viewed_at: new Date(start).toISOString(), page_version: "nhs-bloating-2026-11-07" }, consents: ["terms_privacy", "health_data", "wellness_ack"], answers: [], medicines: [], followed: ["ACT-01", "ACT-02", "ACT-08"] }, start);
+  await call("POST", "/v1/billing/mock-purchase", { interval: "three_month" }, start);
+  // Local synthetic account only: it was created today, and the app never shows days from before an account
+  // existed. Its start is moved back to 21 Oct so the same 40-day diary shows, exactly as in the prototype.
+  require("node:child_process").execFileSync("psql", ["postgresql://postgres:postgres@127.0.0.1:54322/postgres", "-c", `update public.profiles set created_at = '${days[0].date}T01:30:00Z' where user_id = '${data.user.id}'`]);
+  for (const d of days) {
+    if (d.status === "none") continue;
+    const evening = `${d.date}T23:30:00${OFF}`;
+    for (const e of d.entries) {
+      if (e.kind === "meal") await call("POST", "/v1/meals", { save_key: randomUUID(), dish_text: e.text, eaten: exact(d.date, toHM(e.time)) }, evening);
+      if (e.kind === "bloating") {
+        const s = await call("POST", "/v1/episodes", { strength: e.strength, started: exact(d.date, toHM(e.time)) }, evening);
+        await call("POST", `/v1/episodes/${s.episode.id}/end`, { ended: exact(d.date, "16:10") }, evening);
+      }
+    }
+    if (d.status === "unconfirmed") continue;
+    const habits = Object.fromEntries(Object.entries(HABIT).map(([tag, id]) => [id, d.tags.includes(tag) ? "yes" : "no"]));
+    const when = d.status === "late" ? `${addDays(d.date, 3)}T08:00:00${OFF}` : `${addDays(d.date, 1)}T08:00:00${OFF}`;
+    await call("PUT", `/v1/days/${d.date}/review`, { worst: d.score, whole_day: "yes", food_coverage: "all", habits }, when);
+  }
+  const T = "2026-11-30";
+  await call("POST", "/v1/meals", { save_key: randomUUID(), dish_text: "Poha with peanuts", eaten: exact(T, "08:10") }, `${T}T08:12:00${OFF}`);
+  await call("POST", "/v1/meals", { save_key: randomUUID(), dish_text: "Rajma chawal", eaten: exact(T, "13:10") }, `${T}T13:11:00${OFF}`);
+  await call("PUT", `/v1/days/${T}/activities`, { taps: [{ activity_id: "ACT-01" }] }, `${T}T13:12:00${OFF}`);
+  const ep = await call("POST", "/v1/episodes", { strength: 5, started: exact(T, "13:40") }, `${T}T13:41:00${OFF}`);
+  await call("POST", `/v1/episodes/${ep.episode.id}/samples`, { strength: 7 }, `${T}T14:20:00${OFF}`);
+  console.log("seeded", email);
+
+  const browser = await chromium.launch();
+  const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, baseURL: base, extraHTTPHeaders: { "x-bloat-test-now": `${T}T14:35:00${OFF}` } });
+  const page = await ctx.newPage();
+  await page.goto("/");
+  const login = await page.request.post("/v1/auth/test-login", { data: { email, password } });
+  if (!login.ok()) throw new Error(`test sign-in refused: ${login.status()}`);
+  fs.mkdirSync(out, { recursive: true });
+  const shot = async (url, name, act) => {
+    await page.goto(url); await page.waitForLoadState("networkidle"); await page.waitForTimeout(1200);
+    if (act) { await act(); await page.waitForTimeout(900); }
+    await page.screenshot({ path: path.join(out, `${name}.png`) });
+    console.log("shot", name);
+  };
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await shot("/today", "today");
+  await shot("/history", "history");
+  await shot("/insights", "patterns");
+  await shot("/today", "meal", async () => { await page.getByRole("button", { name: /^Meal|Add meal/ }).first().click(); });
+  await shot("/today", "bloat", async () => { await page.getByText("Bloating ongoing").first().click(); });
+  await browser.close();
+})().catch((e) => { console.error("ERROR", e.message); process.exit(1); });

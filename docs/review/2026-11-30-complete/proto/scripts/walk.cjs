@@ -199,7 +199,9 @@ const check = (name, ok, detail = "") => { results.push({ name, ok: !!ok }); con
   await app.getByRole("button", { name: "Send reset link" }).click();
   await app.getByRole("heading", { name: "Check your email" }).waitFor({ timeout: 4000 });
   check("Reset: the same answer for any address, and an email in the simulated mailbox", (await S()).mail.some((m) => m.kind === "reset"));
-  await page.locator(".mailbox button").first().click(); await pause(400);
+  if (record) await page.evaluate(() => window.__proto.app().set((x) => ({ ...x, route: x.mail.find((m) => m.kind === "reset").route, stack: [] })));
+  else await page.locator(".mailbox button").first().click();
+  await pause(400);
   await app.locator("#new-password").fill("a-new-long-password");
   await app.getByRole("button", { name: "Save new password" }).click();
   await app.getByRole("heading", { name: "Password changed" }).waitFor({ timeout: 4000 });

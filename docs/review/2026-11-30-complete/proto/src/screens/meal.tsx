@@ -277,7 +277,7 @@ function SuggestionList({ title, note, list, all, setAll }: { title: string; not
 function AiError({ mode, onRetry }: { mode: string; onRetry: () => void }) {
   if (mode === "unavailable") return <Notice kind="sim" title={AI_PAUSED_MESSAGE}>Simulated: the check is switched off. Add food groups by hand below.</Notice>;
   if (mode === "limit") return <Notice kind="sim" title={AI_LIMITED_MESSAGE}>Simulated: this month&apos;s AI spending limit is reached, so no paid request was made.</Notice>;
-  return <Notice kind="alert" title={mode === "timeout" ? "The check took too long and stopped." : "The check didn't work this time."} action={<Btn kind="outline" size="sm" onClick={onRetry}><RefreshCw className="size-4" />Try the check again</Btn>}>Your meal is saved. Nothing was charged twice: a retry reuses this meal&apos;s request.</Notice>;
+  return <Notice kind="alert" title={mode === "timeout" ? "The check took too long and stopped." : "The check didn't work this time."} action={<Btn kind="outline" size="sm" onClick={onRetry}><RefreshCw className="size-4" />Try the check again</Btn>}>Your meal is saved. You can try again, or mark food groups yourself below.</Notice>;
 }
 
 function PhotoBox({ scanning }: { scanning?: boolean }) {

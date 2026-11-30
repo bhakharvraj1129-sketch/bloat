@@ -10,6 +10,7 @@ Choices made while building, with the reason. Everything still waiting for the o
 
 ## The owner's decisions since
 
+- **30 Nov 2026 ("complete product experience" message).** The release being built is the plan's free, invitation-only beta (S1, "Pro free" for every tester; no payments, D19 deferred). Build D21 (the optional suspected meal or activity question), D22 (photo dish check) and D30 (food groups by hand without AI). Add a preferred name ("Hey, Alex") with a working profile. Design and build email-and-password sign-in with invitation activation, email verification and password recovery; keep Supabase. Not approved: social sign-in buttons, reminders or notifications, payments, new experiments, new health text. The latest visual sample is not approved; a complete connected prototype comes first (D43).
 - **24 Nov 2026.** `main` holds the app (fast-forwarded to the build branch), and the project's main Vercel addresses (`bloat-olive.vercel.app` and two others) show the same frozen test build as `bloat-preview.vercel.app`. This is not a launch: same test database, still hidden from search engines, sign-ups still off. The duplicate Vercel project `bloat-zlrr` goes. Details: `DEPLOYMENT.md`.
 
 ## Engineering choices
@@ -139,6 +140,11 @@ Choices made while building, with the reason. Everything still waiting for the o
 
 - **27 Nov 2026, participant accounts.** The owner approved Pro test accounts (no subscription, no charge) for five named testers. They are persistent participant accounts, not test accounts: excluded from test cleanup, and not deleted, reset or changed without the owner's instruction. The owner distributes the guide and credentials personally; Claude sends no email, text or invitation. Names and addresses are kept out of the repository.
 
+40. **Food groups by hand (D30, 30 Nov 2026).** `POST /v1/meals` takes an optional `food_groups` list (each of the 12 groups at most once; Had, Didn't have or Not sure); the meal's check status becomes `manual`, so every group not marked stays unknown, also for home meals. Not combined with the ingredient check's answers for the same meal (422). `PUT /v1/meals/[id]/food-groups` corrects them later (If-Match revision). Pro, like ingredients; every beta tester has Pro. The meal sheet shows the step when the ingredient check is off. Tests: `tests/api/food-groups.test.ts`, one rule test in `tests/unit/insights.test.ts`.
+41. **Suspected meal or activity (D21, 30 Nov 2026).** Log bloating asks EP-04 for Pro after the symptoms: Choose an entry (today's meals and habit taps up to the start) / Not sure / Skip, stored as the person's suspicion and shown as theirs; comparisons are unchanged. Found while building it: saving an episode accepted another person's meal ID as the suspicion; it now answers 404 like `/v1/episodes/[id]/suspicions`. Tests: `tests/api/suspicion.test.ts`.
+42. **Preferred name (30 Nov 2026).** New optional column `profiles.preferred_name` (1 to 40 characters, no control characters), migration `20261130120000_preferred_name.sql`, applied to the local database only. Saved through `/v1/me/profile`, returned in `/v1/me/state`, edited in You. Must not be published before the migration is approved and applied (D44). Tests: `tests/api/preferred-name.test.ts`.
+43. **Password reset and invitation links (30 Nov 2026).** Pages `/sign-in/forgot`, `/sign-in/reset`, `/sign-in/activate`, `/sign-in/link-expired`; `/auth/confirm` sends a reset link to "Choose a new password", an invitation to "Set up your account", and an expired or used link to its own page. The same answer for every address. All behind `BLOAT_PASSWORD_RESET=1`, which stays off until a real sender is set up and tested (D45); with it off, sign-in keeps "ask the person who invited you". Found and fixed: `/auth/confirm` redirected to the server's own host name, which can differ from the address the browser used and so loses the new session; it now uses the browser's host. Local templates in `supabase/templates/`. Test: `tests/e2e/password-reset.spec.ts` (local mail capture; needs a server with the switch on).
+
 ## Open decisions
 
 Only questions still waiting for the owner, grouped by **who can use the affected feature on the preview today** (not by price). Anything in the first three groups is already in front of testers, and anyone who opens the preview addresses can see the public pages; decide those before more people use them. The last group is switched off, paused or not built; decide those before switching the feature on. Until a decision is made, the app keeps the "built now" behaviour.
@@ -155,7 +161,6 @@ Only questions still waiting for the owner, grouped by **who can use the affecte
 | D27 | Where testers' real health data lives | `bloat-test`, on Supabase's free plan: no automatic backups, paused after about a week of low activity | Upgrade the Supabase organization to Pro (US$25 a month: daily backups for 7 days, no pausing) before anyone outside enters real records; otherwise weekly manual backups (`docs/beta/owner-checklist.md`) |
 | D28 | Error alerts during the beta | Errors only in Vercel's logs; app alerts stored in a table; nothing emailed | Check both once a week (`docs/beta/owner-checklist.md`, section 4); connect an alert service before a larger launch |
 | D29 | Leaked-password protection (Supabase Auth) | Off; Supabase lists it as a warning | Switch it on if your plan offers it, now that testers use passwords |
-| D30 | Food groups without AI (found 27 Nov) | A typed meal has no food groups: the ingredient step, where ingredients are added or a dish is saved, needs AI. So with AI off, Possible triggers can compare habits but every food group says "No usable days yet" in normal logging. Keep an eye on it mode still compares up to 5 food groups through the morning review | For this round: keep as built and tell testers (the tester guide does). Before a round without AI that should test foods: allow adding food groups or ingredients by hand on the meal sheet (a new step; your call) |
 
 **On now for everyone, signed out too (public pages)**
 
@@ -176,8 +181,6 @@ Only questions still waiting for the owner, grouped by **who can use the affecte
 | D14 | One conflicting day pauses all comparisons | Strict, as the plan's first comparison state | Keep the plan's rule for now; revisit with tester feedback |
 | D15 | Medicine "sensitivity view" (test Q21) | Shading and the 14 days before and after, no second comparison | Add one line repeating the comparison without the 14 days after any medicine change, with the number of days left out |
 | D16 | Learn articles | Outlines only, as in the plan | Keep outlines until you supply sources and approve the wording: no new health text without them |
-| D21 | EP-04 "Do you want to note a meal or activity you suspect was related?" (plan screen 16, Pro) | **No screen asks it.** The server saves it, and Possible triggers and the P5 focus card use it, so the "Your suspicion" label and the P5 card can never appear. Found in the 26 Nov review | Add it to Log bloating for Pro, after "Anything else with it?": Choose an entry (today's meals and habit taps up to the start time) / Not sure / Skip. Stored as the person's suspicion, never a cause, as the plan says. The list of entries offered is a product choice, so it waits for your yes |
-| D22 | Photo check: ML-07 "Looks like: [dishes]. Is this right?" with Keep / Edit / Remove (plan screen 21, Pro) | Not built: the photo goes straight to the ingredient list, and the dish name cannot be corrected there (only by closing the sheet). Only the labelled mock answers photos on the preview. Found in the 26 Nov review | Build it before a real AI provider is switched on: with the mock it shows nothing real, with a real provider a wrong dish name would be saved |
 
 **Integrated review candidate (branch `patterns-charts`, 29 Nov 2026): waiting for your review**
 
@@ -193,6 +196,10 @@ On 29 Nov you did not approve the candidate's appearance (its functions and fixe
 
 | # | Decision | Built now | Recommended default, and why |
 |---|---|---|---|
+| D43 | The complete prototype's look (https://claude.ai/artifact/7irPi2Z796VmTpFPWmqqSP, `docs/review/2026-11-30-complete/`) | Prototype only; the app's look is unchanged | Approve or correct: teal for actions, warm grey and white surfaces with soft shadows, category colours for kinds of record, Plus Jakarta Sans titles and Inter text, the day ribbon on Today. Then integrate screen by screen with the full checks |
+| D44 | Apply the preferred-name migration to bloat-test | Local database only (choice 42) | Approve: one optional column, read only by its owner |
+| D45 | Email sender for invitations, verification and password reset | Built and tested with local mail capture only; switched off (choice 43) | Choose a sending domain and provider for Supabase custom SMTP and a support address (D11); then set the two templates and redirect URLs in Supabase and test real delivery before switching it on |
+| D46 | AI provider key and monthly spending limit | Simulated in the prototype; the app's provider code, limits and validation exist and are tested with the mock | You add the key in Vercel yourself (never in chat) and tell me the monthly limit; real accuracy is measured only after that |
 | D3 | AI failure alert threshold (test Q183) | Failures counted, no alert; the preview uses the labelled mock, real AI is off | Alert when 20% or more of at least 10 checks fail within an hour: catches an outage, ignores a single failure. Decide before real AI is switched on |
 | D5 | Kiwifruit experiment and card | Paused, card unpublished | Keep paused unless you approve the BDA 2025 correction (2 to 3 peeled kiwifruit a day, 28 days) |
 | D6 | Two cards with no linkable source ("Gentle stretch", "Wind down for sleep") | Unpublished drafts | Leave unpublished until you supply a source |
@@ -202,6 +209,7 @@ On 29 Nov you did not approve the candidate's appearance (its functions and fixe
 
 ## Settled (kept for the record, not reopened)
 
+- **Former D21, D22 and D30** (owner, 30 Nov 2026: build them): D30 and D21 built (choices 40 and 41); D22 designed and working in the prototype, built in the app with the approved look.
 - **Former D39, count-up numbers** (owner, 29 Nov 2026: yes): removed everywhere; exact numbers appear at once (choice 39).
 - **Former D41, a separate preview deployment** (owner, 29 Nov 2026: no): nothing is deployed outside the publishing workflow.
 - **The chart system for History, Your journey and the weekly report** (owner, 29 Nov 2026: integrate the previews): built as choice 39; the reviewed previews stay on the branch `chart-previews` (never published).

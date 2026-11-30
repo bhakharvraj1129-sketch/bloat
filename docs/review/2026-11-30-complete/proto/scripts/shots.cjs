@@ -18,7 +18,7 @@ const PLAN = require("./plan.cjs");
   if (flags.has("--desktop")) { await page.evaluate(() => window.__device("desktop")); await page.waitForTimeout(300); }
   for (const name of names.length ? names : Object.keys(PLAN)) {
     const step = PLAN[name];
-    await page.evaluate(({ step, dark }) => {
+    await page.evaluate(({ step }) => {
       const a = window.__proto.app();
       a.reset({ scenario: step.scenario || "populated", release: step.release || "beta", preset: step.preset || "changed", sim: { save: "ok", ai: step.ai || "ok", camera: step.camera || "allowed", email: "delivered" } });
     }, { step, dark: flags.has("--dark") });
