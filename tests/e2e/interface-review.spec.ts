@@ -210,12 +210,12 @@ test("links and Back: every in-app link on each screen opens a working screen, a
     for (const href of hrefs) {
       const key = `${from} -> ${href}`;
       if (href === from) continue; // a link to the screen you are on (its own tab)
-      if (href === "/today?log=1") {
-        // The Log button opens Log bloating on Today; Back closes it and the next Back returns.
+      if (href === "/today?log=1" || href === "/today?log=choose") {
+        // The Log button opens the log chooser on Today (design v3; ?log=1 opens Log bloating); Back closes it and the next Back returns.
         await page.goto(from, { waitUntil: "networkidle" });
         await page.locator(`a[href="${href}"]:visible`).first().click();
         try {
-          await expect(page.getByRole("dialog", { name: /^(Log bloating|Bloating ongoing)$/ })).toBeVisible({ timeout: 15000 });
+          await expect(page.getByRole("dialog", { name: /^(Log bloating|Bloating ongoing|What do you want to log\?)$/ })).toBeVisible({ timeout: 15000 });
           await page.goBack();
           await expect(page.getByRole("dialog")).toHaveCount(0, { timeout: 15000 });
           if (from !== "/today") { await page.goBack(); await expect(page).toHaveURL(new RegExp(`${from.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}$`), { timeout: 15000 }); }
