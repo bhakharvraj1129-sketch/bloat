@@ -399,6 +399,7 @@ test.describe("app experience", () => {
     const PUBLIC = ["/", "/help", "/icons/icon-192.png", "/manifest.webmanifest", "/offline"];
     for (const p of await cached()) expect(PUBLIC, `cached: ${p}`).toContain(p);
     await page.goto("/history", { waitUntil: "networkidle" });
+    await page.getByRole("radiogroup", { name: "Show your days as" }).getByRole("radio", { name: "List" }).click(); // design v3: the days are one of three views
     await expect(page.getByText("Highest logged 5 · review to confirm").first()).toBeVisible({ timeout: 20000 });
     await page.goto("/me");
     await page.getByRole("button", { name: "Sign out" }).click();

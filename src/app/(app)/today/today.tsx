@@ -209,11 +209,12 @@ export function Today() {
       {state.timeline.length === 0 ? (
         <Card className="text-center"><Caption>Entries appear here as you add them.</Caption></Card>
       ) : (
-        <SmoothList className="relative flex flex-col gap-2">
+        <SmoothList className="@container relative flex flex-col gap-2">
           {state.timeline.map((t) => (
-            <li key={`${t.kind}-${t.id}`} className="flex items-center gap-3">
-              <span className="w-[3.25rem] shrink-0 text-right text-[0.8125rem] font-semibold text-ink-muted tabular">{t.at ? formatClock(Date.parse(t.at), profile.time_zone, profile.units) : "Today"}</span>
-              <div className="flex min-h-[3.5rem] min-w-0 grow items-center gap-3 rounded-[16px] bg-surface px-3.5 py-2.5 shadow-card">
+            // At 200% zoom or larger text the time goes above its card, so nothing runs off the screen.
+            <li key={`${t.kind}-${t.id}`} className="flex items-center gap-3 @max-[20rem]:flex-col @max-[20rem]:items-stretch @max-[20rem]:gap-1">
+              <span className="w-[3.25rem] shrink-0 text-right text-[0.8125rem] font-semibold text-ink-muted tabular @max-[20rem]:w-auto @max-[20rem]:text-left">{t.at ? formatClock(Date.parse(t.at), profile.time_zone, profile.units) : "Today"}</span>
+              <div className="flex min-h-[3.5rem] min-w-0 grow flex-wrap items-center gap-3 rounded-[16px] bg-surface px-3.5 py-2.5 shadow-card [overflow-wrap:anywhere]">
                 <CatTile cat={t.kind === "episode" ? "bloat" : t.kind === "meal" ? "meal" : "move"} />
                 <div className="min-w-0 grow">
                   <p className="font-semibold leading-5">{t.kind === "episode" ? `Bloating${t.open ? ", ongoing" : ""}` : t.text}</p>

@@ -79,11 +79,12 @@ export function History() {
     <Screen title="History" width={wide && data.pro ? "wide" : "page"} subtitle={`${total} ${total === 1 ? "day" : "days"} since ${formatDate(first, data.date_format)}`}>
       <div className={wide && data.pro && !data.pro.hide_charts ? "grid grid-cols-[minmax(0,1fr)_22rem] items-start gap-6" : "contents"}>
       <div className="flex flex-col gap-5">
-      <div className={`grid gap-3 ${data.pro ? "grid-cols-3 max-[22rem]:grid-cols-1" : "grid-cols-1 sm:grid-cols-2"}`}>
+      {/* Three across on a phone; one under another when the words need the room (200% zoom, larger text). */}
+      <div className="@container"><div className={`grid gap-3 ${data.pro ? "grid-cols-3 @max-[20rem]:grid-cols-1" : "grid-cols-2 @max-[20rem]:grid-cols-1"}`}>
         {avg && <StatTile label="7-day average" value={avg.available ? avg.value.toFixed(1) : "–"} note={avg.available ? avg.label : `Needs 4 scored days of 7. You have ${avg.days}.`} />}
         <StatTile label="Confirmed days" value={data.progress.confirmed_days} note={`of ${total}`} />
         {usual && <StatTile label="Your usual" value={usual.available ? usual.value : "–"} note={usual.available ? "typical day" : `after ${usual.needed} more confirmed ${usual.needed === 1 ? "day" : "days"}`} />}
-      </div>
+      </div></div>
       {data.doctor_line && <DoctorLineBox line={data.doctor_line} onChanged={reload} report={!!data.pro} />}
       <HistoryOverview days={data.days} today={data.today} dateFormat={data.date_format} context={data.pro?.context ?? []} list={list} charts={!!data.pro && !data.pro.hide_charts} onSelect={setPicked} />
       {data.pro && <ReportLinks data={data.pro} />}
