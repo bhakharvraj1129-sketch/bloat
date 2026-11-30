@@ -215,7 +215,7 @@ test("links and Back: every in-app link on each screen opens a working screen, a
         await page.goto(from, { waitUntil: "networkidle" });
         await page.locator(`a[href="${href}"]:visible`).first().click();
         try {
-          await expect(page.getByRole("dialog", { name: /^(Log bloating|Bloating now)$/ })).toBeVisible({ timeout: 15000 });
+          await expect(page.getByRole("dialog", { name: /^(Log bloating|Bloating ongoing)$/ })).toBeVisible({ timeout: 15000 });
           await page.goBack();
           await expect(page.getByRole("dialog")).toHaveCount(0, { timeout: 15000 });
           if (from !== "/today") { await page.goBack(); await expect(page).toHaveURL(new RegExp(`${from.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}$`), { timeout: 15000 }); }

@@ -1,7 +1,7 @@
 "use client";
 import { useEffect, useRef, useState, type KeyboardEvent } from "react";
 import Link from "next/link";
-import { ArrowLeftRight, Check, ChevronLeft, ChevronRight, Info, Link2, Minus } from "lucide-react";
+import { ArrowLeftRight, Check, ChevronLeft, ChevronRight, FlaskConical, Info, Link2, Minus } from "lucide-react";
 import { LazyMotion, animate, m, useMotionValue, type PanInfo } from "motion/react";
 import { useReduceMotion } from "@/lib/client/motion-pref";
 import { Card, cx } from "./ui";
@@ -99,7 +99,7 @@ export function BalloonCard({ item, section, pairs, line }: { item: BalloonItem;
   const together = usuallyWith(item.target.label, pairs);
   const quiet = section === "no_clear_difference";
   return (
-    <article aria-label={item.target.label} className="flex h-full flex-col gap-4 rounded-lg border border-line bg-surface p-5">
+    <article aria-label={item.target.label} className="flex h-full flex-col gap-4 rounded-[24px] bg-surface p-5 shadow-card">
       <div className="flex flex-wrap items-start justify-between gap-2">
         <div className="flex min-w-0 items-center gap-2.5">
           <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-subtle text-ink"><ItemIcon id={item.target.id} /></span>
@@ -107,7 +107,7 @@ export function BalloonCard({ item, section, pairs, line }: { item: BalloonItem;
         </div>
         <Tag section={section} />
       </div>
-      <div role="img" aria-label={balloonSummary(item)} className="flex flex-wrap items-end justify-around gap-x-2 gap-y-4" style={{ minHeight: PAIR_H }}>
+      <div role="img" aria-label={balloonSummary(item)} className="flex flex-wrap items-end justify-around gap-x-2 gap-y-4 rounded-[18px] px-2 pb-3 pt-4" style={{ minHeight: PAIR_H, background: quiet ? "var(--subtle)" : "linear-gradient(180deg, var(--brand-tint) 0%, var(--surface) 100%)" }}>
         <Balloon value={item.mean_with} label={BALLOON.with} days={item.with_days} />
         <Balloon value={item.mean_without} label={BALLOON.without} days={item.without_days} flip />
       </div>
@@ -129,7 +129,11 @@ export function BalloonCard({ item, section, pairs, line }: { item: BalloonItem;
         </ul>
       )}
       {item.confounding_note && <p className="flex items-start gap-2 text-[0.8125rem] leading-5 text-ink"><Info size={16} aria-hidden className="mt-0.5 shrink-0 text-ink-muted" />{item.confounding_note}</p>}
-      {item.experiment && <Link href={`/experiments?start=${item.experiment.key}`} className="self-start font-semibold">Try an experiment: {item.experiment.name}</Link>}
+      {item.experiment && (
+        <Link href={`/experiments?start=${item.experiment.key}`} data-press className="flex min-h-12 items-center justify-center gap-2 rounded-pill bg-subtle px-4 text-center font-semibold text-ink no-underline hover:bg-edge">
+          <FlaskConical size={18} strokeWidth={1.9} aria-hidden className="shrink-0" />Try an experiment: {item.experiment.name}
+        </Link>
+      )}
       <p className="t-caption mt-auto">{line}</p>
     </article>
   );

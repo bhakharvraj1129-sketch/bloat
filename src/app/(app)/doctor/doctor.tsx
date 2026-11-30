@@ -36,7 +36,7 @@ export function Doctor() {
   const revoke = useSave();
 
   return (
-    <ProScreen title="Doctor report" eyebrow="Patterns" back="/insights" load={st}>
+    <ProScreen title="Doctor report" back="/insights" load={st}>
       {() => (
         <>
           <Caption>A report of your own records to bring to an appointment. Everything in it is self-reported.</Caption>

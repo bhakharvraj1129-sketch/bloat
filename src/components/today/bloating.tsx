@@ -2,7 +2,7 @@
 import Link from "next/link";
 import { useState } from "react";
 import { Lock } from "lucide-react";
-import { Advice, Button, Caption, Chip, ChipGroup, Label, ProTag, SaveStatus, Sheet, StrengthScale, ScoreBadge } from "@/components/ui";
+import { Advice, Button, Caption, Chip, ChipGroup, Label, ProTag, SaveStatus, Sheet, StrengthScale, ScoreBadge, cx } from "@/components/ui";
 import { QuestionField } from "@/components/question";
 import { AmbiguousChoice, TimePick, timeMissing, type TimeValue } from "@/components/timepick";
 import { useNow, useSave } from "@/lib/client/hooks";
@@ -96,7 +96,11 @@ export function LogBloatingSheet({ open, onOpenChange, state, onSaved }: SheetPr
 
   const symptomPreview = (symptoms ?? []).filter((c) => c in COMMON_SYMPTOM_LEVEL).map((code) => ({ code, sentence: commonSymptomSentence(code)!, source: NHS_SOURCE_LABEL }));
   return (
-    <Sheet open={open} onOpenChange={onOpenChange} title="Log bloating" dirty={(strength !== null || warnings.length > 0) && !save.saving}>
+    <Sheet open={open} onOpenChange={onOpenChange} title="Log bloating" dirty={(strength !== null || warnings.length > 0) && !save.saving} footer={<>
+      <SaveStatus state={save.state} error={save.error?.code === "AMBIGUOUS_TIME" ? null : save.error} onCheck={async () => { if ((await save.check()).ok) { onSaved(); onOpenChange(false); } }} />
+      <Button size="lg" onClick={() => submit()} disabled={strength === null || timeMissing(when) || save.saving}>{save.saving ? "Saving…" : "Save"}</Button>
+      {strength === null && <Caption className="text-center">Choose a strength to save.</Caption>}
+    </>}>
       <div className="flex flex-col gap-3">
         <p className="t-body-strong">{question("EP-01").prompt}</p>
         <StrengthScale name="Strength, 1 to 10" value={strength} onChange={setStrength} />
@@ -133,9 +137,6 @@ export function LogBloatingSheet({ open, onOpenChange, state, onSaved }: SheetPr
       )}
       <Link href="/help" className="font-semibold">When to get medical help</Link>
       <AmbiguousChoice error={save.error} onChoose={(o) => submit(o)} />
-      <SaveStatus state={save.state} error={save.error?.code === "AMBIGUOUS_TIME" ? null : save.error} onCheck={async () => { if ((await save.check()).ok) { onSaved(); onOpenChange(false); } }} />
-      <Button onClick={() => submit()} disabled={strength === null || timeMissing(when) || save.saving}>{save.saving ? "Saving…" : "Save"}</Button>
-      {strength === null && <Caption>Choose a strength to save.</Caption>}
     </Sheet>
   );
 }
@@ -149,42 +150,44 @@ export function OngoingSheet({ open, onOpenChange, state, onSaved, onEnd }: Shee
   const save = useSave();
   if (!ep) return null;
   const startedMs = Date.parse(ep.started_at);
+  const zone = state.profile.time_zone, units = state.profile.units;
+  const readings = ep.samples.map((x) => x.strength).join(" → ");
+  // Design v3 (D43): what is open, in one line, then two choices; the new strength saves from the sheet's footer.
   return (
-    <Sheet open={open} onOpenChange={onOpenChange} title="Bloating now">
-      <div className="flex items-center gap-4">
-        <ScoreBadge value={ep.current_strength} size="lg" label={`Current strength ${ep.current_strength}`} />
-        <div>
-          <Label>Record open for</Label>
-          <p className="t-title tabular">{formatDuration(Math.max(0, now - startedMs))}</p>
-          <Caption>Started {ep.start_precision === "approximate" ? "about " : ""}{formatClock(startedMs, state.profile.time_zone, state.profile.units)}</Caption>
-        </div>
+    <Sheet open={open} onOpenChange={onOpenChange} title="Bloating ongoing"
+      description={`Started ${ep.start_precision === "approximate" ? "about " : ""}${formatClock(startedMs, zone, units)} · strength ${readings || ep.current_strength} · open ${formatDuration(Math.max(0, now - startedMs))}`}
+      footer={updating ? <>
+        <SaveStatus state={save.state} error={save.error} onCheck={async () => { if ((await save.check()).ok) { setUpdating(false); setStrength(null); onSaved(); } }} />
+        <Button size="lg" disabled={strength === null || save.saving} onClick={async () => { const ok = await save.run("POST", `/v1/episodes/${ep.id}/samples`, { strength }); if (ok) { setUpdating(false); setStrength(null); onSaved(); } }}>{save.saving ? "Saving…" : "Save strength"}</Button>
+      </> : undefined}>
+      <div className="grid grid-cols-2 gap-2">
+        <button type="button" data-press aria-pressed={updating} onClick={() => setUpdating(true)}
+          className={cx("min-h-12 rounded-pill px-4 font-semibold", updating ? "bg-ink text-surface" : "bg-subtle text-ink hover:bg-edge")}>Change strength</button>
+        <button type="button" data-press onClick={() => onEnd(false)} className="min-h-12 rounded-pill bg-subtle px-4 font-semibold text-ink hover:bg-edge">It&apos;s gone</button>
       </div>
-      <Button size="lg" onClick={() => onEnd(false)}>Bloating gone</Button>
       {updating ? (
         <div className="flex flex-col gap-3">
           <p className="t-body-strong">How strong is it now?</p>
           <StrengthScale name="New strength reading" value={strength} onChange={setStrength} />
-          <Button disabled={strength === null || save.saving} onClick={async () => { const ok = await save.run("POST", `/v1/episodes/${ep.id}/samples`, { strength }); if (ok) { setUpdating(false); setStrength(null); onSaved(); } }}>{save.saving ? "Saving…" : "Save reading"}</Button>
         </div>
       ) : (
-        <div className="grid grid-cols-2 gap-2">
-          <Button variant="secondary" onClick={() => setUpdating(true)}>Update strength</Button>
-          <Button variant="secondary" onClick={() => onEnd(true)}>Ended earlier</Button>
-        </div>
+        <>
+          {/* Outside the form, so "Saved" stays on screen after the form closes. */}
+          <SaveStatus state={save.state} error={save.error} onCheck={async () => { if ((await save.check()).ok) { setUpdating(false); setStrength(null); onSaved(); } }} />
+          <div className="flex flex-col gap-2">
+            <Label>Strength readings</Label>
+            <ul className="rounded-[16px] bg-subtle px-4">
+              {ep.samples.map((x, i) => (
+                <li key={i} className="flex items-center justify-between border-b border-line py-3 last:border-0">
+                  <span className="t-caption tabular">{formatClock(Date.parse(x.observed_at), zone, units)}</span>
+                  <ScoreBadge value={x.strength} size="sm" />
+                </li>
+              ))}
+            </ul>
+          </div>
+          <Button variant="quiet" onClick={() => onEnd(true)}>It ended earlier</Button>
+        </>
       )}
-      {/* Outside the form, so "Saved" stays on screen after the form closes. */}
-      <SaveStatus state={save.state} error={save.error} onCheck={async () => { if ((await save.check()).ok) { setUpdating(false); setStrength(null); onSaved(); } }} />
-      <div className="flex flex-col gap-2">
-        <Label>Strength readings</Label>
-        <ul className="rounded-lg border border-line px-4">
-          {ep.samples.map((s, i) => (
-            <li key={i} className="flex items-center justify-between border-b border-line py-3 last:border-0">
-              <span className="t-caption tabular">{formatClock(Date.parse(s.observed_at), state.profile.time_zone, state.profile.units)}</span>
-              <ScoreBadge value={s.strength} size="sm" />
-            </li>
-          ))}
-        </ul>
-      </div>
       <Link href="/help" className="font-semibold">When to get medical help</Link>
     </Sheet>
   );

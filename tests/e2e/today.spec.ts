@@ -79,11 +79,11 @@ test.describe("T1: every save started on Today says what was saved", () => {
 
     // A new reading: "Saved" stays in the sheet after the reading form closes.
     await page.getByRole("button", { name: /Bloating ongoing/ }).click();
-    const now = page.getByRole("dialog", { name: "Bloating now" });
-    await now.getByRole("button", { name: "Update strength" }).click();
+    const now = page.getByRole("dialog", { name: "Bloating ongoing" });
+    await now.getByRole("button", { name: "Change strength" }).click();
     await now.getByRole("radio", { name: "7", exact: true }).click();
-    await now.getByRole("button", { name: "Save reading" }).click();
-    await expect(now.getByRole("button", { name: "Update strength" })).toBeVisible({ timeout: 20000 });
+    await now.getByRole("button", { name: "Save strength" }).click();
+    await expect(now.getByRole("button", { name: "Change strength" })).toBeVisible({ timeout: 20000 });
     await expect(now.getByText("Saved", { exact: true })).toBeVisible();
     await page.keyboard.press("Escape");
     await expect(now).toBeHidden();
@@ -248,7 +248,7 @@ test.describe("Redesign: log button, week strip, theme and Patterns progress", (
     await page.goto("/me");
     await page.getByRole("navigation", { name: "Main" }).getByRole("link", { name: "Log something" }).click();
     await page.getByRole("dialog", { name: "What do you want to log?" }).getByRole("button", { name: "Bloating now" }).click();
-    await expect(page.getByRole("dialog", { name: "Bloating now" })).toBeVisible();
+    await expect(page.getByRole("dialog", { name: "Bloating ongoing" })).toBeVisible();
     await expect(page.getByRole("dialog", { name: "Log bloating" })).toHaveCount(0);
   });
 

@@ -6,6 +6,7 @@ import { sevenDayAverage } from "@/lib/domain/day";
 import { baselineMarker, contextRanges, usualScore } from "@/lib/domain/insights";
 import { loadAnswers, loadExtras } from "./userdata";
 import { experimentsOn } from "./availability";
+import { thresholds } from "@/lib/registry";
 
 /** Pro additions to History: 7-day average, baseline markers and shaded context periods. */
 export async function historyExtras(ctx: Ctx<unknown>, u: UserCtx, all: DaysView) {
@@ -19,8 +20,15 @@ export async function historyExtras(ctx: Ctx<unknown>, u: UserCtx, all: DaysView
     const m = baselineMarker(s.status === "CONFIRMED" || s.status === "LATE" ? s.score : null, usual, confirmed);
     if (m) baseline[s.date] = m;
   }
+  // "Your usual" (median of the last 28 confirmed scores), shown only once there are enough confirmed days,
+  // the same gate as the above/around/below markers and Your journey.
+  const min = thresholds.your_usual_min_confirmed_days;
+  const your_usual = usual !== null && confirmed >= min
+    ? { available: true as const, value: Math.round(usual * 10) / 10 }
+    : { available: false as const, confirmed_days: confirmed, needed: Math.max(0, min - confirmed) };
   return {
     seven_day_average: sevenDayAverage(done.slice(-7)),
+    your_usual,
     hide_charts: u.profile.hide_charts,
     experiments_offered: experimentsOn(),
     baseline,

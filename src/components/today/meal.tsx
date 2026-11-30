@@ -180,13 +180,13 @@ export function MealSheet({ open, onOpenChange, state, onSaved }: Props) {
       {stage === "compose" && (
         <>
           {modes.length > 1 && (
-            <div role="radiogroup" aria-label="How do you want to add it?" className="grid gap-1 rounded-pill bg-subtle p-1" style={{ gridTemplateColumns: `repeat(${modes.length}, minmax(0, 1fr))` }}>
+            <div role="radiogroup" aria-label="How do you want to add it?" className="flex flex-wrap gap-1 rounded-[1.5rem] bg-subtle p-1">
               {modes.map((m) => {
                 const Icon = m === "typed" ? Type : m === "photo" ? Camera : Pencil;
                 const on = mode === m;
                 return (
                   <button key={m} type="button" role="radio" aria-checked={on} onClick={() => { setMode(m); setNotice(null); }}
-                    className={`relative inline-flex min-h-11 items-center justify-center gap-1.5 rounded-pill text-[0.875rem] font-semibold ${on ? "text-ink" : "text-ink-muted hover:text-ink"}`}>
+                    className={`relative inline-flex min-h-11 flex-1 items-center justify-center gap-1.5 whitespace-nowrap rounded-pill px-3 text-[0.875rem] font-semibold ${on ? "text-ink" : "text-ink-muted hover:text-ink"}`}>
                     {on && <motion.span layoutId="meal-mode" transition={{ duration: 0.25, ease: [0.2, 0, 0, 1] }} className="absolute inset-0 rounded-pill bg-surface shadow-card" />}
                     <span className="relative inline-flex items-center gap-1.5"><Icon size={16} strokeWidth={1.9} aria-hidden />{m === "typed" ? "Type it" : m === "photo" ? "Photo" : "By hand"}</span>
                   </button>

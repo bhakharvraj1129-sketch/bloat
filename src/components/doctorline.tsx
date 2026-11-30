@@ -1,16 +1,19 @@
 "use client";
 import Link from "next/link";
+import { Info } from "lucide-react";
 import { Caption, SaveStatus } from "./ui";
 import { useSave } from "@/lib/client/hooks";
 
 export type DoctorLineData = { show: boolean; days: number; window: number; sentence: string; ovarianSentence: string | null; shortened: boolean; source: string; sourceUrl: string };
 
 /** The doctor line: a quiet line based on the NHS bloating page, labelled "Adapted from NHS, Bloating". Never a pop-up, never on Today. */
-export function DoctorLineBox({ line, onChanged }: { line: DoctorLineData; onChanged?: () => void }) {
+export function DoctorLineBox({ line, onChanged, report = false }: { line: DoctorLineData; onChanged?: () => void; report?: boolean }) {
   const save = useSave();
   return (
-    <aside aria-label="A note from the NHS" className="flex flex-col gap-2 rounded-lg bg-brand-tint p-4">
-      <p>{line.sentence}</p>
+    <aside aria-label="A note from the NHS" className="flex gap-3 rounded-[20px] bg-subtle p-4 md:p-5">
+      <Info size={20} strokeWidth={1.9} className="mt-0.5 shrink-0 text-ink-muted" aria-hidden />
+      <div className="flex min-w-0 flex-col gap-2">
+      <p className="font-semibold">{line.sentence}</p>
       {!line.shortened && (
         <>
           {line.ovarianSentence && <p>{line.ovarianSentence}</p>}
@@ -22,8 +25,10 @@ export function DoctorLineBox({ line, onChanged }: { line: DoctorLineData; onCha
             </button>
           )}
           {onChanged && <SaveStatus state={save.state === "saved" ? "idle" : save.state} error={save.error} onCheck={async () => { if ((await save.check()).ok) onChanged(); }} />}
+          {report && <Link href="/doctor" className="w-fit font-semibold text-brand-text no-underline hover:underline">Make a doctor report</Link>}
         </>
       )}
+      </div>
     </aside>
   );
 }

@@ -3,6 +3,7 @@ import { useEffect, useState } from "react";
 import { Caption, Card, ErrorState, Label, Loading, ScoreBadge, Screen } from "@/components/ui";
 import { BalloonPairList } from "@/components/balloon-rows";
 import { DoctorLineBox, type DoctorLineData } from "@/components/doctorline";
+import { PatternsNav } from "@/components/patterns-nav";
 import { api, ApiFailure } from "@/lib/client/api";
 import { useRouter } from "next/navigation";
 import { formatDate } from "@/lib/time";
@@ -36,12 +37,12 @@ export function Report() {
     return () => { alive = false; };
   }, [tick, router]);
 
-  if (error) return <Screen title="Weekly report" eyebrow="Patterns" back="/insights"><ErrorState error={error} onRetry={() => { setError(null); setTick((t) => t + 1); }} /></Screen>;
-  if (!snap) return <Screen title="Weekly report" eyebrow="Patterns" back="/insights"><Loading /></Screen>;
+  if (error) return <Screen title="Patterns" section="Weekly report" tabs={<PatternsNav current="report" />}><ErrorState error={error} onRetry={() => { setError(null); setTick((t) => t + 1); }} /></Screen>;
+  if (!snap) return <Screen title="Patterns" section="Weekly report" tabs={<PatternsNav current="report" />}><Loading /></Screen>;
   const fmt = (d: string) => formatDate(d, dateFormat, false);
   const finished = snap.counts.confirmed + snap.counts.late + snap.counts.missing;
   return (
-    <Screen title="Weekly report" eyebrow="Patterns" back="/insights">
+    <Screen title="Patterns" section="Weekly report" tabs={<PatternsNav current="report" />}>
       <Caption>{fmt(snap.from)} to {fmt(snap.to)} · {snap.counts.confirmed} confirmed, {snap.counts.late} late, {snap.counts.missing} without a score</Caption>
       {snap.doctor_line && <DoctorLineBox line={snap.doctor_line} />}
       <Card className="flex flex-col gap-3">

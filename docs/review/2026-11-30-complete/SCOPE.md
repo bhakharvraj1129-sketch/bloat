@@ -6,6 +6,26 @@ Sources read: Master Plan v4.5 (A05 screen inventory, 39 screens; release stages
 browser 20 files). Code state: the integrated candidate (`patterns-charts` at `7b8c3ca`) is contained in the working
 branch `claude/bloat-continuation-9mjd46`; the shared preview still serves `96c31de`.
 
+## Integration status after the design approval (D43, 30 Nov 2026)
+
+Kept current while the approved prototype is built into the app. "Live" means the shared preview
+(`bloat-preview.vercel.app`); nothing below is live until the owner approves publishing.
+
+| Area | Implemented in the app | Tested | Externally blocked | Live |
+|---|---|---|---|---|
+| Design tokens, type, cards, shadows, light / dark / system | yes (choice 44) | browser: contrast in both themes, 44 px targets, 320 px and 200% zoom | none | no |
+| Tab bar with Log chooser, computer sidebar | yes | browser: navigation, Back, zoom | none | no |
+| Today: greeting, week strip, bloating card states, day ribbon, log tiles, timeline | yes | browser: today, mutations, focus | preferred name needs D44 on hosted | no |
+| Log bloating, Bloating now, Bloating ended, suspected entry (D21) | yes (sticky Save) | browser + API (`suspicion`) | none | no |
+| Add meal: Type it (save first, then check) | yes | browser: check, retry, failure, dishes; API `slice-a-meals` | real AI needs D46 (labelled mock locally) | no |
+| Add meal: Photo with dish check (ML-07) and seen vs usual | yes | browser: fixture photo result, abstain path, consent | real AI needs D46 | no |
+| Add meal: By hand food groups (D30), also after a failed check | yes | browser + API `food-groups` | none | no |
+| History: figures, NHS note, chart / calendar / list, chosen-day panel on computers | yes | browser: charts, motion, zoom | none | no |
+| Patterns: switch, balloons, Your journey, Weekly report | yes (restyled) | browser: balloons, charts | none | no |
+| Sign-in frame, password reset and invitation pages | frame restyled; reset and invite built behind a switch | browser: password-reset (local mail capture) | email sender D45 | no (switched off) |
+| Setup progress | segmented bar | browser: core sign-up flow | none | no |
+| You | profile card added; settings stay on one page (departure 4, choice 45) | browser: chart preference, motion, delete | name needs D44 | no |
+
 **Release being built:** the plan's S1 private beta: invitation-only, free, "Pro free" for every beta user, no payments
 (D19 stays deferred). Pro checks stay in the code; in the beta every invited account has Pro switched on. No
 subscription, upgrade or price screens are part of this release's design.

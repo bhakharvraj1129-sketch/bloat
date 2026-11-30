@@ -180,7 +180,7 @@ export function useWide(): boolean {
  * to the control that opened it, and when `dirty` is true closing asks before throwing away what
  * was entered.
  */
-export function Sheet({ open, onOpenChange, title, children, description, dirty = false }: { open: boolean; onOpenChange: (o: boolean) => void; title: string; children: ReactNode; description?: string; dirty?: boolean }) {
+export function Sheet({ open, onOpenChange, title, children, description, dirty = false, footer }: { open: boolean; onOpenChange: (o: boolean) => void; title: string; children: ReactNode; description?: string; dirty?: boolean; footer?: ReactNode }) {
   const [confirming, setConfirming] = useState(false);
   const request = (o: boolean) => {
     if (o) return onOpenChange(true);
@@ -233,7 +233,9 @@ export function Sheet({ open, onOpenChange, title, children, description, dirty 
               </div>
             </div>
           )}
-          <div hidden={confirming} className="flex flex-col gap-6 px-5 pb-8 pt-2 md:px-7">{children}</div>
+          <div hidden={confirming} className={cx("flex flex-col gap-6 px-5 pt-2 md:px-7", footer ? "pb-6" : "pb-8")}>{children}</div>
+          {/* Design v3: the main action stays in reach at the bottom while the sheet scrolls. */}
+          {footer && !confirming && <div className="sticky bottom-0 z-10 mt-auto flex flex-col gap-2 border-t border-line bg-surface px-5 pb-[max(env(safe-area-inset-bottom),1rem)] pt-3 md:px-7">{footer}</div>}
         </Drawer.Content>
       </Drawer.Portal>
     </Drawer.Root>
@@ -245,7 +247,7 @@ export function Sheet({ open, onOpenChange, title, children, description, dirty 
  * the title, an optional action, then the content. `width` keeps forms and reading comfortable:
  * "form" 560px, "page" 720px (the default), "wide" 1120px for dashboards.
  */
-export function Screen({ title, children, back, action, eyebrow, width = "page", bare = false }: { title: string; children: ReactNode; back?: string; action?: ReactNode; eyebrow?: ReactNode; width?: "form" | "page" | "wide"; bare?: boolean }) {
+export function Screen({ title, children, back, action, eyebrow, width = "page", bare = false, subtitle, tabs, section }: { title: string; children: ReactNode; back?: string; action?: ReactNode; eyebrow?: ReactNode; width?: "form" | "page" | "wide"; bare?: boolean; subtitle?: ReactNode; tabs?: ReactNode; section?: string }) {
   return (
     <main className={cx(
       "mx-auto flex min-h-dvh w-full flex-col gap-5 px-4 pb-32 pt-5 md:px-8 md:pb-16 md:pt-10",
@@ -255,12 +257,28 @@ export function Screen({ title, children, back, action, eyebrow, width = "page",
         {back && <BackLink fallback={back} />}
         {eyebrow && <p className="t-label">{eyebrow}</p>}
         <div className="flex flex-wrap items-end justify-between gap-x-4 gap-y-3">
-          <h1 className="t-headline">{title}</h1>
+          <div className="flex flex-col gap-1">
+            <h1 className="t-headline">{title}</h1>
+            {subtitle && <p className="text-[1rem] text-ink-muted">{subtitle}</p>}
+          </div>
           {action}
         </div>
+        {tabs && <div className="mt-2">{tabs}</div>}
+        {section && <h2 className="sr-only">{section}</h2>}
       </header>}
       {children}
     </main>
+  );
+}
+
+/** A figure in a small card (design v3): label, number, a short note. Numbers appear at once (no count-up). */
+export function StatTile({ label, value, note }: { label: string; value: ReactNode; note?: ReactNode }) {
+  return (
+    <div className="flex min-w-0 flex-col gap-1 rounded-[20px] bg-surface p-4 shadow-card">
+      <span className="text-[0.875rem] font-medium leading-5 text-ink-muted">{label}</span>
+      <span className="font-display text-[1.75rem] font-bold leading-8 tabular">{value}</span>
+      {note && <span className="t-caption">{note}</span>}
+    </div>
   );
 }
 
@@ -362,12 +380,13 @@ export function Segmented<T extends string>({ value, onChange, options, label }:
     );
   }
   return (
-    <div role="radiogroup" aria-label={label} className="flex min-h-11 gap-0.5 rounded-pill bg-subtle p-[3px]">
+    // Wraps onto a second row when the words don't fit (200% zoom, larger text) instead of running off the screen.
+    <div role="radiogroup" aria-label={label} className="flex min-h-11 flex-wrap gap-0.5 rounded-[1.375rem] bg-subtle p-[3px]">
       {options.map((o) => {
         const on = value === o.value;
         return (
           <button key={o.value} type="button" role="radio" aria-checked={on} onClick={() => onChange(o.value)}
-            className={cx("relative flex-1 rounded-pill px-3 text-[0.875rem] font-semibold", on ? "text-ink" : "text-ink-muted hover:text-ink")}>
+            className={cx("relative min-h-[2.375rem] flex-auto whitespace-nowrap rounded-pill px-3 text-[0.875rem] font-semibold", on ? "text-ink" : "text-ink-muted hover:text-ink")}>
             {on && <motion.span layoutId={`seg-${id}`} transition={{ duration: 0.25, ease: [0.2, 0, 0, 1] }} className="absolute inset-0 rounded-pill bg-surface shadow-card" />}
             <span className="relative">{o.label}</span>
           </button>

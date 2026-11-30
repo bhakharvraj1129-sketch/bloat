@@ -1,6 +1,6 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
-import { INTENDED_USE } from "@/lib/wording";
+import { INTENDED_USE, TAGLINE } from "@/lib/wording";
 import { BackLink } from "./nav";
 import { PublicMenu, type PublicLink } from "./public-menu";
 import { Logo } from "./logo";
@@ -84,17 +84,25 @@ export function PublicPage({ title, eyebrow, back = "/", children }: { title: st
 }
 
 /** A centred card for sign-in, country and similar single-task screens. */
-export function AuthPage({ title, eyebrow, back, children }: { title: string; eyebrow?: string; back?: string; children: ReactNode }) {
+export function AuthPage({ title, eyebrow, back, children, foot }: { title: string; eyebrow?: string; back?: string; children: ReactNode; foot?: ReactNode }) {
+  // Design v3 (D43): the title above one card with the form; on a computer a calm side panel sits beside it.
   return (
     <>
       <PublicHeader />
-      <main className="mx-auto flex min-h-[70dvh] w-full max-w-[34rem] flex-col justify-center gap-4 px-5 py-10 md:py-16">
-        {back && <BackLink fallback={back} />}
-        <section className="flex flex-col gap-5 rounded-lg border border-line bg-surface p-6 md:p-9">
-          {eyebrow && <p className="t-label">{eyebrow}</p>}
-          <h1 className="t-headline">{title}</h1>
-          {children}
-        </section>
+      <main className="mx-auto grid min-h-[70dvh] w-full max-w-[68rem] items-center gap-8 px-5 py-8 md:py-14 lg:grid-cols-2 lg:gap-12">
+        <div className="mx-auto flex w-full max-w-[26rem] flex-col gap-5 rise-in">
+          {back && <BackLink fallback={back} />}
+          <div className="flex flex-col gap-1.5">
+            {eyebrow && <p className="text-[0.9375rem] font-semibold text-brand-text">{eyebrow}</p>}
+            <h1 className="t-headline">{title}</h1>
+          </div>
+          <section className="flex flex-col gap-5 rounded-[24px] bg-surface p-5 shadow-card md:p-6">{children}</section>
+          {foot && <div className="text-center text-[0.875rem] text-ink-muted">{foot}</div>}
+        </div>
+        <aside aria-hidden className="hidden min-h-[30rem] flex-col justify-end gap-4 self-stretch rounded-[28px] p-10 lg:flex" style={{ background: "linear-gradient(160deg, var(--sky-day), var(--brand-tint) 60%, var(--surface))" }}>
+          <p className="max-w-[22ch] font-display text-[1.875rem] font-bold leading-9">{TAGLINE}</p>
+          <p className="max-w-[44ch] text-[0.9375rem] text-ink-muted">A diary, not a doctor. Your records stay yours: only you can read them, and you choose what goes into a report.</p>
+        </aside>
       </main>
       <PublicFooter />
     </>

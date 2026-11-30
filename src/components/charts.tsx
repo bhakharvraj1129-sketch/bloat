@@ -1,5 +1,5 @@
 "use client";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { Bar, BarChart, CartesianGrid, Cell, LabelList, Line, LineChart, ReferenceArea, ReferenceDot, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import { LazyMotion, domAnimation, m } from "motion/react";
@@ -81,8 +81,13 @@ function DayTip({ active, payload, dateFormat }: { active?: boolean; payload?: A
   return <TipCard title={formatDate(p.date, dateFormat)} rows={[{ value: v === null ? "?" : String(v), label: p.row.score !== null ? `${STATUS[p.status]}` : v !== null ? "highest logged, not confirmed" : "no score" }]} />;
 }
 
+/** A card, or (inside a card that already frames it) a plain block. */
+function Frame({ bare, className, children }: { bare: boolean; className?: string; children: React.ReactNode }) {
+  return bare ? <div className={className}>{children}</div> : <Card className={className}>{children}</Card>;
+}
+
 /** Daily Bloat Score for a week, a month or everything, with context shading. Tap or point at a day for its details. */
-export function DayChart({ days, dateFormat, context }: { days: DayRow[]; dateFormat: "MM/DD" | "DD/MM"; context: Array<{ from: string; to: string; kind: string }> }) {
+export function DayChart({ days, dateFormat, context, bare = false, onSelect }: { days: DayRow[]; dateFormat: "MM/DD" | "DD/MM"; context: Array<{ from: string; to: string; kind: string }>; bare?: boolean; onSelect?: (d: DayRow | null) => void }) {
   const [range, setRange] = useSessionChoice("bb-history-range", "month", ["week", "month", "all"] as const);
   const [picked, setPicked] = useState<DayRow | null>(null);
   const motion = useChartMotion();
@@ -96,16 +101,21 @@ export function DayChart({ days, dateFormat, context }: { days: DayRow[]; dateFo
   // The chosen day: the one tapped, else the latest day with a record. Details never depend on hovering.
   const sel = (picked && shown.some((d) => d.date === picked.date) ? picked : null) ?? [...shown].reverse().find((d) => d.status !== "UNKNOWN") ?? shown[shown.length - 1] ?? null;
   const selAt = sel ? shown.findIndex((d) => d.date === sel.date) : -1;
+  // The chosen day is also shown beside the chart on a computer (History's day panel).
+  const selDate = sel?.date ?? null;
+  const tell = useRef(onSelect);
+  useEffect(() => { tell.current = onSelect; });
+  useEffect(() => { tell.current?.(selDate ? shown.find((d) => d.date === selDate) ?? null : null); }, [selDate]); // eslint-disable-line react-hooks/exhaustive-deps
   const areas = context.map((c) => {
     const a = shown.find((d) => d.date >= c.from)?.date;
     const b = [...shown].reverse().find((d) => d.date <= c.to)?.date;
     return a && b && a <= b ? { ...c, a, b } : null;
   }).filter((c): c is NonNullable<typeof c> => c !== null);
   return (
-    <Card className="flex flex-col gap-3">
+    <Frame bare={bare} className="flex flex-col gap-3">
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-        <Label>Daily Bloat Score</Label>
-        <Segmented label="Range" value={range} onChange={setRange} options={[{ value: "week", label: "Week" }, { value: "month", label: "Month" }, { value: "all", label: "All" }]} />
+        {bare ? <h3 className="sr-only">Daily Bloat Score</h3> : <Label>Daily Bloat Score</Label>}
+        <div className="w-full max-w-[16rem]"><Segmented label="Range" value={range} onChange={setRange} options={[{ value: "week", label: "Week" }, { value: "month", label: "Month" }, { value: "all", label: "All" }]} /></div>
       </div>
       <div role="img" aria-label={`Daily Bloat Score for ${shown.length} days. Details are in the table and in the list of days below.`} className="h-[180px] w-full">
         <ResponsiveContainer width="100%" height="100%">
@@ -138,7 +148,7 @@ export function DayChart({ days, dateFormat, context }: { days: DayRow[]; dateFo
       {sel && <Link href={`/day/${sel.date}`} className="-my-2 inline-flex min-h-11 items-center self-start text-sm font-semibold">Open {formatDate(sel.date, dateFormat, false)}</Link>}
       <TableView caption="Daily Bloat Score" head={["Day", "Score", "Status"]}
         rows={[...shown].reverse().map((d) => [formatDate(d.date, dateFormat), dayValue(d) ?? "?", STATUS[d.status]])} />
-    </Card>
+    </Frame>
   );
 }
 
@@ -158,7 +168,7 @@ function SelectedMark({ d }: { d: DayRow }) {
 const WEEKDAYS = ["M", "T", "W", "T", "F", "S", "S"];
 
 /** A month at a glance: each day coloured by its Bloat Score, with the number printed. Tap a day to open it. */
-export function MonthCalendar({ days, today, dateFormat, context }: { days: DayRow[]; today: string; dateFormat: "MM/DD" | "DD/MM"; context: Array<{ from: string; to: string; kind: string }> }) {
+export function MonthCalendar({ days, today, dateFormat, context, bare = false }: { days: DayRow[]; today: string; dateFormat: "MM/DD" | "DD/MM"; context: Array<{ from: string; to: string; kind: string }>; bare?: boolean }) {
   const byDate = new Map(days.map((d) => [d.date, d]));
   const months = [...new Set(days.map((d) => d.date.slice(0, 7)))].sort();
   if (!months.includes(today.slice(0, 7))) months.push(today.slice(0, 7));
@@ -175,9 +185,9 @@ export function MonthCalendar({ days, today, dateFormat, context }: { days: DayR
   // Where seven columns would be too narrow to read (200% zoom, larger text: measured in rem), the month shows as
   // a list of dated days instead, each with its full date, number and status in words.
   return (
-    <Card className="@container flex flex-col gap-3">
+    <Frame bare={bare} className="@container flex flex-col gap-3">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <Label>Month at a glance</Label>
+        {bare ? <h3 className="sr-only">Month at a glance</h3> : <Label>Month at a glance</Label>}
         <div className="flex min-w-0 items-center gap-1 @max-[14rem]:w-full @max-[14rem]:justify-between">
           <button type="button" aria-label="Previous month" disabled={at === 0} onClick={() => setAt((a) => Math.max(0, a - 1))}
             className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-sm text-ink hover:bg-subtle disabled:opacity-40"><ChevronLeft size={20} aria-hidden /></button>
@@ -236,7 +246,7 @@ export function MonthCalendar({ days, today, dateFormat, context }: { days: DayR
       <ScoreLegend />
       <Caption>Filled: confirmed. Outlined with a small clock: late review. Dashed: not confirmed yet, or no score (?).{context.length ? " A short bar: context you logged that day." : ""} Today has a teal ring.</Caption>
       <TableView caption={`Bloat Scores in ${title}`} head={["Day", "Score", "Status"]} rows={logged.map((date) => { const d = byDate.get(date)!; return [formatDate(date, dateFormat), dayValue(d) ?? "?", STATUS[d.status]]; })} />
-    </Card>
+    </Frame>
   );
 }
 

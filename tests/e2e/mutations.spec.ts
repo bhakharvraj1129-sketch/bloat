@@ -168,8 +168,8 @@ const ACTIONS: Action[] = [
   {
     name: "Update the strength of ongoing bloating", role: "free",
     setup: async (c) => { expect((await c.api("POST", "/v1/episodes", { strength: 3, started: { mode: "now" } })).status).toBe(201); },
-    open: async (c) => { await c.page.goto("/today"); await c.page.getByRole("button", { name: /Bloating ongoing/ }).click(); const d = dialog(c, "Bloating now"); await d.getByRole("button", { name: "Update strength" }).click(); await d.getByRole("radio", { name: "7", exact: true }).click(); },
-    submit: (c) => dialog(c, "Bloating now").getByRole("button", { name: "Save reading" }),
+    open: async (c) => { await c.page.goto("/today"); await c.page.getByRole("button", { name: /Bloating ongoing/ }).click(); const d = dialog(c, "Bloating ongoing"); await d.getByRole("button", { name: "Change strength" }).click(); await d.getByRole("radio", { name: "7", exact: true }).click(); },
+    submit: (c) => dialog(c, "Bloating ongoing").getByRole("button", { name: "Save strength" }),
     write: { method: "POST", path: /\/v1\/episodes\/[^/]+\/samples$/ },
     changed: async (c) => (await st(c)).open_episode?.current_strength === 7,
     after: async (c) => { await expect(c.page.getByRole("button", { name: /Bloating ongoing/ })).toHaveAccessibleName(/strength 7\b/); },
@@ -177,7 +177,7 @@ const ACTIONS: Action[] = [
   {
     name: "End bloating", role: "free",
     setup: async (c) => { expect((await c.api("POST", "/v1/episodes", { strength: 4, started: { mode: "now" } })).status).toBe(201); },
-    open: async (c) => { await c.page.goto("/today"); await c.page.getByRole("button", { name: /Bloating ongoing/ }).click(); await dialog(c, "Bloating now").getByRole("button", { name: "Bloating gone" }).click(); },
+    open: async (c) => { await c.page.goto("/today"); await c.page.getByRole("button", { name: /Bloating ongoing/ }).click(); await dialog(c, "Bloating ongoing").getByRole("button", { name: "It's gone" }).click(); },
     submit: (c) => dialog(c, "Bloating ended").getByRole("button", { name: "Save" }),
     write: { method: "POST", path: /\/v1\/episodes\/[^/]+\/end$/ },
     changed: async (c) => (await st(c)).open_episode === null,

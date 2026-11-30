@@ -2,7 +2,7 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
-import { Check, ChevronRight, Lock } from "lucide-react";
+import { Check, ChevronRight, Lock, UserRound } from "lucide-react";
 import { Button, Caption, Card, Chip, ErrorState, Field, Label, Loading, ProTag, SaveStatus, Screen, Segmented, Sheet, inputClass } from "@/components/ui";
 import { QuestionField } from "@/components/question";
 import { MotionSwitch, ThemeSwitch } from "@/components/theme-switch";
@@ -78,8 +78,8 @@ export function Me({ testMode, passwordSignIn = false }: { testMode: boolean; pa
   // A profile change being saved, and the data it was made against: once fresh data arrives, the saved value shows.
   const [pending, setPending] = useState<{ body: Record<string, unknown>; base: State | null }>({ body: {}, base: null });
 
-  if (st.loading && !st.data) return <Screen title="You" eyebrow="Settings and your data"><Loading /></Screen>;
-  if (st.error && !st.data) return <Screen title="You" eyebrow="Settings and your data"><ErrorState error={st.error} onRetry={st.reload} /></Screen>;
+  if (st.loading && !st.data) return <Screen title="You"><Loading /></Screen>;
+  if (st.error && !st.data) return <Screen title="You"><ErrorState error={st.error} onRetry={st.reload} /></Screen>;
   const s = st.data;
   if (!s || !s.onboarded) return null;
   const pro = s.plan === "pro";
@@ -133,7 +133,19 @@ export function Me({ testMode, passwordSignIn = false }: { testMode: boolean; pa
   const reloadPlan = () => { st.reload(); ent.reload(); };
 
   return (
-    <Screen title="You" eyebrow="Settings and your data">
+    <Screen title="You">
+      {/* Design v3 (D43): who this is, then the settings in groups. */}
+      <div className="flex items-center gap-4 rounded-[24px] bg-surface p-4 shadow-card">
+        <span aria-hidden className="inline-flex h-14 w-14 shrink-0 items-center justify-center rounded-full bg-brand font-display text-[1.5rem] font-bold text-on-brand">
+          {shown("preferred_name") ? String(shown("preferred_name")).slice(0, 1).toUpperCase() : <UserRound size={26} strokeWidth={2} />}
+        </span>
+        <div className="min-w-0 grow">
+          <p className="truncate text-[1.125rem] font-semibold">{shown("preferred_name") || "Your profile"}</p>
+          <p className="t-caption">{shown("preferred_name") ? "Today greets you by this name." : "Add a name below and Today greets you by it."}</p>
+        </div>
+        <span className="shrink-0 rounded-pill bg-brand-tint px-3 py-1 text-[0.8125rem] font-semibold text-brand-text">{pro ? (ent.data?.status === "none" ? "Pro · test" : "Pro") : s.paused ? "Pro · paused" : "Free"}</span>
+      </div>
+
       <section className="flex flex-col gap-2" aria-labelledby="plan">
         <Label id="plan">Plan</Label>
         <Card className="flex flex-col gap-3">

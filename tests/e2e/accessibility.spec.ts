@@ -310,8 +310,8 @@ test.describe("focus after a save removes the button that opened the sheet (K1)"
     await page.goto("/today");
     await tabTo(page, page.getByRole("button", { name: /Bloating ongoing/ }));
     await page.keyboard.press("Enter");
-    const now = page.getByRole("dialog", { name: "Bloating now" });
-    await tabTo(page, now.getByRole("button", { name: "Bloating gone" }));
+    const now = page.getByRole("dialog", { name: "Bloating ongoing" });
+    await tabTo(page, now.getByRole("button", { name: "It's gone" }));
     await page.keyboard.press("Enter");
     const end = page.getByRole("dialog", { name: "Bloating ended" });
     await tabTo(page, end.getByRole("button", { name: "Save" }));

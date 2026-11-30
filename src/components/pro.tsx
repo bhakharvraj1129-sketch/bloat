@@ -8,8 +8,8 @@ import type { Load } from "@/lib/client/hooks";
  * Wraps a Pro screen. A Free account is sent to the Upgrade screen and is shown nothing from the
  * Pro answer (the server sends none): no preview of any finding.
  */
-export function ProScreen<T>({ title, back, eyebrow, width, load, children }: { title: string; back?: string; eyebrow?: string; width?: "form" | "page" | "wide"; load: Load<T>; children: (data: T) => ReactNode }) {
-  const frame = { title, back, eyebrow, width };
+export function ProScreen<T>({ title, back, eyebrow, width, load, children, tabs, section }: { title: string; back?: string; eyebrow?: string; width?: "form" | "page" | "wide"; load: Load<T>; children: (data: T) => ReactNode; tabs?: ReactNode; section?: string }) {
+  const frame = { title, back, eyebrow, width, tabs, section };
   const router = useRouter();
   const locked = load.error?.code === "PLAN_REQUIRED";
   useEffect(() => { if (locked) router.replace("/upgrade"); }, [locked, router]);

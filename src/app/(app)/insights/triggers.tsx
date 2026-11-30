@@ -4,6 +4,7 @@ import { ChevronDown } from "lucide-react";
 import { Caption, Card, Label } from "@/components/ui";
 import { Balloons, WaitingBalloon } from "@/components/balloons";
 import { ProScreen } from "@/components/pro";
+import { PatternsNav } from "@/components/patterns-nav";
 import { useLoad } from "@/lib/client/hooks";
 import { formatDate, formatRange } from "@/lib/time";
 import { needText } from "@/lib/wording";
@@ -25,7 +26,7 @@ type Data = {
 export function Triggers() {
   const load = useLoad<Data>("/v1/insights/triggers");
   return (
-    <ProScreen title="Possible triggers" eyebrow="Patterns" load={load}>
+    <ProScreen title="Patterns" section="Possible triggers" tabs={<PatternsNav current="triggers" />} load={load}>
       {(d) => {
         const waiting = !!d.progress && d.worth_watching.length === 0 && d.no_clear_difference.length === 0;
         return (

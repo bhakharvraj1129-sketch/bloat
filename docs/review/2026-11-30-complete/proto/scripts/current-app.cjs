@@ -75,6 +75,7 @@ const HABIT = { ate_quickly: "ACT-01", talked_while_eating: "ACT-02", walked_aft
   await call("PUT", `/v1/days/${T}/activities`, { taps: [{ activity_id: "ACT-01" }] }, `${T}T13:12:00${OFF}`);
   const ep = await call("POST", "/v1/episodes", { strength: 5, started: exact(T, "13:40") }, `${T}T13:41:00${OFF}`);
   await call("POST", `/v1/episodes/${ep.episode.id}/samples`, { strength: 7 }, `${T}T14:20:00${OFF}`);
+  await call("PATCH", "/v1/me/profile", { preferred_name: "Alex" }, `${T}T14:30:00${OFF}`);
   console.log("seeded", email);
 
   const browser = await chromium.launch();
@@ -91,16 +92,26 @@ const HABIT = { ate_quickly: "ACT-01", talked_while_eating: "ACT-02", walked_aft
     console.log("shot", name);
   };
   await page.emulateMedia({ reducedMotion: "reduce" });
+  const dialog = (name) => page.getByRole("dialog", { name });
   await shot("/today", "today");
   await shot("/history", "history");
   await shot("/insights", "patterns");
-  await shot("/today", "meal", async () => { await page.getByRole("button", { name: /^Meal|Add meal/ }).first().click(); });
-  await shot("/today", "bloat", async () => { await page.getByRole("button", { name: /Bloating ongoing|Change strength/ }).first().click(); });
-  await shot("/today", "chooser", async () => { await page.getByRole("navigation", { name: "Main" }).getByRole("link", { name: /Log/ }).last().click(); });
+  await shot("/journey", "journey");
+  await shot("/me", "you");
+  await shot("/today", "meal", async () => { await page.getByRole("button", { name: /^Add meal/ }).click(); });
+  await shot("/today", "meal-manual", async () => { await page.getByRole("button", { name: /^Add meal/ }).click(); await dialog("Add meal").getByRole("radio", { name: "By hand" }).click(); await dialog("Add meal").getByRole("button", { name: "Add food groups (optional)" }).click(); });
+  await shot("/today", "meal-photo", async () => { await page.getByRole("button", { name: /^Add meal/ }).click(); await dialog("Add meal").getByRole("radio", { name: "Photo" }).click(); });
+  await shot("/today", "bloat", async () => { await page.getByRole("button", { name: /Bloating ongoing/ }).first().click(); });
+  await shot("/today", "chooser", async () => { await page.getByRole("navigation", { name: "Main" }).getByRole("link", { name: "Log something" }).click(); });
   await page.setViewportSize({ width: 1280, height: 800 });
-  for (const [u, n] of [["/today", "today-desk"], ["/history", "history-desk"], ["/insights", "patterns-desk"]]) await shot(u, n);
+  for (const [u, n] of [["/today", "today-desk"], ["/history", "history-desk"], ["/insights", "patterns-desk"], ["/me", "you-desk"]]) await shot(u, n);
   await page.emulateMedia({ colorScheme: "dark", reducedMotion: "reduce" });
   await page.setViewportSize({ width: 390, height: 844 });
-  for (const [u, n] of [["/today", "today-dark"], ["/insights", "patterns-dark"]]) await shot(u, n);
+  for (const [u, n] of [["/today", "today-dark"], ["/history", "history-dark"], ["/insights", "patterns-dark"], ["/me", "you-dark"]]) await shot(u, n);
+  // Signed-out screens, phone and computer.
+  const out2 = await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, baseURL: base });
+  const p2 = await out2.newPage(); await p2.emulateMedia({ reducedMotion: "reduce" });
+  await p2.goto("/sign-in"); await p2.waitForLoadState("networkidle"); await p2.waitForTimeout(800); await p2.screenshot({ path: path.join(out, "signin.png") }); console.log("shot signin");
+  await p2.setViewportSize({ width: 1280, height: 800 }); await p2.waitForTimeout(500); await p2.screenshot({ path: path.join(out, "signin-desk.png") }); console.log("shot signin-desk");
   await browser.close();
 })().catch((e) => { console.error("ERROR", e.message); process.exit(1); });

@@ -110,12 +110,12 @@ test("log bloating with a warning sign, update it, end it, add a meal, and see i
   await expect(page.getByRole("button", { name: "I feel bloated" })).toHaveCount(0);
 
   await page.getByRole("button", { name: /Bloating ongoing/ }).click();
-  const ongoing = page.getByRole("dialog", { name: "Bloating now" });
-  await ongoing.getByRole("button", { name: "Update strength" }).click();
+  const ongoing = page.getByRole("dialog", { name: "Bloating ongoing" });
+  await ongoing.getByRole("button", { name: "Change strength" }).click();
   await ongoing.getByRole("radio", { name: "8", exact: true }).click();
-  await ongoing.getByRole("button", { name: "Save reading" }).click();
-  await expect(ongoing.getByLabel("Current strength 8")).toBeVisible();
-  await ongoing.getByRole("button", { name: "Bloating gone" }).click();
+  await ongoing.getByRole("button", { name: "Save strength" }).click();
+  await expect(ongoing.getByText(/ · strength \d+ → 8 · /)).toBeVisible(); // the new reading joins the line under the title
+  await ongoing.getByRole("button", { name: "It's gone" }).click();
   const end = page.getByRole("dialog", { name: "Bloating ended" });
   await end.getByRole("radio", { name: "I don't know" }).click();
   await end.getByRole("button", { name: "Save" }).click();

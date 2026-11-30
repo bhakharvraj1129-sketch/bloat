@@ -29,7 +29,7 @@ export const LOG_HREF = "/today?log=choose";
 function TabLink({ id, href, label, icon: Icon, on }: (typeof TABS)[number] & { on: boolean }) {
   return (
     <Link href={href} data-press aria-current={on ? "page" : undefined}
-      className={cx("relative flex min-h-12 flex-col items-center justify-center gap-[3px] text-[0.6875rem] no-underline", on ? "font-semibold text-brand-text" : "font-semibold text-ink-faint")}
+      className={cx("relative flex min-h-12 min-w-6 flex-col items-center justify-center gap-[3px] text-[0.6875rem] no-underline", on ? "font-semibold text-brand-text" : "font-semibold text-ink-faint")}
       data-tab={id}>
       {/* Design v3: the current tab gets a short bar above its icon, which grows in from the middle (250ms). */}
       {on && <span aria-hidden className="tab-pill absolute -top-1 h-1 w-6 rounded-pill bg-brand" />}
@@ -46,7 +46,7 @@ export function TabBar() {
   const owner = useOwner();
   const [left, right] = [TABS.slice(0, 2), TABS.slice(2)];
   return (
-    <nav aria-label="Main" className="@container fixed inset-x-3 bottom-[max(env(safe-area-inset-bottom),0.75rem)] z-30 rounded-[24px] bg-surface/95 px-1 py-1.5 shadow-float ring-1 ring-black/[0.03] backdrop-blur md:hidden">
+    <nav aria-label="Main" className="@container fixed inset-x-3 bottom-[max(env(safe-area-inset-bottom),0.75rem)] max-[20rem]:inset-x-1.5 z-30 rounded-[24px] bg-surface/95 px-1 py-1.5 shadow-float ring-1 ring-black/[0.03] backdrop-blur md:hidden">
       <ul className="relative mx-auto grid max-w-lg grid-cols-5 items-center px-1 @max-[19rem]:grid-cols-[repeat(4,auto)] @max-[19rem]:justify-between @max-[19rem]:px-3">
         {left.map((t) => <li key={t.id}><TabLink {...t} on={owner === t.id} /></li>)}
         <li className="flex justify-center @max-[19rem]:absolute @max-[19rem]:bottom-full @max-[19rem]:right-3 @max-[19rem]:mb-5">

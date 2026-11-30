@@ -50,12 +50,13 @@ function Reconfirm({ due, onDone }: { due: Array<keyof typeof CONSENT_QUESTION>;
   );
 }
 
-type HistoryDay = { date: string; status: string; score: number | null; highest_logged: number | null };
+type HistoryDay = { date: string; status: string; score: number | null; highest_logged: number | null; meals?: number; episodes?: number };
 type HistoryResp = { days: HistoryDay[]; pro: null | { seven_day_average?: { available: boolean; value?: number; days: number; needed?: number } } };
 
 /** A day mark on the fixed score ramp: confirmed score, dashed highest logged, "?" for no score. */
 function DayMark({ d, today }: { d: HistoryDay | null; today: boolean }) {
-  if (today) return <span aria-hidden className="h-6 w-6 rounded-full border-2 border-brand/60" />;
+  // Today: a ring, filled with a dot once anything is logged (it fills in, 250ms; at once with reduce motion).
+  if (today) return <span aria-hidden className="inline-flex h-6 w-6 items-center justify-center rounded-full border-2 border-brand/60">{d && (d.status !== "UNKNOWN" || (d.meals ?? 0) > 0 || (d.episodes ?? 0) > 0) && <span className="week-fill h-2.5 w-2.5 rounded-full bg-brand" />}</span>;
   // Before the account began there is nothing to know: an empty ring, not a "?".
   if (!d) return <span aria-hidden className="h-6 w-6 rounded-full border-[1.5px] border-edge" />;
   if (d.status === "UNKNOWN") return <span aria-hidden className="inline-flex h-6 w-6 items-center justify-center rounded-full border-[1.5px] border-dashed border-ink-faint/70 bg-surface text-[0.6875rem] font-semibold text-ink-faint">?</span>;
