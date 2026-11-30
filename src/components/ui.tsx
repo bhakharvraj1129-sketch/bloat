@@ -157,7 +157,7 @@ export function StrengthScale({ value, onChange, min = 1, name }: { value: numbe
             return (
               <button key={n} type="button" role="radio" aria-checked={on} aria-label={`${n}`} onClick={() => onChange(n)}
                 style={filled ? { transitionDelay: `${(n - 1) * 12}ms` } : undefined}
-                className={cx("flex min-h-12 items-end justify-center rounded-[10px] pb-1.5 text-[0.8125rem] font-semibold tabular transition-colors duration-150", filled ? rampClass(n) : "bg-subtle text-ink-muted hover:bg-line", on && "ring-2 ring-ink")}>
+                className={cx("flex min-h-12 items-end justify-center rounded-[10px] pb-1.5 text-[0.8125rem] font-semibold tabular transition-colors duration-150", filled ? rampClass(n) : "bg-subtle text-ink-muted hover:bg-line", on && "pick ring-2 ring-ink")}>
                 {n}
               </button>
             );
