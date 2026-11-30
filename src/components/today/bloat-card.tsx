@@ -86,7 +86,7 @@ export function BloatCard({ state, change, none, onLog, onOngoing, onEnd, onNone
       {kind === "nothing" && <p className="text-ink-muted">Nothing logged yet today. How is your tummy right now? Days without bloating count too.</p>}
       {kind === "none" && <p className="text-ink-muted">Noted for today. If it starts later, log it here.</p>}
 
-      <DayRibbon episodes={ribbon} meals={meals} activities={acts} now={clockNow} zone={profile.time_zone} units={profile.units} label="Today" />
+      <DayRibbon episodes={ribbon} meals={meals} activities={acts} now={clockNow} zone={profile.time_zone} units={profile.units} label="Today" noBloatingAt={kind === "none" && today.no_bloating_at ? Date.parse(today.no_bloating_at) : null} />
 
       <AnimatePresence initial={false}>
         {change && (

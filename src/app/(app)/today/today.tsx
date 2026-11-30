@@ -51,7 +51,7 @@ function Reconfirm({ due, onDone }: { due: Array<keyof typeof CONSENT_QUESTION>;
 }
 
 type HistoryDay = { date: string; status: string; score: number | null; highest_logged: number | null; meals?: number; episodes?: number };
-type HistoryResp = { days: HistoryDay[]; pro: null | { seven_day_average?: { available: boolean; value?: number; days: number; needed?: number } } };
+type HistoryResp = { days: HistoryDay[]; started?: string; pro: null | { seven_day_average?: { available: boolean; value?: number; days: number; needed?: number } } };
 
 /** A day mark on the fixed score ramp: confirmed score, dashed highest logged, "?" for no score. */
 function DayMark({ d, today }: { d: HistoryDay | null; today: boolean }) {
@@ -65,10 +65,11 @@ function DayMark({ d, today }: { d: HistoryDay | null; today: boolean }) {
 }
 
 /** The last seven days (design v3): weekday, date and the day's mark; today raised. A tap opens the day. */
-function WeekStrip({ state, days }: { state: State; days: HistoryDay[] | null }) {
+function WeekStrip({ state, days, started }: { state: State; days: HistoryDay[] | null; started?: string }) {
   const { today, profile } = state;
   const dates = Array.from({ length: 7 }, (_, i) => addDays(today.date, i - 6));
-  const byDate = new Map((days ?? []).map((d) => [d.date, d]));
+  // Days before the account's first day are left out: nothing was there to record.
+  const byDate = new Map((days ?? []).filter((d) => !started || d.date >= started).map((d) => [d.date, d]));
   return (
     <nav aria-label="This week" className="-mx-4 border-y border-line/80 bg-surface/40 px-2 py-2 md:mx-0 md:rounded-lg md:border">
       <ol className="grid grid-cols-7">
@@ -180,7 +181,7 @@ export function Today() {
         <h1 className="t-greeting">{name ? `Hey, ${name}` : "Hey there"}</h1>
         <p className="text-[0.9375rem] text-ink-muted">Good {part}. {formatDate(today.date, profile.date_format)}{state.pro?.phase ? ` · ${state.pro.phase.label}` : ""}</p>
       </div>
-      <WeekStrip state={state} days={hist?.days ?? null} />
+      <WeekStrip state={state} days={hist?.days ?? null} started={hist?.started} />
     </header>
   );
 

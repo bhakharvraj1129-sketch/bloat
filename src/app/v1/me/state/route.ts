@@ -84,6 +84,8 @@ export const GET = route({}, async (ctx) => {
       date: u.today,
       // Today never shows a confirmed Bloat Score: only the highest reading logged so far.
       highest_logged: today.highestLogged, provisional_zero: today.provisionalZero,
+      // When "No bloating so far today" was noted (the day ribbon marks it); only while it still stands.
+      no_bloating_at: today.provisionalZero ? view.data.marks.find((m) => m.date === u.today)?.no_bloating_at ?? null : null,
       episodes: today.episodeCount, duration_ms: today.durationMs, duration_partial: today.durationPartial,
     },
     open_episode: openEpisode,

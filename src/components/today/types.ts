@@ -9,7 +9,7 @@ export type State = {
     logging_mode: "full" | "keep_an_eye"; watched_groups: string[]; goals: string[]; cuisines: string[];
     keep_meal_photos: boolean; hide_charts: boolean; revision: number;
   };
-  today: { date: string; highest_logged: number | null; provisional_zero: boolean; episodes: number; duration_ms: number; duration_partial: boolean };
+  today: { date: string; highest_logged: number | null; provisional_zero: boolean; no_bloating_at?: string | null; episodes: number; duration_ms: number; duration_partial: boolean };
   open_episode: null | {
     id: string; started_at: string; start_precision: string; revision: number; current_strength: number | null;
     samples: Array<{ strength: number; observed_at: string }>; ask_still_happening: boolean;
