@@ -1,0 +1,101 @@
+<title>Summary First Prototype</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<style>/*CSS*/</style>
+
+<div class="pg">
+  <header class="intro">
+    <span class="badge"><i></i>Exploring a direction. Not approved, not published, not the app.</span>
+    <h1>Summary first: interactive prototype</h1>
+    <p class="lead">Four connected screens of Bloat Buddy in the "Summary first" direction: Today, Possible triggers with your Balloons, History with a chosen day, and Add meal. Everything runs in this page with made-up data and a pretend server, so nothing reaches the real app, the database or the shared preview. Use the bar below to switch between phone and computer, the three data states, the result of the first save, Hide charts and Reduce motion. The panel beside the prototype follows the screen you are on.</p>
+  </header>
+
+  <div id="stage-root"></div>
+
+  <section aria-labelledby="cmp">
+    <h2 id="cmp">Current and proposed, side by side</h2>
+    <p>Left: the tested candidate (branch <code>patterns-charts</code>, local build). Right: this prototype with the same kind of made-up diary. Screens are cut to the first view a person sees; scroll inside the prototype above for the rest.</p>
+    <div class="pairs">
+      <div class="pair-card"><h3>Today, phone</h3><p>The day's summary leads; each of the last 7 days shows its score; entries and the add buttons share one card; the five pills become one list with summaries.</p><div class="pair-imgs"><img src="shots/compare-today-phone.png" alt="Current Today beside the proposed Today on a phone" loading="lazy"></div></div>
+      <div class="pair-card"><h3>Possible triggers, phone</h3><p>Same Balloons and numbers; summary counts first; tabs for Patterns' three screens; a quieter card with arrows and position under it.</p><div class="pair-imgs"><img src="shots/compare-patterns-phone.png" alt="Current Possible triggers beside the proposed one on a phone" loading="lazy"></div></div>
+      <div class="pair-card"><h3>History with a chosen day, phone</h3><p>The doctor line stays at the top, word for word. One view switch, the period control inside the chart card, the chosen day labelled on the chart and explained below it.</p><div class="pair-imgs"><img src="shots/compare-history-phone.png" alt="Current History beside the proposed History on a phone" loading="lazy"></div></div>
+      <div class="pair-card"><h3>Add meal, phone</h3><p>Same questions and options from the question file. When as chips at the top, recent dishes as chips, tinted answer chips, Save pinned at the bottom.</p><div class="pair-imgs"><img src="shots/compare-meal-phone.png" alt="Current Add meal sheet beside the proposed one on a phone" loading="lazy"></div></div>
+      <div class="pair-card"><h3>Today and History, computer</h3><p>A sidebar, one reading column and a panel on the right for today's entries or the chosen day, instead of the phone layout stretched wide.</p><div class="pair-imgs"><img src="shots/compare-desktop.png" alt="Current Today on a computer beside the proposed Today and History on a computer" loading="lazy"></div></div>
+    </div>
+  </section>
+
+  <section aria-labelledby="st">
+    <h2 id="st">Empty, not-enough-data and failure states</h2>
+    <p>The prototype is not only attractive when every field is filled. These are the same screens with the "Two weeks in" and "New account" data, and the save failures.</p>
+    <div class="states">
+      <figure><img src="shots/state-today-new.png" alt="Today for a new account" loading="lazy"><figcaption>Today, new account: the question and both answers lead; the week is empty.</figcaption></figure>
+      <figure><img src="shots/state-patterns-two.png" alt="Possible triggers after two weeks" loading="lazy"><figcaption>Possible triggers, two weeks in: the waiting balloon, 9 of 14 confirmed days, with the app's wording.</figcaption></figure>
+      <figure><img src="shots/state-history-new.png" alt="History for a new account" loading="lazy"><figcaption>History, new account: "No days yet" and the 7-day average's needs line.</figcaption></figure>
+      <figure><img src="shots/state-meal-lost.png" alt="Add meal after a lost connection" loading="lazy"><figcaption>Add meal, connection lost: the app's words and "Check save status". Nothing says saved.</figcaption></figure>
+      <figure><img src="shots/state-meal-guard.png" alt="Add meal asking before closing" loading="lazy"><figcaption>Add meal, swiped down with something typed: it springs back and asks first.</figcaption></figure>
+      <figure><img src="shots/state-patterns-hidden.png" alt="Possible triggers with charts hidden" loading="lazy"><figcaption>Hide charts: the same numbers as text, as the app does.</figcaption></figure>
+    </div>
+  </section>
+
+  <section aria-labelledby="rec">
+    <h2 id="rec">Recording of the whole sequence</h2>
+    <p>About 80 seconds, recorded from this prototype in a phone-sized browser and then on a computer-sized one. The dot shows where each tap lands. Sequence: Today, open Add meal, a save that works, a save where the connection is lost and Check save status, a swipe with unsaved input, Possible triggers and the Balloons arrows and swipe, History and choosing days, the calendar, and the same screens with Reduce motion on.</p>
+    <div class="rec"><video src="vid/prototype-walkthrough.mp4" controls playsinline preload="metadata" aria-label="Recording of the prototype interaction sequence"></video></div>
+  </section>
+
+  <section aria-labelledby="tok">
+    <h2 id="tok">Proposed changes to the design tokens and rules</h2>
+    <p>Bloat Buddy's identity is the starting point. Every change from today's tokens is listed here and needs your approval; colours themselves, the fonts, the score ramp and the motion timings are unchanged.</p>
+    <div class="tbl-wrap"><table>
+      <thead><tr><th>Token or rule</th><th>Today</th><th>Proposed</th><th>Why</th></tr></thead>
+      <tbody>
+        <tr><td>Page background (<code>--ground</code>)</td><td>#f6f8f8</td><td>#f1f4f4</td><td>White cards stand out without outlines (Apple Health)</td></tr>
+        <tr><td>Card outline</td><td>1 px line on every card</td><td>None; thin dividers only between rows of one list</td><td>Fewer lines competing; related rows read as one group</td></tr>
+        <tr><td>Card corners (<code>--radius-lg</code>)</td><td>20 px</td><td>16 px</td><td>Calmer with grouped lists; controls stay 12 px</td></tr>
+        <tr><td>Labels (<code>.t-label</code>)</td><td>13 px, capitals, wide spacing, grey</td><td>15 px, sentence case, semibold, teal</td><td>Readable labels that name the card (Apple Health)</td></tr>
+        <tr><td>Page title</td><td>Plus Jakarta Sans extra-bold, 34 px on a phone</td><td>Plus Jakarta Sans bold, 28 px phone, 32 px computer</td><td>Room for the summary; less shouting</td></tr>
+        <tr><td>Section titles (<code>.t-title</code>)</td><td>Plus Jakarta Sans bold 19 px</td><td>Inter semibold 20 px</td><td>Plus Jakarta Sans kept for titles and the one big number</td></tr>
+        <tr><td>Big numbers</td><td>Extra-bold, unit in grey</td><td>Bold, unit beside in Inter</td><td>Same reading, calmer weight</td></tr>
+        <tr><td>Secondary buttons</td><td>White with an outline</td><td>Tinted (<code>--subtle</code>), no outline</td><td>The one main action stays the only solid teal</td></tr>
+        <tr><td>Chosen answer chip</td><td>Solid teal with a tick</td><td>Teal tint, teal text and border, a tick</td><td>Selected state clear without competing with Save</td></tr>
+        <tr><td>Segmented controls</td><td>Separate outlined buttons, tick on the chosen one</td><td>One track with a sliding white pill</td><td>Reads as one control (Apple Health period control)</td></tr>
+        <tr><td>Week strip</td><td>Solid teal date circles for logged days</td><td>Date plus each day's score mark</td><td>Shows something useful and links to the day</td></tr>
+        <tr><td>Patterns navigation</td><td>Links to the other pattern screens at the bottom</td><td>Tabs at the top: Possible triggers, Your journey, Weekly report</td><td>Clear where you are and what else is there</td></tr>
+        <tr><td>Sheet swipe with unsaved input</td><td>Swipe is blocked without a message</td><td>Springs back and asks "Close without saving?"</td><td>Same protection, and it explains itself</td></tr>
+      </tbody>
+    </table></div>
+  </section>
+
+  <section aria-labelledby="kept">
+    <h2 id="kept">What the prototype keeps, and how its interactions behave</h2>
+    <div class="cols">
+      <div class="box"><h3>Rules kept</h3><ul>
+        <li>Balloons exactly as approved: area on the fixed 0 to 10 scale (the app's own balloon width function), exact averages, day counts, difference, halves result, comparison line.</li>
+        <li>Score marks on the fixed ramp with the number printed; light steps outlined; "?" for no score and dashed for not yet confirmed, never 0.</li>
+        <li>No new figures: every number is the kind the app already works out, from one set of made-up daily records.</li>
+        <li>Safety wording word for word: the doctor line (from the configuration file), "Adapted from NHS, Bloating", the comparison line and the footer.</li>
+        <li>Questions, options and thresholds read from the app's own data files, not retyped.</li>
+        <li>Unanswered stays unanswered: a chip can be cleared, and nothing turns into "No".</li>
+        <li>Hide charts shows the same numbers as text; every chart has a table.</li>
+      </ul></div>
+      <div class="box"><h3>Interactions</h3><ul>
+        <li>A tap answers within 150 ms (buttons shrink to 0.97). That is only a press response: "Meal saved." appears when the pretend server answers, about 1.2 seconds later.</li>
+        <li>"First save attempt" in the bar decides how the first try ends: saves, connection lost (then Check save status finds it saved, or not), or fails. A retry then works.</li>
+        <li>While a save is on its way the sheet cannot be closed. With unsaved input, X, Escape, tapping outside and swiping down all ask first.</li>
+        <li>Balloons: arrows, the position marker, swipe on the card, the arrow keys, or a row in the list.</li>
+        <li>Reduce motion (bar, or your device setting) removes slides, the sliding pills, list growth and the sheet's rise; content changes at once. The pretend server's wait stays, because that is not motion.</li>
+      </ul></div>
+    </div>
+  </section>
+
+  <section aria-labelledby="lim">
+    <h2 id="lim">Limits</h2>
+    <div class="box"><ul>
+      <li>This is a prototype in one page, not the app. It uses React, Motion, Sonner and Lucide, the same libraries as the app, but its sheet uses Motion's drag rather than the app's Vaul sheet, to show the proposed swipe behaviour. In the app this would be added to the existing sheet.</li>
+      <li>Light mode only, as asked. Dark and system themes come after the visual approval.</li>
+      <li>Only the four screens are built. Log bloating, You, Your journey, Weekly report and other links show a short note instead.</li>
+      <li>Checked in desktop Chromium at phone and computer sizes, with and without reduced motion. Not checked on a real phone, with a screen reader, or in Safari or Firefox.</li>
+      <li>Reference images belong to their makers and are shown only on this private page. The repository keeps the prototype's source, its build and the review screenshots and recording of Bloat Buddy itself.</li>
+    </ul></div>
+  </section>
+</div>
+<script>/*JS*/</script>
