@@ -175,8 +175,26 @@ export function MealSheet({ open, onOpenChange, state, onSaved }: Props) {
   const usual = (check?.items ?? []).filter((i) => i.source_label !== "seen_in_photo");
   const ml07 = question("ML-07").input as { options?: Array<{ value: Dish["state"]; label: string }>; add?: string };
 
+  // Design v3: each step's main action sits in the sheet's sticky footer.
+  const footer = stage === "compose" ? <>
+    <SaveStatus state={save.state} error={save.error?.code === "AMBIGUOUS_TIME" ? null : save.error} onCheck={async () => { if ((await save.check()).ok) { onSaved("Meal saved."); close(); } }} />
+    <Button size="lg" onClick={() => saveMeal()} disabled={!text.trim() || timeMissing(when) || save.saving}>{save.saving ? "Saving…" : "Save meal"}</Button>
+    {!text.trim()
+      ? <Caption className="text-center">{mode === "photo" ? "Add a photo, or type what you had to save." : "Type what you had to save."}</Caption>
+      : checkOn && mode !== "manual" && !dishId && <Caption className="text-center">The meal saves first; the ingredient check comes after.</Caption>}
+  </> : stage === "dish" ? <Button size="lg" disabled={!kept.length} onClick={() => setStage("review")}>Continue</Button>
+  : stage === "review" && check ? <>
+    <SaveStatus state={meal ? after.state : save.state} error={meal ? after.error : save.error} onCheck={async () => { if ((await (meal ? after : save).check()).ok) { onSaved(meal ? "Food groups saved." : "Meal saved."); close(); } }} />
+    <Button size="lg" disabled={busy || !dishText} onClick={() => saveAnswers(marked())}>{busy ? "Saving…" : meal ? "Save food groups" : "Save meal"}</Button>
+  </> : stage === "after" ? <>
+    <SaveStatus state={after.state} error={after.error} onCheck={async () => { if ((await after.check()).ok) { onSaved("Food groups saved."); close(); } }} />
+    {Object.keys(groups).length
+      ? <Button size="lg" disabled={busy} onClick={saveGroupsByHand}>{busy ? "Saving…" : "Save food groups"}</Button>
+      : <Button size="lg" variant="secondary" onClick={close}>Done, without food groups</Button>}
+  </> : undefined;
+
   return (
-    <Sheet open={open} onOpenChange={onOpenChange} title={title} dirty={dirty} description={meal && stage !== "compose" ? "Your meal is saved." : undefined}>
+    <Sheet open={open} onOpenChange={onOpenChange} title={title} dirty={dirty} footer={footer} description={meal && stage !== "compose" ? "Your meal is saved." : undefined}>
       {stage === "compose" && (
         <>
           {modes.length > 1 && (
@@ -252,11 +270,6 @@ export function MealSheet({ open, onOpenChange, state, onSaved }: Props) {
           <QuestionField id="ML-06" value={origin} onChange={(v) => setOrigin(v as string | null)} hide={["skip"]} />
           {mode === "manual" && !dishId && <FoodGroupsField value={groups} onChange={setGroups} />}
           <AmbiguousChoice error={save.error} onChoose={(o) => saveMeal(o)} />
-          <SaveStatus state={save.state} error={save.error?.code === "AMBIGUOUS_TIME" ? null : save.error} onCheck={async () => { if ((await save.check()).ok) { onSaved("Meal saved."); close(); } }} />
-          <Button size="lg" onClick={() => saveMeal()} disabled={!text.trim() || timeMissing(when) || save.saving}>{save.saving ? "Saving…" : "Save meal"}</Button>
-          {!text.trim()
-            ? <Caption className="-mt-3">{mode === "photo" ? "Add a photo, or type what you had to save." : "Type what you had to save."}</Caption>
-            : checkOn && mode !== "manual" && !dishId && <Caption className="-mt-3">The meal saves first; the ingredient check comes after.</Caption>}
         </>
       )}
 
@@ -311,7 +324,6 @@ export function MealSheet({ open, onOpenChange, state, onSaved }: Props) {
             ))}
           </ul>
           <Button variant="secondary" onClick={() => setDishes([...dishes, { name: "", state: "edit" }])}><Plus size={18} strokeWidth={1.9} aria-hidden />{ml07.add ?? "Add a dish"}</Button>
-          <Button size="lg" disabled={!kept.length} onClick={() => setStage("review")}>Continue</Button>
         </>
       )}
 
@@ -343,8 +355,6 @@ export function MealSheet({ open, onOpenChange, state, onSaved }: Props) {
               {asDish && <Field label="Place (optional)" hint="For example: Chipotle"><input className={inputClass} maxLength={80} value={place} onChange={(e) => setPlace(e.target.value)} /></Field>}
             </>
           )}
-          <SaveStatus state={meal ? after.state : save.state} error={meal ? after.error : save.error} onCheck={async () => { if ((await (meal ? after : save).check()).ok) { onSaved(meal ? "Food groups saved." : "Meal saved."); close(); } }} />
-          <Button size="lg" disabled={busy || !dishText} onClick={() => saveAnswers(marked())}>{busy ? "Saving…" : meal ? "Save food groups" : "Save meal"}</Button>
           <div className="flex flex-col gap-1">
             <Button variant="quiet" disabled={busy} onClick={() => saveAnswers({ mode: "dont_know" })}>{question("ML-10").prompt}</Button>
             <Button variant="quiet" disabled={busy} onClick={() => saveAnswers({ mode: "assume_usual" })}>{question("ML-11").prompt}</Button>
@@ -370,10 +380,6 @@ export function MealSheet({ open, onOpenChange, state, onSaved }: Props) {
             <div className="flex flex-col gap-1 rounded-[16px] bg-subtle p-4"><p className="t-body-strong">Your meal is saved.</p><Caption>Add food groups yourself now, if you like.</Caption></div>
           )}
           <FoodGroupsField value={groups} onChange={setGroups} />
-          <SaveStatus state={after.state} error={after.error} onCheck={async () => { if ((await after.check()).ok) { onSaved("Food groups saved."); close(); } }} />
-          {Object.keys(groups).length
-            ? <Button size="lg" disabled={busy} onClick={saveGroupsByHand}>{busy ? "Saving…" : "Save food groups"}</Button>
-            : <Button size="lg" variant="secondary" onClick={close}>Done, without food groups</Button>}
         </>
       )}
     </Sheet>

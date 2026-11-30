@@ -115,6 +115,8 @@ test.describe("Balloons on Possible triggers", () => {
 
     // Touch: a sideways swipe moves to the next card; an up-and-down swipe scrolls the page and keeps the card.
     const cdp = await context.newCDPSession(page);
+    // The card in the middle of the screen, clear of the floating tab bar, as a finger would find it.
+    await slide(page).evaluate((e) => e.scrollIntoView({ block: "center" }));
     // Let the last move finish (180ms) before measuring where the card is.
     await expect.poll(async () => (await slide(page).boundingBox())!.x).toBeGreaterThanOrEqual(0);
     const box = (await slide(page).boundingBox())!;

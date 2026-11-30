@@ -105,8 +105,11 @@ export function BloatCard({ state, change, none, onLog, onOngoing, onEnd, onNone
         {kind === "none" && <Button data-focus-key="today-bloating" onClick={onLog}>I feel bloated</Button>}
         {(kind === "ongoing" || kind === "changed") && (
           <>
-            <Button full={false} className="sm:flex-1" onClick={onOngoing}>Change strength</Button>
-            <Button full={false} className="sm:flex-1" variant="secondary" onClick={onEnd}>It&apos;s gone</Button>
+            {/* Side by side, as in the design; they stack only when the words don't fit (zoom, larger text). */}
+            <div className="flex flex-wrap gap-2">
+              <Button full={false} className="min-w-fit flex-1" onClick={onOngoing}>Change strength</Button>
+              <Button full={false} className="min-w-fit flex-1" variant="secondary" onClick={onEnd}>It&apos;s gone</Button>
+            </div>
           </>
         )}
         {kind === "ended" && (
