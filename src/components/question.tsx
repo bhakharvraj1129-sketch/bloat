@@ -42,7 +42,7 @@ export function QuestionField({ id, value, onChange, hide = [], order, optionFil
   return (
     <div className="flex flex-col gap-3">
       {showPrompt && <p id={labelId} className="t-body-strong">{q.prompt}</p>}
-      <ChipGroup labelledBy={showPrompt ? labelId : undefined} label={showPrompt ? undefined : q.prompt}>
+      <ChipGroup labelledBy={showPrompt ? labelId : undefined} label={showPrompt ? undefined : q.prompt} layout={multi ? "wrap" : "grid"}>
         {opts.map((o) => (
           <Chip key={o.value} role={multi ? "checkbox" : "radio"} selected={multi ? selected.includes(o.value) : value === o.value} onClick={() => toggle(o)}>
             {o.label}

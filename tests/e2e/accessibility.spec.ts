@@ -84,7 +84,7 @@ for (const [label, size] of Object.entries(SIZES)) {
       await tabTo(page, page.getByRole("button", { name: passwordMode ? "Sign in" : "Sign in with test password", exact: true }));
       await expectRing(page);
       await page.keyboard.press("Enter");
-      await expect(page.getByRole("heading", { name: "Today", exact: true })).toBeVisible({ timeout: 30000 });
+      await expect(page.getByRole("heading", { name: "Bloating today" })).toBeVisible({ timeout: 30000 });
 
       // 2. Log bloating: open the sheet, choose 5, save.
       await tabTo(page, page.getByRole("button", { name: "I feel bloated" }));
@@ -118,7 +118,7 @@ for (const [label, size] of Object.entries(SIZES)) {
       await expect(sheet).toBeVisible();
       await tabTo(page, sheet.getByLabel("What did you have?"));
       await page.keyboard.type("Keyboard toast");
-      await tabTo(page, sheet.getByRole("button", { name: "Save", exact: true }));
+      await tabTo(page, sheet.getByRole("button", { name: "Save meal" }));
       await page.keyboard.press("Enter");
       await expect(sheet).toBeHidden({ timeout: 20000 });
       await expect(addMeal, "focus returns to Add meal after saving").toBeFocused();
@@ -246,7 +246,7 @@ test.describe("200% browser zoom (1280 x 800 window)", () => {
     await page.getByRole("button", { name: "Add meal" }).click();
     const meal = page.getByRole("dialog", { name: "Add meal" });
     await meal.getByLabel("What did you have?").fill("Zoom lunch");
-    const mealSave = meal.getByRole("button", { name: "Save", exact: true });
+    const mealSave = meal.getByRole("button", { name: "Save meal" });
     await mealSave.scrollIntoViewIfNeeded();
     await expect(mealSave).toBeInViewport();
     await mealSave.click();
@@ -290,7 +290,7 @@ test.describe("focus after a save removes the button that opened the sheet (K1)"
   test("1. saving Log bloating: focus moves to its replacement, Bloating ongoing, and the next Tab continues from there", async ({ context }) => {
     const { page } = await account(context);
     await page.goto("/today");
-    await expect(page.getByRole("heading", { name: "Today", exact: true })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Bloating today" })).toBeVisible();
     await tabTo(page, page.getByRole("button", { name: "I feel bloated" }));
     await page.keyboard.press("Enter");
     const log = page.getByRole("dialog", { name: "Log bloating" });

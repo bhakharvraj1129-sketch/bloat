@@ -62,7 +62,7 @@ test.describe("app experience", () => {
     await box.check();
     await expect(page.locator("html")).toHaveAttribute("data-motion", "reduce");
     await page.goto("/today");
-    await expect(page.getByRole("heading", { name: "How are you feeling?" })).toBeVisible({ timeout: 20000 });
+    await expect(page.getByRole("heading", { name: "Bloating today" })).toBeVisible({ timeout: 20000 });
     expect(await animationOf(page, ".tab-pill")).toBe("none");
     // Set before the first paint: the attribute is there as soon as the document is parsed.
     await page.reload({ waitUntil: "domcontentloaded" });
@@ -153,7 +153,7 @@ test.describe("app experience", () => {
         await expect(tab).toBeVisible();
         await expect(tab.getByText(name, { exact: true })).toBeVisible();
       }
-      const log = bar.getByRole("link", { name: "Log bloating" });
+      const log = bar.getByRole("link", { name: "Log something" });
       await expect(log).toBeVisible();
       const tabs = await Promise.all(["Today", "History", "Patterns", "You"].map((n) => bar.getByRole("link", { name: n, exact: true }).boundingBox()));
       for (const t of tabs) { expect(t!.width).toBeGreaterThanOrEqual(24); expect(t!.height).toBeGreaterThanOrEqual(44); }
@@ -214,7 +214,7 @@ test.describe("app experience", () => {
       const context = await browser.newContext({ serviceWorkers, viewport: { width: 320, height: 568 }, hasTouch: true, isMobile: true });
       const page = await account(context); // a first visit: the start page, then sign-in
       await page.goto("/today", { waitUntil: "networkidle" });
-      await expect(page.getByRole("heading", { name: "How are you feeling?" })).toBeVisible({ timeout: 20000 });
+      await expect(page.getByRole("heading", { name: "Bloating today" })).toBeVisible({ timeout: 20000 });
       // The offline helper: on a first visit it installs and becomes active (its install fetches the public shell,
       // which can take a while on a busy machine, so the wait is generous but bounded); a page loaded after that
       // (the repeat visit below) is always controlled by it. With service workers blocked there is none.
@@ -222,7 +222,7 @@ test.describe("app experience", () => {
       if (serviceWorkers === "allow") await expect.poll(activeWorker, { timeout: 30_000 }).toBe("activated");
       else expect(await activeWorker()).toBeNull();
       await page.reload({ waitUntil: "networkidle" }); // a repeat visit
-      await expect(page.getByRole("heading", { name: "How are you feeling?" })).toBeVisible();
+      await expect(page.getByRole("heading", { name: "Bloating today" })).toBeVisible();
       expect(await page.evaluate(() => navigator.serviceWorker?.controller?.state ?? null)).toBe(serviceWorkers === "allow" ? "activated" : null);
       const second = await context.newPage();
       await second.goto("/history", { waitUntil: "networkidle" });
@@ -236,7 +236,7 @@ test.describe("app experience", () => {
         if (await discard.isVisible().catch(() => false)) await discard.click();
         await sheetHistorySettled(page);
         await page.goto("/today", { waitUntil: "networkidle" });
-        await expect(page.getByRole("heading", { name: "How are you feeling?" })).toBeVisible();
+        await expect(page.getByRole("heading", { name: "Bloating today" })).toBeVisible();
       }
       await context.close();
     }
@@ -254,7 +254,7 @@ test.describe("app experience", () => {
         : answer === "not json" ? r.fulfill({ status: 200, contentType: "text/html", body: "<html>sign in to the wifi</html>" })
         : r.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ build: answer === "no build" ? null : "local" }) }));
       await page.goto("/today");
-      await expect(page.getByRole("heading", { name: "How are you feeling?" })).toBeVisible({ timeout: 20000 });
+      await expect(page.getByRole("heading", { name: "Bloating today" })).toBeVisible({ timeout: 20000 });
       const done = answer === "offline" ? page.waitForEvent("requestfailed", (r) => r.url().endsWith("/v1/version")) : page.waitForResponse("**/v1/version");
       await page.evaluate(() => document.dispatchEvent(new Event("visibilitychange")));
       await done;
@@ -269,7 +269,7 @@ test.describe("app experience", () => {
     const page = await account(context);
     await page.route("**/v1/version", (r) => r.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ build: "newer-build" }) }));
     await page.goto("/today");
-    await expect(page.getByRole("heading", { name: "How are you feeling?" })).toBeVisible({ timeout: 20000 });
+    await expect(page.getByRole("heading", { name: "Bloating today" })).toBeVisible({ timeout: 20000 });
     // 1. A sheet open when the check comes back: the notice waits.
     await page.getByRole("button", { name: "I feel bloated" }).click();
     await expect(page.getByRole("dialog")).toBeVisible();
@@ -322,7 +322,7 @@ test.describe("app experience", () => {
     await page.clock.install();
     await page.route("**/v1/version", (r) => r.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ build: "newer-build" }) }));
     await page.goto("/today");
-    await expect(page.getByRole("heading", { name: "How are you feeling?" })).toBeVisible({ timeout: 20000 });
+    await expect(page.getByRole("heading", { name: "Bloating today" })).toBeVisible({ timeout: 20000 });
     await page.evaluate(() => document.dispatchEvent(new Event("visibilitychange")));
     await expect(page.getByText(NOTICE)).toBeVisible({ timeout: 10000 });
     await page.getByRole("button", { name: "Later" }).click();
@@ -339,7 +339,7 @@ test.describe("app experience", () => {
   test("offline: a quiet line says saving needs a connection, and Back online when it returns", async ({ context }) => {
     const page = await account(context);
     await page.goto("/today");
-    await expect(page.getByRole("heading", { name: "How are you feeling?" })).toBeVisible({ timeout: 20000 });
+    await expect(page.getByRole("heading", { name: "Bloating today" })).toBeVisible({ timeout: 20000 });
     await context.setOffline(true);
     await expect(page.getByText("You're offline. Saving needs a connection; nothing you saved is lost.")).toBeVisible();
     await context.setOffline(false);

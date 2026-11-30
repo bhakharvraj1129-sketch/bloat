@@ -1,4 +1,5 @@
 import "server-only";
+import { randomUUID } from "node:crypto";
 import { z } from "zod";
 import type { Db } from "./supabase";
 import { ApiError, notFound } from "./http";
@@ -159,4 +160,20 @@ export async function staleDoctorReportOps(db: Db, userId: string): Promise<Op[]
     { op: "update" as const, table: "reports", match: { id: r.id }, set: { stale: true } },
     { op: "update" as const, table: "report_shares", match: { report_id: r.id }, set: { revoked_at: at } },
   ]);
+}
+
+/**
+ * ML-12: keep a meal's ingredients as one of the person's dishes for one-tap reuse. A dish built from
+ * guesses or unknowns is stored as not confirmed, so it never creates absence evidence.
+ */
+export function saveDishOps(name: string, place: string | undefined, rows: Array<Record<string, unknown>>): { dishId: string; ops: Op[] } {
+  const dishId = randomUUID();
+  const confirmed = rows.every((r) => r.source !== "guess" && r.source !== "dont_know" && r.answer !== "unknown");
+  return {
+    dishId,
+    ops: [
+      { op: "insert", table: "saved_dishes", row: { id: dishId, name, place: place ?? null, current_version: 1 } },
+      { op: "insert", table: "saved_dish_versions", row: { dish_id: dishId, version: 1, confirmed, ingredients: rows.map((r) => ({ name: r.name, food_group: r.food_group, answer: r.answer })) } },
+    ],
+  };
 }

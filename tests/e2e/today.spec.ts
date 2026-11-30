@@ -92,7 +92,7 @@ test.describe("T1: every save started on Today says what was saved", () => {
     await page.getByRole("button", { name: "Add meal" }).click();
     const meal = page.getByRole("dialog", { name: "Add meal" });
     await meal.getByLabel("What did you have?").fill("toast with butter");
-    await meal.getByRole("button", { name: "Save" }).click();
+    await meal.getByRole("button", { name: "Save meal" }).click();
     await expect(meal).toBeHidden({ timeout: 20000 });
     await expect(notice(page, "add")).toHaveText("Meal saved.");
 
@@ -130,7 +130,7 @@ test.describe("T1: every save started on Today says what was saved", () => {
 test.describe("T2 and T3: inline saves on Today keep keyboard focus; the score reads the same to everyone", () => {
   test.use({ viewport: { width: 1280, height: 800 }, deviceScaleFactor: 1, isMobile: false, hasTouch: false });
 
-  test("No bloating so far today: focus moves to I feel bloated, the save is announced, and the score reads 0 out of 10", async ({ context }) => {
+  test("No bloating so far today: focus moves to I feel bloated, the save is announced, and the day reads the same to everyone", async ({ context }) => {
     const { page } = await account(context);
     await page.goto("/today");
     await expect(page.getByText("Nothing logged yet today.")).toBeVisible();
@@ -141,8 +141,9 @@ test.describe("T2 and T3: inline saves on Today keep keyboard focus; the score r
     await expect(page.getByText("No bloating so far", { exact: true })).toBeVisible({ timeout: 20000 });
     await expect(page.getByRole("button", { name: "I feel bloated" })).toBeFocused();
     await expect(notice(page, "bloating")).toHaveText("Noted: no bloating so far today.");
-    await expect(page.getByText("Highest logged so far")).toBeVisible();
-    await expect(page.getByRole("img", { name: "0 out of 10" })).toHaveText("0/ 10");
+    // Design v3 (D43): no number in this state; the day ribbon says it in words, and nothing shows "?".
+    await expect(page.getByRole("img", { name: /^Today: No bloating noted up to / })).toBeVisible();
+    await expect(page.getByText("?", { exact: true })).toHaveCount(0);
     await expect(page.getByText("Nothing logged yet today.")).toHaveCount(0);
   });
 
@@ -176,9 +177,9 @@ test.describe("T2 and T3: inline saves on Today keep keyboard focus; the score r
     await tabTo(c.page, c.page.getByRole("button", { name: "Not useful" }));
     await c.page.keyboard.press("Enter");
     await expect(c.page.getByText("Next best log")).toHaveCount(0, { timeout: 20000 });
-    await c.page.waitForTimeout(2500); // the replacement never comes: the screen title takes focus
+    await c.page.waitForTimeout(2500); // the replacement never comes: the section's title takes focus
     expect(await focusedName(c.page)).not.toBe("BODY");
-    await expect(c.page.getByRole("heading", { level: 1 })).toBeFocused();
+    await expect(c.page.getByRole("heading", { name: "For you" })).toBeFocused();
   });
 });
 
@@ -206,9 +207,9 @@ test.describe("T4: a typed time that is empty cannot be sent, and the field says
     await meal.getByRole("radio", { name: "Choose time" }).click();
     await meal.locator('input[type="datetime-local"]').fill("");
     await expect(meal.getByText("Choose a date and time to save.")).toBeVisible();
-    await expect(meal.getByRole("button", { name: "Save" })).toBeDisabled();
+    await expect(meal.getByRole("button", { name: "Save meal" })).toBeDisabled();
     await meal.getByRole("radio", { name: "Now" }).click();
-    await meal.getByRole("button", { name: "Save" }).click();
+    await meal.getByRole("button", { name: "Save meal" }).click();
     await expect(meal).toBeHidden({ timeout: 20000 });
 
     await page.goto(`/day/${c.today}`);
@@ -224,11 +225,13 @@ test.describe("T4: a typed time that is empty cannot be sent, and the field says
 // Redesign (27 Nov 2026, owner's design canvas): the log button in the bottom bar, the week strip,
 // the theme switch and the Patterns card shown before anything can be compared.
 test.describe("Redesign: log button, week strip, theme and Patterns progress", () => {
-  test("the log button opens Log bloating from another screen, then Bloating now once one is open", async ({ context }) => {
+  test("the log button opens the log chooser from another screen: Bloating, then Bloating now once one is open", async ({ context }) => {
     const c = await account(context);
     const { page } = c;
     await page.goto("/history");
-    await page.getByRole("navigation", { name: "Main" }).getByRole("link", { name: "Log bloating" }).click();
+    // Design v3: the log button opens "What do you want to log?"; Bloating is the first choice.
+    await page.getByRole("navigation", { name: "Main" }).getByRole("link", { name: "Log something" }).click();
+    await page.getByRole("dialog", { name: "What do you want to log?" }).getByRole("button", { name: "Bloating", exact: true }).click();
     const log = page.getByRole("dialog", { name: "Log bloating" });
     await expect(log).toBeVisible();
     await expect(page).toHaveURL(/\/today$/); // the ?log=1 address is tidied away
@@ -237,13 +240,14 @@ test.describe("Redesign: log button, week strip, theme and Patterns progress", (
     await expect(log).toBeHidden({ timeout: 20000 });
     await expect(notice(page, "bloating")).toHaveText("Bloating saved.");
 
-    // The week strip fills in today, and says so to screen readers. No score is shown.
-    const week = page.getByRole("region", { name: "This week" });
-    await expect(week.getByRole("listitem").filter({ hasText: ", today, logged" })).toHaveCount(1);
-    await expect(week.getByRole("listitem").filter({ hasText: ", logged" })).toHaveCount(1);
+    // The week strip (last seven days) names today for screen readers; today never shows a score.
+    const week = page.getByRole("navigation", { name: "This week" });
+    await expect(week.getByRole("link", { name: /, today$/ })).toHaveCount(1);
+    await expect(week.getByRole("link", { name: /Bloat Score/ })).toHaveCount(0);
 
     await page.goto("/me");
-    await page.getByRole("navigation", { name: "Main" }).getByRole("link", { name: "Log bloating" }).click();
+    await page.getByRole("navigation", { name: "Main" }).getByRole("link", { name: "Log something" }).click();
+    await page.getByRole("dialog", { name: "What do you want to log?" }).getByRole("button", { name: "Bloating now" }).click();
     await expect(page.getByRole("dialog", { name: "Bloating now" })).toBeVisible();
     await expect(page.getByRole("dialog", { name: "Log bloating" })).toHaveCount(0);
   });
@@ -263,7 +267,7 @@ test.describe("Redesign: log button, week strip, theme and Patterns progress", (
     await expect(end.getByRole("button", { name: "Done" })).toBeVisible({ timeout: 20000 });
     await end.getByRole("button", { name: "Done" }).click();
     await expect(page.getByRole("button", { name: /Bloating ongoing/ })).toHaveCount(0);
-    await expect(page.getByText(/Bloating, strongest 3$/)).toBeVisible();
+    await expect(page.getByRole("region", { name: "Today so far" }).getByLabel("Strongest 3")).toBeVisible();
   });
 
   test("Appearance in You switches to dark or light at once, is kept after a reload, and Same as device clears it", async ({ context }) => {

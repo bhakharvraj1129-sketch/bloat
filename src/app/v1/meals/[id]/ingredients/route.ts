@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { ApiError, route } from "@/server/http";
-import { checkStatusFor, getMeal, ingredientOps, ingredientsBody, loadSuggestion } from "@/server/meals";
+import { checkStatusFor, getMeal, ingredientOps, ingredientsBody, loadSuggestion, saveDishOps } from "@/server/meals";
 import type { Op } from "@/server/db";
 
 const body = z.strictObject({ ...ingredientsBody, recalled: z.boolean().optional() });
@@ -22,8 +22,15 @@ export const PUT = route({ body, mutation: true, feature: "ai_ingredient_check" 
     ...built.ops,
     { op: "update", table: "meals", match: { id: m.id }, set: { ai_check_status: status, revision: m.revision + 1 } },
   ];
+  // ML-12 after a meal saved first and checked afterwards: the dish keeps these answers, in the same save.
+  let dishId: string | null = null;
+  if (b.save_as_dish && built.rows.length) {
+    const dish = saveDishOps(m.dish_text, b.save_as_dish.place, built.rows);
+    dishId = dish.dishId;
+    ops.push(...dish.ops);
+  }
   return ctx.commit(ops, 200, {
-    meal_id: m.id, ai_check_status: status,
+    meal_id: m.id, ai_check_status: status, saved_dish_id: dishId, revision: m.revision + 1,
     ingredients: built.rows.map((r) => ({ name: r.name, food_group: r.food_group, answer: r.answer, source: r.source })),
   });
 });

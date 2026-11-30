@@ -4,7 +4,7 @@ import { ApiError, route } from "@/server/http";
 import { loadUser, resolveTime } from "@/server/userdata";
 import { timeInput } from "@/server/schemas";
 import type { Op } from "@/server/db";
-import { checkStatusFor, foodGroupRows, foodGroupsField, ingredientOps, ingredientsBody, loadSuggestion } from "@/server/meals";
+import { checkStatusFor, foodGroupRows, foodGroupsField, ingredientOps, ingredientsBody, loadSuggestion, saveDishOps } from "@/server/meals";
 
 const body = z.strictObject({
   save_key: z.string().min(8).max(128),
@@ -83,15 +83,9 @@ export const POST = route({ capability: "recording", body, mutation: true, featu
 
   let dishId: string | null = null;
   if (b.save_as_dish && rows.length) {
-    // ML-12: keep the confirmed ingredients for one-tap reuse. A dish built from guesses or
-    // unknowns is stored as not confirmed, so it never creates absence evidence.
-    dishId = randomUUID();
-    const confirmed = rows.every((r) => r.source !== "guess" && r.source !== "dont_know" && r.answer !== "unknown");
-    ops.push({ op: "insert", table: "saved_dishes", row: { id: dishId, name: b.dish_text, place: b.save_as_dish.place ?? null, current_version: 1 } });
-    ops.push({
-      op: "insert", table: "saved_dish_versions",
-      row: { dish_id: dishId, version: 1, confirmed, ingredients: rows.map((r) => ({ name: r.name, food_group: r.food_group, answer: r.answer })) },
-    });
+    const dish = saveDishOps(b.dish_text, b.save_as_dish.place, rows);
+    dishId = dish.dishId;
+    ops.push(...dish.ops);
   }
   ops.push({ op: "insert", table: "product_events", row: { name: "meal_saved", props: { plan: ctx.plan, with_ingredients: rows.length > 0 } } });
 

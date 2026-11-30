@@ -57,7 +57,9 @@ export const GET = route({}, async (ctx) => {
     ...mealsOn(u.today, u, view.data).map((m) => ({ kind: "meal" as const, id: m.id, at: m.eaten_at, text: m.dish_text })),
     ...view.data.episodes.filter((e) => analysisDate(Date.parse(e.started_at), u.periods) === u.today).map((e) => {
       const strengths = view.data.samples.filter((s) => s.episode_id === e.id).map((s) => s.strength);
-      return { kind: "episode" as const, id: e.id, at: e.started_at, text: "Bloating", strongest: strengths.length ? Math.max(...strengths) : null, open: e.state === "OPEN" };
+      // Design v3 day ribbon: when it ended and each reading, so Today can draw the strength steps (additive fields).
+      const readings = view.data.samples.filter((s) => s.episode_id === e.id).map((s) => ({ strength: s.strength, observed_at: s.observed_at }));
+      return { kind: "episode" as const, id: e.id, at: e.started_at, text: "Bloating", strongest: strengths.length ? Math.max(...strengths) : null, open: e.state === "OPEN", ended_at: e.ended_at ?? null, samples: readings };
     }),
     ...view.data.observations.filter((o) => o.date === u.today && o.answer === "yes").map((o) => ({
       kind: "activity" as const, id: o.id, activity_id: o.activity_id, at: o.observed_at ?? null, text: activity(o.activity_id)?.label ?? o.activity_id,

@@ -59,7 +59,9 @@ test.describe("invited beta: switched-off features are not offered", () => {
     await expect(meal.getByRole("button", { name: /Take a photo/ })).toHaveCount(0);
     await expect(meal.getByRole("button", { name: "Next: check ingredients" })).toHaveCount(0);
     await expect(meal.getByRole("button", { name: "Save without the check" })).toHaveCount(0);
-    await meal.getByRole("button", { name: "Save", exact: true }).click();
+    await expect(meal.getByRole("radio", { name: "Photo" })).toHaveCount(0);
+    await expect(meal.getByText("The meal saves first; the ingredient check comes after.")).toHaveCount(0);
+    await meal.getByRole("button", { name: "Save meal" }).click();
     await expect(meal).toBeHidden({ timeout: 20000 });
     await expect(page.getByText("Meal saved.")).toBeVisible();
     const state = (await api("GET", "/v1/me/state")).body;
@@ -103,9 +105,11 @@ test.describe("invited beta: switched-off features are not offered", () => {
     await page.goto("/today");
     await page.getByRole("button", { name: "Add meal" }).click();
     const meal = page.getByRole("dialog", { name: "Add meal" });
+    await meal.getByRole("radio", { name: "Photo" }).click();
     await expect(meal.getByRole("button", { name: /Take a photo/ })).toBeVisible();
+    await meal.getByRole("radio", { name: "Type it" }).click();
     await meal.getByLabel("What did you have?").fill("control soup");
-    await expect(meal.getByRole("button", { name: "Next: check ingredients" })).toBeVisible();
+    await expect(meal.getByText("The meal saves first; the ingredient check comes after.")).toBeVisible();
     await page.keyboard.press("Escape");
     await page.getByRole("button", { name: "Close without saving" }).click();
     await expect(meal).toBeHidden();

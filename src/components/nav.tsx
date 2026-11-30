@@ -7,7 +7,6 @@ import { ChevronLeft } from "lucide-react";
 import { clearUnsaved, goBack, hasUnsaved, previousScreen, recordVisit } from "@/lib/client/nav";
 import { installRadioKeys } from "@/lib/client/radio-keys";
 
-const ICON = { size: 20, strokeWidth: 1.75 } as const;
 const plainClick = (e: { button: number; metaKey: boolean; ctrlKey: boolean; shiftKey: boolean; altKey: boolean }) =>
   e.button === 0 && !e.metaKey && !e.ctrlKey && !e.shiftKey && !e.altKey;
 
@@ -49,9 +48,9 @@ export function BackLink({ fallback }: { fallback: string }) {
         if (e.defaultPrevented || !plainClick(e)) return;
         if (previousScreen()) { e.preventDefault(); router.back(); }
       }}
-      className="-ml-2 inline-flex min-h-11 w-fit items-center gap-1 rounded-sm px-2 font-semibold no-underline"
+      className="inline-flex h-10 w-10 items-center justify-center rounded-pill bg-surface text-ink-muted no-underline shadow-card hover:text-ink"
     >
-      <ChevronLeft {...ICON} aria-hidden /> Back
+      <ChevronLeft size={20} strokeWidth={2} aria-hidden /><span className="sr-only">Back</span>
     </Link>
   );
 }

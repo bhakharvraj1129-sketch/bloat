@@ -69,6 +69,7 @@ async function account(context: BrowserContext, role: Action["role"]): Promise<C
 const st = async (c: Ctx) => (await c.api("GET", "/v1/me/state")).body;
 const day = async (c: Ctx) => (await c.api("GET", `/v1/days/${c.today}`)).body;
 const dialog = (c: Ctx, name: string | RegExp) => c.page.getByRole("dialog", { name });
+const REVIEW = "Which of these did you have?"; // the ingredient check's list, after the meal has saved
 const userId = (c: Ctx) => sql(`select id from auth.users where email = '${c.seed.email}'`);
 const events = (c: Ctx, name: string) => Number(sql(`select count(*) from public.product_events where user_id = '${userId(c)}' and name = '${name}'`));
 const localAgo = (minsAgo: number) => new Date(Date.now() - minsAgo * 60_000).toLocaleString("sv-SE", { timeZone: "America/New_York" }).replace(" ", "T").slice(0, 16);
@@ -162,7 +163,7 @@ const ACTIONS: Action[] = [
     submit: (c) => dialog(c, "Log bloating").getByRole("button", { name: "Save" }),
     write: { method: "POST", path: /\/v1\/episodes$/ },
     changed: async (c) => (await st(c)).open_episode?.current_strength === 5,
-    after: async (c) => { await expect(c.page.getByRole("button", { name: /Bloating ongoing/ })).toContainText("strength 5"); },
+    after: async (c) => { await expect(c.page.getByRole("button", { name: /Bloating ongoing/ })).toHaveAccessibleName(/strength 5\b/); },
   },
   {
     name: "Update the strength of ongoing bloating", role: "free",
@@ -171,7 +172,7 @@ const ACTIONS: Action[] = [
     submit: (c) => dialog(c, "Bloating now").getByRole("button", { name: "Save reading" }),
     write: { method: "POST", path: /\/v1\/episodes\/[^/]+\/samples$/ },
     changed: async (c) => (await st(c)).open_episode?.current_strength === 7,
-    after: async (c) => { await expect(c.page.getByRole("button", { name: /Bloating ongoing/ })).toContainText("strength 7"); },
+    after: async (c) => { await expect(c.page.getByRole("button", { name: /Bloating ongoing/ })).toHaveAccessibleName(/strength 7\b/); },
   },
   {
     name: "End bloating", role: "free",
@@ -180,7 +181,7 @@ const ACTIONS: Action[] = [
     submit: (c) => dialog(c, "Bloating ended").getByRole("button", { name: "Save" }),
     write: { method: "POST", path: /\/v1\/episodes\/[^/]+\/end$/ },
     changed: async (c) => (await st(c)).open_episode === null,
-    after: async (c) => { await expect(c.page.getByRole("button", { name: /Bloating ongoing/ })).toHaveCount(0); await expect(c.page.getByText(/Bloating, strongest 4$/)).toBeVisible(); },
+    after: async (c) => { await expect(c.page.getByRole("button", { name: /Bloating ongoing/ })).toHaveCount(0); await expect(c.page.getByRole("region", { name: "Today so far" }).getByLabel("Strongest 4")).toBeVisible(); },
   },
   {
     name: "No bloating so far today", role: "free",
@@ -193,7 +194,7 @@ const ACTIONS: Action[] = [
   {
     name: "Add a meal", role: "free",
     open: async (c) => { await c.page.goto("/today"); await c.page.getByRole("button", { name: "Add meal" }).click(); await dialog(c, "Add meal").getByLabel("What did you have?").fill("Matrix lentil soup"); },
-    submit: (c) => dialog(c, "Add meal").getByRole("button", { name: "Save", exact: true }),
+    submit: (c) => dialog(c, "Add meal").getByRole("button", { name: "Save meal" }),
     write: { method: "POST", path: /\/v1\/meals$/ },
     changed: async (c) => (await st(c)).timeline.filter((t: any) => t.kind === "meal" && t.text === "Matrix lentil soup").length === 1,
     after: async (c) => { await expect(c.page.getByText("Matrix lentil soup")).toBeVisible(); },
@@ -485,13 +486,12 @@ const ACTIONS: Action[] = [
     setup: async (c) => { expect((await c.api("POST", "/v1/consents", { type: "ai_meal" })).status).toBeLessThan(300); },
     open: async (c) => {
       await c.page.goto("/today"); await c.page.getByRole("button", { name: "Add meal" }).click();
-      const d = dialog(c, /Add meal|Ingredient check/);
-      await d.getByLabel("What did you have?").fill("Matrix dal tadka");
-      await d.getByRole("button", { name: "Next: check ingredients" }).click();
-      await d.getByRole("button", { name: "Had all of these" }).click();
+      await dialog(c, "Add meal").getByLabel("What did you have?").fill("Matrix dal tadka");
+      await dialog(c, "Add meal").getByRole("button", { name: "Save meal" }).click(); // the meal saves first
+      await dialog(c, REVIEW).getByRole("button", { name: "Had all of these" }).click();
     },
-    submit: (c) => dialog(c, "Ingredient check").getByRole("button", { name: "Save", exact: true }),
-    write: { method: "POST", path: /\/v1\/meals$/ },
+    submit: (c) => dialog(c, REVIEW).getByRole("button", { name: "Save food groups" }),
+    write: { method: "PUT", path: /\/v1\/meals\/[^/]+\/ingredients$/ },
     changed: async (c) => (await day(c)).meals.some((m: any) => m.dish_text === "Matrix dal tadka" && m.ingredients.length > 0 && m.ingredients.every((i: any) => i.answer === "had")),
     after: async (c) => { await expect(c.page.getByText("Matrix dal tadka")).toBeVisible(); },
   },
@@ -662,7 +662,7 @@ const ACTIONS: Action[] = [
     submit: (c) => c.page.getByRole("button", { name: "Go to Today" }),
     write: { method: "POST", path: /\/v1\/onboarding\/commit$/ },
     changed: async (c) => (await st(c)).onboarded === true,
-    after: async (c) => { await expect(c.page.getByRole("heading", { name: "Today", exact: true })).toBeVisible(); },
+    after: async (c) => { await expect(c.page.getByRole("heading", { name: "Bloating today" })).toBeVisible(); },
   },  // Section 5 of the verification report (23 Nov): the actions that were checked only through the API.
   {
     name: "Log bloating with a warning sign, how it feels and other symptoms (Pro)", role: "pro",
@@ -677,16 +677,16 @@ const ACTIONS: Action[] = [
     submit: (c) => dialog(c, "Log bloating").getByRole("button", { name: "Save" }),
     write: { method: "POST", path: /\/v1\/episodes$/ },
     changed: async (c) => (await day(c)).episodes.some((e: any) => e.warning_signs.includes("vomiting") && e.feel?.includes("visible_swelling") && e.symptoms.includes("nausea") && e.samples.some((s: any) => s.strength === 6)),
-    after: async (c) => { await expect(c.page.getByRole("button", { name: /Bloating ongoing/ })).toContainText("strength 6"); },
+    after: async (c) => { await expect(c.page.getByRole("button", { name: /Bloating ongoing/ })).toHaveAccessibleName(/strength 6\b/); },
   },
   {
     name: "Mark ingredients one by one after the check (Pro)", role: "pro",
     setup: async (c) => { expect((await c.api("POST", "/v1/consents", { type: "ai_meal" })).status).toBeLessThan(300); },
     open: async (c) => {
       await c.page.goto("/today"); await c.page.getByRole("button", { name: "Add meal" }).click();
-      const d = dialog(c, /Add meal|Ingredient check/);
-      await d.getByLabel("What did you have?").fill("Matrix chana masala");
-      await d.getByRole("button", { name: "Next: check ingredients" }).click();
+      await dialog(c, "Add meal").getByLabel("What did you have?").fill("Matrix chana masala");
+      await dialog(c, "Add meal").getByRole("button", { name: "Save meal" }).click();
+      const d = dialog(c, REVIEW);
       const groups = d.getByRole("radiogroup", { name: /^Did you have / });
       await expect(groups.first()).toBeVisible();
       c.seed.items = (await groups.evaluateAll((els) => els.map((e) => e.getAttribute("aria-label")!.replace(/^Did you have (.*)\?$/, "$1"))));
@@ -694,8 +694,8 @@ const ACTIONS: Action[] = [
       await d.getByRole("radiogroup", { name: `Did you have ${c.seed.items[0]}?` }).getByRole("radio", { name: "Had", exact: true }).click();
       await d.getByRole("radiogroup", { name: `Did you have ${c.seed.items[1]}?` }).getByRole("radio", { name: "Didn't have" }).click();
     },
-    submit: (c) => dialog(c, /Add meal|Ingredient check/).getByRole("button", { name: "Save", exact: true }),
-    write: { method: "POST", path: /\/v1\/meals$/ },
+    submit: (c) => dialog(c, REVIEW).getByRole("button", { name: "Save food groups" }),
+    write: { method: "PUT", path: /\/v1\/meals\/[^/]+\/ingredients$/ },
     changed: async (c) => {
       const m = (await day(c)).meals.find((x: any) => x.dish_text === "Matrix chana masala");
       if (!m) return false;
@@ -711,15 +711,15 @@ const ACTIONS: Action[] = [
     setup: async (c) => { expect((await c.api("POST", "/v1/consents", { type: "ai_meal" })).status).toBeLessThan(300); },
     open: async (c) => {
       await c.page.goto("/today"); await c.page.getByRole("button", { name: "Add meal" }).click();
-      const d = dialog(c, /Add meal|Ingredient check/);
-      await d.getByLabel("What did you have?").fill("Matrix bean burrito");
-      await d.getByRole("button", { name: "Next: check ingredients" }).click();
+      await dialog(c, "Add meal").getByLabel("What did you have?").fill("Matrix bean burrito");
+      await dialog(c, "Add meal").getByRole("button", { name: "Save meal" }).click();
+      const d = dialog(c, REVIEW);
       await d.getByRole("button", { name: "Had all of these" }).click();
       await d.getByRole("checkbox", { name: "Save as one of my dishes" }).check();
       await d.getByLabel("Place (optional)").fill("Matrix Cafe");
     },
-    submit: (c) => dialog(c, /Add meal|Ingredient check/).getByRole("button", { name: "Save", exact: true }),
-    write: { method: "POST", path: /\/v1\/meals$/ },
+    submit: (c) => dialog(c, REVIEW).getByRole("button", { name: "Save food groups" }),
+    write: { method: "PUT", path: /\/v1\/meals\/[^/]+\/ingredients$/ },
     changed: async (c) => ((await st(c)).pro?.saved_dishes ?? []).some((d: any) => d.name === "Matrix bean burrito" && d.place === "Matrix Cafe"),
     after: async (c) => {
       await c.page.getByRole("button", { name: "Add meal" }).click();
@@ -739,7 +739,7 @@ const ACTIONS: Action[] = [
       await c.page.goto("/today"); await c.page.getByRole("button", { name: "Add meal" }).click();
       await dialog(c, "Add meal").getByRole("radio", { name: "Matrix home soup – Home" }).click();
     },
-    submit: (c) => dialog(c, "Add meal").getByRole("button", { name: "Save", exact: true }),
+    submit: (c) => dialog(c, "Add meal").getByRole("button", { name: "Save meal" }),
     write: { method: "POST", path: /\/v1\/meals$/ },
     changed: async (c) => (await day(c)).meals.some((m: any) => m.source === "saved_dish" && m.dish_text === "Matrix home soup – Home"
       && m.ingredients.length === 2 && m.ingredients.every((i: any) => i.source === "saved_dish" && i.answer === "had")),
@@ -765,15 +765,20 @@ const ACTIONS: Action[] = [
         await route.fallback();
       });
       await c.page.goto("/today"); await c.page.getByRole("button", { name: "Add meal" }).click();
-      const d = dialog(c, /Add meal|Ingredient check/);
-      await d.locator('input[type="file"]').setInputFiles({ name: "meal.jpg", mimeType: "image/jpeg", buffer: await photo() });
+      await dialog(c, "Add meal").getByRole("radio", { name: "Photo" }).click();
+      await dialog(c, "Add meal").locator('input[type="file"]').setInputFiles({ name: "meal.jpg", mimeType: "image/jpeg", buffer: await photo() });
+      // ML-07: the dish is confirmed first (Keep), then the list.
+      const dish = dialog(c, "Is this right?");
+      await expect(dish.getByText("Looks like: Matrix photo burrito. Is this right?")).toBeVisible();
+      await dish.getByRole("button", { name: "Continue" }).click();
+      const d = dialog(c, REVIEW);
       const items: Array<{ name: string }> = c.seed.photoItems;
-      await expect(d.getByText("Seen in photo").first()).toBeVisible();
+      await expect(d.getByRole("heading", { name: "Seen in the photo" })).toBeVisible();
       await expect(d.getByText("Matrix photo burrito")).toBeVisible();
       await d.getByRole("radiogroup", { name: `Did you have ${items[0]!.name}?` }).getByRole("radio", { name: "Had", exact: true }).click();
       await d.getByRole("radiogroup", { name: `Did you have ${items[1]!.name}?` }).getByRole("radio", { name: "Didn't have" }).click();
     },
-    submit: (c) => dialog(c, /Add meal|Ingredient check/).getByRole("button", { name: "Save", exact: true }),
+    submit: (c) => dialog(c, REVIEW).getByRole("button", { name: "Save meal" }),
     write: { method: "POST", path: /\/v1\/meals$/ },
     changed: async (c) => {
       const m = (await day(c)).meals.find((x: any) => x.dish_text === "Matrix photo burrito");
@@ -954,7 +959,7 @@ test("'Is it still happening?': No, it ended opens the end time, and saving it c
   expect(events(c, "still_happening_answered")).toBe(1);
 });
 
-test("ingredient check fails: the message shows, the dish is kept, Try the check again works, and the meal still saves", async ({ context }) => {
+test("ingredient check fails after the meal saved: it says so, Try the check again works, and the answers join the same meal", async ({ context }) => {
   const c = await account(context, "pro");
   expect((await c.api("POST", "/v1/consents", { type: "ai_meal" })).status).toBeLessThan(300);
   await c.page.goto("/today");
@@ -962,32 +967,44 @@ test("ingredient check fails: the message shows, the dish is kept, Try the check
   await dialog(c, "Add meal").getByLabel("What did you have?").fill("Matrix bean chilli");
   let checks = 0;
   await c.page.route("**/v1/food-suggestions", (r) => { checks++; return r.fulfill({ status: 500, contentType: "application/json", body: JSON.stringify({ error: { code: "ERROR", message: FAIL_MESSAGE } }) }); });
-  await dialog(c, "Add meal").getByRole("button", { name: "Next: check ingredients" }).click();
-  const d = dialog(c, "Ingredient check");
-  await expect(d.getByText("Your meal is saved when you tap Save. Add ingredients yourself, or try the check again later.")).toBeVisible();
-  await expect(d.getByText("Matrix bean chilli")).toBeVisible(); // the dish is kept
+  await dialog(c, "Add meal").getByRole("button", { name: "Save meal" }).click();
+  const d = dialog(c, "Add meal");
+  await expect(d.getByText("The check didn't work this time.")).toBeVisible();
+  await expect(d.getByText("Your meal is saved. You can try again, or mark food groups yourself below.")).toBeVisible();
+  await expect.poll(async () => (await day(c)).meals.filter((m: any) => m.dish_text === "Matrix bean chilli").length).toBe(1); // saved before the check
   await c.page.unroute("**/v1/food-suggestions");
   await d.getByRole("button", { name: "Try the check again" }).click();
-  await expect(d.getByRole("button", { name: "Had all of these" })).toBeVisible(); // the check worked this time
+  const r = dialog(c, REVIEW);
+  await expect(r.getByRole("button", { name: "Had all of these" })).toBeVisible(); // the check worked this time
   expect(checks).toBe(1);
-  // The meal saves with what was marked; the earlier failure left nothing behind.
-  await d.getByRole("button", { name: "Save", exact: true }).click();
-  await expect.poll(async () => (await day(c)).meals.filter((m: any) => m.dish_text === "Matrix bean chilli").length).toBe(1);
+  await r.getByRole("button", { name: "Had all of these" }).click();
+  await r.getByRole("button", { name: "Save food groups" }).click();
+  await expect(r).toBeHidden();
+  // Still one meal, now with its answers; the earlier failure left nothing behind.
+  const meals = (await day(c)).meals.filter((m: any) => m.dish_text === "Matrix bean chilli");
+  expect(meals.length).toBe(1);
+  expect(meals[0].ingredients.length).toBeGreaterThan(0);
   expect(Number(sql(`select count(*) from public.food_suggestions where user_id = '${userId(c)}'`))).toBeLessThanOrEqual(1);
 });
 
-test("ingredient check fails and the person saves anyway: the meal saves without ingredients", async ({ context }) => {
+test("ingredient check unreachable: the meal is already saved, and food groups by hand save to it", async ({ context }) => {
   const c = await account(context, "pro");
   expect((await c.api("POST", "/v1/consents", { type: "ai_meal" })).status).toBeLessThan(300);
   await c.page.route("**/v1/food-suggestions", (r) => r.abort());
   await c.page.goto("/today");
   await c.page.getByRole("button", { name: "Add meal" }).click();
   await dialog(c, "Add meal").getByLabel("What did you have?").fill("Matrix soup");
-  await dialog(c, "Add meal").getByRole("button", { name: "Next: check ingredients" }).click();
-  const d = dialog(c, "Ingredient check");
+  await dialog(c, "Add meal").getByRole("button", { name: "Save meal" }).click();
+  const d = dialog(c, "Add meal");
   await expect(d.getByRole("button", { name: "Try the check again" })).toBeVisible();
-  await d.getByRole("button", { name: "Save", exact: true }).click();
   await expect.poll(async () => (await day(c)).meals.filter((m: any) => m.dish_text === "Matrix soup").length).toBe(1);
+  await d.getByRole("button", { name: "Add food groups (optional)" }).click();
+  await d.getByRole("radiogroup").first().getByRole("radio", { name: "Had", exact: true }).click();
+  await d.getByRole("button", { name: "Save food groups" }).click();
+  await expect(d).toBeHidden();
+  const m = (await day(c)).meals.find((x: any) => x.dish_text === "Matrix soup");
+  expect(m.ingredients.length).toBe(1); // one group marked; every other group stays unknown
+  expect(m.ingredients[0].answer).toBe("had");
 });
 
 test("deleting the account with a lost reply: it says so, and Check and finish completes it once", async ({ context }) => {
@@ -1015,7 +1032,7 @@ test("after an account is deleted on one device, the other device's earlier sign
   await pageB.goto("/");
   expect((await pageB.request.post("/v1/auth/test-login", { data: { email: c.seed.email, password: "synthetic-password-1" } })).ok()).toBe(true);
   await c.page.goto("/today");
-  await expect(c.page.getByRole("heading", { name: "Today", exact: true })).toBeVisible();
+  await expect(c.page.getByRole("heading", { name: "Bloating today" })).toBeVisible();
   expect((await pageB.request.post("/v1/account/delete", { data: { confirm: "DELETE" }, headers: { "idempotency-key": crypto.randomUUID() } })).status()).toBe(200);
   // Device A still holds its earlier session cookie: the app no longer accepts it.
   expect((await c.page.request.get("/v1/me/state")).status()).toBe(401);
@@ -1031,6 +1048,7 @@ test("photo check with the local mock: it can't tell from the photo, the screen 
   expect((await c.api("POST", "/v1/consents", { type: "ai_meal" })).status).toBeLessThan(300);
   await c.page.goto("/today"); await c.page.getByRole("button", { name: "Add meal" }).click();
   const d = dialog(c, "Add meal");
+  await d.getByRole("radio", { name: "Photo" }).click();
   const sent = c.page.waitForResponse((r) => r.request().method() === "POST" && r.url().endsWith("/v1/meal-photos"));
   await d.locator('input[type="file"]').setInputFiles({ name: "meal.jpg", mimeType: "image/jpeg", buffer: await photo() });
   const reply = await sent;
@@ -1038,8 +1056,7 @@ test("photo check with the local mock: it can't tell from the photo, the screen 
   expect((await reply.json()).status).toBe("abstained");
   await expect(d.getByText("The photo didn't show clearly what the dish is. Type the dish instead.")).toBeVisible();
   await d.getByLabel("What did you have?").fill("Matrix typed after photo");
-  await d.getByRole("button", { name: "Save without the check" }).click();
-  await expect(d).toBeHidden();
+  await d.getByRole("button", { name: "Save meal" }).click();
   await expect.poll(async () => (await day(c)).meals.map((m: any) => m.dish_text)).toEqual(["Matrix typed after photo"]);
   // The photo was not kept: "Keep my meal photos" is off by default.
   expect(sql(`select count(*) from public.meal_photos where user_id = '${userId(c)}'`)).toBe("0");

@@ -29,7 +29,7 @@ async function setup(page: Page) {
   await page.getByRole("button", { name: "Continue" }).click();
   await expect(page.getByRole("heading", { name: "How Bloat Buddy works" })).toBeVisible();
   await page.getByRole("button", { name: "Go to Today" }).click();
-  await expect(page.getByRole("heading", { name: "Today", exact: true })).toBeVisible({ timeout: 20000 });
+  await expect(page.getByRole("heading", { name: "Bloating today" })).toBeVisible({ timeout: 20000 });
 }
 
 test("Q92, Q61: sign-up shows the help page first, then setup, then Today. Q129: no third-party requests at all", async ({ page }) => {
@@ -40,10 +40,10 @@ test("Q92, Q61: sign-up shows the help page first, then setup, then Today. Q129:
   });
   await signUp(page);
   await setup(page);
-  await expect(page.getByRole("heading", { name: "How are you feeling?" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Bloating today" })).toBeVisible();
   await expect(page.getByText("Nothing logged yet today.")).toBeVisible();
   await expect(page.getByText(/0 days logged · 0 of 14 confirmed days needed/)).toBeVisible();
-  await expect(page.getByRole("navigation", { name: "Main" }).getByRole("link")).toHaveText(["Today", "History", "Log bloating", "Patterns", "You"]);
+  await expect(page.getByRole("navigation", { name: "Main" }).getByRole("link")).toHaveText(["Today", "History", "Log something", "Patterns", "You"]);
   expect(outside).toEqual([]);
 });
 
@@ -74,7 +74,7 @@ test("setup and You: the state and the time zone are chosen by name from searcha
   for (let i = 0; i < 6; i++) await page.getByRole("button", { name: "Continue" }).click();
   await expect(page.getByRole("heading", { name: "How Bloat Buddy works" })).toBeVisible();
   await page.getByRole("button", { name: "Go to Today" }).click();
-  await expect(page.getByRole("heading", { name: "Today", exact: true })).toBeVisible({ timeout: 20000 });
+  await expect(page.getByRole("heading", { name: "Bloating today" })).toBeVisible({ timeout: 20000 });
 
   await page.goto("/me");
   const youState = page.getByRole("button", { name: /^State \(optional\)/ });
@@ -105,7 +105,7 @@ test("log bloating with a warning sign, update it, end it, add a meal, and see i
   await expect(page.getByRole("dialog", { name: "Saved" }).getByText("Nothing in Bloat Buddy has been paused.")).toBeVisible();
   await page.getByRole("button", { name: "Done" }).click();
   await expect(page.getByRole("button", { name: /Bloating ongoing/ })).toBeVisible();
-  await expect(page.getByText("1 episode")).toBeVisible();
+  await expect(page.getByRole("region", { name: "Today so far" }).getByText("Bloating, ongoing")).toBeVisible();
   // no second open episode is possible: the main button is replaced
   await expect(page.getByRole("button", { name: "I feel bloated" })).toHaveCount(0);
 
@@ -127,7 +127,7 @@ test("log bloating with a warning sign, update it, end it, add a meal, and see i
   const meal = page.getByRole("dialog", { name: "Add meal" });
   await meal.getByLabel("What did you have?").fill("Masala dosa, coffee");
   await meal.getByRole("radio", { name: "Medium" }).click();
-  await meal.getByRole("button", { name: "Save", exact: true }).click();
+  await meal.getByRole("button", { name: "Save meal" }).click();
   await expect(page.getByText("Masala dosa, coffee")).toBeVisible();
   await expect(page.locator("body")).not.toContainText(/calorie|kcal/i);
 
@@ -202,7 +202,7 @@ test("phone layout: no sideways scrolling, readable text on every filled button 
   await page.emulateMedia({ colorScheme: "dark" });
   expect(await page.evaluate(() => getComputedStyle(document.body).backgroundColor)).toBe("rgb(14, 18, 19)");
   await page.emulateMedia({ colorScheme: "light" });
-  expect(await page.evaluate(() => getComputedStyle(document.body).backgroundColor)).toBe("rgb(246, 248, 248)");
+  expect(await page.evaluate(() => getComputedStyle(document.body).backgroundColor)).toBe("rgb(243, 244, 241)"); // design v3 ground, #f3f4f1
 });
 
 test("Q91 another country gets the honest waitlist; Q203 a Free user who opens Your journey lands on Upgrade with no preview; Q39 sign-out; delete account", async ({ page }) => {
@@ -243,16 +243,18 @@ test("a Pro user (mock purchase) sees the ingredient check, marks items, and Pos
   await page.getByRole("button", { name: "Add meal" }).click();
   const meal = page.getByRole("dialog");
   await meal.getByLabel("What did you have?").fill("chicken burrito with beans");
-  await meal.getByRole("button", { name: "Next: check ingredients" }).click();
+  // The meal saves first; the check comes after (design v3, D43).
+  await meal.getByRole("button", { name: "Save meal" }).click();
   await expect(page.getByRole("dialog", { name: "Before the first check" })).toBeVisible();
   await page.getByRole("button", { name: "I agree" }).click();
-  const check = page.getByRole("dialog", { name: "Ingredient check" });
+  const check = page.getByRole("dialog", { name: "Which of these did you have?" });
   await expect(check.getByText(/AI suggestion, may be wrong/)).toBeVisible();
   await expect(check.getByText("Test data (mock)", { exact: false })).toBeVisible(); // a mock is labelled as a mock
-  await expect(check.getByText("Usually in this recipe").first()).toBeVisible();
+  await expect(check.getByText("Often in this dish")).toBeVisible(); // typed: nothing was seen in a photo
   await check.getByRole("button", { name: "None of these" }).click();
   await check.getByRole("radiogroup", { name: "Did you have cheese?" }).getByRole("radio", { name: "Had", exact: true }).click();
-  await check.getByRole("button", { name: "Save", exact: true }).click();
+  await check.getByRole("button", { name: "Save food groups" }).click();
+  await expect(check).toBeHidden();
   await expect(page.getByText("chicken burrito with beans")).toBeVisible();
   await page.getByRole("link", { name: "Patterns" }).click();
   await expect(page.getByRole("heading", { name: "Possible triggers" })).toBeVisible();
@@ -330,6 +332,7 @@ test("Q102 a photo chosen before the AI consent is checked after 'I agree'; the 
     .withExif({ IFD0: { Make: "TestCam" }, IFD3: { GPSLatitudeRef: "N", GPSLatitude: "51/1 30/1 0/1" } }).jpeg().toBuffer();
   const sent: string[] = [];
   page.on("request", (r) => { if (r.url().includes("/v1/meal-photos")) sent.push(r.method()); });
+  await sheet.getByRole("radio", { name: "Photo" }).click();
   await sheet.locator('input[type="file"]').setInputFiles({ name: "meal.jpg", mimeType: "image/jpeg", buffer: jpeg });
   await expect(page.getByRole("dialog", { name: "Before the first check" })).toBeVisible();
   await page.getByRole("button", { name: "I agree" }).click();
@@ -342,8 +345,8 @@ test("Q102 a photo chosen before the AI consent is checked after 'I agree'; the 
   expect(JSON.parse(file).meal_photos ?? []).toEqual([]);
   // The meal itself still saves by typing.
   await page.getByLabel("What did you have?").fill("photo test lunch");
-  await page.getByRole("dialog").getByRole("button", { name: "Save without the check" }).click();
-  await expect(page.getByText("photo test lunch")).toBeVisible({ timeout: 15000 });
+  await page.getByRole("dialog").getByRole("button", { name: "Save meal" }).click();
+  await expect(page.getByText("Meal saved.")).toBeVisible({ timeout: 15000 });
 });
 
 test("doctor report: the in-app preview shows everything the PDF and shared link contain, and switched-off Medicines and Health appear in none of them", async ({ page }) => {

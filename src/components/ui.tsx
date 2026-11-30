@@ -1,9 +1,11 @@
 "use client";
 import { Drawer } from "vaul";
+import { motion } from "motion/react";
 import Link from "next/link";
 import { Check, LoaderCircle, TriangleAlert, X } from "lucide-react";
-import { useEffect, useLayoutEffect, useRef, useState, type ComponentProps, type ReactNode } from "react";
+import { useEffect, useId, useLayoutEffect, useRef, useState, useSyncExternalStore, type ComponentProps, type ReactNode } from "react";
 import type { ApiFailure } from "@/lib/client/api";
+import { question } from "@/lib/registry";
 import type { SaveState } from "@/lib/client/hooks";
 import { openSheet, rememberOpener, returnFocus, useUnsavedGuard } from "@/lib/client/nav";
 import { BackLink } from "./nav";
@@ -25,13 +27,13 @@ export function Button({ variant = "primary", size = "md", full = true, classNam
       {...rest}
       aria-busy={working || rest["aria-busy"] || undefined}
       className={cx(
-        "inline-flex items-center justify-center gap-2 rounded-sm border px-5 font-semibold transition-colors duration-150 disabled:cursor-not-allowed",
-        size === "lg" ? "min-h-14 text-lg" : "min-h-12",
+        "inline-flex items-center justify-center gap-2 rounded-pill border px-5 font-semibold transition-colors duration-150 disabled:cursor-not-allowed",
+        size === "lg" ? "min-h-14 text-[1.03rem]" : "min-h-12",
         full && "w-full",
-        variant === "primary" && "border-brand bg-brand text-on-brand hover:opacity-90 disabled:border-line disabled:bg-surface disabled:text-ink-muted disabled:hover:opacity-100",
-        variant === "secondary" && "border-line bg-surface text-ink hover:bg-subtle disabled:text-ink-muted disabled:hover:bg-surface",
-        variant === "quiet" && "border-transparent text-ink underline-offset-4 hover:underline disabled:text-ink-muted disabled:no-underline",
-        variant === "danger" && "border-line bg-surface text-alert hover:bg-alert-tint disabled:text-ink-muted disabled:hover:bg-surface",
+        variant === "primary" && "border-brand bg-brand text-on-brand hover:brightness-110 disabled:opacity-45 disabled:hover:brightness-100",
+        variant === "secondary" && "border-edge bg-surface text-ink hover:bg-subtle disabled:text-ink-muted disabled:hover:bg-surface",
+        variant === "quiet" && "border-transparent font-semibold text-brand-text hover:bg-brand-tint disabled:text-ink-muted disabled:hover:bg-transparent",
+        variant === "danger" && "border-alert bg-alert text-surface hover:brightness-110 disabled:opacity-45",
         className,
       )}
     >
@@ -47,10 +49,10 @@ export function LinkButton({ href, children, variant = "primary", className }: {
       href={href}
       data-press
       className={cx(
-        "inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-sm border px-5 font-semibold no-underline transition-colors duration-150",
-        variant === "primary" && "border-brand bg-brand text-on-brand hover:opacity-90",
-        variant === "secondary" && "border-line bg-surface text-ink hover:bg-subtle",
-        variant === "quiet" && "border-transparent text-ink hover:underline",
+        "inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-pill border px-5 font-semibold no-underline transition-colors duration-150",
+        variant === "primary" && "border-brand bg-brand text-on-brand hover:brightness-110",
+        variant === "secondary" && "border-edge bg-surface text-ink hover:bg-subtle",
+        variant === "quiet" && "border-transparent text-brand-text hover:bg-brand-tint",
         className,
       )}
     >
@@ -60,12 +62,12 @@ export function LinkButton({ href, children, variant = "primary", className }: {
 }
 
 export function Card({ children, className, as: Tag = "div", "aria-labelledby": labelledBy }: { children: ReactNode; className?: string; as?: "div" | "section" | "li"; "aria-labelledby"?: string }) {
-  return <Tag aria-labelledby={labelledBy} className={cx("rounded-lg border border-line bg-surface p-5 md:p-6", className)}>{children}</Tag>;
+  return <Tag aria-labelledby={labelledBy} className={cx("rounded-lg bg-surface p-5 shadow-card md:p-6", className)}>{children}</Tag>;
 }
 
 export function Label({ children, className, id, heading = false }: { children: ReactNode; className?: string; id?: string; heading?: boolean }) {
   // heading: the label names a section of the screen, so it is a real heading (same look).
-  return heading ? <h2 id={id} className={cx("t-label", className)}>{children}</h2> : <p id={id} className={cx("t-label", className)}>{children}</p>;
+  return heading ? <h2 id={id} className={cx("t-section", className)}>{children}</h2> : <p id={id} className={cx("t-label", className)}>{children}</p>;
 }
 
 export function Caption({ children, className }: { children: ReactNode; className?: string }) {
@@ -80,25 +82,28 @@ export function Chip({ selected = false, onClick, children, tone = "brand", disa
     <button
       type="button" role={role} aria-checked={selected} disabled={disabled} onClick={onClick} title={title}
       className={cx(
-        "inline-flex min-h-11 items-center gap-1.5 rounded-sm border px-4 text-left transition-colors duration-150",
-        selected && tone === "brand" && "border-brand bg-brand font-semibold text-on-brand",
+        // Design v3: a single choice is a tile that fills when chosen; a multiple choice is a pill that tints.
+        "inline-flex items-center gap-1.5 border text-left transition-colors duration-150",
+        role === "radio" ? "min-h-12 justify-between rounded-[14px] px-3.5" : "min-h-11 rounded-pill px-4",
+        selected && tone === "brand" && (role === "radio" ? "border-brand bg-brand font-semibold text-on-brand" : "border-brand bg-brand-tint font-semibold text-brand-text"),
         selected && tone === "alert" && "border-alert bg-alert-tint font-semibold text-alert",
-        !selected && "border-control bg-surface text-ink hover:bg-subtle",
+        !selected && "border-edge bg-surface text-ink hover:bg-subtle",
         disabled && !selected && "cursor-not-allowed border-line text-ink-muted hover:bg-surface",
       )}
     >
-      {selected && <Check size={16} strokeWidth={2.8} className="pop-in shrink-0" aria-hidden />}
-      {children}
+      {role !== "radio" && selected && <Check size={16} strokeWidth={2.8} className="pop-in shrink-0" aria-hidden />}
+      <span>{children}</span>
+      {role === "radio" && selected && <Check size={16} strokeWidth={2.8} className="pop-in shrink-0" aria-hidden />}
     </button>
   );
 }
 
-export function ChipGroup({ label, children, labelledBy }: { label?: string; children: ReactNode; labelledBy?: string }) {
-  return <div role="group" aria-label={label} aria-labelledby={labelledBy} className="flex flex-wrap gap-2">{children}</div>;
+export function ChipGroup({ label, children, labelledBy, layout = "wrap" }: { label?: string; children: ReactNode; labelledBy?: string; layout?: "wrap" | "grid" }) {
+  return <div role="group" aria-label={label} aria-labelledby={labelledBy} className={layout === "grid" ? "grid grid-cols-2 gap-2 [&>button]:w-full" : "flex flex-wrap gap-2"}>{children}</div>;
 }
 
 export function ProTag() {
-  return <span className="ml-1.5 inline-flex rounded-pill border border-line bg-subtle px-2 py-0.5 align-middle text-[0.8125rem] font-semibold leading-4 text-ink">Pro</span>;
+  return <span className="ml-1.5 inline-flex rounded-pill bg-subtle px-2 py-0.5 align-middle text-[0.8125rem] font-semibold leading-4 text-ink">Pro</span>;
 }
 
 export function scoreTone(n: number | null): { bg: string; fg: string } {
@@ -110,9 +115,9 @@ export function scoreTone(n: number | null): { bg: string; fg: string } {
 }
 
 /** The round score badge. The number is always printed; colour only supports it. */
-export function ScoreBadge({ value, size = "md", unknown = false, label }: { value: number | null; size?: "sm" | "md" | "lg"; unknown?: boolean; label?: string }) {
+export function ScoreBadge({ value, size = "md", unknown = false, label }: { value: number | null; size?: "xs" | "sm" | "md" | "lg"; unknown?: boolean; label?: string }) {
   const tone = scoreTone(unknown ? null : value);
-  const dims = size === "lg" ? "h-22 w-22 text-5xl" : size === "md" ? "h-12 w-12 text-xl" : "h-9 w-9 text-base";
+  const dims = size === "lg" ? "h-22 w-22 text-5xl" : size === "md" ? "h-12 w-12 text-xl" : size === "sm" ? "h-9 w-9 text-base" : "h-6 w-6 text-[0.6875rem]";
   return (
     <span aria-label={label} className={cx("inline-flex shrink-0 items-center justify-center rounded-pill font-display font-semibold tabular", dims, tone.bg, tone.fg, (value ?? 0) <= 3 && "border border-control")}>
       {unknown || value === null ? "?" : value}
@@ -120,31 +125,54 @@ export function ScoreBadge({ value, size = "md", unknown = false, label }: { val
   );
 }
 
-/** Strength 1–10 in two rows of five with the anchors underneath (EP-01). */
+const rampClass = (n: number) => (n <= 3 ? "bg-score-mild text-on-score shadow-[inset_0_0_0_1px_var(--control)]" : n <= 6 ? "bg-score-moderate text-on-score" : n <= 8 ? "bg-score-strong text-on-score-strong" : "bg-score-severe text-on-score-severe");
+const EP01_ANCHORS = (question("EP-01").input.anchors ?? {}) as Record<string, string>;
+
+/**
+ * Strength 1–10 (EP-01), design v3: the chosen number large, then ten steps in one row that fill up to it on
+ * the fixed score ramp. The number is always printed; it is the person's own sense, not a danger scale.
+ */
 export function StrengthScale({ value, onChange, min = 1, name }: { value: number | null; onChange: (n: number) => void; min?: 0 | 1; name: string }) {
   const numbers = Array.from({ length: 10 }, (_, i) => i + 1);
   return (
-    <div>
-      <div role="radiogroup" aria-label={name} className="grid grid-cols-5 gap-2">
+    <div className="flex flex-col gap-3">
+      <div className="flex items-end justify-between gap-3" aria-hidden>
+        <div className="flex items-baseline gap-1">
+          <span key={value ?? "none"} className="pop-in font-display text-[2.75rem] font-bold leading-none tabular">{value === null ? "–" : value}</span>
+          <span className="font-semibold text-ink-faint">/ 10</span>
+        </div>
+        <p className="max-w-[17ch] pb-1 text-right t-caption">{value === 1 ? EP01_ANCHORS["1"] : value === 10 ? EP01_ANCHORS["10"] : value === 0 ? "No bloating" : value ? "Your own sense of it, not a danger scale" : "Choose a number"}</p>
+      </div>
+      <div role="radiogroup" aria-label={name} className="flex flex-col gap-2">
         {min === 0 && (
           <button type="button" role="radio" aria-checked={value === 0} onClick={() => onChange(0)}
-            className={cx("col-span-5 inline-flex min-h-12 items-center justify-center gap-1.5 rounded-sm border font-semibold transition-colors duration-150", value === 0 ? "pick border-brand bg-brand text-on-brand" : "border-control bg-surface hover:bg-subtle")}>
+            className={cx("inline-flex min-h-12 items-center justify-center gap-1.5 rounded-pill border font-semibold transition-colors duration-150", value === 0 ? "pick border-brand bg-brand text-on-brand" : "border-edge bg-surface hover:bg-subtle")}>
             {value === 0 && <Check size={16} strokeWidth={2.8} className="pop-in" aria-hidden />}0 · No bloating
           </button>
         )}
-        {numbers.map((n) => {
-          const on = value === n;
-          return (
-            <button key={n} type="button" role="radio" aria-checked={on} aria-label={`${n}`} onClick={() => onChange(n)}
-              className={cx("min-h-12 rounded-sm border text-lg font-semibold tabular transition-colors duration-150", on ? "pick border-brand bg-brand text-on-brand" : "border-control bg-surface text-ink hover:border-ink hover:bg-subtle")}>
-              {n}
-            </button>
-          );
-        })}
+        <div className="grid grid-cols-10 gap-1">
+          {numbers.map((n) => {
+            const on = value === n;
+            const filled = value !== null && value > 0 && n <= value;
+            return (
+              <button key={n} type="button" role="radio" aria-checked={on} aria-label={`${n}`} onClick={() => onChange(n)}
+                style={filled ? { transitionDelay: `${(n - 1) * 12}ms` } : undefined}
+                className={cx("flex min-h-12 items-end justify-center rounded-[10px] pb-1.5 text-[0.8125rem] font-semibold tabular transition-colors duration-150", filled ? rampClass(n) : "bg-subtle text-ink-muted hover:bg-line", on && "ring-2 ring-ink")}>
+                {n}
+              </button>
+            );
+          })}
+        </div>
       </div>
-      <div className="mt-2 flex justify-between t-caption"><span>1 · Very mild</span><span>10 · Worst imaginable</span></div>
+      <div className="flex justify-between t-caption"><span>1 · Very mild</span><span>10 · Worst imaginable</span></div>
     </div>
   );
+}
+
+/** Wide screens get side sheets, phones bottom sheets (design v3). Server render assumes a phone. */
+const subscribeWide = (cb: () => void) => { const m = window.matchMedia("(min-width: 1024px)"); m.addEventListener("change", cb); return () => m.removeEventListener("change", cb); };
+export function useWide(): boolean {
+  return useSyncExternalStore(subscribeWide, () => window.matchMedia("(min-width: 1024px)").matches, () => false);
 }
 
 /**
@@ -171,27 +199,32 @@ export function Sheet({ open, onOpenChange, title, children, description, dirty 
     return () => returnFocus(back);
   }, [open]);
   useUnsavedGuard(open && dirty);
+  const wide = useWide();
 
   return (
     // Vaul bottom sheet: slides and fades in over 250ms (globals.css), can be dragged down to close
     // when nothing unsaved would be lost. Closing with unsaved input always asks first.
-    <Drawer.Root open={open} onOpenChange={request} dismissible={!dirty} repositionInputs={false} autoFocus>
+    <Drawer.Root open={open} onOpenChange={request} dismissible={!dirty} repositionInputs={false} autoFocus direction={wide ? "right" : "bottom"}>
       <Drawer.Portal>
         <Drawer.Overlay className="fixed inset-0 z-40 bg-ink/40" />
         <Drawer.Content
           onEscapeKeyDown={(e) => { if (dirty) { e.preventDefault(); request(false); } }}
-          className="fixed inset-x-0 bottom-0 z-50 mx-auto flex max-h-[92dvh] w-full max-w-lg flex-col rounded-t-lg border border-line bg-surface pb-[env(safe-area-inset-bottom)] outline-none md:max-w-xl md:max-h-[88dvh]"
+          // The content is the scroll container, so Vaul's swipe to close works on a scrolled page too.
+          className={cx("fixed z-50 flex flex-col overflow-y-auto overscroll-contain scroll-pt-24 scroll-pb-6 bg-surface shadow-float outline-none",
+            wide ? "inset-y-0 right-0 h-full w-[460px] max-w-[92vw] rounded-l-[24px]" : "inset-x-0 bottom-0 mx-auto max-h-[92dvh] w-full max-w-lg rounded-t-[26px] pb-[env(safe-area-inset-bottom)] md:max-w-xl")}
         >
-          <div aria-hidden className="mx-auto mt-2.5 h-1.5 w-10 shrink-0 rounded-pill bg-line" />
-          <div className="flex items-center justify-between gap-3 px-5 pb-2 pt-3 md:px-7 md:pt-4">
-            <Drawer.Title className="t-title">{title}</Drawer.Title>
-            <button type="button" onClick={() => request(false)} className="-mr-2 inline-flex h-11 w-11 items-center justify-center rounded-sm text-ink hover:bg-subtle" aria-label="Close">
-              <X {...ICON} aria-hidden />
-            </button>
+          <div className="sticky top-0 z-10 bg-surface">
+            {!wide && <div aria-hidden className="mx-auto mt-2 h-[5px] w-10 shrink-0 rounded-pill bg-edge" />}
+            <div className="flex items-start justify-between gap-3 px-5 pb-2 pt-3 md:px-7 md:pt-4">
+              <Drawer.Title className="t-title pt-1">{title}</Drawer.Title>
+              <button type="button" onClick={() => request(false)} className="mt-0.5 inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-pill bg-subtle text-ink-muted hover:text-ink" aria-label="Close">
+                <X size={18} strokeWidth={2} aria-hidden />
+              </button>
+            </div>
           </div>
           {description ? <Drawer.Description className="px-5 t-caption md:px-7">{description}</Drawer.Description> : <Drawer.Description className="sr-only">{title}</Drawer.Description>}
           {confirming && (
-            <div role="alert" className="rise-in mx-5 mt-2 flex flex-col gap-3 rounded-sm border border-line bg-subtle p-4 md:mx-7">
+            <div role="alert" className="rise-in mx-5 mt-2 flex flex-col gap-3 rounded-[18px] bg-subtle p-4 md:mx-7">
               <p className="t-body-strong">Close without saving?</p>
               <Caption>What you entered here hasn&apos;t been saved yet.</Caption>
               <div className="flex flex-col gap-2">
@@ -200,7 +233,7 @@ export function Sheet({ open, onOpenChange, title, children, description, dirty 
               </div>
             </div>
           )}
-          <div hidden={confirming} className="flex flex-col gap-6 overflow-y-auto px-5 pb-8 pt-2 md:px-7">{children}</div>
+          <div hidden={confirming} className="flex flex-col gap-6 px-5 pb-8 pt-2 md:px-7">{children}</div>
         </Drawer.Content>
       </Drawer.Portal>
     </Drawer.Root>
@@ -212,20 +245,20 @@ export function Sheet({ open, onOpenChange, title, children, description, dirty 
  * the title, an optional action, then the content. `width` keeps forms and reading comfortable:
  * "form" 560px, "page" 720px (the default), "wide" 1120px for dashboards.
  */
-export function Screen({ title, children, back, action, eyebrow, width = "page" }: { title: string; children: ReactNode; back?: string; action?: ReactNode; eyebrow?: ReactNode; width?: "form" | "page" | "wide" }) {
+export function Screen({ title, children, back, action, eyebrow, width = "page", bare = false }: { title: string; children: ReactNode; back?: string; action?: ReactNode; eyebrow?: ReactNode; width?: "form" | "page" | "wide"; bare?: boolean }) {
   return (
     <main className={cx(
-      "mx-auto flex min-h-dvh w-full flex-col gap-6 px-5 pb-32 pt-8 md:px-8 md:pb-16 md:pt-12",
+      "mx-auto flex min-h-dvh w-full flex-col gap-5 px-4 pb-32 pt-5 md:px-8 md:pb-16 md:pt-10",
       width === "form" ? "max-w-[38rem]" : width === "wide" ? "max-w-[76rem] lg:px-12" : "max-w-[49rem]",
     )}>
-      <header className="flex flex-col gap-3">
+      {!bare && <header className="flex flex-col gap-2">
         {back && <BackLink fallback={back} />}
         {eyebrow && <p className="t-label">{eyebrow}</p>}
         <div className="flex flex-wrap items-end justify-between gap-x-4 gap-y-3">
           <h1 className="t-headline">{title}</h1>
           {action}
         </div>
-      </header>
+      </header>}
       {children}
     </main>
   );
@@ -236,16 +269,16 @@ export function Loading({ what = "Loading" }: { what?: string }) {
   return (
     <div role="status" aria-live="polite" className="flex flex-col gap-4">
       <span className="sr-only">{what}…</span>
-      <div aria-hidden className="flex flex-col gap-4 rounded-lg border border-line bg-surface p-5 md:p-6">
+      <div aria-hidden className="flex flex-col gap-4 rounded-lg bg-surface p-5 shadow-card md:p-6">
         <div className="skeleton h-5 w-2/5" />
         <div className="skeleton h-14 w-full" />
         <div className="skeleton h-11 w-full" />
       </div>
       <div aria-hidden className="grid grid-cols-2 gap-3">
-        <div className="flex flex-col gap-3 rounded-lg border border-line bg-surface p-5"><div className="skeleton h-9 w-9" /><div className="skeleton h-4 w-3/5" /></div>
-        <div className="flex flex-col gap-3 rounded-lg border border-line bg-surface p-5"><div className="skeleton h-9 w-9" /><div className="skeleton h-4 w-3/5" /></div>
+        <div className="flex flex-col gap-3 rounded-lg bg-surface p-5 shadow-card"><div className="skeleton h-9 w-9" /><div className="skeleton h-4 w-3/5" /></div>
+        <div className="flex flex-col gap-3 rounded-lg bg-surface p-5 shadow-card"><div className="skeleton h-9 w-9" /><div className="skeleton h-4 w-3/5" /></div>
       </div>
-      <div aria-hidden className="flex flex-col gap-3 rounded-lg border border-line bg-surface p-5 md:p-6">
+      <div aria-hidden className="flex flex-col gap-3 rounded-lg bg-surface p-5 shadow-card md:p-6">
         <div className="skeleton h-4 w-1/3" />
         <div className="skeleton h-4 w-4/5" />
         <div className="skeleton h-4 w-3/5" />
@@ -312,14 +345,34 @@ export function Field({ label, children, hint }: { label: string; children: Reac
   );
 }
 
-export const inputClass = "min-h-12 w-full rounded-sm border border-control bg-surface px-3 text-ink placeholder:text-ink-muted";
+export const inputClass = "min-h-12 w-full rounded-[14px] border border-control bg-surface px-3.5 text-ink placeholder:text-ink-muted focus:border-brand";
 
+/**
+ * A choice among a few short options. Up to four short labels: a track with a sliding raised segment (design v3,
+ * Motion layout; off with Reduce motion). Longer lists fall back to tiles. Nothing is chosen until tapped.
+ */
 export function Segmented<T extends string>({ value, onChange, options, label }: { value: T | null; onChange: (v: T) => void; options: Array<{ value: T; label: string }>; label: string }) {
+  const id = useId();
+  const track = options.length <= 4 && options.every((o) => o.label.length <= 18);
+  if (!track) {
+    return (
+      <div role="radiogroup" aria-label={label} className="flex flex-wrap gap-2">
+        {options.map((o) => <Chip key={o.value} role="radio" selected={value === o.value} onClick={() => onChange(o.value)}>{o.label}</Chip>)}
+      </div>
+    );
+  }
   return (
-    <div role="radiogroup" aria-label={label} className="flex flex-wrap gap-2">
-      {options.map((o) => (
-        <Chip key={o.value} role="radio" selected={value === o.value} onClick={() => onChange(o.value)}>{o.label}</Chip>
-      ))}
+    <div role="radiogroup" aria-label={label} className="flex min-h-11 gap-0.5 rounded-pill bg-subtle p-[3px]">
+      {options.map((o) => {
+        const on = value === o.value;
+        return (
+          <button key={o.value} type="button" role="radio" aria-checked={on} onClick={() => onChange(o.value)}
+            className={cx("relative flex-1 rounded-pill px-3 text-[0.875rem] font-semibold", on ? "text-ink" : "text-ink-muted hover:text-ink")}>
+            {on && <motion.span layoutId={`seg-${id}`} transition={{ duration: 0.25, ease: [0.2, 0, 0, 1] }} className="absolute inset-0 rounded-pill bg-surface shadow-card" />}
+            <span className="relative">{o.label}</span>
+          </button>
+        );
+      })}
     </div>
   );
 }
@@ -329,7 +382,7 @@ export function Advice({ items }: { items: Array<{ code: string; sentence: strin
   if (!items.length) return null;
   const unique = [...new Map(items.map((i) => [i.sentence, i])).values()];
   return (
-    <div className="flex flex-col gap-2 rounded-lg border border-alert bg-alert-tint p-4" role="note">
+    <div className="flex flex-col gap-2 rounded-[16px] border border-alert bg-alert-tint p-4" role="note">
       {unique.map((i) => <p key={i.sentence} className="flex items-start gap-2 font-semibold text-alert"><TriangleAlert {...ICON} className="mt-0.5 shrink-0" aria-hidden />{i.sentence}</p>)}
       <p className="t-caption text-ink">{unique[0]!.source} · <Link href="/help">When to get medical help</Link></p>
     </div>

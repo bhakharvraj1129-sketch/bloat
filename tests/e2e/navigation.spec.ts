@@ -54,7 +54,7 @@ test("the phone's Back button closes an open sheet and stays on the screen; focu
   const page = await account(context);
   await page.goto("/me");
   await page.getByRole("navigation", { name: "Main" }).getByRole("link", { name: "Today" }).click();
-  await expect(page.getByRole("heading", { name: "Today", exact: true })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Bloating today" })).toBeVisible();
 
   const opener = page.getByRole("button", { name: "I feel bloated" });
   await opener.click();
@@ -73,12 +73,13 @@ test("the phone's Back button closes an open sheet and stays on the screen; focu
   await expect(page).toHaveURL(/\/me$/);
 });
 
-test("the tab bar's Log button: the phone's Back closes Log bloating and then leaves Today, from another screen or from Today itself", async ({ context }) => {
+test("the tab bar's Log button: the phone's Back closes the log chooser and then leaves Today, from another screen or from Today itself", async ({ context }) => {
   // Found in the interface review of 28 Nov 2026: after Log, Back landed on /today?log=1 again and
   // reopened the sheet, so Back could neither close it nor leave Today.
   const page = await account(context);
   const log = () => page.getByRole("navigation", { name: "Main" }).getByRole("link", { name: /^Log/ });
-  const sheet = () => page.getByRole("dialog", { name: "Log bloating" });
+  // Since design v3 (D43) Log opens the log chooser first.
+  const sheet = () => page.getByRole("dialog", { name: "What do you want to log?" });
   await page.goto("/me");
   await page.getByRole("navigation", { name: "Main" }).getByRole("link", { name: "History" }).click();
   await expect(page).toHaveURL(/\/history$/);

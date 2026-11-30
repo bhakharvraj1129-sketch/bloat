@@ -95,6 +95,12 @@ const HABIT = { ate_quickly: "ACT-01", talked_while_eating: "ACT-02", walked_aft
   await shot("/history", "history");
   await shot("/insights", "patterns");
   await shot("/today", "meal", async () => { await page.getByRole("button", { name: /^Meal|Add meal/ }).first().click(); });
-  await shot("/today", "bloat", async () => { await page.getByText("Bloating ongoing").first().click(); });
+  await shot("/today", "bloat", async () => { await page.getByRole("button", { name: /Bloating ongoing|Change strength/ }).first().click(); });
+  await shot("/today", "chooser", async () => { await page.getByRole("navigation", { name: "Main" }).getByRole("link", { name: /Log/ }).last().click(); });
+  await page.setViewportSize({ width: 1280, height: 800 });
+  for (const [u, n] of [["/today", "today-desk"], ["/history", "history-desk"], ["/insights", "patterns-desk"]]) await shot(u, n);
+  await page.emulateMedia({ colorScheme: "dark", reducedMotion: "reduce" });
+  await page.setViewportSize({ width: 390, height: 844 });
+  for (const [u, n] of [["/today", "today-dark"], ["/insights", "patterns-dark"]]) await shot(u, n);
   await browser.close();
 })().catch((e) => { console.error("ERROR", e.message); process.exit(1); });
