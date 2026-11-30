@@ -5,7 +5,7 @@ export type State = {
   unavailable?: string[];
   paused: boolean;
   profile: {
-    preferred_name?: string | null; country: string; region?: string | null; time_zone: string; analysis_time_zone: string; units: "us" | "metric"; date_format: "MM/DD" | "DD/MM";
+    preferred_name?: string | null; name_available?: boolean; country: string; region?: string | null; time_zone: string; analysis_time_zone: string; units: "us" | "metric"; date_format: "MM/DD" | "DD/MM";
     logging_mode: "full" | "keep_an_eye"; watched_groups: string[]; goals: string[]; cuisines: string[];
     keep_meal_photos: boolean; hide_charts: boolean; revision: number;
   };

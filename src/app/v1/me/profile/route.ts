@@ -33,7 +33,11 @@ export const PATCH = route({ body, mutation: true }, async (ctx) => {
   const set: Record<string, unknown> = {};
   const ops: Op[] = [];
   if (b.units) set.units = b.units;
-  if (b.preferred_name !== undefined) set.preferred_name = b.preferred_name ? b.preferred_name : null;
+  if (b.preferred_name !== undefined) {
+    // Before the preferred-name column is added to this database (D44) a name can't be stored: say so plainly.
+    if (!("preferred_name" in u.profile)) throw new ApiError(409, "NAME_NOT_AVAILABLE", "Saving a name isn't available yet.");
+    set.preferred_name = b.preferred_name ? b.preferred_name : null;
+  }
   if (b.region !== undefined) {
     // A state or province from the country's list (or none), saved as listed.
     const region = b.region ? regionName(u.profile.residence_country, b.region) : null;

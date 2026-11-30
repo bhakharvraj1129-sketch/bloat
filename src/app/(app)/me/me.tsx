@@ -141,7 +141,7 @@ export function Me({ testMode, passwordSignIn = false }: { testMode: boolean; pa
         </span>
         <div className="min-w-0 grow">
           <p className="truncate text-[1.125rem] font-semibold">{shown("preferred_name") || "Your profile"}</p>
-          <p className="t-caption">{shown("preferred_name") ? "Today greets you by this name." : "Add a name below and Today greets you by it."}</p>
+          <p className="t-caption">{shown("preferred_name") ? "Today greets you by this name." : s.profile.name_available === false ? "Settings and your data" : "Add a name below and Today greets you by it."}</p>
         </div>
         <span className="shrink-0 rounded-pill bg-brand-tint px-3 py-1 text-[0.8125rem] font-semibold text-brand-text">{pro ? (ent.data?.status === "none" ? "Pro · test" : "Pro") : s.paused ? "Pro · paused" : "Free"}</span>
       </div>
@@ -170,7 +170,7 @@ export function Me({ testMode, passwordSignIn = false }: { testMode: boolean; pa
       <section className="flex flex-col gap-2" aria-labelledby="profile">
         <Label id="profile">Profile</Label>
         <Card className="flex flex-col gap-4">
-          <NameField value={shown("preferred_name") ?? ""} saving={profile.saving} onSave={(v) => patch({ preferred_name: v.trim() || null })} />
+          {s.profile.name_available !== false && <NameField value={shown("preferred_name") ?? ""} saving={profile.saving} onSave={(v) => patch({ preferred_name: v.trim() || null })} />}
           <p>Country: <strong>{countryCfg(s.profile.country)?.name}</strong></p>
           {s.profile.country === "IN" && <PinField region={shown("region") ?? null} onPlace={(place) => { if (!profile.saving) patch({ region: place.state }); }} />}
           <RegionSelect country={s.profile.country as Country} value={shown("region") ?? ""} onChange={(v) => { if (!profile.saving) patch({ region: v || null }); }} />

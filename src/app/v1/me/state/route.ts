@@ -75,7 +75,9 @@ export const GET = route({}, async (ctx) => {
     unavailable: featuresOff(),
     paused: isPaused(ctx.entitlement, ctx.now),
     profile: {
-      preferred_name: u.profile.preferred_name ?? null, country: u.profile.residence_country, region: u.profile.region, time_zone: u.profile.time_zone, analysis_time_zone: u.profile.analysis_time_zone,
+      preferred_name: u.profile.preferred_name ?? null,
+      // False until the preferred-name column exists on this database (D44): the name field stays hidden.
+      name_available: "preferred_name" in u.profile, country: u.profile.residence_country, region: u.profile.region, time_zone: u.profile.time_zone, analysis_time_zone: u.profile.analysis_time_zone,
       units: u.profile.units, date_format: u.profile.date_format, logging_mode: u.profile.logging_mode,
       watched_groups: u.profile.watched_groups, goals: u.profile.goals, cuisines: u.profile.cuisines,
       keep_meal_photos: u.profile.keep_meal_photos, hide_charts: u.profile.hide_charts, revision: u.profile.revision,
