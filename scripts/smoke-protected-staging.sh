@@ -28,21 +28,36 @@ if [[ "$status" != 401 && ! ("$status" == 302 && "$redirect" == https://vercel.c
   exit 1
 fi
 
-secret=$(openssl rand -hex 32)
-echo "::add-mask::$secret"
 bypass_path="/v1/projects/$STAGING_PROJECT_ID/protection-bypass"
+note="Protected staging smoke ${GITHUB_RUN_ID:?}-${GITHUB_RUN_ATTEMPT:?}"
+secret_for_run() {
+  api "$project" | jq -r --arg note "$note" '(.protectionBypass // {}) | to_entries[] | select(.value.note == $note) | .key'
+}
 cleanup() {
-  local result=$?
+  local result=$? secret
   trap - EXIT
-  if ! jq -nc --arg secret "$secret" '{revoke:{secret:$secret,regenerate:false}}'     | api "$bypass_path" -X PATCH -H 'Content-Type: application/json' --retry 2 --data-binary @- >/dev/null; then
-    echo "::error::Failed to revoke the one-time staging smoke credential."
-    exit 1
+  secret=$(secret_for_run)
+  if [[ -n "$secret" ]]; then
+    echo "::add-mask::$secret"
+    if ! jq -nc --arg secret "$secret" '{revoke:{secret:$secret,regenerate:false}}' \
+      | api "$bypass_path" -X PATCH -H 'Content-Type: application/json' --retry 2 --data-binary @- >/dev/null; then
+      echo "::error::Failed to revoke the one-time staging smoke credential."
+      exit 1
+    fi
+    [[ -z "$(secret_for_run)" ]]
   fi
-  api "$project" | jq -e --arg secret "$secret" '(.protectionBypass // {} | has($secret) | not)' >/dev/null
   exit "$result"
 }
 trap cleanup EXIT
-jq -nc --arg secret "$secret" '{generate:{secret:$secret,note:"Temporary protected staging smoke check",isEnvVar:false}}'   | api "$bypass_path" -X PATCH -H 'Content-Type: application/json' --data-binary @- >/dev/null
+[[ -z "$(secret_for_run)" ]]
+if ! jq -nc --arg note "$note" '{generate:{note:$note}}' \
+  | api "$bypass_path" -X PATCH -H 'Content-Type: application/json' --data-binary @- >/dev/null; then
+  echo "::error::Vercel refused to issue a temporary credential for the staging smoke."
+  exit 1
+fi
+secret=$(secret_for_run)
+[[ "$secret" =~ ^[a-zA-Z0-9_-]+$ ]]
+echo "::add-mask::$secret"
 
 get() { curl -sS --max-time 15 -H "x-vercel-protection-bypass: $secret" "$url$1"; }
 served=""
