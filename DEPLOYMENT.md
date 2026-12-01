@@ -17,6 +17,14 @@ This file has the **current state** first, then **how things are done now** (pub
 - Preview settings were checked against the S1 scope, including `bloat-test`, `BLOAT_TEST_LOGIN=0`,
   AI off, mock billing and password sign-in. Password reset and invitations are off. D44 is unapplied.
 
+- [Protected public-onboarding staging](https://bloat-staging-ro5277lza-typeshi2.vercel.app)
+  serves deployment `dpl_6eqN4gk3YSUCXLyQyYkipQ15KxZk` and commit
+  `2971c158fd8ebb68c13a8f543d4d61257cf5c57d` on the separate Vercel project.
+  [The exact deployment passed its smoke rerun](https://github.com/bhakharvraj1129-sketch/bloat/actions/runs/46700018905).
+  Before sending staging mail, set this HTTPS host as the Site URL, allow its
+  `/auth/confirm` and `/auth/callback` URLs, and configure the verified Resend
+  sender and templates in the separate Supabase project.
+
 ## Previous state (verified 28 Nov 2026, after run 26)
 
 | Part | State | Evidence |

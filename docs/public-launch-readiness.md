@@ -246,6 +246,15 @@ cold load.
 
 ## Isolated staging verification
 
+[Protected staging](https://bloat-staging-ro5277lza-typeshi2.vercel.app)
+serves `2971c158fd8ebb68c13a8f543d4d61257cf5c57d`, deployment
+`dpl_6eqN4gk3YSUCXLyQyYkipQ15KxZk`. The full repository suite passed on
+[the build run](https://github.com/bhakharvraj1129-sketch/bloat/actions/runs/46691793370).
+[The smoke-only rerun](https://github.com/bhakharvraj1129-sketch/bloat/actions/runs/46700018905)
+matched the served SHA to that run, confirmed protected access and checked
+the signed-out sign-in page and private API response. See
+[TEST_RESULTS](../TEST_RESULTS.md) for the CLI failure and credential cleanup.
+
 On 1 Dec 2026, `bloat-staging` received all eight migrations, including the optional
 preferred name, account deletion, and atomic founder review. The production-mode
 app at `4a9cd1d` was run locally against this hosted Supabase project. Two confirmed

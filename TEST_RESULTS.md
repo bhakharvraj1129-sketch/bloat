@@ -4,6 +4,27 @@ Latest: 1 Dec 2026 (shared S1 preview, candidate `7e147bb`, below). Before that:
 
 Each result is one of: **passed** (it ran and the outcome was right), **expected failure** (marked to fail until a known defect is fixed; never counted as passed), **skipped** (did not run), **failed**, or **not performed** (nobody has run it).
 
+## Protected onboarding staging, 1 Dec 2026
+
+[Protected staging](https://bloat-staging-ro5277lza-typeshi2.vercel.app)
+serves `2971c158fd8ebb68c13a8f543d4d61257cf5c57d`, Vercel
+`dpl_6eqN4gk3YSUCXLyQyYkipQ15KxZk`. [Build run](https://github.com/bhakharvraj1129-sketch/bloat/actions/runs/46691793370)
+passed every repository gate, including 133 rule, 188 normal API, 346
+phone-browser, 10 beta API and 65 beta browser tests. The hosted command
+failed when the Vercel CLI forwarded its token option to curl. The
+[credential cleanup run](https://github.com/bhakharvraj1129-sketch/bloat/actions/runs/46699296023)
+revoked the CLI-generated automation credential.
+
+The [smoke-only rerun](https://github.com/bhakharvraj1129-sketch/bloat/actions/runs/46700018905)
+checked the original build’s passing gates and confirmed the exact SHA,
+Vercel Authentication, email-code sign-in and refusal of signed-out private
+API requests. It revoked its temporary credential. An independent anonymous
+request still redirected to Vercel Authentication. There was no rebuild.
+
+Live mail delivery, signed-in Vercel browser journeys, real devices and
+screen readers remain open. Production-mode app tests against the separate
+hosted database covered synthetic account privacy and deletion independently.
+
 ## Shared S1 preview, 1 Dec 2026
 
 [Preview run 37](https://github.com/bhakharvraj1129-sketch/bloat/actions/runs/46644351765)
