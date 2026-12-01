@@ -341,20 +341,24 @@ describe("Slice D: insights, reports and the doctor PDF, end to end", () => {
   }, 120000);
 
   it("Q53 after a downgrade, past reports stay readable and new Pro generation stops; Q177 a quarterly snapshot is created after 90 days of Pro", async () => {
-    // Keep the 90-day boundary deterministic. Mixing Date.now() with this file's fixed September
-    // diary made the result depend on the runner's current date and local-day conversion.
+    // Keep Pro active past the quarterly threshold. The default three-month mock plan would
+    // expire before the fixed December journey request.
     const u = await onboarded();
     u.now = at("2026-09-01", "12:00", NY);
-    await makePro(u);
+    await makePro(u, "annual");
     const now = await fizzyFortnight(u);
     const r = await call(u, "POST", "/v1/reports", { kind: "doctor", from: day(0), to: day(13) }, { now });
-    await call(u, "GET", "/v1/journey", undefined, { now: at("2026-12-02", "12:00", NY) });
+    expect(r.status).toBe(201);
+    u.now = at("2026-12-02", "12:00", NY);
+    expect((await call(u, "GET", "/v1/journey")).status).toBe(200);
     const { data: q } = await asUser(u).from("reports").select("kind").eq("kind", "quarterly");
     expect(q).toHaveLength(1);
-    await webhook({ provider: "mock", event_id: randomUUID(), user_id: u.id, type: "expired", occurred_at: new Date(Date.now() + 5000).toISOString() });
+    u.now = at("2026-12-03", "12:00", NY);
+    const expired = await webhook({ provider: "mock", event_id: randomUUID(), user_id: u.id, type: "expired", occurred_at: u.now });
+    expect(expired.body.applied).toBe(true);
     expect((await call(u, "GET", `/v1/reports/${r.body.id}`)).status).toBe(200);
-    expect((await call(u, "POST", "/v1/reports", { kind: "doctor", from: day(0), to: day(13) }, { now })).status).toBe(403);
-    expect((await call(u, "GET", "/v1/journey", undefined, { now })).status).toBe(403);
+    expect((await call(u, "POST", "/v1/reports", { kind: "doctor", from: day(0), to: day(13) })).status).toBe(403);
+    expect((await call(u, "GET", "/v1/journey")).status).toBe(403);
     // diary data is untouched and free logging works
     const { data: meals } = await asUser(u).from("meals").select("id");
     expect(meals!.length).toBe(14);

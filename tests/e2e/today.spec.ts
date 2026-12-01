@@ -98,6 +98,7 @@ test.describe("T1: every save started on Today says what was saved", () => {
 
     await page.getByRole("button", { name: "Add activity" }).click();
     const act = page.getByRole("dialog", { name: "Add activity" });
+    await expect(act.getByRole("button", { name: "Save", exact: true })).toBeInViewport();
     await act.getByRole("checkbox", { name: "Ate quickly" }).click();
     await act.getByRole("button", { name: "Save", exact: true }).click();
     await expect(act).toBeHidden({ timeout: 20000 });
@@ -112,6 +113,12 @@ test.describe("T1: every save started on Today says what was saved", () => {
     await page.goto("/today");
     await page.getByRole("button", { name: "Log bowel movement" }).click();
     const bowel = page.getByRole("dialog", { name: "Log bowel movement" });
+    await expect(bowel.getByRole("button", { name: "Save", exact: true })).toBeInViewport();
+    await bowel.getByRole("radio", { name: "Choose time" }).click();
+    await bowel.getByRole("button", { name: "Close", exact: true }).click();
+    await expect(bowel.getByRole("alert")).toHaveText(/Close without saving/);
+    await bowel.getByRole("button", { name: "Keep editing" }).click();
+    await bowel.getByRole("radio", { name: "Now", exact: true }).click();
     await bowel.getByRole("button", { name: "Save" }).click();
     await expect(bowel).toBeHidden({ timeout: 20000 });
     await expect(notice(page, "add")).toHaveText("Bowel movement saved.");
@@ -119,6 +126,7 @@ test.describe("T1: every save started on Today says what was saved", () => {
     await page.getByRole("button", { name: "Add activity" }).click();
     await page.getByRole("dialog", { name: "Add activity" }).getByRole("button", { name: "Log a walk or exercise in detail" }).click();
     const ex = page.getByRole("dialog", { name: "Log exercise" });
+    await expect(ex.getByRole("button", { name: "Save", exact: true })).toBeInViewport();
     await ex.getByRole("radio", { name: "Walking", exact: true }).click(); // EX-01
     await ex.getByRole("radio", { name: "20 min", exact: true }).click(); // EX-03
     await ex.getByRole("button", { name: "Save" }).click();

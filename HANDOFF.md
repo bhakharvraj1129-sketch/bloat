@@ -1,5 +1,14 @@
 # Handoff: Bloat Buddy, 1 Dec 2026
 
+**Codex continuation.** Start from `codex/ribbon-corrections` at `703878f` or later.
+It contains the approved design, the Today ribbon fixes in `3b4cca2`, and the
+deterministic quarterly snapshot API test in `703878f`. The test counts below
+describe the earlier `58eee4b` build. See `TEST_RESULTS.md` for newer evidence.
+Publishing and the hosted preferred-name migration still require separate approval.
+The Activity, Exercise and Bowel sheets now have sticky Save controls and keep
+their close prompts active for edits to time or period details. The remaining visual
+review and owner decisions are listed in sections 7 and 8.
+
 For whoever continues this work (a person or another AI tool). Read this first, then `CLAUDE.md`.
 Written by Claude Code at the end of the 30 Nov to 1 Dec session, because the owner's Claude Code weekly
 limit is nearly used up. Everything below was true when it was written; check `git log` for anything newer.
@@ -159,7 +168,7 @@ ask the owner.
 - `SCOPE.md` (in `docs/review/2026-11-30-complete/`) has an integration status table at the top; update its
   "Tested" and "Live" columns after publishing.
 - Task list in the session (for reference): I1 foundation leftovers (toast and empty-state styles), I4 Activity /
-  Bowel / Exercise sheet footers, I5 remaining screens, I6 done except the publish request.
+  Bowel / Exercise sheet footers (implemented in the Codex continuation), I5 remaining screens, I6 publish request.
 
 ---
 

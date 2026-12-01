@@ -17,6 +17,7 @@ Kept current while the approved prototype is built into the app. "Live" means th
 | Tab bar with Log chooser, computer sidebar | yes | browser: navigation, Back, zoom | none | no |
 | Today: greeting, week strip, bloating card states, day ribbon, log tiles, timeline | yes | browser: today, mutations, focus | preferred name needs D44 on hosted | no |
 | Log bloating, Bloating now, Bloating ended, suspected entry (D21) | yes (sticky Save) | browser + API (`suspicion`) | none | no |
+| Activity, exercise, bowel movement | sticky Save and save status; time and logging fields follow the app's existing rules | see the Codex continuation in `TEST_RESULTS.md` | none | no |
 | Add meal: Type it (save first, then check) | yes | browser: check, retry, failure, dishes; API `slice-a-meals` | real AI needs D46 (labelled mock locally) | no |
 | Add meal: Photo with dish check (ML-07) and seen vs usual | yes | browser: fixture photo result, abstain path, consent | real AI needs D46 | no |
 | Add meal: By hand food groups (D30), also after a failed check | yes | browser + API `food-groups` | none | no |

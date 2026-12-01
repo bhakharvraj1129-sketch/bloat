@@ -3,7 +3,7 @@
 // synthetic account is made on the LOCAL stack through the real API with a fixed clock (BLOAT_TEST_LOGIN=1
 // locally only). Never a participant account, never the hosted project.
 // Usage: node current-app.cjs <base url> <out dir>
-const { chromium } = require("playwright");
+const { chromium } = require("@playwright/test");
 const { createClient } = require("@supabase/supabase-js");
 const { randomUUID } = require("node:crypto");
 const fs = require("node:fs");
@@ -53,7 +53,10 @@ const HABIT = { ate_quickly: "ACT-01", talked_while_eating: "ACT-02", walked_aft
   await call("POST", "/v1/billing/mock-purchase", { interval: "three_month" }, start);
   // Local synthetic account only: it was created today, and the app never shows days from before an account
   // existed. Its start is moved back to 21 Oct so the same 40-day diary shows, exactly as in the prototype.
-  require("node:child_process").execFileSync("psql", ["postgresql://postgres:postgres@127.0.0.1:54322/postgres", "-c", `update public.profiles set created_at = '${days[0].date}T01:30:00Z' where user_id = '${data.user.id}'`]);
+  require("node:child_process").execFileSync("docker", [
+    "exec", "supabase_db_bloat", "psql", "-U", "postgres", "-v", "ON_ERROR_STOP=1", "-c",
+    `update public.profiles set created_at = '${days[0].date}T01:30:00Z' where user_id = '${data.user.id}'`,
+  ]);
   for (const d of days) {
     if (d.status === "none") continue;
     const evening = `${d.date}T23:30:00${OFF}`;
