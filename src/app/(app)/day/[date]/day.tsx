@@ -41,7 +41,7 @@ function toLocal(iso: string, zone: string): string {
 }
 
 // Screen 27: correct any record. Edits make a new revision; deleting removes the record.
-export function DayDetail({ date }: { date: string }) {
+export function DayDetail({ date, embedded = false }: { date: string; embedded?: boolean }) {
   const { data, error, loading, reload } = useLoad<Data>(`/v1/days/${date}`);
   const [editEp, setEditEp] = useState<Ep | null>(null);
   const [editMeal, setEditMeal] = useState<MealRow | null>(null);
@@ -50,6 +50,8 @@ export function DayDetail({ date }: { date: string }) {
   const [confirm, setConfirm] = useState<{ path: string; what: string; rev?: number; habit?: string; note?: string } | null>(null);
   const del = useSave();
 
+  if (loading && !data && embedded) return <Loading what="Loading diary entries" />;
+  if (error && !data && embedded) return <ErrorState error={error} onRetry={reload} />;
   if (loading && !data) return <Screen title="Day" back="/history"><Loading /></Screen>;
   if (error && !data) return <Screen title="Day" back="/history"><ErrorState error={error} onRetry={reload} /></Screen>;
   if (!data) return null;
@@ -63,9 +65,9 @@ export function DayDetail({ date }: { date: string }) {
   const finished = data.date < data.today;
   const empty = !data.episodes.length && !data.meals.length && !data.activities.length && !data.bowel.length && !data.exercise.length;
 
-  return (
-    <Screen title={formatDate(date, data.date_format)} back="/history">
-      <Card className="flex flex-wrap items-center gap-4">
+  const content = (
+    <>
+      {(!embedded || !empty || data.review) && <Card className="flex flex-wrap items-center gap-4">
         <ScoreBadge size="lg" value={data.score ?? data.highest_logged ?? (data.provisional_zero ? 0 : null)} unknown={data.score === null && data.highest_logged === null && !data.provisional_zero} />
         <div className="flex flex-col gap-0.5">
           <Label>{data.score !== null ? "Bloat Score" : data.highest_logged !== null ? "Highest logged" : "Bloat Score"}</Label>
@@ -78,14 +80,14 @@ export function DayDetail({ date }: { date: string }) {
             {data.status === "CONFIRMED" && (data.episodes.length ? `Time bloated: ${formatDuration(data.duration_ms)}${data.duration_partial ? " (partial: an end time is unknown)" : ""}` : "Confirmed by your review.")}
           </Caption>
         </div>
-      </Card>
+      </Card>}
       {finished && (
         <Link href={`/review/${date}`} className="inline-flex min-h-12 items-center justify-center rounded-sm border border-line bg-surface px-5 font-semibold text-ink no-underline">
           {data.review ? "Change the review" : "Review this day"}
         </Link>
       )}
 
-      {empty && <Empty title="Nothing logged this day">Entries you add on Today appear here.</Empty>}
+      {empty && <Empty title="Nothing logged this day">{embedded ? "Choose another date to see its entries." : "Entries you add on Today appear here."}</Empty>}
 
       {/* The day at a glance (Pro: charts are a Pro feature; hidden with Hide charts). */}
       {data.plan === "pro" && !empty && (data.episodes.length + data.meals.length + data.exercise.length + data.bowel.length > 0) && (
@@ -215,8 +217,9 @@ export function DayDetail({ date }: { date: string }) {
         }}>{del.saving ? "Deleting…" : "Delete"}</Button>
         <Button variant="secondary" disabled={del.saving} onClick={() => setConfirm(null)}>Keep it</Button>
       </Sheet>
-    </Screen>
+    </>
   );
+  return embedded ? <section aria-label="Diary entries" className="flex flex-col gap-4">{content}</section> : <Screen title={formatDate(date, data.date_format)} back="/history">{content}</Screen>;
 }
 
 /**

@@ -15,6 +15,14 @@ describe("Preferred name", () => {
     expect((await call(u, "GET", "/v1/me/state")).body.profile.preferred_name).toBeNull();
   });
 
+  it("shows only the authenticated account email in You", async () => {
+    const first = await onboarded();
+    const second = await onboarded();
+    expect((await call(first, "GET", "/v1/me/profile")).body).toEqual({ email: first.email });
+    expect((await call(second, "GET", `/v1/me/profile?user_id=${first.id}`)).body).toEqual({ email: second.email });
+    expect((await call(null, "GET", "/v1/me/profile")).status).toBe(401);
+  });
+
   it("is private: another person cannot read it, and nobody can write it directly", async () => {
     const u = await onboarded();
     const other = await onboarded();

@@ -379,3 +379,86 @@ test("D33: an account set up before the rename confirms the two renamed sentence
   await page.reload();
   await expect(page.getByRole("region", { name: "Bloat is now Bloat Buddy" })).toHaveCount(0);
 });
+
+for (const reducedMotion of ["reduce", "no-preference"] as const) {
+  test(`Today date navigation keeps the latest selection and supports keyboard and scroll (${reducedMotion})`, async ({ context }) => {
+    const { page } = await account(context);
+    await page.emulateMedia({ reducedMotion });
+    await page.route("**/v1/me/state", async (route) => {
+      const response = await route.fetch();
+      const state = await response.json();
+      await route.fulfill({ response, json: { ...state, today: { ...state.today, date: "2026-12-01" }, today_overview: { started: "2026-11-01", days: [], seven_day_average: null } } });
+    });
+    let release!: () => void;
+    const older = new Promise<void>((resolve) => { release = resolve; });
+    await page.route("**/v1/days/*", async (route) => {
+      const date = new URL(route.request().url()).pathname.split("/").pop();
+      if (date === "2026-11-30") await older;
+      await route.fulfill({ json: { date, today: "2026-12-01", date_format: "MM/DD", units: "us", zone: "America/New_York", plan: "free", status: "UNKNOWN", score: null, highest_logged: null,
+        episodes: [], meals: [], activities: [], bowel: [], exercise: [] } });
+    });
+    try {
+      await page.goto("/today");
+      const strip = page.getByRole("navigation", { name: "This week" });
+      const list = strip.getByRole("list");
+      await expect.poll(() => list.evaluate((node) => node.scrollLeft)).toBeGreaterThan(0);
+      const initial = await list.evaluate((node) => ({ left: node.scrollLeft, width: node.scrollWidth, view: node.clientWidth }));
+      expect(initial.width).toBeGreaterThan(initial.view);
+      await list.hover();
+      await page.mouse.wheel(-95, 0);
+      await expect.poll(() => list.evaluate((node) => node.scrollLeft)).toBeLessThan(initial.left);
+      const selected = strip.locator('[aria-current="date"]');
+      await selected.focus();
+      await page.keyboard.press("ArrowLeft");
+      await expect(strip.getByRole("link", { name: /Nov 30/ })).toBeFocused();
+      await page.keyboard.press("Enter");
+      await expect(page.getByRole("heading", { level: 1 })).toHaveText(/Nov 30/);
+      await strip.getByRole("button", { name: "Previous day" }).click();
+      await expect(page.getByRole("heading", { level: 1 })).toHaveText(/Nov 29/);
+      await expect(page.getByText("Nothing logged this day")).toBeVisible();
+      release();
+      await expect(selected).toHaveAttribute("data-date", "2026-11-29");
+      await expect(selected).toBeInViewport();
+      await strip.getByRole("button", { name: "Next day" }).click();
+      await expect(page.getByRole("heading", { level: 1 })).toHaveText(/Nov 30/);
+      await strip.getByRole("link", { name: "Back to Today" }).click();
+      await expect(page).toHaveURL(/\/today$/);
+      await expect(page.getByRole("heading", { name: "Hey there" })).toBeVisible();
+    } finally {
+      release();
+    }
+  });
+}
+
+test("preferred name can recover from a failed save, persists through sign-in, and can be cleared", async ({ context }) => {
+  const { page, api, email } = await account(context);
+  await page.goto("/me");
+  const name = page.getByRole("textbox", { name: "Preferred name (optional)" });
+  await name.fill("Alex");
+  let reject = true;
+  await page.route("**/v1/me/profile", async (route) => {
+    if (reject && route.request().method() === "PATCH") {
+      reject = false;
+      return route.fulfill({ status: 422, json: { error: { code: "VALIDATION", message: "Synthetic save rejected. Try again." } } });
+    }
+    await route.continue();
+  });
+  await name.press("Enter");
+  await expect(page.getByText("Synthetic save rejected. Try again.")).toBeVisible();
+  await expect(name).toHaveValue("Alex");
+  await name.press("Enter");
+  await expect.poll(async () => (await api("GET", "/v1/me/state")).body.profile.preferred_name).toBe("Alex");
+  await page.reload();
+  await expect(name).toHaveValue("Alex");
+  await page.getByRole("button", { name: "Sign out" }).click();
+  await expect(page).toHaveURL(/\/$/);
+  expect((await page.request.post("/v1/auth/test-login", { data: { email, password: PASSWORD, create: false } })).ok()).toBe(true);
+  await page.goto("/today");
+  await expect(page.getByRole("heading", { name: "Hey, Alex" })).toBeVisible();
+  await page.goto("/me");
+  await page.getByRole("button", { name: "Clear name" }).click();
+  await name.press("Enter");
+  await expect.poll(async () => (await api("GET", "/v1/me/state")).body.profile.preferred_name).toBeNull();
+  await page.goto("/today");
+  await expect(page.getByRole("heading", { name: "Hey there" })).toBeVisible();
+});

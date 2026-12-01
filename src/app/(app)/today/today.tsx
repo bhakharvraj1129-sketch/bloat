@@ -1,15 +1,16 @@
 "use client";
 import Link from "next/link";
+import dynamic from "next/dynamic";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
-import { CalendarDays, ChevronRight, UserRound } from "lucide-react";
+import { CalendarDays, ChevronLeft, ChevronRight, UserRound } from "lucide-react";
 import { Button, Caption, Card, ErrorState, Label, Loading, SaveStatus, ScoreBadge, Screen, Sheet, cx } from "@/components/ui";
 import { CatTile, type Cat } from "@/components/cat";
 import { BloatCard } from "@/components/today/bloat-card";
 import { savedToast } from "@/lib/client/feedback";
 import { useLoad, useSave } from "@/lib/client/hooks";
 import { rememberOpener, returnFocus } from "@/lib/client/nav";
-import { addDays, formatClock, formatDate, localParts, weekday } from "@/lib/time";
+import { addDays, diffDays, formatClock, formatDate, isDate, localParts, weekday } from "@/lib/time";
 import type { State } from "@/components/today/types";
 import { EndSheet, LogBloatingSheet, OngoingSheet, StillHappeningSheet } from "@/components/today/bloating";
 import { MealSheet } from "@/components/today/meal";
@@ -17,6 +18,7 @@ import { ActivitySheet, BowelSheet, ExerciseSheet } from "@/components/today/act
 import { ProToday } from "@/components/today/pro";
 import { question, tagLabel } from "@/lib/registry";
 import { SmoothList } from "@/components/glide";
+const DayDetail = dynamic(() => import("../day/[date]/day").then((module) => module.DayDetail), { loading: () => <Loading what="Loading diary entries" /> });
 
 type SheetName = null | "choose" | "log" | "ongoing" | "end" | "end-earlier" | "still" | "meal" | "activity" | "exercise" | "bowel";
 
@@ -63,31 +65,66 @@ function DayMark({ d, today }: { d: HistoryDay | null; today: boolean }) {
   return <span aria-hidden className="inline-flex h-6 w-6 items-center justify-center rounded-full border-[1.5px] border-dashed border-ink-faint bg-surface text-[0.6875rem] font-semibold tabular">{d.highest_logged ?? "?"}</span>;
 }
 
-/** The last seven days (design v3): weekday, date and the day's mark; today raised. A tap opens the day. */
-function WeekStrip({ state, days, started }: { state: State; days: HistoryDay[] | null; started?: string }) {
+const dateHref = (date: string, today: string) => date === today ? "/today" : `/today?date=${date}`;
+
+function WeekStrip({ state, selected, select, oldest }: { state: State; selected: string; select: (date: string) => void; oldest: string }) {
   const { today, profile } = state;
-  const dates = Array.from({ length: 7 }, (_, i) => addDays(today.date, i - 6));
-  // Days before the account's first day are left out: nothing was there to record.
-  const byDate = new Map((days ?? []).filter((d) => !started || d.date >= started).map((d) => [d.date, d]));
+  const strip = useRef<HTMLOListElement>(null);
+  // Overlapping windows leave room to scroll on either side of the selected date.
+  const pagesBack = Math.floor(diffDays(today.date, selected) / 14);
+  const end = addDays(today.date, -Math.max(0, pagesBack - 1) * 14);
+  const start = addDays(today.date, -((pagesBack + 2) * 14 - 1));
+  const dates = Array.from({ length: diffDays(end, start) + 1 }, (_, i) => addDays(start, i)).filter((date) => date >= oldest);
+  const overview = state.today_overview;
+  const byDate = new Map((overview?.days ?? []).filter((d) => !overview?.started || d.date >= overview.started).map((d) => [d.date, d]));
+
+  useEffect(() => {
+    const viewport = strip.current;
+    const item = viewport?.querySelector<HTMLElement>('[aria-current="date"]');
+    if (!viewport || !item) return;
+    const reveal = () => {
+      const outer = viewport.getBoundingClientRect(), inner = item.getBoundingClientRect();
+      if (inner.left < outer.left || inner.right > outer.right) {
+        viewport.scrollLeft += inner.left - outer.left - (outer.width - inner.width) / 2;
+      }
+    };
+    reveal();
+    const observer = new ResizeObserver(reveal);
+    observer.observe(viewport);
+    return () => observer.disconnect();
+  }, [selected, start, end]);
+
   return (
-    <nav aria-label="This week" className="-mx-4 border-y border-line/80 bg-surface/40 px-2 py-2 md:mx-0 md:rounded-lg md:border">
-      <ol className="grid grid-cols-7">
-        {dates.map((date) => {
-          const isToday = date === today.date;
-          const d = byDate.get(date) ?? null;
-          const spoken = `${formatDate(date, profile.date_format)}${isToday ? ", today" : d && d.score !== null && (d.status === "CONFIRMED" || d.status === "LATE") ? `, Bloat Score ${d.score}` : d && d.status === "PROVISIONAL" ? `, highest logged ${d.highest_logged ?? "unknown"}, not confirmed` : ", no score"}`;
-          return (
-            <li key={date} className="flex justify-center">
-              <Link href={isToday ? `/day/${date}` : `/day/${date}`} aria-label={spoken} aria-current={isToday ? "date" : undefined} data-press
-                className={cx("flex w-11 flex-col items-center gap-1 rounded-[22px] py-1.5 text-ink no-underline", isToday && "bg-surface shadow-lift")}>
-                <span aria-hidden className="text-[0.6875rem] font-semibold text-ink-faint">{WEEKDAY_SHORT[weekday(date)]}</span>
-                <span aria-hidden className={cx("text-[0.875rem] font-semibold tabular", isToday && "text-brand-text")}>{Number(date.slice(8))}</span>
-                <DayMark d={d} today={isToday} />
-              </Link>
-            </li>
-          );
-        })}
-      </ol>
+    <nav aria-label="This week" className="min-w-0 rounded-lg border border-line/80 bg-surface/40 px-2 py-1.5">
+      <div className="flex min-w-0 items-center gap-1">
+        <button type="button" className="grid size-11 shrink-0 place-items-center rounded-full disabled:opacity-40" aria-label="Previous day" disabled={selected <= oldest} onClick={() => select(addDays(selected, -1))}><ChevronLeft aria-hidden size={20} /></button>
+        <ol ref={strip} className="flex min-w-0 grow gap-1 overflow-x-auto py-1" onKeyDown={(event) => {
+          if (!["ArrowLeft", "ArrowRight", "Home", "End"].includes(event.key) || event.altKey || event.metaKey || event.ctrlKey) return;
+          event.preventDefault();
+          const focused = (event.target as HTMLElement).closest<HTMLElement>("[data-date]")?.dataset.date ?? selected;
+          const target = event.key === "Home" ? dates[0]! : event.key === "End" ? dates[dates.length - 1]! : addDays(focused, event.key === "ArrowLeft" ? -1 : 1);
+          strip.current?.querySelector<HTMLElement>(`[data-date="${target}"]`)?.focus();
+        }}>
+          {dates.map((date) => {
+            const isToday = date === today.date;
+            const d = byDate.get(date) ?? null;
+            const spoken = `${formatDate(date, profile.date_format)}${isToday ? ", today" : d && d.score !== null && (d.status === "CONFIRMED" || d.status === "LATE") ? `, Bloat Score ${d.score}` : d?.status === "PROVISIONAL" ? `, highest logged ${d.highest_logged ?? "unknown"}, not confirmed` : d ? ", no score" : ""}`;
+            return (
+              <li key={date} className="shrink-0">
+                <Link href={dateHref(date, today.date)} prefetch={false} scroll={false} onNavigate={(event) => { event.preventDefault(); if (date !== selected) select(date); }} data-date={date} aria-label={spoken} aria-current={date === selected ? "date" : undefined} data-press
+                  tabIndex={date === selected ? 0 : -1}
+                  className={cx("flex w-11 flex-col items-center gap-1 rounded-[22px] py-1.5 text-ink no-underline focus-visible:outline-offset-[-2px]", date === selected && "bg-surface shadow-lift ring-1 ring-inset ring-brand")}>
+                  <span aria-hidden className="text-[0.6875rem] font-semibold text-ink-faint">{WEEKDAY_SHORT[weekday(date)]}</span>
+                  <span aria-hidden className={cx("text-[0.875rem] font-semibold tabular", date === selected && "text-brand-text")}>{Number(date.slice(8))}</span>
+                  <DayMark d={d} today={isToday} />
+                </Link>
+              </li>
+            );
+          })}
+        </ol>
+        <button type="button" className="grid size-11 shrink-0 place-items-center rounded-full disabled:opacity-40" aria-label="Next day" disabled={selected >= today.date} onClick={() => select(addDays(selected, 1))}><ChevronRight aria-hidden size={20} /></button>
+      </div>
+      {selected !== today.date && <Link href="/today" scroll={false} onNavigate={(event) => { event.preventDefault(); select(today.date); }} className="inline-flex min-h-11 items-center px-2 text-sm font-semibold">Back to Today</Link>}
     </nav>
   );
 }
@@ -155,8 +192,13 @@ export function Today() {
   if (!state || !state.onboarded) return null;
 
   const { today, profile, open_episode: ep } = state;
+  const oldest = addDays(today.date, -3650);
+  const requested = params.get("date");
+  const selected = requested && isDate(requested) && requested >= oldest && requested <= today.date ? requested : today.date;
+  const viewingToday = selected === today.date;
+  const selectDate = (date: string) => window.history.pushState(null, "", dateHref(date, today.date));
   const sheetProps = { state, onSaved: reload };
-  const open: SheetName = sheet ?? (ep?.ask_still_happening && !stillDismissed ? "still" : null);
+  const open: SheetName = sheet ?? (viewingToday && ep?.ask_still_happening && !stillDismissed ? "still" : null);
   const close = (o: boolean) => { if (!o) { if (open === "still") setStillDismissed(true); setSheet(null); } };
   const keepEye = profile.logging_mode === "keep_an_eye";
   const pro = state.plan === "pro";
@@ -175,10 +217,10 @@ export function Today() {
         <Link href="/history" aria-label="Calendar" data-press className="inline-flex h-10 w-10 items-center justify-center rounded-full bg-surface text-ink-muted no-underline shadow-card"><CalendarDays size={20} strokeWidth={1.9} aria-hidden /></Link>
       </div>
       <div className="greet">
-        <h1 className="t-greeting">{name ? `Hey, ${name}` : "Hey there"}</h1>
-        <p className="text-[0.9375rem] text-ink-muted">Good {part}. {formatDate(today.date, profile.date_format)}{state.pro?.phase ? ` · ${state.pro.phase.label}` : ""}</p>
+        <h1 className="t-greeting">{viewingToday ? (name ? `Hey, ${name}` : "Hey there") : formatDate(selected, profile.date_format)}</h1>
+        {viewingToday && <p className="text-[0.9375rem] text-ink-muted">Good {part}. {formatDate(today.date, profile.date_format)}{state.pro?.phase ? ` · ${state.pro.phase.label}` : ""}</p>}
       </div>
-      <WeekStrip state={state} days={state.today_overview?.days ?? null} started={state.today_overview?.started} />
+      <WeekStrip state={state} selected={selected} select={selectDate} oldest={oldest} />
     </header>
   );
 
@@ -205,7 +247,7 @@ export function Today() {
     <section aria-labelledby="so-far" className="flex flex-col gap-2">
       <div className="flex items-baseline justify-between px-1"><h2 id="so-far" className="t-section">Today so far</h2>{state.timeline.length > 0 && <Link href={`/day/${today.date}`} className="text-[0.9375rem] font-semibold text-brand-text no-underline">Edit today&apos;s entries</Link>}</div>
       {state.timeline.length === 0 ? (
-        <Card className="text-center"><Caption>Entries appear here as you add them.</Caption></Card>
+        <Caption className="px-1">Nothing logged yet.</Caption>
       ) : (
         <SmoothList className="@container relative flex flex-col gap-2">
           {state.timeline.map((t) => (
@@ -242,7 +284,7 @@ export function Today() {
             <span className="text-sm font-semibold text-brand-text tabular">{confirmed} of {progress.confirmed_needed} confirmed days</span>
           </div>
           <div aria-hidden className="h-2 overflow-hidden rounded-pill bg-surface"><div className="h-full rounded-pill bg-brand" style={{ width: `${Math.round((confirmed / Math.max(1, progress.confirmed_needed)) * 100)}%` }} /></div>
-          <p className="t-body-strong tabular">{progress.days_logged} {progress.days_logged === 1 ? "day" : "days"} logged · {confirmed} of {progress.confirmed_needed} confirmed days needed for possible triggers</p>
+
           <Caption>A confirmed day is one where your morning review covers the whole day. <Link href="/upgrade">What Pro adds</Link></Caption>
         </section>
       )}
@@ -263,9 +305,9 @@ export function Today() {
     <Screen title="" width="wide" bare>
       {state.paused && <Card><p className="t-body-strong">Pro is paused</p><Caption>Your records are kept and free logging keeps working. <Link href="/me">Resume in You</Link></Caption></Card>}
       {!!state.consents_due?.length && <Reconfirm due={state.consents_due} onDone={() => { savedToast("Confirmed. Thank you."); reload(); }} />}
-      <div className="grid grid-cols-1 items-start gap-5 lg:grid-cols-[minmax(0,1fr)_22rem] lg:gap-7">
-        <div className="flex flex-col gap-5">{head}{card}{log}{timeline}</div>
-        <aside className="flex flex-col gap-5 lg:pt-6">{forYou}</aside>
+      <div className={cx("grid grid-cols-1 items-start gap-5", viewingToday && "lg:grid-cols-[minmax(0,1fr)_22rem] lg:gap-7")}>
+        <div className="flex min-w-0 flex-col gap-5">{head}{viewingToday ? <>{card}{log}{timeline}</> : <DayDetail key={selected} date={selected} embedded />}</div>
+        {viewingToday && <aside className="flex flex-col gap-5 lg:pt-6">{forYou}</aside>}
       </div>
 
       {/* Sheets are mounted only while open, so each one starts with a clean form. */}

@@ -10,6 +10,7 @@ import { CatTile } from "@/components/cat";
 import { formatClock, formatDuration } from "@/lib/time";
 import { useNow, type SaveState } from "@/lib/client/hooks";
 import type { ApiFailure } from "@/lib/client/api";
+import { useReduceMotion } from "@/lib/client/motion-pref";
 import type { State } from "./types";
 import { DayRibbon, type RibbonEpisode } from "./ribbon";
 
@@ -23,6 +24,7 @@ export function BloatCard({ state, change, none, onLog, onOngoing, onEnd, onNone
   state: State; change: string | null; none: NoneSave; onLog: () => void; onOngoing: () => void; onEnd: () => void; onNone: () => void; onNoneCheck: () => void;
 }) {
   const { today, profile, open_episode: ep } = state;
+  const reduceMotion = useReduceMotion();
   const clockNow = useNow(); // ticks, so "Ongoing · 55 min" and the ribbon's Now move on by themselves
   const clock = (iso: string) => formatClock(Date.parse(iso), profile.time_zone, profile.units);
   const episodes = state.timeline.filter((t) => t.kind === "episode");
@@ -53,7 +55,7 @@ export function BloatCard({ state, change, none, onLog, onOngoing, onEnd, onNone
       <div className="flex items-center justify-between gap-2">
         <h2 id="feeling" className="t-section">Bloating today</h2>
         <AnimatePresence mode="wait" initial={false}>
-          <motion.span key={kind} initial={{ opacity: 0, y: -4 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }} transition={{ duration: 0.15 }}>{chip}</motion.span>
+          <motion.span key={kind} initial={reduceMotion ? false : { opacity: 0, y: -4 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: reduceMotion ? 1 : 0 }} transition={{ duration: reduceMotion ? 0 : 0.15 }}>{chip}</motion.span>
         </AnimatePresence>
       </div>
 
@@ -87,7 +89,7 @@ export function BloatCard({ state, change, none, onLog, onOngoing, onEnd, onNone
           </div>
         </div>
       )}
-      {kind === "nothing" && <p className="text-ink-muted">Nothing logged yet today. How is your tummy right now? Days without bloating count too.</p>}
+      {kind === "nothing" && <p className="text-ink-muted">Nothing logged yet today.</p>}
       {kind === "none" && <p className="text-ink-muted">Noted for today. If it starts later, log it here.</p>}
 
       {state.plan === "pro" && (
@@ -96,7 +98,7 @@ export function BloatCard({ state, change, none, onLog, onOngoing, onEnd, onNone
 
       <AnimatePresence initial={false}>
         {change && (
-          <motion.p key={change} role="status" initial={{ opacity: 0, height: 0 }} animate={{ opacity: 1, height: "auto" }} exit={{ opacity: 0, height: 0 }} transition={{ duration: 0.25, ease: [0.2, 0, 0, 1] }}
+          <motion.p key={change} role="status" initial={reduceMotion ? false : { opacity: 0, height: 0 }} animate={{ opacity: 1, height: "auto" }} exit={reduceMotion ? {} : { opacity: 0, height: 0 }} transition={{ duration: reduceMotion ? 0 : 0.25, ease: [0.2, 0, 0, 1] }}
             className="overflow-hidden rounded-[12px] bg-brand-tint px-3 py-2 text-[0.875rem] font-medium">{change}</motion.p>
         )}
       </AnimatePresence>

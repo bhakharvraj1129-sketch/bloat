@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { staleDoctorReportOps } from "@/server/meals";
-import { ApiError, route } from "@/server/http";
+import { ApiError, ok, route } from "@/server/http";
 import { loadAnswers, loadUser } from "@/server/userdata";
 import { ifMatch } from "@/server/schemas";
 import type { Op } from "@/server/db";
@@ -24,6 +24,9 @@ const body = z.strictObject({
   // Optional context answers changeable in You (ON-10, ON-14, ON-15). null deletes the answer.
   answers: z.partialRecord(z.enum(["ON-10", "ON-14", "ON-15"]), z.unknown()).optional(),
 });
+
+// Identity details for You, drawn from this request's verified session.
+export const GET = route({}, async (ctx) => ok({ email: ctx.email }));
 
 export const PATCH = route({ body, mutation: true }, async (ctx) => {
   const u = await loadUser(ctx.db, ctx.userId, ctx.now);

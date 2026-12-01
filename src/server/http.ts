@@ -21,6 +21,7 @@ export type Ctx<B> = {
   params: Record<string, string>;
   requestId: string;
   userId: string;
+  email: string | null;
   db: Db;
   body: B;
   plan: "free" | "pro";
@@ -185,7 +186,7 @@ export function route<B = undefined>(opts: Options<B>, handler: Handler<B>) {
       };
 
       const result = await handler({
-        req, params, requestId, userId: who?.userId ?? "", db: who?.db as Db, body, plan, entitlement, now, commit,
+        req, params, requestId, userId: who?.userId ?? "", email: who?.email ?? null, db: who?.db as Db, body, plan, entitlement, now, commit,
       });
       if (result.status === 204) return new Response(null, { status: 204, headers: { "x-request-id": requestId } });
       return json(result.status, result.data, requestId);
