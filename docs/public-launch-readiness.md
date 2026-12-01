@@ -208,3 +208,54 @@ database benchmarks.
 The request sequence identified the state-to-History waterfall on Today. The candidate reuses the
 day summaries in the state response. The other timing differences are from a small, variable
 sample. Log opening measured slower in this run and needs a repeat on a real mobile device.
+
+## Safety-source verification on 1 Dec 2026
+
+- Rechecked the original bloating source and the emergency, urgent and routine categories. The
+  app's stored localized wording remains the approved adaptation. [NHS Bloating](https://www.nhs.uk/symptoms/bloating/)
+- Verified the North American emergency number used in the country rules.
+  [US National 911 Program](https://www.911.gov/calling-911/) ·
+  [Parks Canada emergency contacts](https://www.parks.canada.ca/voyage-travel/securite-safety/urgence-emergency)
+- Verified India's emergency number. [India Ministry of Home Affairs](https://www.mha.gov.in/emergency-response-support-system-erss)
+- Checked the US and Canada eating-disorder support entries against published service references.
+  [Mental Health America referral page](https://screening.mhanational.org/content/national-alliance-for-eating-disorders-referral-services/) ·
+  [NEDIC contact page](https://nedic.ca/contact/)
+- The India entry points to a general mental-health service. Confirm its country-specific
+  description before marketing that entry as eating-disorder-specific.
+  [Government of India Tele-MANAS briefing](https://www.pib.gov.in/PressReleasePage.aspx?PRID=2321522&lang=1&reg=1)
+
+The source review above checks public listings, with no test calls. Review every published card,
+article and food-group source separately before signing off Gate 1.
+
+## Gate 2 sandbox verification plan
+
+The checkout route is still mock-only. The current API suite exercises app entitlements and the
+internal event format. A pass there does not verify the chosen providers' checkout, callbacks or
+billing controls.
+
+| Country | Provider selection | Sandbox checks |
+|---|---|---|
+| US | Merchant of record pending | USD price IDs, tax added, hosted checkout, signed webhooks and customer cancellation |
+| Canada | Same merchant of record pending | CAD price IDs, tax added, card-country routing independent of residence country |
+| India | Razorpay | INR plan IDs, GST-inclusive totals, recurring authorisation and supported-provider pause/resume behavior |
+
+For each supported price interval, record the checkout total and renewal date, the resulting
+provider subscription and app entitlement, and renewal, pause, resume, cancel, failure/grace,
+refund, dispute and expiry cases. A return URL alone must never grant Pro. Verify signature,
+provider event ID deduplication, ordered updates, stale delivery, rejected currency, a mismatch
+between the account's residence and billing country, and continued Free logging after downgrade.
+Use provider-issued test payment methods and repository synthetic accounts.
+
+### Unit economics worksheet
+
+Supply sandbox or contract evidence for taxes, payment fees, refunds and chargebacks. Supply
+hosting, database, AI usage, support, acquisition and expected retention from the staged pilot.
+Use one currency per country worksheet.
+
+- Net revenue per interval equals the charged total less embedded tax, provider fees, refunds
+  and chargebacks.
+- Contribution per paid month equals net interval revenue divided by interval months, less
+  hosting, AI and support costs per paid month.
+- Compare lifetime contribution over measured retained months against acquisition cost.
+- Record web and future store price/fee scenarios separately. Replace assumptions with
+  the approved paid-conversion test results before Gate 2 sign-off.

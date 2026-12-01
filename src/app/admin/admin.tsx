@@ -107,7 +107,16 @@ export function Admin() {
             <Button variant={ai ? "danger" : "secondary"} disabled={saving} onClick={() => post({ what: "flag", key: "ai_enabled", enabled: !ai })}>{ai ? "Turn all AI off now (kill switch)" : "Turn AI back on"}</Button>
           </Card>
           <Card><Label>Alerts</Label>{data.alerts.length ? <ul className="mt-2">{data.alerts.map((a) => <li key={a.id} className="border-b border-line py-2 last:border-0"><span className="font-semibold">{a.kind}</span> <span className="t-caption">{a.created_at.slice(0, 16).replace("T", " ")} · {JSON.stringify(a.detail)}</span></li>)}</ul> : <Caption className="mt-2">No alerts.</Caption>}</Card>
-          <Card><Label>Safety review queue</Label><Caption className="mt-1">Worse card taps, &quot;I felt worse&quot; endings and wellbeing pauses. Review within 7 days.</Caption>{data.review_queue.length ? <ul className="mt-2">{data.review_queue.map((r) => <li key={r.id} className="border-b border-line py-2 last:border-0">{r.kind} · {r.ref} <span className="t-caption">{r.created_at.slice(0, 10)}</span></li>)}</ul> : <Caption className="mt-2">Nothing waiting.</Caption>}</Card>
+          <Card>
+            <Label>Safety review queue</Label>
+            <Caption className="mt-1">Worse card taps, “I felt worse” endings and wellbeing pauses. Review within 7 days.</Caption>
+            {data.review_queue.length ? <ul className="mt-2">{data.review_queue.map((item) => (
+              <li key={item.id} className="flex flex-wrap items-center justify-between gap-2 border-b border-line py-2 last:border-0">
+                <span>{item.kind} · {item.ref} <span className="t-caption">{item.created_at.slice(0, 10)}</span></span>
+                <Button full={false} variant="secondary" disabled={saving} onClick={() => post({ what: "review_queue_item", id: item.id })}>Mark reviewed</Button>
+              </li>
+            ))}</ul> : <Caption className="mt-2">Nothing waiting.</Caption>}
+          </Card>
           <Card><Label>Events, last 7 days</Label><ul className="mt-2">{Object.entries(data.events_7d).map(([k, v]) => <li key={k} className="flex justify-between border-b border-line py-1 last:border-0"><span>{k}</span><span className="tabular">{v}</span></li>)}</ul><Caption className="mt-2">Counts only. No health values, food, symptoms or free text. Waitlist: {data.waitlist_count}.</Caption></Card>
         </>
       )}
