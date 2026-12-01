@@ -341,10 +341,14 @@ describe("Slice D: insights, reports and the doctor PDF, end to end", () => {
   }, 120000);
 
   it("Q53 after a downgrade, past reports stay readable and new Pro generation stops; Q177 a quarterly snapshot is created after 90 days of Pro", async () => {
-    const u = await proUser();
+    // Keep the 90-day boundary deterministic. Mixing Date.now() with this file's fixed September
+    // diary made the result depend on the runner's current date and local-day conversion.
+    const u = await onboarded();
+    u.now = at("2026-09-01", "12:00", NY);
+    await makePro(u);
     const now = await fizzyFortnight(u);
     const r = await call(u, "POST", "/v1/reports", { kind: "doctor", from: day(0), to: day(13) }, { now });
-    await call(u, "GET", "/v1/journey", undefined, { now: new Date(Date.now() + 91 * 86400000).toISOString() });
+    await call(u, "GET", "/v1/journey", undefined, { now: at("2026-12-02", "12:00", NY) });
     const { data: q } = await asUser(u).from("reports").select("kind").eq("kind", "quarterly");
     expect(q).toHaveLength(1);
     await webhook({ provider: "mock", event_id: randomUUID(), user_id: u.id, type: "expired", occurred_at: new Date(Date.now() + 5000).toISOString() });
