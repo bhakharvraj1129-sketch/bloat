@@ -1,8 +1,38 @@
 # Test results
 
-Latest: 1 Dec 2026 (Codex continuation, candidate `f332331`, below). Before that: 1 Dec 2026 (the approved design built into the app, candidate `58eee4b`, working branch, local only; see the first section). Before that: 30 Nov 2026 (the complete prototype and the agreed missing features, working branch, local only). Before that: 29 Nov 2026 (the integrated candidate's second verification round, commit `04c3fa7`, local only, not published; see the first section). Before that: 29 Nov 2026 (the integrated review candidate: charts, motion and app experience, local only on branch `patterns-charts`, not published; see the first section). Before that: 29 Nov 2026 (Balloons on Possible triggers, local only on branch `patterns-charts`, not published; see the first section). Before that: 28 Nov 2026 (the outside review checked and fixed, the interface review and the stronger gate, commit `96c31de`, published by run 26 as `dpl_DnksGeN4cRVvviFHtwyeAW1vQwdL`). Before that: charts, graphs and pattern diagrams, commit `0bfa329`, published by run 25 as `dpl_7aBmbLFDaUjXm6WBcfqWm2XKDKG1`. Before that: the animated start page with before-and-after and flip cards, commit `0fc6d11`, published by run 24 as `dpl_9ZxDR1j2tSNyrWqDRtqT1RB6CV9C` (run 23 did not publish). Before that: the motion and design pass, commit `7953a6a`, published by run 22 as `dpl_FCsJjMaBkxJ87uNHu8tKyK8MUvGK`. Before that: 27 Nov 2026 (the owner's answers D33 to D35 and the state list, commit `c91169c`, published by run 21 as `dpl_9Gxh4m9E7Pf4d3nqvDoRnauck6R9`). Before that: design v2, commit `3120a26`, run 20. Before that: the first invited acceptance round, commit `35c947b`. The newest results are first; older sections follow. Local, CI and hosted results are kept apart below. Synthetic accounts and mock billing everywhere; labelled mock AI in local tests only (the candidate has AI off).
+Latest: 1 Dec 2026 (shared S1 preview, candidate `7e147bb`, below). Before that: 1 Dec 2026 (Codex continuation, candidate `f332331`). Before that: 1 Dec 2026 (the approved design built into the app, candidate `58eee4b`, working branch, local only; see the first section). Before that: 30 Nov 2026 (the complete prototype and the agreed missing features, working branch, local only). Before that: 29 Nov 2026 (the integrated candidate's second verification round, commit `04c3fa7`, local only, not published; see the first section). Before that: 29 Nov 2026 (the integrated review candidate: charts, motion and app experience, local only on branch `patterns-charts`, not published; see the first section). Before that: 29 Nov 2026 (Balloons on Possible triggers, local only on branch `patterns-charts`, not published; see the first section). Before that: 28 Nov 2026 (the outside review checked and fixed, the interface review and the stronger gate, commit `96c31de`, published by run 26 as `dpl_DnksGeN4cRVvviFHtwyeAW1vQwdL`). Before that: charts, graphs and pattern diagrams, commit `0bfa329`, published by run 25 as `dpl_7aBmbLFDaUjXm6WBcfqWm2XKDKG1`. Before that: the animated start page with before-and-after and flip cards, commit `0fc6d11`, published by run 24 as `dpl_9ZxDR1j2tSNyrWqDRtqT1RB6CV9C` (run 23 did not publish). Before that: the motion and design pass, commit `7953a6a`, published by run 22 as `dpl_FCsJjMaBkxJ87uNHu8tKyK8MUvGK`. Before that: 27 Nov 2026 (the owner's answers D33 to D35 and the state list, commit `c91169c`, published by run 21 as `dpl_9Gxh4m9E7Pf4d3nqvDoRnauck6R9`). Before that: design v2, commit `3120a26`, run 20. Before that: the first invited acceptance round, commit `35c947b`. The newest results are first; older sections follow. Local, CI and hosted results are kept apart below. Synthetic accounts and mock billing everywhere; labelled mock AI in local tests only (the candidate has AI off).
 
 Each result is one of: **passed** (it ran and the outcome was right), **expected failure** (marked to fail until a known defect is fixed; never counted as passed), **skipped** (did not run), **failed**, or **not performed** (nobody has run it).
+
+## Shared S1 preview, 1 Dec 2026
+
+[Preview run 37](https://github.com/bhakharvraj1129-sketch/bloat/actions/runs/46644351765)
+checked `7e147bb60fadc34751aed14ddb6cf5b73fcf022f` and published
+`dpl_Bhmo2mbT7QU9pWQ2sLyZF5ZRW16W`. The Vercel alias and the live version
+endpoint agreed on that deployment. All three main aliases still point at
+`dpl_DoAEN2q7gxKTrfvL9pZw1nGGEekn`.
+
+| Suite | Passed | Failed | Skipped |
+|---|---:|---:|---:|
+| Rule tests | 133 | 0 | 0 |
+| API, normal settings | 186 | 0 | 10 |
+| Browser, phone | 346 | 0 | 8 |
+| API, beta settings | 10 | 0 | 0 |
+| Browser, beta settings and password sign-in | 65 | 0 | 0 |
+| Hosted smoke tests before alias assignment | 6 | 0 | 0 |
+| Hosted smoke tests after alias assignment | 6 | 0 | 0 |
+
+Typecheck, lint and build passed. The normal API skips ran on the beta server.
+The normal-browser skips cover beta-only checks and a separate password-reset
+case. Hosted tests used no signed-in accounts. Real devices, screen readers and
+live email remain unchecked.
+
+Supabase schema inspection confirmed D44 is unapplied to `bloat-test`. Local
+browser checks with that schema simulated passed at 320, 390 and 1280 px for
+the generic greeting and changing Units. The earlier phone gate for
+`195217d` caught one timestamp-format assertion, fixed by comparing the
+saved instants. The full gate passed on `7e147bb`.
+[Earlier run 36](https://github.com/bhakharvraj1129-sketch/bloat/actions/runs/46640368063)
 
 ## Codex continuation (1 Dec 2026): candidate `f332331`
 

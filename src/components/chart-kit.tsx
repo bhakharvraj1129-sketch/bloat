@@ -3,6 +3,8 @@ import { useEffect, useId, useState, type ReactNode } from "react";
 import { Table2 } from "lucide-react";
 import { api } from "@/lib/client/api";
 import { browserSupabase } from "@/lib/client/supabase";
+import type { DayRow } from "@/app/(app)/history/history";
+import { Card } from "./ui";
 
 // The chart kit (owner, 28 Nov 2026: "master my app in charts and graphs"). Shared by every chart so
 // they read as one system, following the data-visualisation method in DECISIONS.md choice 36:
@@ -12,6 +14,20 @@ import { browserSupabase } from "@/lib/client/supabase";
 //    surface), so a light mark always carries a thin control-coloured outline and its number;
 //  - every chart has a table twin ("Show as a table"), so no value depends on colour or on hovering;
 //  - the person's "Hide charts" setting hides every chart; the numbers stay as text.
+
+export const DAY_STATUS: Record<DayRow["status"], string> = { CONFIRMED: "Confirmed", LATE: "Late review", PROVISIONAL: "Not yet confirmed", CONFLICT: "Check this day", UNKNOWN: "No score" };
+export const dayValue = (d: Pick<DayRow, "score" | "highest_logged">) => d.score ?? d.highest_logged;
+export const dayText = (d: Pick<DayRow, "score" | "highest_logged">) => {
+  const v = dayValue(d);
+  if (d.score !== null) return `Bloat Score ${d.score}`;
+  if (v !== null) return `Highest logged ${v}, not confirmed`;
+  return "No score";
+};
+
+/** A card, or (inside a card that already frames it) a plain block. */
+export function ChartFrame({ bare, className, children }: { bare: boolean; className?: string; children: React.ReactNode }) {
+  return bare ? <div className={className}>{children}</div> : <Card className={className}>{children}</Card>;
+}
 
 /** CSS colour for a Bloat Score or strength (the same steps as scoreTone in ui.tsx). */
 export const scoreFill = (n: number | null) =>

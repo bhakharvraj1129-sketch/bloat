@@ -1,9 +1,15 @@
 "use client";
 import type { ReactNode } from "react";
-import { Card, Segmented } from "./ui";
-import { DayChart, MonthCalendar } from "./charts";
+import dynamic from "next/dynamic";
+import { Card, Loading, Segmented } from "./ui";
+import { MonthCalendar } from "./month-calendar";
 import type { DayRow } from "@/app/(app)/history/history";
 import { useSessionChoice } from "@/lib/client/session-choice";
+
+// The default Free view and the Hide charts preference need only the text list.
+const DayChart = dynamic(() => import("./charts").then((module) => module.DayChart), {
+  loading: () => <Loading what="Loading daily chart" />,
+});
 
 // History's one picture (approved 29 Nov 2026, laid out as design v3, D43): the daily chart, the month calendar or
 // the list of days, chosen with one switch in one card. All three show the same days from the server. The

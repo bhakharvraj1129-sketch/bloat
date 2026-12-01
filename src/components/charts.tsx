@@ -4,9 +4,9 @@ import Link from "next/link";
 import { Bar, BarChart, CartesianGrid, Cell, LabelList, Line, LineChart, ReferenceArea, ReferenceDot, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import { LazyMotion, domAnimation, m } from "motion/react";
 import { useReduceMotion } from "@/lib/client/motion-pref";
-import { ChevronLeft, ChevronRight, Clock } from "lucide-react";
-import { Caption, Card, Label, Segmented, cx } from "./ui";
-import { AXIS_TICK, Key, ScoreLegend, TableView, TipCard, scoreFill, scoreInk, scoreOutline } from "./chart-kit";
+import { ChevronLeft, ChevronRight } from "lucide-react";
+import { Caption, Label, Segmented } from "./ui";
+import { AXIS_TICK, ChartFrame, DAY_STATUS, Key, ScoreLegend, TableView, TipCard, dayText, dayValue, scoreFill, scoreInk, scoreOutline } from "./chart-kit";
 import { formatDate } from "@/lib/time";
 import { DUR, DUR_MS, EASE_OUT } from "@/lib/motion";
 import { useSessionChoice } from "@/lib/client/session-choice";
@@ -22,15 +22,6 @@ function useChartMotion() {
   const reduce = useReduceMotion();
   return { isAnimationActive: !reduce, animationDuration: DUR_MS.slow, animationEasing: "ease-out" as const };
 }
-
-const STATUS: Record<DayRow["status"], string> = { CONFIRMED: "Confirmed", LATE: "Late review", PROVISIONAL: "Not yet confirmed", CONFLICT: "Check this day", UNKNOWN: "No score" };
-const dayValue = (d: Pick<DayRow, "score" | "highest_logged">) => d.score ?? d.highest_logged;
-const dayText = (d: Pick<DayRow, "score" | "highest_logged">) => {
-  const v = dayValue(d);
-  if (d.score !== null) return `Bloat Score ${d.score}`;
-  if (v !== null) return `Highest logged ${v}, not confirmed`;
-  return "No score";
-};
 
 /** Whole percentages of a total that add up to exactly 100 (largest remainder), so a legend never shows 99 or 101. */
 export function sharesOf100(values: number[], total: number): number[] {
@@ -78,12 +69,7 @@ function DayTip({ active, payload, dateFormat }: { active?: boolean; payload?: A
   const p = active ? payload?.[0]?.payload : undefined;
   if (!p) return null;
   const v = dayValue(p.row);
-  return <TipCard title={formatDate(p.date, dateFormat)} rows={[{ value: v === null ? "?" : String(v), label: p.row.score !== null ? `${STATUS[p.status]}` : v !== null ? "highest logged, not confirmed" : "no score" }]} />;
-}
-
-/** A card, or (inside a card that already frames it) a plain block. */
-function Frame({ bare, className, children }: { bare: boolean; className?: string; children: React.ReactNode }) {
-  return bare ? <div className={className}>{children}</div> : <Card className={className}>{children}</Card>;
+  return <TipCard title={formatDate(p.date, dateFormat)} rows={[{ value: v === null ? "?" : String(v), label: p.row.score !== null ? `${DAY_STATUS[p.status]}` : v !== null ? "highest logged, not confirmed" : "no score" }]} />;
 }
 
 /** Daily Bloat Score for a week, a month or everything, with context shading. Tap or point at a day for its details. */
@@ -112,7 +98,7 @@ export function DayChart({ days, dateFormat, context, bare = false, onSelect }: 
     return a && b && a <= b ? { ...c, a, b } : null;
   }).filter((c): c is NonNullable<typeof c> => c !== null);
   return (
-    <Frame bare={bare} className="flex flex-col gap-3">
+    <ChartFrame bare={bare} className="flex flex-col gap-3">
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         {bare ? <h3 className="sr-only">Daily Bloat Score</h3> : <Label>Daily Bloat Score</Label>}
         <div className="w-full max-w-[16rem]"><Segmented label="Range" value={range} onChange={setRange} options={[{ value: "week", label: "Week" }, { value: "month", label: "Month" }, { value: "all", label: "All" }]} /></div>
@@ -136,7 +122,7 @@ export function DayChart({ days, dateFormat, context, bare = false, onSelect }: 
           <SelectedMark d={sel} />
           <p role="status" aria-live="polite" className="flex min-w-[min(9rem,100%)] flex-1 flex-col text-sm">
             <span className="font-semibold text-ink">{formatDate(sel.date, dateFormat)}</span>
-            <span className="text-ink">{dayText(sel)}{sel.status === "LATE" || sel.status === "CONFLICT" ? ` (${STATUS[sel.status].toLowerCase()})` : ""}</span>
+            <span className="text-ink">{dayText(sel)}{sel.status === "LATE" || sel.status === "CONFLICT" ? ` (${DAY_STATUS[sel.status].toLowerCase()})` : ""}</span>
             {(sel.episodes > 0 || sel.meals > 0) && <span className="text-ink-muted">{sel.episodes} bloating, {sel.meals} {sel.meals === 1 ? "meal" : "meals"}</span>}
           </p>
           <div className="ml-auto flex shrink-0 items-center gap-1">
@@ -147,8 +133,8 @@ export function DayChart({ days, dateFormat, context, bare = false, onSelect }: 
       )}
       {sel && <Link href={`/day/${sel.date}`} className="-my-2 inline-flex min-h-11 items-center self-start text-sm font-semibold">Open {formatDate(sel.date, dateFormat, false)}</Link>}
       <TableView caption="Daily Bloat Score" head={["Day", "Score", "Status"]}
-        rows={[...shown].reverse().map((d) => [formatDate(d.date, dateFormat), dayValue(d) ?? "?", STATUS[d.status]])} />
-    </Frame>
+        rows={[...shown].reverse().map((d) => [formatDate(d.date, dateFormat), dayValue(d) ?? "?", DAY_STATUS[d.status]])} />
+    </ChartFrame>
   );
 }
 
@@ -161,93 +147,6 @@ function SelectedMark({ d }: { d: DayRow }) {
     : solid ? { background: scoreFill(v), borderColor: scoreOutline(v) === "none" ? scoreFill(v) : scoreOutline(v), color: scoreInk(v) }
     : { background: "var(--surface)", borderColor: scoreFill(v) === "var(--score-mild)" ? "var(--control)" : scoreFill(v), borderStyle: d.status === "LATE" ? "solid" as const : "dashed" as const, color: "var(--ink)" };
   return <span aria-hidden className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full border-2 font-display text-lg font-extrabold tabular" style={style}>{unknown ? "?" : v}</span>;
-}
-
-// ===================================================================================== Month calendar
-
-const WEEKDAYS = ["M", "T", "W", "T", "F", "S", "S"];
-
-/** A month at a glance: each day coloured by its Bloat Score, with the number printed. Tap a day to open it. */
-export function MonthCalendar({ days, today, dateFormat, context, bare = false }: { days: DayRow[]; today: string; dateFormat: "MM/DD" | "DD/MM"; context: Array<{ from: string; to: string; kind: string }>; bare?: boolean }) {
-  const byDate = new Map(days.map((d) => [d.date, d]));
-  const months = [...new Set(days.map((d) => d.date.slice(0, 7)))].sort();
-  if (!months.includes(today.slice(0, 7))) months.push(today.slice(0, 7));
-  const [at, setAt] = useState(months.length - 1);
-  const ym = months[Math.min(at, months.length - 1)]!;
-  const [y, mo] = ym.split("-").map(Number) as [number, number];
-  const first = new Date(Date.UTC(y, mo - 1, 1));
-  const lead = (first.getUTCDay() + 6) % 7;
-  const count = new Date(Date.UTC(y, mo, 0)).getUTCDate();
-  const title = first.toLocaleDateString("en-GB", { month: "long", year: "numeric", timeZone: "UTC" });
-  const inContext = (date: string) => context.some((c) => date >= c.from && date <= c.to);
-  const cells = Array.from({ length: count }, (_, i) => `${ym}-${String(i + 1).padStart(2, "0")}`);
-  const logged = cells.filter((d) => byDate.has(d) && d <= today);
-  // Where seven columns would be too narrow to read (200% zoom, larger text: measured in rem), the month shows as
-  // a list of dated days instead, each with its full date, number and status in words.
-  return (
-    <Frame bare={bare} className="@container flex flex-col gap-3">
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        {bare ? <h3 className="sr-only">Month at a glance</h3> : <Label>Month at a glance</Label>}
-        <div className="flex min-w-0 items-center gap-1 @max-[14rem]:w-full @max-[14rem]:justify-between">
-          <button type="button" aria-label="Previous month" disabled={at === 0} onClick={() => setAt((a) => Math.max(0, a - 1))}
-            className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-sm text-ink hover:bg-subtle disabled:opacity-40"><ChevronLeft size={20} aria-hidden /></button>
-          <span className="min-w-0 text-center font-semibold @min-[14rem]:min-w-32" aria-live="polite">{title}</span>
-          <button type="button" aria-label="Next month" disabled={at >= months.length - 1} onClick={() => setAt((a) => Math.min(months.length - 1, a + 1))}
-            className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-sm text-ink hover:bg-subtle disabled:opacity-40"><ChevronRight size={20} aria-hidden /></button>
-        </div>
-      </div>
-      <div className="grid grid-cols-7 gap-1.5 text-center @max-[14rem]:hidden" aria-hidden>
-        {WEEKDAYS.map((w, i) => <span key={i} className="text-xs text-ink-muted">{w}</span>)}
-      </div>
-      <ol className="m-0 grid list-none grid-cols-7 gap-1.5 p-0 @max-[14rem]:hidden" aria-label={`Days in ${title}`}>
-        {Array.from({ length: lead }, (_, i) => <li key={`lead-${i}`} aria-hidden />)}
-        {cells.map((date) => {
-          const n = Number(date.slice(8));
-          const d = byDate.get(date);
-          if (date > today || !d) {
-            return <li key={date} aria-hidden className="flex aspect-square items-start justify-start rounded-sm p-1 text-[0.625rem] text-ink-muted/60">{n}</li>;
-          }
-          const v = dayValue(d);
-          const solid = d.status === "CONFIRMED";
-          const unknown = d.status === "UNKNOWN" || v === null;
-          const style = unknown ? { background: "var(--surface)", borderColor: "var(--control)", borderStyle: "dashed" as const, color: "var(--ink-muted)" }
-            : solid ? { background: scoreFill(v), borderColor: scoreOutline(v) === "none" ? scoreFill(v) : scoreOutline(v), color: scoreInk(v) }
-            : { background: "var(--surface)", borderColor: scoreFill(v) === "var(--score-mild)" ? "var(--control)" : scoreFill(v), borderStyle: d.status === "LATE" ? "solid" as const : "dashed" as const, color: "var(--ink)" };
-          return (
-            <li key={date}>
-              <Link href={`/day/${date}`} data-press title={`${formatDate(date, dateFormat)}: ${dayText(d)}`} aria-label={`${formatDate(date, dateFormat)}: ${dayText(d)}${d.status !== "CONFIRMED" && d.status !== "PROVISIONAL" && !unknown ? `, ${STATUS[d.status].toLowerCase()}` : ""}${inContext(date) ? ", context logged" : ""}`}
-                className={cx("relative flex aspect-square flex-col items-center justify-center rounded-sm border-2 no-underline transition-[outline-color] hover:outline-2 hover:outline-offset-1 hover:outline-ink", date === today && "outline-2 outline-offset-1 outline-brand")}
-                style={style}>
-                <span className="absolute left-1 top-0.5 text-[0.625rem] leading-none opacity-80">{n}</span>
-                <span className="font-display text-sm font-bold tabular leading-none">{unknown ? "?" : v}</span>
-                {d.status === "LATE" && <Clock aria-hidden size={10} strokeWidth={2.4} className="absolute right-1 top-1 opacity-80" />}
-                {inContext(date) && <span aria-hidden className="absolute bottom-1 h-1 w-3 rounded-pill bg-ink-muted/70" />}
-              </Link>
-            </li>
-          );
-        })}
-      </ol>
-      <ol className="m-0 hidden list-none flex-col p-0 @max-[14rem]:flex" aria-label={`Logged days in ${title}`}>
-        {logged.length === 0 && <li className="t-caption">Nothing logged in {title}.</li>}
-        {logged.map((date) => {
-          const d = byDate.get(date)!;
-          const v = dayValue(d);
-          const unknown = d.status === "UNKNOWN" || v === null;
-          return (
-            <li key={date} className="border-b border-line last:border-0">
-              <Link href={`/day/${date}`} className="flex min-h-11 flex-wrap items-center gap-x-2 gap-y-0.5 py-1.5 text-ink no-underline">
-                <span className="font-semibold">{formatDate(date, dateFormat)}{date === today ? " · today" : ""}</span>
-                <span className="text-sm">{unknown ? "No score" : `${d.score !== null ? "Score" : "Highest"} ${v}`}{d.status !== "CONFIRMED" ? ` · ${STATUS[d.status].toLowerCase()}` : ""}{inContext(date) ? " · context logged" : ""}</span>
-              </Link>
-            </li>
-          );
-        })}
-      </ol>
-      <ScoreLegend />
-      <Caption>Filled: confirmed. Outlined with a small clock: late review. Dashed: not confirmed yet, or no score (?).{context.length ? " A short bar: context you logged that day." : ""} Today has a teal ring.</Caption>
-      <TableView caption={`Bloat Scores in ${title}`} head={["Day", "Score", "Status"]} rows={logged.map((date) => { const d = byDate.get(date)!; return [formatDate(date, dateFormat), dayValue(d) ?? "?", STATUS[d.status]]; })} />
-    </Frame>
-  );
 }
 
 // ===================================================================================== Comparisons
@@ -488,7 +387,7 @@ export function WeekColumns({ days, dateFormat }: { days: WeekDay[]; dateFormat:
       </svg>
       <Caption>Solid: confirmed. Hollow: late review. Dashed: not confirmed yet. ?: no score.</Caption>
       <TableView caption="This week's days" head={["Day", "Score", "Status"]}
-        rows={days.map((d) => [formatDate(d.date, dateFormat), dayValue(d) ?? "?", STATUS[d.status]])} />
+        rows={days.map((d) => [formatDate(d.date, dateFormat), dayValue(d) ?? "?", DAY_STATUS[d.status]])} />
     </div>
   );
 }

@@ -16,7 +16,7 @@ export function ReportLinks({ data }: { data: ProHistoryData }) {
   return (
     <nav aria-label="Reports" className="@container"><div className="grid grid-cols-2 gap-2 @max-[20rem]:grid-cols-1">
       {links.map(([href, label]) => (
-        <Link key={href} href={href!} data-press className="flex min-h-14 min-w-0 items-center justify-between gap-2 rounded-[16px] bg-surface px-4 font-semibold text-ink no-underline shadow-card hover:shadow-lift [overflow-wrap:anywhere]">
+        <Link key={href} href={href!} prefetch={href === "/journey" || href === "/report" ? false : undefined} data-press className="flex min-h-14 min-w-0 items-center justify-between gap-2 rounded-[16px] bg-surface px-4 font-semibold text-ink no-underline shadow-card hover:shadow-lift [overflow-wrap:anywhere]">
           {label}<ChevronRight size={18} strokeWidth={2} className="shrink-0 text-ink-faint" aria-hidden />
         </Link>
       ))}

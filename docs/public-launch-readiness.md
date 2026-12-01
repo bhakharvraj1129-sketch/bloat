@@ -12,8 +12,8 @@ a test reference, a passing synthetic test, and availability to hosted users are
 entries below use the stated test families in `tests/e2e` or `tests/api` as evidence references.
 Run 37 passed typecheck, lint, 133 rule tests, 186 API tests, 346 phone-browser tests,
 10 beta API checks and 65 beta browser checks. Six signed-out hosted checks passed
-before alias assignment and six passed after it. The normal run skipped 10 API and
-8 browser checks for the beta settings, which ran on the second server. Signed-in
+before alias assignment and six passed after it. The other server ran the
+beta-only skips. The separately gated password-reset case remained skipped. Signed-in
 shared-preview journeys, physical devices and screen-reader tests still need evidence.
 
 | Plan | App entry | Test references | S1 preview and public launch gap |
@@ -232,6 +232,17 @@ took another 127 ms. After the change, the browser filled Today using its state
 response in 129 ms without the second request. History still fetched its own
 data when opened. These are synthetic client timings, without real backend
 latency or real-device performance evidence.
+
+The follow-on History build was checked with 30 fictional confirmed days and
+four fresh phone-browser contexts. The Free list, the Pro list with Hide
+charts, and the Pro calendar each loaded zero of the Recharts-containing
+chunks, compared with one 478,687-byte decoded chunk in every view before.
+The Pro chart loaded its chart chunk and rendered, and the calendar still
+opened with its accessible heading. History waits for navigation to load the
+chart-heavy report and journey routes. The one controlled load per view
+measures inclusion of the chunk, with too little timing evidence to conclude
+that every view is faster. The Pro chart waits for a separate download on a
+cold load.
 
 ## Isolated staging verification
 
