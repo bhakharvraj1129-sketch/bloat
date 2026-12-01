@@ -139,7 +139,7 @@ test.describe("T2 and T3: inline saves on Today keep keyboard focus; the score r
   test.use({ viewport: { width: 1280, height: 800 }, deviceScaleFactor: 1, isMobile: false, hasTouch: false });
 
   test("No bloating so far today: focus moves to I feel bloated, the save is announced, and the day reads the same to everyone", async ({ context }) => {
-    const { page } = await account(context);
+    const { page } = await account(context, true);
     await page.goto("/today");
     await expect(page.getByText("Nothing logged yet today.")).toBeVisible();
     await expect(page.getByRole("img", { name: /out of 10/ })).toHaveCount(0);
@@ -233,17 +233,22 @@ test.describe("T4: a typed time that is empty cannot be sent, and the field says
 test.describe("Today ribbon access and pending-sheet safety", () => {
   test("the ribbon is Pro-only, and Hide charts keeps its exact text instead", async ({ context }) => {
     const free = await account(context);
+    expect((await free.api("POST", `/v1/days/${free.today}/no-bloating-so-far`)).status).toBeLessThan(300);
     await free.page.goto("/today");
+    await expect(free.page.getByText("No bloating so far", { exact: true })).toBeVisible();
     await expect(free.page.getByRole("img", { name: /^Today:/ })).toHaveCount(0);
     await expect(free.page.getByRole("button", { name: "Show as a table" })).toHaveCount(0);
 
     const pro = await account(context, true);
+    expect((await pro.api("POST", `/v1/days/${pro.today}/no-bloating-so-far`)).status).toBeLessThan(300);
     await pro.page.goto("/today");
-    await expect(pro.page.getByRole("img", { name: /^Today:/ })).toBeVisible({ timeout: 20000 });
+    await expect(pro.page.getByRole("img", { name: /^Today: No bloating noted up to / })).toBeVisible();
     expect((await pro.api("PATCH", "/v1/me/profile", { hide_charts: true })).status).toBeLessThan(300);
     await pro.page.reload();
+    await expect(pro.page.getByText(/^No bloating noted up to /)).toBeVisible();
     await expect(pro.page.getByRole("img", { name: /^Today:/ })).toHaveCount(0);
-    await expect(pro.page.getByRole("button", { name: "Show as a table" })).toBeVisible();
+    await pro.page.getByRole("button", { name: "Show as a table" }).click();
+    await expect(pro.page.getByRole("table", { name: "Today: logged times and strength" })).toContainText("No bloating so far");
   });
 
   test("Add meal cannot close while its save is pending, and a failed save keeps the entry", async ({ context }) => {
