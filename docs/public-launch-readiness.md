@@ -1,7 +1,8 @@
 # Bloat Buddy public launch readiness
 
-Status on 1 Dec 2026. D43 remains the visual baseline. The last verified shared S1 preview serves
-`f332331` via [Preview run 34](https://github.com/bhakharvraj1129-sketch/bloat/actions/runs/46630070981).
+Status on 1 Dec 2026. D43 remains the visual baseline. The shared S1 preview serves
+`7e147bb60fadc34751aed14ddb6cf5b73fcf022f`, deployment `dpl_Bhmo2mbT7QU9pWQ2sLyZF5ZRW16W`,
+as verified by the alias lookup, the version endpoint and [Preview run 37](https://github.com/bhakharvraj1129-sketch/bloat/actions/runs/46644351765).
 Its deployable code contains flows that the environment intentionally hides. Presence in the bundle,
 a test reference, a passing synthetic test, and availability to hosted users are separate evidence.
 
@@ -9,8 +10,11 @@ a test reference, a passing synthetic test, and availability to hosted users are
 
 “On” means available in the S1 preview, subject to its invite and Free/Pro limits. Auth and interactive
 entries below use the stated test families in `tests/e2e` or `tests/api` as evidence references.
-Run 34 exercised the normal and beta suites on synthetic local data and six hosted signed-out checks.
-It did not exercise signed-in hosted screens or real devices.
+Run 37 passed typecheck, lint, 133 rule tests, 186 API tests, 346 phone-browser tests,
+10 beta API checks and 65 beta browser checks. Six signed-out hosted checks passed
+before alias assignment and six passed after it. The normal run skipped 10 API and
+8 browser checks for the beta settings, which ran on the second server. Signed-in
+shared-preview journeys, physical devices and screen-reader tests still need evidence.
 
 | Plan | App entry | Test references | S1 preview and public launch gap |
 |---|---|---|---|
@@ -208,6 +212,26 @@ database benchmarks.
 The request sequence identified the state-to-History waterfall on Today. The candidate reuses the
 day summaries in the state response. The other timing differences are from a small, variable
 sample. Log opening measured slower in this run and needs a repeat on a real mobile device.
+
+A repeat used five fresh Pixel 7 Chromium contexts on each of the production
+builds, `c0c7820` and `7e147bb`, with the same 120 ms mock API delay, reduced
+motion and the first context traced. Today was the improvement reproduced in
+both runs. The other timings varied across runs.
+
+| Action | Before, ms | After, ms |
+|---|---:|---:|
+| Today populated week | 548 | 446 |
+| Open Log | 101 | 119 |
+| Save a manual meal | 229 | 230 |
+| Switch to History | 227 | 233 |
+| Switch to Patterns | 205 | 231 |
+
+Before the change, the Today trace started the state request, spent 128 ms on
+it, and started the separate history request at +187 ms. The history request
+took another 127 ms. After the change, the browser filled Today using its state
+response in 129 ms without the second request. History still fetched its own
+data when opened. These are synthetic client timings, without real backend
+latency or real-device performance evidence.
 
 ## Isolated staging verification
 
