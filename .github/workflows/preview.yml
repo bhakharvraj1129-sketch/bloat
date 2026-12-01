@@ -37,6 +37,14 @@ on:
         description: Deploy a separate protected public-onboarding staging preview
         type: boolean
         default: false
+      staging_smoke_run:
+        description: Prior protected staging run whose checks passed, for smoke-only recovery
+        type: string
+        default: ""
+      staging_smoke_url:
+        description: Exact Preview deployment URL from the prior staging run
+        type: string
+        default: ""
 
 permissions:
   contents: read
@@ -55,6 +63,7 @@ env:
 
 jobs:
   checks:
+    if: inputs.staging_smoke_run == ''
     name: Checks (block publishing)
     runs-on: ubuntu-latest
     timeout-minutes: 120
@@ -271,19 +280,31 @@ jobs:
           done
           url=$(npx --yes "$VERCEL_CLI" deploy --yes --environment preview --token "$VERCEL_TOKEN" --meta commit="$GITHUB_SHA" --meta source=public-staging-workflow "${env_args[@]}" 2>"$RUNNER_TEMP/staging-deploy.log") \
             || { echo "::error::Staging Vercel build failed. Inspect the project deployment log."; exit 1; }
-          [[ "$url" =~ ^https://[a-z0-9.-]+\.vercel\.app$ ]]
-          read -r anonymous_status auth_location < <(curl -sS -o /dev/null -w '%{http_code} %{redirect_url}\n' "$url/v1/version")
-          if [[ "$anonymous_status" != 401 && ! ("$anonymous_status" == 302 && "$auth_location" == https://vercel.com/sso-api\?*) ]]; then
-            echo "::error::Anonymous request did not encounter Vercel Authentication (HTTP $anonymous_status)."
-            exit 1
-          fi
-          deployment=$(curl -fsS -H "Authorization: Bearer $VERCEL_TOKEN" "https://api.vercel.com/v13/deployments/${url#https://}?teamId=$VERCEL_ORG_ID")
-          id=$(jq -er --arg sha "$GITHUB_SHA" --arg project "$STAGING_PROJECT_ID" 'select(.meta.commit == $sha and .projectId == $project and .readyState == "READY" and .target != "production") | .id' <<< "$deployment") \
-            || { echo "::error::Staging deployment metadata did not match the expected Preview commit and project."; exit 1; }
-          stage_curl() { npx --yes "$VERCEL_CLI" curl --token "$VERCEL_TOKEN" "$url$1" -- --silent --show-error; }
-          served=$(stage_curl /v1/version | jq -er '.build')
-          [ "$served" = "$GITHUB_SHA" ] || { echo "::error::The staging endpoint did not return the intended commit."; exit 1; }
-          stage_curl /sign-in > "$RUNNER_TEMP/staging-sign-in.html"
-          grep -qi 'send.*code' "$RUNNER_TEMP/staging-sign-in.html"
-          stage_curl /v1/me/state | jq -e '.error.code == "UNAUTHENTICATED"' >/dev/null
-          echo "Protected onboarding staging $url serves deployment $id, commit $GITHUB_SHA." >> "$GITHUB_STEP_SUMMARY"
+          bash scripts/smoke-protected-staging.sh "$url" "$GITHUB_SHA"
+
+  recheck-public-staging:
+    name: Verify an existing staging deployment
+    if: github.event_name == 'workflow_dispatch' && inputs.staging_smoke_run != '' && github.ref == 'refs/heads/codex/founder-review'
+    runs-on: ubuntu-latest
+    timeout-minutes: 6
+    permissions:
+      actions: read
+      contents: read
+    env:
+      GH_TOKEN: ${{ github.token }}
+      VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+      STAGING_PROJECT_ID: prj_l8ukOu3jwlLGIp2NJa2F2t7BQPjX
+      VERIFIED_RUN: ${{ inputs.staging_smoke_run }}
+      STAGING_URL: ${{ inputs.staging_smoke_url }}
+    steps:
+      - uses: actions/checkout@v5
+      - name: Confirm the original build passed all repository gates
+        run: |
+          set -euo pipefail
+          [[ "$VERIFIED_RUN" =~ ^[0-9]+$ ]]
+          run="repos/$GITHUB_REPOSITORY/actions/runs/$VERIFIED_RUN"
+          sha=$(gh api "$run" --jq 'select(.head_branch == "codex/founder-review" and .status == "completed" and .event == "workflow_dispatch" and .path == ".github/workflows/preview.yml") | .head_sha')
+          [[ "$sha" =~ ^[a-f0-9]{40}$ ]]
+          gh api "$run/jobs" --jq '.jobs[] | select(.name == "Checks (block publishing)" and .conclusion == "success") | .name' \
+            | grep -Fxq 'Checks (block publishing)'
+          bash scripts/smoke-protected-staging.sh "$STAGING_URL" "$sha"
