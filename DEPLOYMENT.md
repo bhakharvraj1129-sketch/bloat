@@ -237,7 +237,7 @@ default and uses the shared invite-only preview addresses.
 
 1. Provision the separate Vercel project in the same team. In Deployment
    Protection set Vercel Authentication to All Deployments. Set its Ignored
-   Build Step to `test -n "$VERCEL_GIT_COMMIT_SHA"` and enable system env exposure.
+   Build Step to `test -n "$VERCEL_GIT_COMMIT_SHA"`. The workflow binds the staged commit explicitly.
 2. Configure `BLOAT_SERVER_SECRET` in that project's Preview environment and
    insert only its digest in the separate Supabase `bloat-staging` project.
    Apply that environment's migrations, including preferred name.

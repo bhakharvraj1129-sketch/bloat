@@ -264,6 +264,7 @@ jobs:
           git archive HEAD | tar -x -C "$RUNNER_TEMP/staging-src"
           cd "$RUNNER_TEMP/staging-src"
           vars=(
+            "NEXT_PUBLIC_BLOAT_BUILD=$GITHUB_SHA"
             "NEXT_PUBLIC_SUPABASE_URL=$STAGING_SUPABASE_URL"
             "NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY=$STAGING_SUPABASE_KEY"
             "BLOAT_TEST_LOGIN=0"
@@ -285,7 +286,7 @@ jobs:
           id=$(jq -er --arg sha "$GITHUB_SHA" --arg project "$STAGING_PROJECT_ID" 'select(.meta.commit == $sha and .projectId == $project and .readyState == "READY" and .target != "production") | .id' <<< "$deployment")
           stage_curl() { npx --yes "$VERCEL_CLI" curl --token "$VERCEL_TOKEN" "$url$1" --silent --show-error; }
           served=$(stage_curl /v1/version | jq -er '.build')
-          [ "$served" = "$id" ] || { echo "::error::Staging does not serve the intended Vercel deployment."; exit 1; }
+          [ "$served" = "$GITHUB_SHA" ] || { echo "::error::The staging endpoint did not return the intended commit."; exit 1; }
           stage_curl /sign-in > "$RUNNER_TEMP/staging-sign-in.html"
           grep -qi 'send.*code' "$RUNNER_TEMP/staging-sign-in.html"
           stage_curl /v1/me/state | jq -e '.error.code == "UNAUTHENTICATED"' >/dev/null
