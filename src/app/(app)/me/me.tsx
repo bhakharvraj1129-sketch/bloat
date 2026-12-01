@@ -52,11 +52,14 @@ function Row({ href, title, text, locked }: { href: string; title: string; text?
 
 export async function signOutEverywhere() {
   // Sign-out clears private caches so nothing is left on a shared device (plan B04).
-  await browserSupabase().auth.signOut().catch(() => {});
+  const { auth } = browserSupabase();
+  const { error } = await auth.signOut().catch(() => ({ error: true }));
+  // A failed global request leaves the local session intact. Local scope clears it first.
+  if (error) await auth.signOut({ scope: "local" }).catch(() => {});
   resetChartsHidden(); // the next account starts with its own Hide charts choice
   clearPre();
   try { sessionStorage.clear(); } catch { /* storage off */ }
-  if ("caches" in window) { const keys = await caches.keys(); await Promise.all(keys.map((k) => caches.delete(k))); }
+  if ("caches" in window) { const keys = await caches.keys().catch(() => []); await Promise.allSettled(keys.map((k) => caches.delete(k))); }
   navigator.serviceWorker?.controller?.postMessage("clear");
 }
 
