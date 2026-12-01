@@ -156,7 +156,7 @@ export function Me({ testMode, passwordSignIn = false }: { testMode: boolean; pa
       <section className="flex flex-col gap-2" aria-labelledby="profile">
         <Label id="profile" heading>Profile</Label>
         <Card className="flex flex-col gap-4">
-          {s.profile.name_available !== false && <NameField key={s.profile.preferred_name ?? ""} value={s.profile.preferred_name ?? ""} onSaved={st.reload} />}
+          {s.profile.name_available !== false && <NameField value={s.profile.preferred_name ?? ""} onSaved={st.reload} />}
           {account.data?.email && <p className="[overflow-wrap:anywhere]">Email: <strong>{account.data.email}</strong></p>}
           <p>Country: <strong>{countryCfg(s.profile.country)?.name}</strong></p>
           {s.profile.country === "IN" && <PinField region={shown("region") ?? null} onPlace={(place) => { if (!profile.saving) patch({ region: place.state }); }} />}
@@ -623,10 +623,12 @@ function DeleteSheet({ onClose }: { onClose: () => void }) {
 
 /** Preferred name for the greeting on Today. Optional; saved only when the person presses Save. */
 function NameField({ value, onSaved }: { value: string; onSaved: () => void }) {
-  const [draft, setDraft] = useState(value);
+  const [edited, setEdited] = useState<{ draft: string; against: string } | null>(null);
+  const draft = edited?.against === value ? edited.draft : value;
+  const setDraft = (next: string) => setEdited({ draft: next, against: value });
   const save = useSave();
   const changed = draft.trim() !== value.trim();
-  const done = () => { savedToast("Preferred name saved."); onSaved(); };
+  const done = () => { setDraft(draft.trim()); savedToast("Preferred name saved."); onSaved(); };
 
   return (
     <form className="flex flex-col gap-2" onSubmit={async (event) => {

@@ -203,6 +203,18 @@ test.describe("200% browser zoom (1280 x 800 window)", () => {
         for (const el of document.querySelectorAll("a, button, input, select, textarea, [role=radio], [role=checkbox]")) {
           if (!visible(el)) continue;
           const r = el.getBoundingClientRect();
+          // The date list is a deliberate scroll area. Require it to fit the viewport
+          // and require its selected date to be fully visible within it at 200% zoom.
+          if (el.matches("a[data-date]")) {
+            const list = el.closest("ol");
+            const box = list?.getBoundingClientRect();
+            if (list && box && getComputedStyle(list).overflowX === "auto" && box.left >= -1 && box.right <= W + 1) {
+              if (el.getAttribute("aria-current") === "date" && (r.left < box.left - 1 || r.right > box.right + 1)) {
+                out.push(`selected date outside the visible strip: "${name(el)}"`);
+              }
+              continue;
+            }
+          }
           if (r.left < -1 || r.right > W + 1) out.push(`control outside the screen: ${el.tagName} "${name(el)}" (${Math.round(r.left)} to ${Math.round(r.right)})`);
         }
         for (const el of document.querySelectorAll("body *")) {

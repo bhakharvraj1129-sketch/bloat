@@ -3,7 +3,7 @@ import Link from "next/link";
 import { useState } from "react";
 import { Button, Caption, Card, Empty, ErrorState, Field, Label, Loading, SaveStatus, ScoreBadge, Screen, Sheet, inputClass } from "@/components/ui";
 import { TimePick, AmbiguousChoice, timeMissing, type TimeValue } from "@/components/timepick";
-import { useLoad, useSave } from "@/lib/client/hooks";
+import { useLoad, useSave, type Load } from "@/lib/client/hooks";
 import { deviceZone } from "@/lib/client/api";
 import { label as optionLabel, optionValues, question } from "@/lib/registry";
 import { formatClock, formatClockNoted, formatDate, formatDuration, localDate, localParts } from "@/lib/time";
@@ -19,7 +19,7 @@ type MealRow = { id: string; eaten_at: string; dish_text: string; portion: strin
 type BowelRow = { id: string; revision: number; occurred_at: string; stool_type: string | null; strain: string | null; complete: string | null };
 type ExerciseRow = { id: string; revision: number; started_at: string; type: string; minutes: number; intensity: string | null; meal_relation: string | null };
 type ActivityEdit = { kind: "bowel"; record: BowelRow } | { kind: "exercise"; record: ExerciseRow };
-type Data = {
+export type DayData = {
   date: string; today: string; plan: string; date_format: "MM/DD" | "DD/MM"; units: "us" | "metric"; zone: string; status: string; score: number | null;
   highest_logged: number | null; provisional_zero: boolean; conflict_reason: string | null; duration_ms: number; duration_partial: boolean;
   review: null | { worst: number | null; cannot_remember: boolean; whole_day: string | null; food_coverage: string | null; late: boolean };
@@ -41,8 +41,13 @@ function toLocal(iso: string, zone: string): string {
 }
 
 // Screen 27: correct any record. Edits make a new revision; deleting removes the record.
-export function DayDetail({ date, embedded = false }: { date: string; embedded?: boolean }) {
-  const { data, error, loading, reload } = useLoad<Data>(`/v1/days/${date}`);
+export function DayDetail({ date }: { date: string }) {
+  const load = useLoad<DayData>(`/v1/days/${date}`);
+  return <DayDetailContent date={date} load={load} />;
+}
+
+export function DayDetailContent({ date, load, embedded = false }: { date: string; load: Load<DayData>; embedded?: boolean }) {
+  const { data, error, loading, reload } = load;
   const [editEp, setEditEp] = useState<Ep | null>(null);
   const [editMeal, setEditMeal] = useState<MealRow | null>(null);
   const [editActivity, setEditActivity] = useState<ActivityEdit | null>(null);
