@@ -9,6 +9,7 @@ import { question } from "@/lib/registry";
 import type { SaveState } from "@/lib/client/hooks";
 import { openSheet, rememberOpener, returnFocus, useUnsavedGuard } from "@/lib/client/nav";
 import { BackLink } from "./nav";
+import { CatTile } from "./cat";
 
 const cx = (...c: Array<string | false | null | undefined>) => c.filter(Boolean).join(" ");
 export { cx };
@@ -329,9 +330,10 @@ export function ErrorState({ error, onRetry }: { error: ApiFailure | null; onRet
 
 export function Empty({ title, children }: { title: string; children?: ReactNode }) {
   return (
-    <Card className="flex flex-col gap-1">
-      <p className="t-body-strong">{title}</p>
-      {children && <Caption>{children}</Caption>}
+    <Card className="flex flex-col items-center gap-2 px-6 py-7 text-center">
+      <CatTile cat="none" size={44} />
+      <p className="t-body-strong pt-1">{title}</p>
+      {children && <Caption className="max-w-[34ch]">{children}</Caption>}
     </Card>
   );
 }

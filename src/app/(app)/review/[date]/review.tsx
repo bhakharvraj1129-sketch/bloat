@@ -79,16 +79,16 @@ export function Review({ date }: { date: string }) {
 
       {step === 1 && (
         <>
-          <div className="flex flex-col gap-3">
+          <Card className="flex flex-col gap-3">
             <p className="t-body-strong">{prompt("DY-01")}</p>
             {d.highest_logged !== null && <Caption>You logged up to {d.highest_logged} that day.</Caption>}
             <StrengthScale name="Strongest bloating, 0 to 10" min={0} value={typeof worst === "number" ? worst : null} onChange={setWorst} />
             <Chip role="radio" selected={worst === "i_cannot_remember"} onClick={() => setWorst("i_cannot_remember")}>I can&apos;t remember</Chip>
-          </div>
-          <div className="flex flex-col gap-3">
+          </Card>
+          <Card className="flex flex-col gap-3">
             <p className="t-body-strong">{prompt("DY-02")}</p>
             <QuestionField id="DY-02" value={whole} onChange={(v) => setWhole(v as string | null)} showPrompt={false} />
-          </div>
+          </Card>
           <Button disabled={worst === null || whole === null} onClick={() => setStep(2)}>Continue</Button>
           {(worst === null || whole === null) && <Caption>Answer both questions to continue.</Caption>}
         </>
@@ -96,16 +96,16 @@ export function Review({ date }: { date: string }) {
 
       {step === 2 && (
         <>
-          <div className="flex flex-col gap-3">
+          <Card className="flex flex-col gap-3">
             <p className="t-body-strong">{prompt("DY-03")}</p>
             <QuestionField id="DY-03" value={coverage} onChange={(v) => setCoverage(v as string | null)} showPrompt={false} />
             <Caption>&quot;Mostly&quot; is a fine answer. Leave it blank to skip.</Caption>
-          </div>
+          </Card>
           {s.weekly_impact_due && (
-            <div className="flex flex-col gap-3">
+            <Card className="flex flex-col gap-3">
               <QuestionField id="WK-01" value={impact} onChange={(v) => setImpact(v as string | null)} hide={["skip"]} />
               <Caption>Asked once a week, about last week.</Caption>
-            </div>
+            </Card>
           )}
           <Button onClick={() => setStep(3)}>Continue</Button>
           <Button variant="quiet" onClick={() => setStep(1)}>Back</Button>
@@ -116,25 +116,25 @@ export function Review({ date }: { date: string }) {
         <>
           {s.followed.length === 0 && !pro && <Card><Caption>You don&apos;t follow any habits yet. Choose up to 3 in You to be asked about them here.</Caption></Card>}
           {s.followed.map((id) => (
-            <div key={id} className="flex flex-col gap-2">
+            <Card key={id} className="flex flex-col gap-2">
               <p className="t-body-strong">{question("DY-04").prompt.replace("[selected activity]", `"${activity(id)?.label ?? id}"`).replace("[date]", dateLabel)}</p>
               <Segmented label={activity(id)?.label ?? id} value={habits[id] ?? null} onChange={(v) => setHabits((h) => ({ ...h, [id]: v }))} options={YES_NO} />
-            </div>
+            </Card>
           ))}
           {pro && (
-            <div className="flex flex-col gap-2">
+            <Card className="flex flex-col gap-2">
               <p className="t-body-strong">{prompt("BW-01")}</p>
               <Segmented label="Bowel movement" value={bowel} onChange={setBowel} options={YES_NO} />
-            </div>
+            </Card>
           )}
           {running && (
-            <div className="flex flex-col gap-2">
+            <Card className="flex flex-col gap-2">
               <p className="t-body-strong">Did you do &quot;{running.name}&quot; on {dateLabel}?</p>
               <Segmented label="Experiment" value={xp} onChange={setXp} options={[{ value: "yes", label: "Yes" }, { value: "partly", label: "Partly" }, { value: "no", label: "No" }]} />
-            </div>
+            </Card>
           )}
           {keepEye && s.profile.watched_groups.length > 0 && (
-            <div className="flex flex-col gap-3">
+            <Card className="flex flex-col gap-3">
               <p className="t-body-strong">{question("KM-02").prompt}</p>
               {s.profile.watched_groups.map((g) => (
                 <div key={g} className="flex flex-col gap-2">
@@ -142,7 +142,7 @@ export function Review({ date }: { date: string }) {
                   <Segmented label={tagLabel(g)} value={watched[g] ?? null} onChange={(v) => setWatched((w) => ({ ...w, [g]: v }))} options={YES_NO} />
                 </div>
               ))}
-            </div>
+            </Card>
           )}
           <Caption>Anything you leave blank stays unknown. It is never saved as &quot;No&quot;.</Caption>
           <SaveStatus state={save.state} error={save.error} onCheck={async () => { const r = await save.check(); if (r.value) setResult(r.value); }} />
