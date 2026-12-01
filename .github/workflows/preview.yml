@@ -37,6 +37,10 @@ on:
         description: Deploy a separate protected public-onboarding staging preview
         type: boolean
         default: false
+      cleanup_staging_cli_credential:
+        description: Revoke the credential created by the failed staging smoke command
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -55,6 +59,7 @@ env:
 
 jobs:
   checks:
+    if: '!inputs.cleanup_staging_cli_credential'
     name: Checks (block publishing)
     runs-on: ubuntu-latest
     timeout-minutes: 120
@@ -287,3 +292,40 @@ jobs:
           grep -qi 'send.*code' "$RUNNER_TEMP/staging-sign-in.html"
           stage_curl /v1/me/state | jq -e '.error.code == "UNAUTHENTICATED"' >/dev/null
           echo "Protected onboarding staging $url serves deployment $id, commit $GITHUB_SHA." >> "$GITHUB_STEP_SUMMARY"
+
+
+  cleanup-staging-cli-credential:
+    name: Revoke the staging CLI automation credential
+    if: github.event_name == 'workflow_dispatch' && inputs.cleanup_staging_cli_credential && github.ref == 'refs/heads/codex/founder-review'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    env:
+      VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+      PROJECT_ID: prj_l8ukOu3jwlLGIp2NJa2F2t7BQPjX
+    steps:
+      - name: Revoke the single automation credential created at 17:04 UTC
+        run: |
+          set -euo pipefail
+          api="https://api.vercel.com"
+          project_url="$api/v9/projects/$PROJECT_ID?teamId=$VERCEL_ORG_ID"
+          project=$(curl -fsS -H "Authorization: Bearer $VERCEL_TOKEN" "$project_url")
+          jq -e --arg id "$PROJECT_ID" '.id == $id and .name == "bloat-staging" and .ssoProtection.deploymentType == "all"' <<< "$project" >/dev/null
+          start=$(date -u -d '2026-12-01 17:04:00' +%s000)
+          end=$(date -u -d '2026-12-01 17:05:00' +%s000)
+          credentials=$(jq -c --argjson start "$start" --argjson end "$end" '
+            (.protectionBypass // {}) | to_entries |
+            map(select(.value.createdAt >= $start and .value.createdAt < $end and (.value.scope == "automation-bypass" or .value.scope == "automation")))
+          ' <<< "$project")
+          found=$(jq -r length <<< "$credentials")
+          if [[ "$found" != 1 ]]; then
+            echo "::error::Expected one CLI automation credential in the recorded creation window. Found $found."
+            exit 1
+          fi
+          secret=$(jq -er '.[0].key' <<< "$credentials")
+          echo "::add-mask::$secret"
+          body=$(jq -c '{revoke:{secret:.[0].key,regenerate:false}}' <<< "$credentials")
+          curl -fsS -X PATCH -H "Authorization: Bearer $VERCEL_TOKEN" -H "Content-Type: application/json" \
+            --data-binary @- "$api/v1/projects/$PROJECT_ID/protection-bypass?teamId=$VERCEL_ORG_ID" <<< "$body" > /dev/null
+          curl -fsS -H "Authorization: Bearer $VERCEL_TOKEN" "$project_url" \
+            | jq -e --arg secret "$secret" '(.protectionBypass // {} | has($secret) | not) and .ssoProtection.deploymentType == "all"' >/dev/null
+          echo "Revoked the CLI automation credential and confirmed Vercel Authentication is still required."
