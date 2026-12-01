@@ -247,6 +247,17 @@ migration approval applies to `bloat-staging` only.
 The source review above checks public listings, with no test calls. Review every published card,
 article and food-group source separately before signing off Gate 1.
 
+## Founder beta cohort report
+
+The follow-on code aggregates an eight-week onboarding cohort by residence
+country from product-event categories and timestamps. The founder can compare
+5–7 and 24–30 day retention with completed-window denominators, recent Upgrade
+taps among active accounts, and outstanding or overdue safety reviews. The
+report requires founder MFA and records each read in the audit log. It uses UTC
+days and treats the onboarding day as day one. Local PostgreSQL fixtures
+verified outcomes, denominators and RPC permissions for all three countries.
+The rest of the D01 indicators still need instrumentation and pilot evidence.
+
 ## Gate 2 sandbox verification plan
 
 The checkout route is still mock-only. The current API suite exercises app entitlements and the

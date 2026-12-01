@@ -20,6 +20,10 @@ export async function GET(req: Request) {
   const id = crypto.randomUUID();
   const who = await gate(req, id);
   if (typeof who !== "string") return who;
+  if (new URL(req.url).searchParams.get("report") === "beta-country-metrics") {
+    await audit(who, "admin_read_beta_country_metrics", {});
+    return Response.json(await srv("srv_beta_country_metrics", {}), { headers: { "cache-control": "no-store" } });
+  }
   await audit(who, "admin_read", {});
   return Response.json(await srv("srv_founder_read", {}), { headers: { "cache-control": "no-store" } });
 }

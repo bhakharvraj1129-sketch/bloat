@@ -9,6 +9,59 @@ type Data = {
   review_queue: Array<{ id: string; kind: string; ref: string | null; created_at: string }>;
   flags: Array<{ key: string; enabled: boolean }>; events_7d: Record<string, number>; waitlist_count: number;
 };
+type BetaReport = {
+  as_of_utc: string;
+  countries: Array<{
+    country: string; enrolled: number; eligible_5_7: number; retained_5_7: number;
+    eligible_24_30: number; retained_24_30: number; active_last_7_days: number;
+    active_upgrade_taps: number; open_safety_reviews: number; overdue_safety_reviews: number;
+  }>;
+};
+
+function BetaCountryMetrics() {
+  const [report, setReport] = useState<BetaReport | null>(null);
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState(false);
+
+  async function load() {
+    setLoading(true);
+    setError(false);
+    try {
+      const response = await fetch("/v1/admin?report=beta-country-metrics", { cache: "no-store" });
+      if (!response.ok) throw new Error("Report refused");
+      setReport(await response.json() as BetaReport);
+    } catch {
+      setReport(null);
+      setError(true);
+    } finally {
+      setLoading(false);
+    }
+  }
+
+  return (
+    <Card className="flex flex-col gap-3">
+      <Label>Beta activity by country</Label>
+      <Button variant="secondary" disabled={loading} onClick={load}>{loading ? "Loading report…" : report ? "Refresh country report" : "Load country report"}</Button>
+      {error && <p role="alert" className="t-caption text-ink">The country report couldn’t load. Try again.</p>}
+      {report && <>
+        <Caption>Eight weeks of sign-ups through {report.as_of_utc} UTC. Retention uses completed windows and diary activity.</Caption>
+        {report.countries.map((row) => (
+          <section key={row.country} className="border-t border-line pt-3">
+            <h2 className="t-body-strong">{row.country}</h2>
+            <dl className="grid grid-cols-[1fr_auto] gap-x-3">
+              <dt>Completed onboarding</dt><dd>{row.enrolled}</dd>
+              <dt>Active on days 5–7</dt><dd>{row.retained_5_7} / {row.eligible_5_7}</dd>
+              <dt>Active on days 24–30</dt><dd>{row.retained_24_30} / {row.eligible_24_30}</dd>
+              <dt>Active users who tapped Upgrade in the last 7 days</dt><dd>{row.active_upgrade_taps} / {row.active_last_7_days}</dd>
+              <dt>Open safety reviews, overdue</dt><dd>{row.open_safety_reviews}, {row.overdue_safety_reviews}</dd>
+            </dl>
+          </section>
+        ))}
+      </>}
+    </Card>
+  );
+}
+
 const usd = (micros: number) => `$${(micros / 1_000_000).toFixed(2)}`;
 
 // Founder tools: AI spending and kill switch, alerts, the safety review queue and event counts.
@@ -117,6 +170,7 @@ export function Admin() {
               </li>
             ))}</ul> : <Caption className="mt-2">Nothing waiting.</Caption>}
           </Card>
+          <BetaCountryMetrics />
           <Card><Label>Events, last 7 days</Label><ul className="mt-2">{Object.entries(data.events_7d).map(([k, v]) => <li key={k} className="flex justify-between border-b border-line py-1 last:border-0"><span>{k}</span><span className="tabular">{v}</span></li>)}</ul><Caption className="mt-2">Counts only. No health values, food, symptoms or free text. Waitlist: {data.waitlist_count}.</Caption></Card>
         </>
       )}
