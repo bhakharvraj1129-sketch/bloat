@@ -4,16 +4,16 @@ A **public testing preview** exists (the owner's decision, 18 Nov 2026). It runs
 
 This file has the **current state** first, then **how things are done now** (publishing, hosted test runs, the test account, keys), then a short **history**. What remains to decide or build is in `PROGRESS.md`, "What remains".
 
-## Current state (1 Dec 2026, after run 34)
+## Current state (1 Dec 2026, after run 37)
 
 - [S1 testing preview](https://bloat-preview.vercel.app) and its publishing-branch alias serve
-  `dpl_DPTXKL4xgwnwvP7aJ9ZZ7pSwG1xr` (commit `f3323314e637ebbba0795ed5aeb1a2f84db00f0f`), published by [Preview run 34](https://github.com/bhakharvraj1129-sketch/bloat/actions/runs/46630070981).
+  `dpl_Bhmo2mbT7QU9pWQ2sLyZF5ZRW16W` (commit `7e147bb60fadc34751aed14ddb6cf5b73fcf022f`), published by [Preview run 37](https://github.com/bhakharvraj1129-sketch/bloat/actions/runs/46644351765).
   The Vercel alias and the public `/v1/version` endpoint returned this deployment.
 - The required rule, API, phone-browser and beta-settings checks passed. Six account-free hosted
   checks passed before the alias moved and six passed afterward. Signed-in hosted checks were not run
   because this release had no approved disposable hosted accounts.
 - The three main addresses still serve `dpl_DoAEN2q7gxKTrfvL9pZw1nGGEekn` (commit `83fe4da`).
-  The previous preview deployment, `dpl_DnksGeN4cRVvviFHtwyeAW1vQwdL`, is the rollback target.
+  The previous preview deployment, `dpl_DPTXKL4xgwnwvP7aJ9ZZ7pSwG1xr` from run 34, is the rollback target.
 - Preview settings were checked against the S1 scope, including `bloat-test`, `BLOAT_TEST_LOGIN=0`,
   AI off, mock billing and password sign-in. Password reset and invitations are off. D44 is unapplied.
 
