@@ -81,6 +81,8 @@ const HABIT = { ate_quickly: "ACT-01", talked_while_eating: "ACT-02", walked_aft
   const browser = await chromium.launch();
   const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, baseURL: base, extraHTTPHeaders: { "x-bloat-test-now": `${T}T14:35:00${OFF}` } });
   const page = await ctx.newPage();
+  // The page's own clock matches the server's fixed test time, so the greeting and the ribbon's "Now" agree.
+  await page.clock.setFixedTime(new Date(`${T}T14:35:00${OFF}`));
   await page.goto("/");
   const login = await page.request.post("/v1/auth/test-login", { data: { email, password } });
   if (!login.ok()) throw new Error(`test sign-in refused: ${login.status()}`);

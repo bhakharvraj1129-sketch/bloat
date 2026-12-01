@@ -1,8 +1,35 @@
 # Test results
 
-Last run: 30 Nov 2026 (the complete prototype and the agreed missing features, working branch, local only; see the first section). Before that: 29 Nov 2026 (the integrated candidate's second verification round, commit `04c3fa7`, local only, not published; see the first section). Before that: 29 Nov 2026 (the integrated review candidate: charts, motion and app experience, local only on branch `patterns-charts`, not published; see the first section). Before that: 29 Nov 2026 (Balloons on Possible triggers, local only on branch `patterns-charts`, not published; see the first section). Before that: 28 Nov 2026 (the outside review checked and fixed, the interface review and the stronger gate, commit `96c31de`, published by run 26 as `dpl_DnksGeN4cRVvviFHtwyeAW1vQwdL`). Before that: charts, graphs and pattern diagrams, commit `0bfa329`, published by run 25 as `dpl_7aBmbLFDaUjXm6WBcfqWm2XKDKG1`. Before that: the animated start page with before-and-after and flip cards, commit `0fc6d11`, published by run 24 as `dpl_9ZxDR1j2tSNyrWqDRtqT1RB6CV9C` (run 23 did not publish). Before that: the motion and design pass, commit `7953a6a`, published by run 22 as `dpl_FCsJjMaBkxJ87uNHu8tKyK8MUvGK`. Before that: 27 Nov 2026 (the owner's answers D33 to D35 and the state list, commit `c91169c`, published by run 21 as `dpl_9Gxh4m9E7Pf4d3nqvDoRnauck6R9`). Before that: design v2, commit `3120a26`, run 20. Before that: the first invited acceptance round, commit `35c947b`. The newest results are first; older sections follow. Local, CI and hosted results are kept apart below. Synthetic accounts and mock billing everywhere; labelled mock AI in local tests only (the candidate has AI off).
+Last run: 1 Dec 2026 (the approved design built into the app, candidate `58eee4b`, working branch, local only; see the first section). Before that: 30 Nov 2026 (the complete prototype and the agreed missing features, working branch, local only). Before that: 29 Nov 2026 (the integrated candidate's second verification round, commit `04c3fa7`, local only, not published; see the first section). Before that: 29 Nov 2026 (the integrated review candidate: charts, motion and app experience, local only on branch `patterns-charts`, not published; see the first section). Before that: 29 Nov 2026 (Balloons on Possible triggers, local only on branch `patterns-charts`, not published; see the first section). Before that: 28 Nov 2026 (the outside review checked and fixed, the interface review and the stronger gate, commit `96c31de`, published by run 26 as `dpl_DnksGeN4cRVvviFHtwyeAW1vQwdL`). Before that: charts, graphs and pattern diagrams, commit `0bfa329`, published by run 25 as `dpl_7aBmbLFDaUjXm6WBcfqWm2XKDKG1`. Before that: the animated start page with before-and-after and flip cards, commit `0fc6d11`, published by run 24 as `dpl_9ZxDR1j2tSNyrWqDRtqT1RB6CV9C` (run 23 did not publish). Before that: the motion and design pass, commit `7953a6a`, published by run 22 as `dpl_FCsJjMaBkxJ87uNHu8tKyK8MUvGK`. Before that: 27 Nov 2026 (the owner's answers D33 to D35 and the state list, commit `c91169c`, published by run 21 as `dpl_9Gxh4m9E7Pf4d3nqvDoRnauck6R9`). Before that: design v2, commit `3120a26`, run 20. Before that: the first invited acceptance round, commit `35c947b`. The newest results are first; older sections follow. Local, CI and hosted results are kept apart below. Synthetic accounts and mock billing everywhere; labelled mock AI in local tests only (the candidate has AI off).
 
 Each result is one of: **passed** (it ran and the outcome was right), **expected failure** (marked to fail until a known defect is fixed; never counted as passed), **skipped** (did not run), **failed**, or **not performed** (nobody has run it).
+
+## Approved design integrated into the app (30 Nov to 1 Dec 2026): candidate `58eee4b`, local only, not published
+
+Branch `claude/bloat-continuation-9mjd46`. Local Supabase stack in Docker; app built from `58eee4b` and served on port 3100;
+the beta-settings server is the same build with `BLOAT_AI_PROVIDER=off`, `BLOAT_OFF_FEATURES=learn_library,daily_cards,experiments_habit,experiments_swap`,
+`BLOAT_SIGN_IN_METHOD=password` on port 3200; the password-reset server is the same build with `BLOAT_SIGN_IN_METHOD=password BLOAT_PASSWORD_RESET=1`
+on port 3300 (local mail capture only; nothing sent outside). Nothing here ran in CI, on the hosted preview, on a real phone or with a screen reader.
+
+| Suite | Result on `58eee4b` |
+|---|---|
+| Typecheck | passed |
+| Lint | 0 errors, 5 warnings (unused names in older files) |
+| Rule tests | 126 passed |
+| API tests | 184 passed, 0 failed, 10 skipped (the 10 run only on the beta-settings server) |
+| Browser tests, phone (Pixel 7) | 343 passed, 0 failed, 8 skipped (7 run only on the beta-settings server, 1 only on the password-reset server) |
+| Beta-settings API checks (port 3200) | 10 passed |
+| Beta-settings browser checks (port 3200, the seven gate files) | 65 passed, 0 skipped |
+| Password reset (port 3300) | 1 passed |
+
+Also checked by hand on `58eee4b`: without the `preferred_name` column (renamed away locally, then restored), the state reports
+`name_available: false`, a name save is refused with `NAME_NOT_AVAILABLE`, and other settings still save (DECISIONS.md choice 45).
+
+How the earlier runs went (not hidden): a full run on `7ae02be` gave 333 passed, 7 failed, 7 skipped. The seven were fixed before `58eee4b`:
+two real app defects (food groups marked by hand after a failed check were sent under the wrong field name and refused; screens wider than
+the phone at 200% zoom and larger text on Today and History), one lost motion response (the strength "pick"), the ribbon not marking "no
+bloating so far", and three tests still written for the old screens (History's list is now one of three views; the Log button opens the log
+chooser). A Balloons swipe test touched the floating tab bar after the card grew; it now centres the card first, as a finger would.
 
 ## Complete prototype and the agreed missing features (30 Nov 2026): local results, branch `claude/bloat-continuation-9mjd46`, not published
 
