@@ -1,7 +1,7 @@
 import { ApiError, ok, route } from "@/server/http";
 import { loadUser } from "@/server/userdata";
 import { daysView, mealsOn } from "@/server/days";
-import { diffDays, isDate, analysisDate } from "@/lib/time";
+import { addDays, diffDays, isDate, analysisDate } from "@/lib/time";
 import { activity, tagLabel } from "@/lib/registry";
 import { episodeDates } from "@/lib/domain/day";
 
@@ -11,7 +11,15 @@ export const GET = route({ feature: "history_list" }, async (ctx) => {
   const date = ctx.params.date!;
   if (!isDate(date) || date > u.today) throw new ApiError(422, "VALIDATION", "That date is not valid.");
   if (diffDays(u.today, date) > 3650) throw new ApiError(422, "VALIDATION", "That date is not valid.");
-  const view = await daysView(ctx.db, ctx.userId, u, date, date, ctx.now);
+  // Keep the query small even for a long diary. A UTC day of padding on either
+  // side covers every supported zone. The analysis periods still decide the exact date.
+  const start = `${addDays(date, -1)}T00:00:00.000Z`;
+  const end = `${addDays(date, 2)}T00:00:00.000Z`;
+  const [view, { data: bowel }, { data: exercise }] = await Promise.all([
+    daysView(ctx.db, ctx.userId, u, date, date, ctx.now),
+    ctx.db.from("bowel_movements").select("*").eq("user_id", ctx.userId).gte("occurred_at", start).lt("occurred_at", end).order("occurred_at"),
+    ctx.db.from("exercise_records").select("*").eq("user_id", ctx.userId).gte("started_at", start).lt("started_at", end).order("started_at"),
+  ]);
   const s = view.summaries[0]!;
   const on = (iso: string) => analysisDate(Date.parse(iso), u.periods) === date;
   // The same rule the day's summary uses (episodeDates): a finished record is on every local date it
@@ -19,11 +27,9 @@ export const GET = route({ feature: "history_list" }, async (ctx) => {
   // midnight is not on the next day; an open or unknown-end record is on its start date only.
   const episodes = view.data.episodes.filter((e) => episodeDates(e, u.periods).includes(date));
   const epIds = episodes.map((e) => e.id);
-  const [{ data: warnings }, { data: symptoms }, { data: bowel }, { data: exercise }] = await Promise.all([
+  const [{ data: warnings }, { data: symptoms }] = await Promise.all([
     epIds.length ? ctx.db.from("warning_signs").select("episode_id,code").eq("user_id", ctx.userId).in("episode_id", epIds) : Promise.resolve({ data: [] }),
     epIds.length ? ctx.db.from("episode_symptoms").select("episode_id,code").eq("user_id", ctx.userId).in("episode_id", epIds) : Promise.resolve({ data: [] }),
-    ctx.db.from("bowel_movements").select("*").eq("user_id", ctx.userId).order("occurred_at"),
-    ctx.db.from("exercise_records").select("*").eq("user_id", ctx.userId).order("started_at"),
   ]);
   const meals = mealsOn(date, u, view.data);
   return ok({

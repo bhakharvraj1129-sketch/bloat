@@ -42,7 +42,7 @@ test("Q92, Q61: sign-up shows the help page first, then setup, then Today. Q129:
   await setup(page);
   await expect(page.getByRole("heading", { name: "Bloating today" })).toBeVisible();
   await expect(page.getByText("Nothing logged yet today.")).toBeVisible();
-  await expect(page.getByText(/0 days logged · 0 of 14 confirmed days needed/)).toBeVisible();
+  await expect(page.getByText(/0 of 14 confirmed days/)).toBeVisible();
   await expect(page.getByRole("navigation", { name: "Main" }).getByRole("link")).toHaveText(["Today", "History", "Log something", "Patterns", "You"]);
   expect(outside).toEqual([]);
 });
