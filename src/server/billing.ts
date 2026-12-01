@@ -30,9 +30,12 @@ export async function applyEvent(e: BillingEvent): Promise<{ duplicate: boolean;
 const MONTHS = { monthly: 1, three_month: 3, annual: 12 } as const;
 
 export function addMonths(ms: number, months: number): string {
-  const d = new Date(ms);
-  d.setUTCMonth(d.getUTCMonth() + months);
-  return d.toISOString();
+  const date = new Date(ms);
+  const day = date.getUTCDate();
+  const targetMonth = date.getUTCMonth() + months;
+  date.setUTCMonth(targetMonth + 1, 0);
+  date.setUTCDate(Math.min(day, date.getUTCDate()));
+  return date.toISOString();
 }
 
 /**

@@ -18,3 +18,15 @@ export function effectivePlan(e: Entitlement | null, nowMs: number): "free" | "p
 export function isPaused(e: Entitlement | null, nowMs: number): boolean {
   return !!e && e.status === "paused" && (!e.pause_until || Date.parse(e.pause_until) > nowMs);
 }
+
+/** Failed or unconfirmed charges stay visible anywhere the person checks their plan. */
+export function paymentStatusMessage(status: string, plan: string): string | null {
+  switch (status) {
+    case "pending": return "Your payment is awaiting confirmation. Free logging is available.";
+    case "failed": return "Your payment wasn't confirmed. Free logging is available.";
+    case "grace": return plan === "pro"
+      ? "There was a problem with the renewal payment. You currently have Pro access."
+      : "There was a problem with the renewal payment. Free logging is available.";
+    default: return null;
+  }
+}

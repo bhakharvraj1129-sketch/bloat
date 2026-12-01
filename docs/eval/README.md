@@ -35,8 +35,8 @@ Put the cases in `docs/eval/cases.json` (and photos next to it) in this shape:
 
 ```json
 [{ "id": "us-001", "set": "US", "source": "https://...", "dish_text": "chicken burrito with beans", "expected_groups": ["TAG-01", "TAG-02", "TAG-03", "TAG-04"] },
- { "id": "in-017", "set": "IN", "regional_indian": true, "dish_text": "pav bhaji (Jain)", "expected_groups": ["TAG-02", "TAG-07", "TAG-10"] },
- { "id": "ph-090", "set": "photo", "unclear": true, "photo_path": "photos/ph-090.jpg", "expected_groups": [] }]
+ { "id": "in-017", "set": "IN", "regional_indian": true, "source": "https://...", "dish_text": "pav bhaji (Jain)", "expected_groups": ["TAG-02", "TAG-07", "TAG-10"] },
+ { "id": "ph-090", "set": "photo", "unclear": true, "source": "https://...", "photo_path": "photos/ph-090.jpg", "expected_groups": [] }]
 ```
 
 Then run `pnpm exec tsx scripts/ai-eval.mts docs/eval/cases.json`.
@@ -44,4 +44,4 @@ Then run `pnpm exec tsx scripts/ai-eval.mts docs/eval/cases.json`.
 - With the mock provider it only proves the plumbing. The output is labelled "NOT an AI accuracy result" and nothing is saved.
 - With the real provider it costs money. It refuses to start without `--confirm-paid-calls`. **Do not use that flag until the owner has approved the key setup and spending limits.**
 
-It reports missed items, wrong items and correct "can't tell" separately against the pass marks (missed 10% or less, wrong 15% or less, correct abstain 80% or more). A pass also needs the full set.
+The runner validates source links, unique case IDs and inputs, food-group labels and photo files before making requests. Review the sources and the expected groups with a person before running the gate. It reports missed items, wrong items and correct "can't tell" separately against the pass marks (missed 10% or less, wrong 15% or less, correct abstain 80% or more). A pass requires the full set and zero failed requests.

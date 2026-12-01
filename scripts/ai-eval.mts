@@ -8,11 +8,12 @@
 //
 // Paid calls are never made unless --confirm-paid-calls is given. With the mock provider it only
 // proves the plumbing and says so: mock output is never reported as an accuracy result.
-import { existsSync, readFileSync, writeFileSync } from "node:fs";
+import { createHash } from "node:crypto";
+import { existsSync, readFileSync, realpathSync, statSync, writeFileSync } from "node:fs";
 import path from "node:path";
-import sharp from "sharp";
-import { report, setCounts, type EvalCase, type EvalRow } from "../src/lib/ai-eval.ts";
-import { aiProtection, config } from "../src/lib/registry.ts";
+import { evalManifest, report, setCounts, type EvalRow } from "../src/lib/ai-eval.ts";
+import { aiProtection } from "../src/lib/registry.ts";
+import { preparePhoto } from "../src/lib/prepare-photo.ts";
 import { AnthropicProvider } from "../src/server/ai/anthropic.ts";
 import { MockProvider } from "../src/server/ai/mock.ts";
 import { runProvider } from "../src/server/ai/run.ts";
@@ -24,7 +25,19 @@ const confirmed = args.includes("--confirm-paid-calls");
 const say = (o: unknown) => console.log(JSON.stringify(o, null, 2));
 
 if (!existsSync(file)) { say({ ran: false, reason: `No evaluation set at ${file}.` }); process.exit(0); }
-const cases = JSON.parse(readFileSync(file, "utf8")) as EvalCase[];
+let input: unknown;
+try {
+  input = JSON.parse(readFileSync(file, "utf8"));
+} catch {
+  say({ ran: false, reason: "Evaluation manifest is not valid JSON." });
+  process.exit(1);
+}
+const manifest = evalManifest.safeParse(input);
+if (!manifest.success) {
+  say({ ran: false, reason: "Evaluation manifest failed validation.", issues: manifest.error.issues.map(({ path, message }) => ({ path, message })) });
+  process.exit(1);
+}
+const cases = manifest.data;
 const sets = setCounts(cases);
 
 const providerName = process.env.BLOAT_AI_PROVIDER ?? "mock";
@@ -46,20 +59,34 @@ if (providerName === "mock") {
   provider = new AnthropicProvider(checked.model, key);
 }
 
-/** The same photo preparation as the app (src/server/photo.ts): shrink, re-encode, no metadata. */
-async function photo(p: string): Promise<string | null> {
-  const limit = aiProtection.photo_max_mb * 1024 * 1024;
-  for (const side of [config.ai.photo.max_side_px, 800]) {
-    const out = await sharp(readFileSync(p)).rotate().resize({ width: side, height: side, fit: "inside", withoutEnlargement: true }).jpeg({ quality: 80 }).toBuffer();
-    if (out.length <= limit) return out.toString("base64");
+// Verify every image before spending on any case.
+const images = new Map<string, string>();
+const photoDigests = new Set<string>();
+const base = realpathSync(path.dirname(file));
+for (const c of cases) {
+  if (!c.photo_path) continue;
+  try {
+    const name = realpathSync(path.resolve(base, c.photo_path));
+    const relative = path.relative(base, name);
+    if (!relative || relative === ".." || relative.startsWith(`..${path.sep}`) || path.isAbsolute(relative) || statSync(name).size > 12 * 1024 * 1024) {
+      throw new Error("Invalid photo path or size");
+    }
+    const image = await preparePhoto(readFileSync(name));
+    if (!image) throw new Error("Photo exceeds the provider limit");
+    const digest = createHash("sha256").update(image).digest("hex");
+    if (photoDigests.has(digest)) throw new Error("Duplicate evaluation photo");
+    photoDigests.add(digest);
+    images.set(c.id, image.toString("base64"));
+  } catch {
+    say({ ran: false, reason: "A photo is missing, unreadable, duplicated, too large or outside the manifest folder.", case_id: c.id });
+    process.exit(1);
   }
-  return null;
 }
 
 const rows: EvalRow[] = [];
 let tokensIn = 0, tokensOut = 0, failed = 0;
 for (const c of cases) {
-  const image = c.photo_path ? await photo(path.resolve(path.dirname(file), c.photo_path)) : null;
+  const image = images.get(c.id);
   const r = await runProvider(provider, {
     purpose: c.photo_path ? "DISH_RECOGNITION_FROM_PHOTO" : "FOOD_GROUP_INGREDIENT_LIST", language: "en",
     dish_text: c.photo_path ? undefined : (c.dish_text ?? "").slice(0, aiProtection.max_dish_text_chars),
@@ -68,7 +95,7 @@ for (const c of cases) {
   tokensIn += r.tokensIn; tokensOut += r.tokensOut;
   if (r.status === "failed") failed++;
   // A failed or abstained check gives the user no items, exactly as in the app.
-  rows.push({ case: c, output: { groups: [...new Set(r.items.map((i) => i.food_group))], abstain: r.status !== "ok" } });
+  rows.push({ case: c, output: { groups: [...new Set(r.items.map((i) => i.food_group))], abstain: r.status === "abstained", failed: r.status === "failed" } });
 }
 const result = {
   at: new Date().toISOString(), provider: provider.label, ...report(rows, provider.model, PROMPT_VERSION),
