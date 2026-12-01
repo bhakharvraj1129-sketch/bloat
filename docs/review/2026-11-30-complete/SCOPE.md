@@ -3,8 +3,8 @@
 Sources read: Master Plan v4.5 (A05 screen inventory, 39 screens; release stages S0 to S3), Build Guide, `docs/data/`
 (91 questions, config), DECISIONS.md (owner decisions, engineering choices, open D-items), PROGRESS.md, DEPLOYMENT.md,
 `src/app` (33 screens), `src/app/v1` (90 API routes), `src/server`, `supabase/migrations`, `tests/` (unit 13, API 18,
-browser 20 files). Code state: the integrated candidate (`patterns-charts` at `7b8c3ca`) is contained in the working
-branch `claude/bloat-continuation-9mjd46`; the shared preview still serves `96c31de`.
+browser 20 files). The current candidate is on `codex/ribbon-corrections`.
+The previously recorded shared preview build is `96c31de`.
 
 ## Integration status after the design approval (D43, 30 Nov 2026)
 
@@ -18,6 +18,7 @@ Kept current while the approved prototype is built into the app. "Live" means th
 | Today: greeting, week strip, bloating card states, day ribbon, log tiles, timeline | yes | browser: today, mutations, focus | preferred name needs D44 on hosted | no |
 | Log bloating, Bloating now, Bloating ended, suspected entry (D21) | yes (sticky Save) | browser + API (`suspicion`) | none | no |
 | Activity, exercise, bowel movement | sticky Save and save status; time and logging fields follow the app's existing rules | see the Codex continuation in `TEST_RESULTS.md` | none | no |
+| Morning review and shared feedback | review question cards, centered empty states, and floating save confirmations | see the Codex continuation in `TEST_RESULTS.md` | none | no |
 | Add meal: Type it (save first, then check) | yes | browser: check, retry, failure, dishes; API `slice-a-meals` | real AI needs D46 (labelled mock locally) | no |
 | Add meal: Photo with dish check (ML-07) and seen vs usual | yes | browser: fixture photo result, abstain path, consent | real AI needs D46 | no |
 | Add meal: By hand food groups (D30), also after a failed check | yes | browser + API `food-groups` | none | no |
@@ -30,6 +31,18 @@ Kept current while the approved prototype is built into the app. "Live" means th
 **Release being built:** the plan's S1 private beta: invitation-only, free, "Pro free" for every beta user, no payments
 (D19 stays deferred). Pro checks stay in the code; in the beta every invited account has Pro switched on. No
 subscription, upgrade or price screens are part of this release's design.
+
+### Remaining layout comparisons
+
+The prototype and app source show these differences. A side-by-side visual review is still open.
+
+| Screen | Layout in the app |
+|---|---|
+| Day detail | Editable sections by record type, with the existing day timeline for Pro. The prototype groups its examples into one timeline with adjacent-day navigation. |
+| Doctor report | Custom dates and inline preview. PDF download and link sharing appear after the snapshot is generated and keep their separate consent and privacy fields. |
+| Export and settings | Export lives inside You and prepares a real download. The prototype uses individual settings and export screens. Splitting You is an owner decision (choice 45). |
+| Setup and review | Setup uses the segmented progress bar. Review now groups questions into cards and keeps the app's three-step flow. |
+| Experiments, Learn, daily cards, upgrade | The app uses shared cards and page styles. Experiments, Learn and daily cards are off in the private beta. Upgrade and paid plans are outside its design scope. |
 
 **Decisions taken from the owner's 30 Nov message** (recorded in DECISIONS.md): build D21 (the optional suspected
 meal or activity question), D22 (photo dish check, ML-07), D30 (manual food groups without AI); add a preferred name;

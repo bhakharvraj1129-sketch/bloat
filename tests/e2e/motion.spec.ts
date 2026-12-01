@@ -60,6 +60,12 @@ test.describe("motion spec", () => {
     await expect(toast).toHaveText("Bloating saved.");
     await expect(toast.locator("svg")).toHaveCount(1); // the tick
     await expect(page.locator("section[aria-live='polite']", { has: toast })).toHaveCount(1);
+    const position = await toast.evaluate((el) => {
+      const { left, width, top } = el.getBoundingClientRect();
+      return { centerOffset: Math.abs(left + width / 2 - window.innerWidth / 2), top };
+    });
+    expect(position.centerOffset).toBeLessThan(2);
+    expect(position.top).toBeLessThan(24);
   });
 
   test("with reduce motion on, nothing animates: sheets, the start page and numbers just appear", async ({ browser }) => {

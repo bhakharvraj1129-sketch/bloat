@@ -1,13 +1,14 @@
 # Handoff: Bloat Buddy, 1 Dec 2026
 
-**Codex continuation.** Start from `codex/ribbon-corrections` at `703878f` or later.
+**Codex continuation.** Start from `codex/ribbon-corrections` at `90a4332` or later.
 It contains the approved design, the Today ribbon fixes in `3b4cca2`, and the
-deterministic quarterly snapshot API test in `703878f`. The test counts below
+quarterly snapshot test fix in `1115e0f`. The test counts below
 describe the earlier `58eee4b` build. See `TEST_RESULTS.md` for newer evidence.
 Publishing and the hosted preferred-name migration still require separate approval.
 The Activity, Exercise and Bowel sheets now have sticky Save controls and keep
-their close prompts active for edits to time or period details. The remaining visual
-review and owner decisions are listed in sections 7 and 8.
+their close prompts active for edits to time or period details. The morning review,
+save confirmations and shared empty states use the prototype's styling. The
+remaining visual review and owner decisions are listed in sections 7 and 8.
 
 For whoever continues this work (a person or another AI tool). Read this first, then `CLAUDE.md`.
 Written by Claude Code at the end of the 30 Nov to 1 Dec session, because the owner's Claude Code weekly
@@ -160,15 +161,15 @@ ask the owner.
   Export, Privacy, Account). The app keeps them on one page (departure 4). Build sub-pages only if the owner wants.
 - Screens restyled only through shared components, not compared one by one with the prototype: day detail
   (`/day/[date]`), doctor report, export, experiments (switched off in the beta), Learn and daily cards (off in the
-  beta), upgrade, the setup steps' contents, the review flow, the Activity, Bowel and Exercise sheets.
+  beta), upgrade, the setup steps' contents. See the scope matrix for the remaining layout differences.
 - Add meal: the prototype's "When" uses small Today / time pills; the app keeps its own time picker (it handles
   earlier times and time zones). The prototype's camera "permission denied" state is not built: the app uses the
   phone's own file picker, which handles permission itself.
 - Computer layouts beyond Today and History (for example a detail panel beside Patterns) follow the shared grid only.
 - `SCOPE.md` (in `docs/review/2026-11-30-complete/`) has an integration status table at the top; update its
   "Tested" and "Live" columns after publishing.
-- Task list in the session (for reference): I1 foundation leftovers (toast and empty-state styles), I4 Activity /
-  Bowel / Exercise sheet footers (implemented in the Codex continuation), I5 remaining screens, I6 publish request.
+- Task list in the session (for reference): I1 shared toast and empty-state styles and I4 Activity /
+  Bowel / Exercise footers are implemented. I5 remaining screen comparisons and I6 publish request are open.
 
 ---
 
