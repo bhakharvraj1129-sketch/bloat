@@ -2,15 +2,48 @@
 // against the pass marks in the configuration: missed bloating ingredients, wrong suggestions and
 // correct "can't tell" on unclear photos. The regional Indian set is also reported on its own.
 // It never invents a result: with no evaluation set it reports that nothing was run.
-import { thresholds } from "./registry";
+import { z } from "zod";
+import { FOOD_TAG_IDS, thresholds } from "./registry";
 
 export type EvalCase = {
   id: string; set: "US" | "IN" | "CA_and_restaurant" | "photo"; regional_indian?: boolean; unclear?: boolean;
-  dish_text?: string; photo_path?: string;
+  dish_text?: string; photo_path?: string; source?: string;
   /** Food groups expected from published recipes and labels. Empty for unclear photos. */
   expected_groups: string[];
 };
-export type EvalOutput = { groups: string[]; abstain: boolean };
+const caseSchema = z.strictObject({
+  id: z.string().trim().min(1), set: z.enum(["US", "IN", "CA_and_restaurant", "photo"]),
+  source: z.url({ protocol: /^https?$/ }),
+  dish_text: z.string().trim().min(1).optional(), photo_path: z.string().min(1).optional(),
+  regional_indian: z.boolean().optional(), unclear: z.boolean().optional(),
+  expected_groups: z.array(z.enum(FOOD_TAG_IDS)),
+}).superRefine((entry, ctx) => {
+  const photo = entry.set === "photo";
+  if (photo ? !entry.photo_path || entry.dish_text : !entry.dish_text || entry.photo_path) {
+    ctx.addIssue({ code: "custom", message: "A photo case needs a photo path and a typed case needs dish text." });
+  }
+  if (entry.regional_indian && entry.set !== "IN") {
+    ctx.addIssue({ code: "custom", message: "The regional Indian subset belongs to the Indian typed set." });
+  }
+  if (entry.unclear && (!photo || entry.expected_groups.length)) {
+    ctx.addIssue({ code: "custom", message: "Only photos can be unclear, with no expected groups." });
+  }
+});
+
+export const evalManifest = z.array(caseSchema).min(1).superRefine((entries, ctx) => {
+  const ids = new Set<string>();
+  const inputs = new Set<string>();
+  for (const [index, entry] of entries.entries()) {
+    const identity = entry.photo_path ?? entry.dish_text?.normalize("NFKC").toLowerCase().replace(/\s+/g, " ");
+    if (ids.has(entry.id) || (identity && inputs.has(identity))) {
+      ctx.addIssue({ code: "custom", path: [index], message: "Duplicate case ID or input." });
+    }
+    ids.add(entry.id);
+    if (identity) inputs.add(identity);
+  }
+});
+
+export type EvalOutput = { groups: string[]; abstain: boolean; failed?: boolean };
 export type EvalRow = { case: EvalCase; output: EvalOutput };
 
 export type EvalScore = {
@@ -22,8 +55,8 @@ export type EvalScore = {
 export function score(rows: EvalRow[]): EvalScore {
   let expected = 0, missed = 0, suggested = 0, wrong = 0, unclear = 0, abstained = 0;
   for (const r of rows) {
-    if (r.case.unclear) { unclear++; if (r.output.abstain) abstained++; continue; }
-    const exp = new Set(r.case.expected_groups), got = new Set(r.output.abstain ? [] : r.output.groups);
+    if (r.case.unclear) { unclear++; if (r.output.abstain && !r.output.failed) abstained++; continue; }
+    const exp = new Set(r.case.expected_groups), got = new Set(r.output.abstain || r.output.failed ? [] : r.output.groups);
     expected += exp.size; suggested += got.size;
     for (const g of exp) if (!got.has(g)) missed++;
     for (const g of got) if (!exp.has(g)) wrong++;
@@ -53,9 +86,9 @@ export function report(rows: EvalRow[], model: string, promptVersion: string): E
   const overall = score(rows);
   const marks = thresholds.ai_test_pass;
   const pass = {
-    missed: overall.missed_rate === null ? null : overall.missed_rate <= marks.missed_max,
-    wrong: overall.wrong_rate === null ? null : overall.wrong_rate <= marks.wrong_max,
-    correct_abstain: overall.correct_abstain_rate === null ? null : overall.correct_abstain_rate >= marks.correct_abstain_min,
+    missed: overall.missed_rate === null ? null : overall.missed / overall.expected_items <= marks.missed_max,
+    wrong: overall.wrong_rate === null ? null : overall.wrong / overall.suggested_items <= marks.wrong_max,
+    correct_abstain: overall.correct_abstain_rate === null ? null : overall.correct_abstain / overall.unclear >= marks.correct_abstain_min,
   };
   const sets = setCounts(rows.map((r) => r.case));
   const by_set: Record<string, EvalScore> = {};
@@ -64,7 +97,7 @@ export function report(rows: EvalRow[], model: string, promptVersion: string): E
     ran: true, model, prompt_version: promptVersion, overall, by_set,
     regional_indian: score(rows.filter((r) => r.case.regional_indian)),
     // A pass needs every mark met AND the full set from the plan; a partial set never passes.
-    pass: { ...pass, all: pass.missed === true && pass.wrong === true && pass.correct_abstain === true && sets.complete },
+    pass: { ...pass, all: pass.missed === true && pass.wrong === true && pass.correct_abstain === true && sets.complete && rows.every((r) => !r.output.failed) },
     set_complete: sets.complete, set_counts: sets.counts,
   };
 }

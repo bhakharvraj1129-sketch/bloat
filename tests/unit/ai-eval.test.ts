@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { readFileSync } from "node:fs";
 import path from "node:path";
-import { report, score, setCounts, type EvalCase, type EvalRow } from "@/lib/ai-eval";
+import { evalManifest, report, score, setCounts, type EvalCase, type EvalRow } from "@/lib/ai-eval";
 
 const c = (id: string, set: EvalCase["set"], expected: string[], extra: Partial<EvalCase> = {}): EvalCase => ({ id, set, expected_groups: expected, ...extra });
 
@@ -16,6 +16,35 @@ describe("Meal AI accuracy harness (plan A11)", () => {
     expect(score(rows)).toEqual({ cases: 4, expected_items: 3, missed: 1, missed_rate: 0.333, suggested_items: 3, wrong: 1, wrong_rate: 0.333, unclear: 2, correct_abstain: 1, correct_abstain_rate: 0.5 });
     const r = report(rows, "test-model", "p1");
     expect(r.pass).toEqual({ missed: false, wrong: false, correct_abstain: false, all: false });
+  });
+
+  it("rejects duplicate, unsourced and mismatched reference inputs", () => {
+    const dish = { id: "in-001", set: "IN", source: "https://example.com/recipe", dish_text: "Dal makhani", expected_groups: ["TAG-04"] };
+    const image = { id: "ph-001", set: "photo", source: "https://example.com/photo", unclear: true, photo_path: "photos/ph-001.jpg", expected_groups: [] };
+    expect(evalManifest.safeParse([dish, image]).success).toBe(true);
+    expect(evalManifest.safeParse([dish, { ...dish, id: "in-002", dish_text: "  Dal  makhani " }]).success).toBe(false);
+    expect(evalManifest.safeParse([{ ...dish, source: undefined }]).success).toBe(false);
+    expect(evalManifest.safeParse([{ ...dish, expected_groups: ["fake-group"] }]).success).toBe(false);
+    expect(evalManifest.safeParse([{ ...image, photo_path: undefined }]).success).toBe(false);
+    expect(evalManifest.safeParse([{ ...dish, unclear: true }]).success).toBe(false);
+  });
+
+  it("counts a failed unclear-photo request outside correct abstentions", () => {
+    const rows: EvalRow[] = [
+      { case: c("1", "photo", [], { unclear: true }), output: { groups: [], abstain: true, failed: true } },
+      { case: c("2", "photo", [], { unclear: true }), output: { groups: [], abstain: true } },
+    ];
+    expect(score(rows)).toMatchObject({ unclear: 2, correct_abstain: 1, correct_abstain_rate: 0.5 });
+  });
+
+  it("applies thresholds before rounding displayed rates", () => {
+    const rows: EvalRow[] = Array.from({ length: 999 }, (_, i) => ({
+      case: c(`us-${i}`, "US", ["TAG-01"]),
+      output: { groups: i < 100 ? [] : ["TAG-01"], abstain: false },
+    }));
+    const result = report(rows, "m", "p");
+    expect(result.overall?.missed_rate).toBe(0.1);
+    expect(result.pass?.missed).toBe(false);
   });
 
   it("Q188 the regional Indian set is reported separately", () => {
