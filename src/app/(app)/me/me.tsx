@@ -1,4 +1,5 @@
 "use client";
+import { paymentStatusMessage } from "@/lib/domain/plan";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
@@ -66,6 +67,7 @@ export function Me({ testMode, passwordSignIn = false }: { testMode: boolean; pa
   const meds = useLoad<{ medicines: Med[] }>("/v1/medicines");
   const consents = useLoad<{ consents: Consent[] }>("/v1/consents");
   const ent = useLoad<Ent>("/v1/billing/entitlement");
+  const paymentMessage = ent.data ? paymentStatusMessage(ent.data.status, ent.data.plan) : null;
   const [sheet, setSheet] = useState<null | "habits" | "zone" | "med" | "delete" | "eye" | "goal" | "context" | "pause" | "cancel" | "password">(null);
   const profile = useSave();
   const plan = useSave();
@@ -152,7 +154,8 @@ export function Me({ testMode, passwordSignIn = false }: { testMode: boolean; pa
           <p className="t-body-strong">{pro ? "Bloat Buddy Pro" : s.paused ? "Bloat Buddy Pro (paused)" : "Bloat Buddy Free"}</p>
           {/* Pro given for testing has no subscription: nothing renews, nothing to pause or cancel. */}
           {pro && ent.data?.status === "none" && <Caption>Switched on for testing. There is no subscription, so nothing renews and nothing is charged.</Caption>}
-          {pro && ent.data && ent.data.status !== "none" && <Caption>{ent.data.status === "cancelled" ? "Cancelled. Pro stays on until" : "Renews on"} {ent.data.renews_or_ends_at ? new Date(ent.data.renews_or_ends_at).toLocaleDateString(undefined, { day: "numeric", month: "long", year: "numeric" }) : "the end of the period"}.</Caption>}
+          {paymentMessage && <p role="status" className="t-caption">{paymentMessage}</p>}
+          {pro && ent.data && ent.data.status !== "none" && ent.data.status !== "grace" && <Caption>{ent.data.status === "cancelled" ? "Cancelled. Pro stays on until" : "Renews on"} {ent.data.renews_or_ends_at ? new Date(ent.data.renews_or_ends_at).toLocaleDateString(undefined, { day: "numeric", month: "long", year: "numeric" }) : "the end of the period"}.</Caption>}
           {s.paused && ent.data && <Caption>Paused until {ent.data.pause_until ? new Date(ent.data.pause_until).toLocaleDateString(undefined, { day: "numeric", month: "long", year: "numeric" }) : "you resume"}. No charge while paused. Your records are kept.</Caption>}
           {!pro && !s.paused && <Caption>Free logging never expires. There is no trial: Free is yours to keep.</Caption>}
           {!pro && !s.paused && <Link href="/upgrade" className="inline-flex min-h-12 items-center justify-center rounded-sm bg-brand px-5 font-semibold text-on-brand no-underline">See what Pro adds</Link>}

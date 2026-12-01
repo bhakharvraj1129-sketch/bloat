@@ -6,6 +6,7 @@ import { Button, Caption, Card, ErrorState, Label, Loading, SaveStatus, Screen, 
 import { useLoad, useSave } from "@/lib/client/hooks";
 import { api } from "@/lib/client/api";
 import type { State } from "@/components/today/types";
+import { paymentStatusMessage } from "@/lib/domain/plan";
 import { experimentsOffered } from "@/lib/availability";
 
 type Ent = {
@@ -45,12 +46,13 @@ export function Upgrade({ testMode }: { testMode: boolean }) {
   if (ent.error && !ent.data) return <Screen title="Bloat Buddy Pro" back="/me"><ErrorState error={ent.error} onRetry={ent.reload} /></Screen>;
   const e = ent.data!;
   const p = e.prices;
+  const paymentMessage = paymentStatusMessage(e.status, e.plan);
 
   if (e.plan === "pro") {
     return (
       <Screen title="You have Pro" back="/me">
         {/* Pro given for testing has no subscription: nothing to manage, pause or cancel (same wording as Me). */}
-        <Card><p>Everything in Pro is switched on.</p><Caption>{e.status === "none" ? "Switched on for testing. There is no subscription, so nothing renews and nothing is charged." : "Manage, pause or cancel in You."}</Caption></Card>
+        <Card><p>Everything in Pro is switched on.</p>{paymentMessage && <p role="status">{paymentMessage}</p>}<Caption>{e.status === "none" ? "Switched on for testing. There is no subscription, so nothing renews and nothing is charged." : "Manage, pause or cancel in You."}</Caption></Card>
         {recall.data && !recall.data.offered && recall.data.meals.length > 0 && (
           <Card className="flex flex-col gap-3">
             <p className="t-body-strong">Add ingredients to your last 7 days of meals?</p>
@@ -68,6 +70,7 @@ export function Upgrade({ testMode }: { testMode: boolean }) {
   const progress = st.data?.progress;
   return (
     <Screen title="Bloat Buddy Pro" back="/me">
+      {paymentMessage && <Card><p role="status">{paymentMessage}</p></Card>}
       {progress && (
         <Card className="bg-brand-tint">
           <p>You have {progress.confirmed_days} confirmed {progress.confirmed_days === 1 ? "day" : "days"} and {progress.days_logged} {progress.days_logged === 1 ? "day" : "days"} logged. Pro shows your chart and compares your days once there are enough of them.</p>
