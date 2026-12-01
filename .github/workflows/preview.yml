@@ -230,22 +230,19 @@ jobs:
   public-staging:
     name: Build and smoke-check isolated onboarding staging
     needs: checks
-    if: github.event_name == 'workflow_dispatch' && inputs.public_staging
+    if: github.event_name == 'workflow_dispatch' && inputs.public_staging && github.ref == 'refs/heads/codex/founder-review'
     runs-on: ubuntu-latest
     timeout-minutes: 30
-    environment: bloat-public-staging
     env:
       VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
-      STAGING_PROJECT_ID: ${{ vars.BLOAT_STAGING_VERCEL_PROJECT_ID }}
+      STAGING_PROJECT_ID: prj_l8ukOu3jwlLGIp2NJa2F2t7BQPjX
       STAGING_SUPABASE_URL: https://idcaxpbyitjccsqxyzyq.supabase.co
-      STAGING_SUPABASE_KEY: ${{ vars.BLOAT_STAGING_SUPABASE_PUBLISHABLE_KEY }}
-      STAGING_PASSWORD_RESET: ${{ vars.BLOAT_STAGING_PASSWORD_RESET || '0' }}
     steps:
       - uses: actions/checkout@v5
       - name: Verify isolated staging project and access controls
         run: |
-          if [[ -z "$VERCEL_TOKEN" || ! "$STAGING_PROJECT_ID" =~ ^prj_[a-zA-Z0-9]+$ || "$STAGING_PROJECT_ID" == "$VERCEL_PROJECT_ID" || ! "$STAGING_SUPABASE_KEY" =~ ^sb_publishable_[a-zA-Z0-9_-]+$ || "$STAGING_SUPABASE_KEY" == "$HOSTED_SUPABASE_KEY" || ! "$STAGING_PASSWORD_RESET" =~ ^[01]$ ]]; then
-            echo "::error::Configure the bloat-public-staging environment with its own Vercel project and bloat-staging publishable key."
+          if [[ -z "$VERCEL_TOKEN" || ! "$STAGING_PROJECT_ID" =~ ^prj_[a-zA-Z0-9]+$ || "$STAGING_PROJECT_ID" == "$VERCEL_PROJECT_ID" ]]; then
+            echo "::error::An authorised Vercel token and a separate staging project are required."
             exit 1
           fi
           jq -e '.git.deploymentEnabled == false and (has("ignoreCommand") | not)' vercel.json >/dev/null \
@@ -253,9 +250,6 @@ jobs:
           project=$(curl -fsS -H "Authorization: Bearer $VERCEL_TOKEN" "https://api.vercel.com/v9/projects/$STAGING_PROJECT_ID?teamId=$VERCEL_ORG_ID")
           jq -e --arg id "$STAGING_PROJECT_ID" '.id == $id and .name == "bloat-staging" and .ssoProtection.deploymentType == "all" and .commandForIgnoringBuildStep == "test -n \"$VERCEL_GIT_COMMIT_SHA\""' <<< "$project" >/dev/null \
             || { echo "::error::Vercel staging must use the separate bloat-staging project with all deployments protected and Git-triggered builds skipped."; exit 1; }
-          curl -fsS -H "apikey: $STAGING_SUPABASE_KEY" "$STAGING_SUPABASE_URL/auth/v1/settings" \
-            | jq -e '.external.email == true' >/dev/null \
-            || { echo "::error::The staging key could not read settings from the isolated Supabase email provider."; exit 1; }
       - name: Build isolated Preview and verify the served commit
         run: |
           set -euo pipefail
@@ -266,10 +260,8 @@ jobs:
           vars=(
             "NEXT_PUBLIC_BLOAT_BUILD=$GITHUB_SHA"
             "NEXT_PUBLIC_SUPABASE_URL=$STAGING_SUPABASE_URL"
-            "NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY=$STAGING_SUPABASE_KEY"
             "BLOAT_TEST_LOGIN=0"
             "BLOAT_SIGN_IN_METHOD=email_code"
-            "BLOAT_PASSWORD_RESET=$STAGING_PASSWORD_RESET"
             "BLOAT_AI_PROVIDER=off"
             "BLOAT_BILLING_PROVIDER=mock"
           )

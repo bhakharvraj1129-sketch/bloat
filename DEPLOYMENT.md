@@ -229,11 +229,10 @@ values ('preview', encode(sha256(convert_to('<the secret>', 'utf8')), 'hex'));
 
 ## Protected public-onboarding staging
 
-The optional `public_staging` input of Preview runs the same repository
-checks and uses a separate GitHub Environment named `bloat-public-staging`.
-It builds on the Vercel project named `bloat-staging` and checks the protected
-deployment URL against the exact commit. The existing S1 target stays the
-default and uses the shared invite-only preview addresses.
+The optional `public_staging` input on `codex/founder-review` runs the same
+repository checks, builds on the separate Vercel project `bloat-staging` and
+checks the protected deployment URL against the exact commit. The S1 target
+stays the default and uses the shared invite-only preview addresses.
 
 1. Provision the separate Vercel project in the same team. In Deployment
    Protection set Vercel Authentication to All Deployments. Set its Ignored
@@ -241,10 +240,9 @@ default and uses the shared invite-only preview addresses.
 2. Configure `BLOAT_SERVER_SECRET` in that project's Preview environment and
    insert only its digest in the separate Supabase `bloat-staging` project.
    Apply that environment's migrations, including preferred name.
-3. Put the separate Vercel project ID and staging Supabase publishable key
-   in the GitHub environment as `BLOAT_STAGING_VERCEL_PROJECT_ID` and
-   `BLOAT_STAGING_SUPABASE_PUBLISHABLE_KEY`. Restrict the environment to the
-   trusted staging branch. Use an authorised `VERCEL_TOKEN` secret.
+3. Set `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` to the staging publishable key
+   in that Vercel project’s Preview environment. Preview’s existing
+   `VERCEL_TOKEN` secret must be authorised for the staging project.
 4. Dispatch Preview with `public_staging` enabled on the staging branch.
    The summary provides the protected URL, SHA and deployment ID after the
    signed-out smoke checks pass.
@@ -252,7 +250,7 @@ default and uses the shared invite-only preview addresses.
    as the Site URL and add the auth callback and confirm URLs from the app.
    Configure Resend with a verified From address, and install the OTP and
    recovery templates under `supabase/templates`. To test password recovery,
-   set `BLOAT_STAGING_PASSWORD_RESET=1` in the GitHub environment and dispatch
+   set `BLOAT_PASSWORD_RESET=1` in the staging project’s Preview environment and dispatch
    again. Verify signup, resend, link expiry and resets with a disposable inbox.
 
 The staging build sets `BLOAT_TEST_LOGIN=0`, email-code sign-in, AI off and mock
