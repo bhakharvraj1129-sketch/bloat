@@ -202,3 +202,30 @@ test.describe("edge cases (phone in Asia/Tokyo, account America/New_York)", () =
     expect(mealRow(meal.id)).toEqual(before);
   });
 });
+
+test("Pro can correct bowel and exercise details without changing their saved times", async ({ context }) => {
+  const { page, api } = await account(context, "America/New_York");
+  expect((await api("POST", "/v1/billing/mock-purchase", { interval: "annual" })).status).toBe(200);
+  const bowel = await api("POST", "/v1/bowel", { occurred: { mode: "now" } });
+  const exercise = await api("POST", "/v1/exercise", { type: "walking", started: { mode: "now" }, minutes: 20 });
+  expect(bowel.status).toBe(201);
+  expect(exercise.status).toBe(201);
+  const today = (await api("GET", "/v1/me/state")).body.today.date;
+  await page.goto(`/day/${today}`);
+
+  await page.getByRole("button", { name: "Edit bowel record" }).click();
+  const editBowel = page.getByRole("dialog", { name: "Edit bowel record" });
+  await editBowel.getByRole("combobox").nth(1).selectOption("not_sure");
+  await editBowel.getByRole("button", { name: "Save changes" }).click();
+  await expect(editBowel).toBeHidden();
+
+  await page.getByRole("button", { name: "Edit exercise record" }).click();
+  const editExercise = page.getByRole("dialog", { name: "Edit exercise record" });
+  await editExercise.getByRole("spinbutton", { name: "Minutes" }).fill("35");
+  await editExercise.getByRole("button", { name: "Save changes" }).click();
+  await expect(page.getByText(/35 min/)).toBeVisible();
+
+  const result = (await api("GET", `/v1/days/${today}`)).body;
+  expect(result.bowel[0]).toMatchObject({ strain: "not_sure", occurred_at: bowel.body.bowel_movement.occurred_at, revision: 2 });
+  expect(result.exercise[0]).toMatchObject({ minutes: 35, started_at: exercise.body.exercise.started_at, revision: 2 });
+});

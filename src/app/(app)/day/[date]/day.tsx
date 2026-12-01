@@ -5,7 +5,7 @@ import { Button, Caption, Card, Empty, ErrorState, Field, Label, Loading, SaveSt
 import { TimePick, AmbiguousChoice, timeMissing, type TimeValue } from "@/components/timepick";
 import { useLoad, useSave } from "@/lib/client/hooks";
 import { deviceZone } from "@/lib/client/api";
-import { label as optionLabel, question } from "@/lib/registry";
+import { label as optionLabel, optionValues, question } from "@/lib/registry";
 import { formatClock, formatClockNoted, formatDate, formatDuration, localDate, localParts } from "@/lib/time";
 import { zoneLabel } from "@/lib/regions";
 import { ChartGate } from "@/components/chart-kit";
@@ -16,12 +16,15 @@ type Ep = {
   samples: Array<{ strength: number; observed_at: string }>; warning_signs: string[]; symptoms: string[];
 };
 type MealRow = { id: string; eaten_at: string; dish_text: string; portion: string | null; ai_check_status: string; revision: number; ingredients: Array<{ name: string; group_label: string; answer: string; source: string }> };
+type BowelRow = { id: string; revision: number; occurred_at: string; stool_type: string | null; strain: string | null; complete: string | null };
+type ExerciseRow = { id: string; revision: number; started_at: string; type: string; minutes: number; intensity: string | null; meal_relation: string | null };
+type ActivityEdit = { kind: "bowel"; record: BowelRow } | { kind: "exercise"; record: ExerciseRow };
 type Data = {
   date: string; today: string; plan: string; date_format: "MM/DD" | "DD/MM"; units: "us" | "metric"; zone: string; status: string; score: number | null;
   highest_logged: number | null; provisional_zero: boolean; conflict_reason: string | null; duration_ms: number; duration_partial: boolean;
   review: null | { worst: number | null; cannot_remember: boolean; whole_day: string | null; food_coverage: string | null; late: boolean };
   episodes: Ep[]; meals: MealRow[]; activities: Array<{ id: string; activity_id: string; label: string; answer: string; source: string }>;
-  bowel: Array<{ id: string; occurred_at: string; stool_type: string | null }>; exercise: Array<{ id: string; started_at: string; type: string; minutes: number }>;
+  bowel: BowelRow[]; exercise: ExerciseRow[];
 };
 
 const STATUS: Record<string, string> = { CONFIRMED: "Confirmed", LATE: "Late review", PROVISIONAL: "Provisional", CONFLICT: "Check this day", UNKNOWN: "No score" };
@@ -42,6 +45,7 @@ export function DayDetail({ date }: { date: string }) {
   const { data, error, loading, reload } = useLoad<Data>(`/v1/days/${date}`);
   const [editEp, setEditEp] = useState<Ep | null>(null);
   const [editMeal, setEditMeal] = useState<MealRow | null>(null);
+  const [editActivity, setEditActivity] = useState<ActivityEdit | null>(null);
   // What the Delete sheet removes: a record (DELETE path), or a habit answer (removed from the day, so it becomes unknown).
   const [confirm, setConfirm] = useState<{ path: string; what: string; rev?: number; habit?: string; note?: string } | null>(null);
   const del = useSave();
@@ -165,12 +169,14 @@ export function DayDetail({ date }: { date: string }) {
             {data.bowel.map((b) => (
               <li key={b.id} className="flex flex-wrap items-center justify-between gap-3 border-b border-line py-2 last:border-0">
                 <span>Bowel movement{b.stool_type ? `: ${optionLabel("BW-02", b.stool_type).toLowerCase()}` : ""} <span className="t-caption">· {clock(b.occurred_at)}</span></span>
+                {data.plan === "pro" && <button type="button" className="min-h-11 px-2 font-semibold" aria-label="Edit bowel record" onClick={() => setEditActivity({ kind: "bowel", record: b })}>Edit</button>}
                 <button type="button" className="min-h-11 px-2 font-semibold text-alert" onClick={() => setConfirm({ path: `/v1/bowel/${b.id}`, what: "this bowel record" })}>Delete</button>
               </li>
             ))}
             {data.exercise.map((x) => (
               <li key={x.id} className="flex flex-wrap items-center justify-between gap-3 border-b border-line py-2 last:border-0">
                 <span>{optionLabel("EX-01", x.type)}, {x.minutes} min <span className="t-caption">· {clock(x.started_at)}</span></span>
+                {data.plan === "pro" && <button type="button" className="min-h-11 px-2 font-semibold" aria-label="Edit exercise record" onClick={() => setEditActivity({ kind: "exercise", record: x })}>Edit</button>}
                 <button type="button" className="min-h-11 px-2 font-semibold text-alert" onClick={() => setConfirm({ path: `/v1/exercise/${x.id}`, what: "this exercise record" })}>Delete</button>
               </li>
             ))}
@@ -191,6 +197,8 @@ export function DayDetail({ date }: { date: string }) {
 
       {editEp && <EpisodeEdit ep={editEp} zone={data.zone} clock={clock} onClose={() => setEditEp(null)} onSaved={() => { setEditEp(null); reload(); }} />}
       {editMeal && <MealEdit meal={editMeal} zone={data.zone} clock={clock} onClose={() => setEditMeal(null)} onSaved={() => { setEditMeal(null); reload(); }} />}
+
+      {editActivity && <ActivityRecordEdit edit={editActivity} zone={data.zone} clock={clock} onClose={() => setEditActivity(null)} onSaved={() => { setEditActivity(null); reload(); }} />}
 
       <Sheet open={!!confirm} onOpenChange={(o) => { if (!o) { setConfirm(null); del.reset(); } }} title="Delete this?">
         <p>This removes {confirm?.what} for good. Anything worked out from it is recalculated.</p>
@@ -286,6 +294,61 @@ function MealEdit({ meal, zone, clock, onClose, onSaved }: { meal: MealRow; zone
       <SaveStatus state={save.state} error={save.error?.code === "AMBIGUOUS_TIME" ? null : save.error} onCheck={async () => { if ((await save.check()).ok) onSaved(); }} />
       {save.error?.code === "REVISION_CONFLICT" && <Button variant="secondary" onClick={onSaved}>Reload this day</Button>}
       <Button disabled={!text.trim() || timeMissing(when) || save.saving} onClick={() => submit()}>{save.saving ? "Saving…" : "Save changes"}</Button>
+    </Sheet>
+  );
+}
+
+function ActivityRecordEdit({ edit, zone, clock, onClose, onSaved }: {
+  edit: ActivityEdit; zone: string; clock: (iso: string) => string; onClose: () => void; onSaved: () => void;
+}) {
+  const fields = edit.kind === "bowel" ? [
+    { id: "BW-02", key: "stool_type", value: edit.record.stool_type, skip: ["skip"] },
+    { id: "BW-03", key: "strain", value: edit.record.strain, skip: ["skip"] },
+    { id: "BW-04", key: "complete", value: edit.record.complete, skip: ["skip"] },
+  ] : [
+    { id: "EX-01", key: "type", value: edit.record.type, required: true },
+    { id: "EX-04", key: "intensity", value: edit.record.intensity, skip: ["skip"] },
+    { id: "EX-05", key: "meal_relation", value: edit.record.meal_relation, skip: ["skip"] },
+  ];
+  const original = edit.kind === "bowel" ? edit.record.occurred_at : edit.record.started_at;
+  const originalMinutes = edit.kind === "exercise" ? String(edit.record.minutes) : "";
+  const [values, setValues] = useState<Record<string, string>>(Object.fromEntries(fields.map((field) => [field.key, field.value ?? ""])));
+  const [minutes, setMinutes] = useState(originalMinutes);
+  const [when, setWhen] = useState<TimeValue | null>(null);
+  const save = useSave();
+  const changed = fields.filter((field) => values[field.key] !== (field.value ?? ""));
+  const changedMinutes = minutes !== originalMinutes;
+  const dirty = changed.length > 0 || changedMinutes || when !== null;
+  const validMinutes = edit.kind === "bowel" || (/^\d+$/.test(minutes) && Number(minutes) >= 1 && Number(minutes) <= 1440);
+
+  async function submit(offset?: number) {
+    if (!dirty || !validMinutes || timeMissing(when) || save.saving) return;
+    const body = Object.fromEntries(changed.map((field) => [field.key, values[field.key] || null])) as Record<string, unknown>;
+    if (changedMinutes) body.minutes = Number(minutes);
+    if (when) body[edit.kind === "bowel" ? "occurred" : "started"] = { ...when, ...(offset === undefined ? {} : { offset_min: offset }) };
+    if (await save.run("PATCH", `/v1/${edit.kind}/${edit.record.id}`, body, { ifMatch: edit.record.revision })) onSaved();
+  }
+
+  return (
+    <Sheet open onOpenChange={(open) => { if (!open) onClose(); }} title={edit.kind === "bowel" ? "Edit bowel record" : "Edit exercise record"}
+      dirty={dirty} busy={save.saving}
+      footer={<>
+        <SaveStatus state={save.state} error={save.error?.code === "AMBIGUOUS_TIME" ? null : save.error} onCheck={async () => { if ((await save.check()).ok) onSaved(); }} />
+        {save.error?.code === "REVISION_CONFLICT" && <Button variant="secondary" onClick={onSaved}>Reload this day</Button>}
+        <Button disabled={!dirty || !validMinutes || timeMissing(when) || save.saving} onClick={() => submit()}>{save.saving ? "Saving…" : "Save changes"}</Button>
+      </>}>
+      <SavedTimePick name="When" saved={original} savedText={clock(original)} zone={zone} value={when} onChange={setWhen} />
+      {fields.map((field) => (
+        <Field key={field.key} label={question(field.id).prompt}>
+          <select className={inputClass} value={values[field.key]} onChange={(e) => setValues({ ...values, [field.key]: e.target.value })}>
+            {!field.required && <option value="">Not answered</option>}
+            {optionValues(field.id).filter((value) => !field.skip?.includes(value)).map((value) =>
+              <option key={value} value={value}>{optionLabel(field.id, value)}</option>)}
+          </select>
+        </Field>
+      ))}
+      {edit.kind === "exercise" && <Field label="Minutes"><input className={inputClass} inputMode="numeric" type="number" min={1} max={1440} value={minutes} onChange={(e) => setMinutes(e.target.value)} /></Field>}
+      <AmbiguousChoice error={save.error} onChoose={(offset) => submit(offset)} />
     </Sheet>
   );
 }

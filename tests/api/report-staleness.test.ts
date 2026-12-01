@@ -70,6 +70,26 @@ describe("R1: deleting or correcting any record flags the stored reports that us
     await expectRevoked(u, rep, "bloating deleted");
   });
 
+  it("bowel and exercise corrections preserve times, reject stale edits and revoke reports", async () => {
+    const other = await proUser();
+    const originals = [
+      { path: "bowel", record: (await dayData(day(2))).bowel[0], patch: { strain: "not_sure" }, date: day(2), time: "occurred_at" },
+      { path: "exercise", record: (await dayData(day(3))).exercise[0], patch: { minutes: 35 }, date: day(3), time: "started_at" },
+    ];
+    for (const { path, record, patch, date, time } of originals) {
+      const rep = await share(u, day(0), day(5));
+      const endpoint = `/v1/${path}/${record.id}`;
+      const opts = { now: NOW, ifMatch: record.revision };
+      expect((await call(other, "PATCH", endpoint, patch, opts)).status).toBe(404);
+      const edited = await call(u, "PATCH", endpoint, patch, opts);
+      expect(edited.status, JSON.stringify(edited.body)).toBe(200);
+      expect(edited.body.revision).toBe(record.revision + 1);
+      expect((await call(u, "PATCH", endpoint, patch, opts)).status).toBe(409);
+      expect((await dayData(date))[path][0]).toMatchObject({ ...patch, [time]: record[time], revision: record.revision + 1 });
+      await expectRevoked(u, rep, path + " corrected");
+    }
+  });
+
   it("a bowel record deleted", async () => {
     const rep = await share(u, day(0), day(5));
     expect((await call(u, "DELETE", `/v1/bowel/${(await dayData(day(2))).bowel[0].id}`, undefined, { now: NOW })).status).toBe(204);

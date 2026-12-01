@@ -36,8 +36,8 @@ It did not exercise signed-in hosted screens or real devices.
 | 20 | Today, Add meal | core, mutations, slice-a-meals | Typed and manual on. Photo is off. New picker, preview and capture controls are in this candidate. |
 | 21 | Add meal, ingredient review | core, mutations, slice-c-meal-ai, photo-cleanup | Off. Mock/fixture paths exist. Real AI accuracy gate pending. |
 | 22 | Today, Add activity | today, mutations, slice-bd-pro | On. Times on daily habit taps are D23. |
-| 23 | Today, exercise dialog | today, mutations, slice-bd-pro | Pro. POST and DELETE present. Editing is missing. |
-| 24 | Today, bowel dialog | today, mutations, slice-bd-pro | Pro. POST and DELETE present. Editing is missing. |
+| 23 | Today, exercise dialog | today, mutations, slice-bd-pro | Pro. Create, edit and delete are implemented in the candidate. |
+| 24 | Today, bowel dialog | today, mutations, slice-bd-pro | Pro. Create, edit and delete are implemented in the candidate. |
 | 25 | `/review/[date]` | core, mutations, slice-a-days | On. |
 | 26 | `/history` | history, charts, accessibility | On. Pro chart respects Hide charts. |
 | 27 | `/day/[date]` | history, time-edits, mutations | On. Additional editable fields are D24. |
@@ -64,8 +64,7 @@ requires approval to apply on `bloat-test`.
 
 The route inventory below records the code surface. The same S1 flags as the screen table apply.
 The planned `POST /v1/meal-photos/analyze` operation is combined into `POST /v1/meal-photos` so
-photos can go straight to in-memory cleaning and the check. Exercise and bowel edit methods are
-missing. Recalled foods currently use the implemented `GET/PUT` contract. Pause, resume, cancel,
+photos can go straight to in-memory cleaning and the check. The candidate adds revision-checked exercise and bowel PATCH methods and invalidates affected stored reports and share links. Recalled foods currently use the implemented `GET/PUT` contract. Pause, resume, cancel,
 ordering and webhook handling currently have synthetic billing evidence only. Provider checkout
 still returns an unavailable response. The founder queue exists in the repo but is off on the
 preview. Content publishing, processor notifications and a real restore rehearsal remain open.
@@ -82,7 +81,7 @@ preview. Content publishing, processor notifications and a real restore rehearsa
 | `/v1/billing/pause` | POST |
 | `/v1/billing/resume` | POST |
 | `/v1/billing/webhook` | POST |
-| `/v1/bowel/[id]` | DELETE |
+| `/v1/bowel/[id]` | DELETE, PATCH |
 | `/v1/bowel` | POST |
 | `/v1/cards/[id]/feedback` | POST |
 | `/v1/cards/today` | GET |
@@ -104,7 +103,7 @@ preview. Content publishing, processor notifications and a real restore rehearsa
 | `/v1/episodes/[id]/symptoms` | POST |
 | `/v1/episodes/[id]/warning-signs` | POST |
 | `/v1/episodes` | POST |
-| `/v1/exercise/[id]` | DELETE |
+| `/v1/exercise/[id]` | DELETE, PATCH |
 | `/v1/exercise` | POST |
 | `/v1/experiments/[id]/add-back` | POST |
 | `/v1/experiments/[id]/days` | POST |
