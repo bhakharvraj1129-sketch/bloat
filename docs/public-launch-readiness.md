@@ -209,6 +209,24 @@ The request sequence identified the state-to-History waterfall on Today. The can
 day summaries in the state response. The other timing differences are from a small, variable
 sample. Log opening measured slower in this run and needs a repeat on a real mobile device.
 
+## Isolated staging verification
+
+On 1 Dec 2026, `bloat-staging` received all eight migrations, including the optional
+preferred name, account deletion, and atomic founder review. The production-mode
+app at `4a9cd1d` was run locally against this hosted Supabase project. Two confirmed
+fictional accounts passed password sign-in, onboarding, empty preferred name,
+preferred-name persistence after a fresh sign-in, row-level profile isolation,
+and owner-only export with the right meal contents. Deleting both accounts
+invalidated app access and Auth refresh tokens. Direct database checks found
+zero remaining fixture accounts and zero remaining fixture photo objects. This
+exercise used no email and no existing tester account.
+
+The owner chose Resend. Staging needs a From address on a domain verified in
+Resend, custom SMTP configured in Supabase Auth, the repository email templates,
+and approved staging callback URLs. Verification, resend, password reset and
+expired-link behavior still need testing with a real staging inbox. Staging
+migration approval applies to `bloat-staging` only.
+
 ## Safety-source verification on 1 Dec 2026
 
 - Rechecked the original bloating source and the emergency, urgent and routine categories. The
