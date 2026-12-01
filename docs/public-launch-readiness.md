@@ -216,9 +216,10 @@ preferred name, account deletion, and atomic founder review. The production-mode
 app at `4a9cd1d` was run locally against this hosted Supabase project. Two confirmed
 fictional accounts passed password sign-in, onboarding, empty preferred name,
 preferred-name persistence after a fresh sign-in, row-level profile isolation,
-and owner-only export with the right meal contents. Deleting both accounts
-invalidated app access and Auth refresh tokens. Direct database checks found
-zero remaining fixture accounts and zero remaining fixture photo objects. This
+and owner-only export with the right meal contents. A second pair also passed
+Auth refresh, sign-out, doctor report and PDF isolation, and creating a
+consented share. Deletion revoked the share, app access and Auth refresh tokens.
+Direct database checks found zero remaining fixture accounts and photo objects. This
 exercise used no email and no existing tester account.
 
 The owner chose Resend. Staging needs a From address on a domain verified in
@@ -263,6 +264,16 @@ refund, dispute and expiry cases. A return URL alone must never grant Pro. Verif
 provider event ID deduplication, ordered updates, stale delivery, rejected currency, a mismatch
 between the account's residence and billing country, and continued Free logging after downgrade.
 Use provider-issued test payment methods and repository synthetic accounts.
+
+For India, load test-mode credentials into the environment through a secret
+store and run `pnpm exec tsx scripts/razorpay-sandbox-preflight.mts`. It accepts
+`BLOAT_RAZORPAY_TEST_KEY_ID`, `BLOAT_RAZORPAY_TEST_KEY_SECRET` and the three
+`BLOAT_RAZORPAY_TEST_PLAN_{MONTHLY,THREE_MONTH,ANNUAL}` IDs. It reads the plan
+prices, currency and intervals from Razorpay and compares them with the
+approved app tariff. It rejects live keys, never creates a subscription, and
+does not print credentials or plan IDs. Run the checkout and lifecycle tests
+separately. [Razorpay plan API](https://razorpay.com/docs/api/payments/subscriptions/fetch-plan/) ·
+[Razorpay subscription webhooks](https://razorpay.com/docs/webhooks/subscriptions/)
 
 ### Unit economics worksheet
 
