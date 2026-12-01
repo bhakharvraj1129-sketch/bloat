@@ -219,6 +219,7 @@ preferred-name persistence after a fresh sign-in, row-level profile isolation,
 and owner-only export with the right meal contents. A second pair also passed
 Auth refresh, sign-out, doctor report and PDF isolation, and creating a
 consented share. Deletion revoked the share, app access and Auth refresh tokens.
+Deletion was also checked with a legacy photo in a nested Storage folder.
 Direct database checks found zero remaining fixture accounts and photo objects. This
 exercise used no email and no existing tester account.
 

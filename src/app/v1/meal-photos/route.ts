@@ -1,3 +1,4 @@
+import { createHash } from "node:crypto";
 import { ApiError, ok, route } from "@/server/http";
 import { loadUser } from "@/server/userdata";
 import { runCheck } from "@/server/ai/check";
@@ -34,7 +35,9 @@ export const POST = route({ capability: "recording", feature: "meal_photos" }, a
   });
   let kept = false;
   if (u.profile.keep_meal_photos) {
-    const path = `${ctx.userId}/${saveKey}.jpg`;
+    // The API's save key remains unchanged for deduplication. Keep object paths flat.
+    const objectKey = /^[a-zA-Z0-9_-]+$/.test(saveKey) ? saveKey : `encoded.${createHash("sha256").update(saveKey).digest("hex")}`;
+    const path = `${ctx.userId}/${objectKey}.jpg`;
     const up = await ctx.db.storage.from("meal-photos").upload(path, prepared, { contentType: "image/jpeg", upsert: true });
     kept = !up.error;
     if (kept) {

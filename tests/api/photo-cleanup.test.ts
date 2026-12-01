@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { execFileSync } from "node:child_process";
 import { randomUUID } from "node:crypto";
 import sharp from "sharp";
-import { BASE, call, proUser, srvRpc, type User } from "./helpers";
+import { asUser, BASE, call, proUser, srvRpc, type User } from "./helpers";
 
 // Deleting an account must also delete its kept meal photos (plan: "records, photos ... deleted";
 // "Never keeps health data after deletion"). These checks make the storage service fail while the
@@ -68,6 +68,16 @@ describe("Delete account: kept meal photos", () => {
     const r = await remove(u);
     expect(r.status).toBe(200);
     expect(r.body).toEqual({ deleted: true });
+    expect([rows(u.id), filesOnDisk(u.id), accounts(u.id)]).toEqual([0, 0, 0]);
+  });
+
+  it("removes legacy photos stored below virtual folders before deleting the account", async () => {
+    const u = await accountWithPhotos(1);
+    const jpeg = await sharp({ create: { width: 16, height: 16, channels: 3, background: "green" } }).jpeg().toBuffer();
+    const uploaded = await asUser(u).storage.from("meal-photos").upload(`${u.id}/legacy/2026/photo.jpg`, jpeg, { contentType: "image/jpeg" });
+    expect(uploaded.error).toBeNull();
+    expect([rows(u.id), filesOnDisk(u.id)]).toEqual([2, 2]);
+    expect((await remove(u)).status).toBe(200);
     expect([rows(u.id), filesOnDisk(u.id), accounts(u.id)]).toEqual([0, 0, 0]);
   });
 
