@@ -227,6 +227,37 @@ values ('preview', encode(sha256(convert_to('<the secret>', 'utf8')), 'hex'));
 4. Create a Vercel project from this repo, framework Next.js, and add the variables above for Preview, with `BLOAT_TEST_LOGIN=0`. Set its Ignored Build Step to `test -n "$VERCEL_GIT_COMMIT_SHA"` (`vercel.json` already switches Git builds off).
 5. Add the `VERCEL_TOKEN` repository secret (above) and publish only through the Preview workflow; its hosted checks include "opens with no Vercel login" and "nobody can create an account".
 
+## Protected public-onboarding staging
+
+The optional `public_staging` input of Preview runs the same repository
+checks and uses a separate GitHub Environment named `bloat-public-staging`.
+It builds on the Vercel project named `bloat-staging` and checks the protected
+deployment URL against the exact commit. The existing S1 target stays the
+default and uses the shared invite-only preview addresses.
+
+1. Provision the separate Vercel project in the same team. In Deployment
+   Protection set Vercel Authentication to All Deployments. Set its Ignored
+   Build Step to `test -n "$VERCEL_GIT_COMMIT_SHA"` and enable system env exposure.
+2. Configure `BLOAT_SERVER_SECRET` in that project's Preview environment and
+   insert only its digest in the separate Supabase `bloat-staging` project.
+   Apply that environment's migrations, including preferred name.
+3. Put the separate Vercel project ID and staging Supabase publishable key
+   in the GitHub environment as `BLOAT_STAGING_VERCEL_PROJECT_ID` and
+   `BLOAT_STAGING_SUPABASE_PUBLISHABLE_KEY`. Restrict the environment to the
+   trusted staging branch. Use an authorised `VERCEL_TOKEN` secret.
+4. Dispatch Preview with `public_staging` enabled on the staging branch.
+   The summary provides the protected URL, SHA and deployment ID after the
+   signed-out smoke checks pass.
+5. In the separate Supabase project's Auth settings, add that protected URL
+   as the Site URL and add the auth callback and confirm URLs from the app.
+   Configure Resend with a verified From address, and install the OTP and
+   recovery templates under `supabase/templates`. To test password recovery,
+   set `BLOAT_STAGING_PASSWORD_RESET=1` in the GitHub environment and dispatch
+   again. Verify signup, resend, link expiry and resets with a disposable inbox.
+
+The staging build sets `BLOAT_TEST_LOGIN=0`, email-code sign-in, AI off and mock
+billing. Use fictional data and stage-only accounts for signed-in checks.
+
 ## Replace a key
 
 Make the new key, set it in Vercel, publish through the Preview workflow (start it by hand), check one request works, then delete the old key at the provider. For `BLOAT_SERVER_SECRET`: insert the new hash first, publish with the new value, then delete the old row from `private.server_secrets`.
