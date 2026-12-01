@@ -38,7 +38,7 @@ export function BloatCard({ state, change, none, onLog, onOngoing, onEnd, onNone
   const meals = state.timeline.filter((t) => t.kind === "meal" && t.at).map((t) => Date.parse(t.at!));
   const acts = state.timeline.filter((t) => t.kind === "activity" && t.at).map((t) => Date.parse(t.at!));
   const now = ep ? ep.samples[ep.samples.length - 1]?.strength ?? ep.current_strength : null;
-  const chip = kind === "nothing" ? <Pill>Nothing logged yet</Pill>
+  const chip = kind === "nothing" ? null
     : kind === "none" ? <Pill tone="brand">No bloating so far</Pill>
     : kind === "ended" ? <Pill>{last?.ended_at ? `Ended ${clock(last.ended_at)}` : "Ended"}</Pill>
     : <Pill tone="brand"><span aria-hidden className="h-1.5 w-1.5 rounded-full bg-brand" />Ongoing · {formatDuration(clockNow - Date.parse(ep!.started_at))}</Pill>;
@@ -55,7 +55,7 @@ export function BloatCard({ state, change, none, onLog, onOngoing, onEnd, onNone
       <div className="flex items-center justify-between gap-2">
         <h2 id="feeling" className="t-section">Bloating today</h2>
         <AnimatePresence mode="wait" initial={false}>
-          <motion.span key={kind} initial={reduceMotion ? false : { opacity: 0, y: -4 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: reduceMotion ? 1 : 0 }} transition={{ duration: reduceMotion ? 0 : 0.15 }}>{chip}</motion.span>
+          {chip && <motion.span key={kind} initial={reduceMotion ? false : { opacity: 0, y: -4 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: reduceMotion ? 1 : 0 }} transition={{ duration: reduceMotion ? 0 : 0.15 }}>{chip}</motion.span>}
         </AnimatePresence>
       </div>
 

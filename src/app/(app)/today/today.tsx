@@ -18,7 +18,15 @@ import { ActivitySheet, BowelSheet, ExerciseSheet } from "@/components/today/act
 import { ProToday } from "@/components/today/pro";
 import { question, tagLabel } from "@/lib/registry";
 import { SmoothList } from "@/components/glide";
-const DayDetail = dynamic(() => import("../day/[date]/day").then((module) => module.DayDetail), { loading: () => <Loading what="Loading diary entries" /> });
+import type { DayData } from "../day/[date]/day";
+
+const DayDetailContent = dynamic(() => import("../day/[date]/day").then((module) => module.DayDetailContent), { loading: () => <Loading what="Loading diary entries" /> });
+
+function PastDay({ date }: { date: string }) {
+  // Start the read as soon as a date is selected, alongside the editor bundle.
+  const load = useLoad<DayData>(`/v1/days/${date}`);
+  return <DayDetailContent date={date} load={load} embedded />;
+}
 
 type SheetName = null | "choose" | "log" | "ongoing" | "end" | "end-earlier" | "still" | "meal" | "activity" | "exercise" | "bowel";
 
@@ -243,13 +251,10 @@ export function Today() {
     </section>
   );
 
-  const timeline = (
+  const timeline = state.timeline.length > 0 && (
     <section aria-labelledby="so-far" className="flex flex-col gap-2">
       <div className="flex items-baseline justify-between px-1"><h2 id="so-far" className="t-section">Today so far</h2>{state.timeline.length > 0 && <Link href={`/day/${today.date}`} className="text-[0.9375rem] font-semibold text-brand-text no-underline">Edit today&apos;s entries</Link>}</div>
-      {state.timeline.length === 0 ? (
-        <Caption className="px-1">Nothing logged yet.</Caption>
-      ) : (
-        <SmoothList className="@container relative flex flex-col gap-2">
+      <SmoothList className="@container relative flex flex-col gap-2">
           {state.timeline.map((t) => (
             // At 200% zoom or larger text the time goes above its card, so nothing runs off the screen.
             <li key={`${t.kind}-${t.id}`} className="flex items-center gap-3 @max-[20rem]:flex-col @max-[20rem]:items-stretch @max-[20rem]:gap-1">
@@ -264,8 +269,7 @@ export function Today() {
               </div>
             </li>
           ))}
-        </SmoothList>
-      )}
+      </SmoothList>
     </section>
   );
 
@@ -306,7 +310,7 @@ export function Today() {
       {state.paused && <Card><p className="t-body-strong">Pro is paused</p><Caption>Your records are kept and free logging keeps working. <Link href="/me">Resume in You</Link></Caption></Card>}
       {!!state.consents_due?.length && <Reconfirm due={state.consents_due} onDone={() => { savedToast("Confirmed. Thank you."); reload(); }} />}
       <div className={cx("grid grid-cols-1 items-start gap-5", viewingToday && "lg:grid-cols-[minmax(0,1fr)_22rem] lg:gap-7")}>
-        <div className="flex min-w-0 flex-col gap-5">{head}{viewingToday ? <>{card}{log}{timeline}</> : <DayDetail key={selected} date={selected} embedded />}</div>
+        <div className="flex min-w-0 flex-col gap-5">{head}{viewingToday ? <>{card}{log}{timeline}</> : <PastDay key={selected} date={selected} />}</div>
         {viewingToday && <aside className="flex flex-col gap-5 lg:pt-6">{forYou}</aside>}
       </div>
 
