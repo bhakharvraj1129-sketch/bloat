@@ -269,14 +269,18 @@ jobs:
           for binding in "${vars[@]}"; do
             env_args+=(--env "$binding" --build-env "$binding")
           done
-          url=$(npx --yes "$VERCEL_CLI" deploy --yes --token "$VERCEL_TOKEN" --meta commit="$GITHUB_SHA" --meta source=public-staging-workflow "${env_args[@]}" 2>"$RUNNER_TEMP/staging-deploy.log") \
+          url=$(npx --yes "$VERCEL_CLI" deploy --yes --environment preview --token "$VERCEL_TOKEN" --meta commit="$GITHUB_SHA" --meta source=public-staging-workflow "${env_args[@]}" 2>"$RUNNER_TEMP/staging-deploy.log") \
             || { echo "::error::Staging Vercel build failed. Inspect the project deployment log."; exit 1; }
           [[ "$url" =~ ^https://[a-z0-9.-]+\.vercel\.app$ ]]
-          anonymous_status=$(curl -sS -o /dev/null -w '%{http_code}' "$url/v1/version")
-          [ "$anonymous_status" = 401 ] || { echo "::error::Anonymous request did not encounter Vercel Authentication."; exit 1; }
+          read -r anonymous_status auth_location < <(curl -sS -o /dev/null -w '%{http_code} %{redirect_url}\n' "$url/v1/version")
+          if [[ "$anonymous_status" != 401 && ! ("$anonymous_status" == 302 && "$auth_location" == https://vercel.com/sso-api\?*) ]]; then
+            echo "::error::Anonymous request did not encounter Vercel Authentication (HTTP $anonymous_status)."
+            exit 1
+          fi
           deployment=$(curl -fsS -H "Authorization: Bearer $VERCEL_TOKEN" "https://api.vercel.com/v13/deployments/${url#https://}?teamId=$VERCEL_ORG_ID")
-          id=$(jq -er --arg sha "$GITHUB_SHA" --arg project "$STAGING_PROJECT_ID" 'select(.meta.commit == $sha and .projectId == $project and .readyState == "READY" and .target != "production") | .id' <<< "$deployment")
-          stage_curl() { npx --yes "$VERCEL_CLI" curl --token "$VERCEL_TOKEN" "$url$1" --silent --show-error; }
+          id=$(jq -er --arg sha "$GITHUB_SHA" --arg project "$STAGING_PROJECT_ID" 'select(.meta.commit == $sha and .projectId == $project and .readyState == "READY" and .target != "production") | .id' <<< "$deployment") \
+            || { echo "::error::Staging deployment metadata did not match the expected Preview commit and project."; exit 1; }
+          stage_curl() { npx --yes "$VERCEL_CLI" curl --token "$VERCEL_TOKEN" "$url$1" -- --silent --show-error; }
           served=$(stage_curl /v1/version | jq -er '.build')
           [ "$served" = "$GITHUB_SHA" ] || { echo "::error::The staging endpoint did not return the intended commit."; exit 1; }
           stage_curl /sign-in > "$RUNNER_TEMP/staging-sign-in.html"
