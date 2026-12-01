@@ -1,10 +1,12 @@
 # Handoff: Bloat Buddy, 1 Dec 2026
 
-**Codex continuation.** Start from `codex/ribbon-corrections` at `90a4332` or later.
+**Codex continuation.** Start from `codex/ribbon-corrections` at `f332331` or later.
 It contains the approved design, the Today ribbon fixes in `3b4cca2`, and the
 quarterly snapshot test fix in `1115e0f`. The test counts below
 describe the earlier `58eee4b` build. See `TEST_RESULTS.md` for newer evidence.
-Publishing and the hosted preferred-name migration still require separate approval.
+The owner approved S1 preview publishing. [Run 34](https://github.com/bhakharvraj1129-sketch/bloat/actions/runs/46630070981) published `f332331`
+as `dpl_DPTXKL4xgwnwvP7aJ9ZZ7pSwG1xr`. All six post-publish smoke checks passed.
+The hosted preferred-name migration still requires separate approval.
 The Activity, Exercise and Bowel sheets now have sticky Save controls and keep
 their close prompts active for edits to time or period details. The morning review,
 save confirmations and shared empty states use the prototype's styling. The

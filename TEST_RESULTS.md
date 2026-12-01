@@ -1,8 +1,61 @@
 # Test results
 
-Last run: 1 Dec 2026 (the approved design built into the app, candidate `58eee4b`, working branch, local only; see the first section). Before that: 30 Nov 2026 (the complete prototype and the agreed missing features, working branch, local only). Before that: 29 Nov 2026 (the integrated candidate's second verification round, commit `04c3fa7`, local only, not published; see the first section). Before that: 29 Nov 2026 (the integrated review candidate: charts, motion and app experience, local only on branch `patterns-charts`, not published; see the first section). Before that: 29 Nov 2026 (Balloons on Possible triggers, local only on branch `patterns-charts`, not published; see the first section). Before that: 28 Nov 2026 (the outside review checked and fixed, the interface review and the stronger gate, commit `96c31de`, published by run 26 as `dpl_DnksGeN4cRVvviFHtwyeAW1vQwdL`). Before that: charts, graphs and pattern diagrams, commit `0bfa329`, published by run 25 as `dpl_7aBmbLFDaUjXm6WBcfqWm2XKDKG1`. Before that: the animated start page with before-and-after and flip cards, commit `0fc6d11`, published by run 24 as `dpl_9ZxDR1j2tSNyrWqDRtqT1RB6CV9C` (run 23 did not publish). Before that: the motion and design pass, commit `7953a6a`, published by run 22 as `dpl_FCsJjMaBkxJ87uNHu8tKyK8MUvGK`. Before that: 27 Nov 2026 (the owner's answers D33 to D35 and the state list, commit `c91169c`, published by run 21 as `dpl_9Gxh4m9E7Pf4d3nqvDoRnauck6R9`). Before that: design v2, commit `3120a26`, run 20. Before that: the first invited acceptance round, commit `35c947b`. The newest results are first; older sections follow. Local, CI and hosted results are kept apart below. Synthetic accounts and mock billing everywhere; labelled mock AI in local tests only (the candidate has AI off).
+Latest: 1 Dec 2026 (Codex continuation, candidate `f332331`, below). Before that: 1 Dec 2026 (the approved design built into the app, candidate `58eee4b`, working branch, local only; see the first section). Before that: 30 Nov 2026 (the complete prototype and the agreed missing features, working branch, local only). Before that: 29 Nov 2026 (the integrated candidate's second verification round, commit `04c3fa7`, local only, not published; see the first section). Before that: 29 Nov 2026 (the integrated review candidate: charts, motion and app experience, local only on branch `patterns-charts`, not published; see the first section). Before that: 29 Nov 2026 (Balloons on Possible triggers, local only on branch `patterns-charts`, not published; see the first section). Before that: 28 Nov 2026 (the outside review checked and fixed, the interface review and the stronger gate, commit `96c31de`, published by run 26 as `dpl_DnksGeN4cRVvviFHtwyeAW1vQwdL`). Before that: charts, graphs and pattern diagrams, commit `0bfa329`, published by run 25 as `dpl_7aBmbLFDaUjXm6WBcfqWm2XKDKG1`. Before that: the animated start page with before-and-after and flip cards, commit `0fc6d11`, published by run 24 as `dpl_9ZxDR1j2tSNyrWqDRtqT1RB6CV9C` (run 23 did not publish). Before that: the motion and design pass, commit `7953a6a`, published by run 22 as `dpl_FCsJjMaBkxJ87uNHu8tKyK8MUvGK`. Before that: 27 Nov 2026 (the owner's answers D33 to D35 and the state list, commit `c91169c`, published by run 21 as `dpl_9Gxh4m9E7Pf4d3nqvDoRnauck6R9`). Before that: design v2, commit `3120a26`, run 20. Before that: the first invited acceptance round, commit `35c947b`. The newest results are first; older sections follow. Local, CI and hosted results are kept apart below. Synthetic accounts and mock billing everywhere; labelled mock AI in local tests only (the candidate has AI off).
 
 Each result is one of: **passed** (it ran and the outcome was right), **expected failure** (marked to fail until a known defect is fixed; never counted as passed), **skipped** (did not run), **failed**, or **not performed** (nobody has run it).
+
+## Codex continuation (1 Dec 2026): candidate `f332331`
+
+[Draft pull request #1](https://github.com/bhakharvraj1129-sketch/bloat/pull/1) ·
+[GitHub checks, run 33](https://github.com/bhakharvraj1129-sketch/bloat/actions/runs/46625490402).
+The pull request ran the checks with synthetic accounts and skipped the deployment jobs.
+It passed typecheck, lint (0 errors, 5 warnings) and the build.
+
+| Suite | Passed | Failed | Skipped |
+|---|---:|---:|---:|
+| Rule tests | 133 | 0 | 0 |
+| API, normal settings | 184 | 0 | 10 |
+| Browser, phone | 345 | 0 | 8 |
+| API, beta settings | 10 | 0 | 0 |
+| Browser, beta settings and password sign-in | 65 | 0 | 0 |
+
+[Publishing run 34](https://github.com/bhakharvraj1129-sketch/bloat/actions/runs/46630070981) repeated the results in the table, then passed six account-free
+smoke tests on the new Vercel deployment and six again on the public alias after publication.
+The public endpoint and Vercel alias both reported `dpl_DPTXKL4xgwnwvP7aJ9ZZ7pSwG1xr`. Signed-in hosted tests, physical
+phones, screen readers and the disabled password-reset flow were not tested on this release.
+
+The normal API skips are covered by the beta API suite. The normal browser skips include the
+beta-only tests and the separately gated password-reset test.
+
+- [Run 32](https://github.com/bhakharvraj1129-sketch/bloat/actions/runs/46620435735) on `c9b0503`:
+  typecheck, lint and build passed, with 133 rule tests and 184 API tests passing (10 beta-only API
+  tests skipped). Both corrected Today tests passed. The phone suite had 344 passed, 1 failed and
+  8 skipped. The session-expiry failure showed a correct sign-in redirect after cookies were removed
+  while Today was still loading. The test had expected that redirect only after submitting the
+  next save. Candidate `f332331` waits for the background request, edits the activity form, expires
+  the session and then checks that the save itself returns 401 and redirects to the correct path.
+- [Run 31](https://github.com/bhakharvraj1129-sketch/bloat/actions/runs/46615715094) on `7fb65a5`:
+  typecheck, lint and build passed, with 133 rule tests and 184 API tests passing (10 beta-only API
+  tests skipped). The phone suite had 343 passed, 2 failed and 8 skipped. The two failures were Today
+  tests with mismatched fixtures: one asked a Free account for a Pro-only chart, and the other asked
+  an empty account for a table of entries. Commit `c9b0503` corrects both fixtures. Local browser
+  checks with stubbed responses passed for keyboard focus and Free/Pro access, including the exact
+  text and table when a Pro account hides charts. The beta settings suites did not run in run 31.
+- Local: typecheck and build passed (79 pages generated). Lint and 133 rule tests also passed on
+  the preceding candidate `90a4332`. GitHub reran them on `7fb65a5`.
+- Local browser with stubbed API responses: verified sticky Save, the time-edit discard prompt,
+  centered save confirmation and the morning review at 320, 390, and 1280 px. Captured the
+  fixed-clock Today view at 2:35 pm and checked the Now marker against the displayed readings.
+- Local Docker ran out of disk space unpacking Supabase's Postgres image. GitHub ran the local
+  database-backed suites on its runner. The full database-backed screenshot gallery was not regenerated.
+- D44 compatibility on 1 Dec: a read-only schema check confirmed the hosted `bloat-test` database
+  has no preferred-name column. On the candidate's app code, synthetic browser responses without
+  the column rendered "Hey there". The profile handler with a synthetic profile lacking the column
+  prepared the existing settings update for units and Hide charts and refused a name with
+  `NAME_NOT_AVAILABLE`. The earlier real local database check on `58eee4b` is recorded below.
+- Run 28 on `703878f` stopped at one API test. Its three-month mock Pro plan had expired by the
+  fixed quarterly snapshot request. Commit `1115e0f` uses an active annual mock plan, asserts that
+  the snapshot request succeeds, and sends a fixed-date expiry event for the downgrade checks.
 
 ## Approved design integrated into the app (30 Nov to 1 Dec 2026): candidate `58eee4b`, local only, not published
 

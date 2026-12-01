@@ -4,44 +4,46 @@ Sources read: Master Plan v4.5 (A05 screen inventory, 39 screens; release stages
 (91 questions, config), DECISIONS.md (owner decisions, engineering choices, open D-items), PROGRESS.md, DEPLOYMENT.md,
 `src/app` (33 screens), `src/app/v1` (90 API routes), `src/server`, `supabase/migrations`, `tests/` (unit 13, API 18,
 browser 20 files). The current candidate is on `codex/ribbon-corrections`.
-The previously recorded shared preview build is `96c31de`.
+The shared preview serves `f332331` from Preview run 34.
 
 ## Integration status after the design approval (D43, 30 Nov 2026)
 
-Kept current while the approved prototype is built into the app. "Live" means the shared preview
-(`bloat-preview.vercel.app`); nothing below is live until the owner approves publishing.
+“Live” means the state of the [S1 testing preview](https://bloat-preview.vercel.app) after run 34.
+See `TEST_RESULTS.md` for the publishing gate and hosted smoke results.
 
 | Area | Implemented in the app | Tested | Externally blocked | Live |
 |---|---|---|---|---|
-| Design tokens, type, cards, shadows, light / dark / system | yes (choice 44) | browser: contrast in both themes, 44 px targets, 320 px and 200% zoom | none | no |
-| Tab bar with Log chooser, computer sidebar | yes | browser: navigation, Back, zoom | none | no |
-| Today: greeting, week strip, bloating card states, day ribbon, log tiles, timeline | yes | browser: today, mutations, focus | preferred name needs D44 on hosted | no |
-| Log bloating, Bloating now, Bloating ended, suspected entry (D21) | yes (sticky Save) | browser + API (`suspicion`) | none | no |
-| Activity, exercise, bowel movement | sticky Save and save status; time and logging fields follow the app's existing rules | see the Codex continuation in `TEST_RESULTS.md` | none | no |
-| Morning review and shared feedback | review question cards, centered empty states, and floating save confirmations | see the Codex continuation in `TEST_RESULTS.md` | none | no |
-| Add meal: Type it (save first, then check) | yes | browser: check, retry, failure, dishes; API `slice-a-meals` | real AI needs D46 (labelled mock locally) | no |
-| Add meal: Photo with dish check (ML-07) and seen vs usual | yes | browser: fixture photo result, abstain path, consent | real AI needs D46 | no |
-| Add meal: By hand food groups (D30), also after a failed check | yes | browser + API `food-groups` | none | no |
-| History: figures, NHS note, chart / calendar / list, chosen-day panel on computers | yes | browser: charts, motion, zoom | none | no |
-| Patterns: switch, balloons, Your journey, Weekly report | yes (restyled) | browser: balloons, charts | none | no |
-| Sign-in frame, password reset and invitation pages | frame restyled; reset and invite built behind a switch | browser: password-reset (local mail capture) | email sender D45 | no (switched off) |
-| Setup progress | segmented bar | browser: core sign-up flow | none | no |
-| You | profile card added; settings stay on one page (departure 4, choice 45) | browser: chart preference, motion, delete | name needs D44 | no |
+| Design tokens, type, cards, shadows, light / dark / system | yes (choice 44) | browser: contrast in both themes, 44 px targets, 320 px and 200% zoom | none | yes |
+| Tab bar with Log chooser, computer sidebar | yes | browser: navigation, Back, zoom | none | yes |
+| Today: greeting, week strip, bloating card states, day ribbon, log tiles, timeline | yes | browser: today, mutations, focus | preferred name needs D44 on hosted | yes |
+| Log bloating, Bloating now, Bloating ended, suspected entry (D21) | yes (sticky Save) | browser + API (`suspicion`) | none | yes |
+| Activity, exercise, bowel movement | sticky Save and save status; time and logging fields follow the app's existing rules | see the Codex continuation in `TEST_RESULTS.md` | none | yes |
+| Morning review and shared feedback | review question cards, centered empty states, and floating save confirmations | see the Codex continuation in `TEST_RESULTS.md` | none | yes |
+| Add meal: Type it (save first, then check) | yes | browser: check, retry, failure, dishes; API `slice-a-meals` | real AI needs D46 (labelled mock locally) | meal logging on, AI check off |
+| Add meal: Photo with dish check (ML-07) and seen vs usual | yes | browser: fixture photo result, abstain path, consent | real AI needs D46 | off |
+| Add meal: By hand food groups (D30), also after a failed check | yes | browser + API `food-groups` | none | yes |
+| History: figures, NHS note, chart / calendar / list, chosen-day panel on computers | yes | browser: charts, motion, zoom | none | yes |
+| Patterns: switch, balloons, Your journey, Weekly report | yes (restyled) | browser: balloons, charts | none | yes |
+| Sign-in frame, password reset and invitation pages | frame restyled; reset and invite built behind a switch | browser: password-reset (local mail capture) | email sender D45 | sign-in on, reset and invitations off |
+| Setup progress | segmented bar | browser: core sign-up flow | none | yes |
+| You | profile card added; settings stay on one page (departure 4, choice 45) | browser: chart preference, motion, delete | name needs D44 | yes |
 
 **Release being built:** the plan's S1 private beta: invitation-only, free, "Pro free" for every beta user, no payments
 (D19 stays deferred). Pro checks stay in the code; in the beta every invited account has Pro switched on. No
 subscription, upgrade or price screens are part of this release's design.
 
-### Remaining layout comparisons
+### Supporting screen comparisons
 
-The prototype and app source show these differences. A side-by-side visual review is still open.
+Compared the first mobile view of Day detail, Review, Doctor report and Setup at 390 px with synthetic browser
+responses. The Day detail comparison covered the editable records. Its signed-in chart and the report's generated
+preview need a separate visual pass. The rest of this table is based on source review.
 
 | Screen | Layout in the app |
 |---|---|
 | Day detail | Editable sections by record type, with the existing day timeline for Pro. The prototype groups its examples into one timeline with adjacent-day navigation. |
-| Doctor report | Custom dates and inline preview. PDF download and link sharing appear after the snapshot is generated and keep their separate consent and privacy fields. |
+| Doctor report | Custom dates, appointment questions and inline preview. Sections start selected, and each can be excluded. The prototype starts with family history, tests and experiments off. PDF download and link sharing appear after the snapshot is generated. Link sharing uses separate recipient, purpose and consent fields. |
 | Export and settings | Export lives inside You and prepares a real download. The prototype uses individual settings and export screens. Splitting You is an owner decision (choice 45). |
-| Setup and review | Setup uses the segmented progress bar. Review now groups questions into cards and keeps the app's three-step flow. |
+| Setup and review | Setup starts with consent and uses the segmented progress bar. Preferred name is edited in You. The prototype asks for a name on its first setup screen. Review now groups questions into cards and uses the app's three-step flow. |
 | Experiments, Learn, daily cards, upgrade | The app uses shared cards and page styles. Experiments, Learn and daily cards are off in the private beta. Upgrade and paid plans are outside its design scope. |
 
 **Decisions taken from the owner's 30 Nov message** (recorded in DECISIONS.md): build D21 (the optional suspected

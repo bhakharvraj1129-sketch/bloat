@@ -1,17 +1,17 @@
 # What only you can do (30 Nov 2026)
 
-The approved design (D43) is being built into the app without any of these. Each item says what it unlocks and what
-happens if you leave it. Nothing here is done by Claude until you say so.
+The approved design (D43) is in the private-beta candidate on `codex/ribbon-corrections`.
+The [draft pull request](https://github.com/bhakharvraj1129-sketch/bloat/pull/1) runs the release checks without publishing.
 
 ## Needed before testers see the new design
 
-- [ ] **Approve publishing the new build.** It goes through the existing Preview workflow on
-      `claude/bloat-software-build-uxzoru`, with every check run first. The main addresses stay on `83fe4da`.
-- [ ] **D44: add the preferred-name column to `bloat-test`.** One optional column, readable only by its owner.
-      Without it, the hosted app greets everyone with "Hey there" and You can't save a name (the local copy works).
+- [x] **Approve publishing the new build.** [Preview run 34](https://github.com/bhakharvraj1129-sketch/bloat/actions/runs/46630070981) published
+      `f332331` to [the testing preview](https://bloat-preview.vercel.app).
 
 ## Needed only for the features named
 
+- [ ] **D44: approve the preferred-name column in `bloat-test`.** This enables name editing in You and a personalized
+      Today greeting. The preview can ship with "Hey there" as the greeting while this decision is open.
 - [ ] **D45: an email sender** (invitations, email verification, password reset). Choose a sending service and
       a from-address you control; then add its SMTP details in Supabase (Authentication, Emails). Until then the
       reset and invitation pages stay switched off and you keep creating accounts by hand.
