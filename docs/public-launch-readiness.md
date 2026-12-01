@@ -1,0 +1,211 @@
+# Bloat Buddy public launch readiness
+
+Status on 1 Dec 2026. D43 remains the visual baseline. The last verified shared S1 preview serves
+`f332331` via [Preview run 34](https://github.com/bhakharvraj1129-sketch/bloat/actions/runs/46630070981).
+Its deployable code contains flows that the environment intentionally hides. Presence in the bundle,
+a test reference, a passing synthetic test, and availability to hosted users are separate evidence.
+
+## A05 screen inventory
+
+“On” means available in the S1 preview, subject to its invite and Free/Pro limits. Auth and interactive
+entries below use the stated test families in `tests/e2e` or `tests/api` as evidence references.
+Run 34 exercised the normal and beta suites on synthetic local data and six hosted signed-out checks.
+It did not exercise signed-in hosted screens or real devices.
+
+| Plan | App entry | Test references | S1 preview and public launch gap |
+|---|---|---|---|
+| 01 | `/` | core, experience, hosted preview | On. Public activation gated. |
+| 02 | `/start` | core, navigation | On. Country readiness still needs owner review (D2). |
+| 03 | `/unavailable` | navigation, waitlist | On. |
+| 04 | `/help` | rules, core, navigation | On. Verify helplines for launch and decide Q70 copy. |
+| 05 | `/sign-in` | core, email-code, acceptance-round | S1 has password sign-in for provisioned testers. OTP is implemented locally. Hosted sender and Google remain pending. |
+| 06 | `/sign-in/code` | email-code | Off. Local OTP verification and resend. |
+| 07 | `/setup`, consent | core, navigation, onboarding API | On. Public Terms and Privacy pending. |
+| 08 | Setup, location/time/units | core, time-edits | On. |
+| 09 | Setup, bloating | core, onboarding API | On. |
+| 10 | Setup, other symptoms | core, onboarding API | On. |
+| 11 | Setup, food | core, onboarding API | On. |
+| 12 | Setup, health context | core, onboarding API | On. |
+| 13 | Setup, followed habits | core, onboarding API | On. v4.5 also adds a goals step. |
+| 14 | Setup summary and `/how-bloat-works` | core, charts | On. |
+| 15 | `/today` | today, accessibility, mutations | On. Signed-in hosted check pending. |
+| 16 | Today, Log bloating | core, mutations, slice-a-episodes | On. |
+| 17 | Today, ongoing | today, mutations, slice-a-episodes | On. |
+| 18 | Today, end | core, mutations, slice-a-episodes | On. |
+| 19 | Today, still happening | today, slice-a-episodes | On. Re-prompt behavior D1 open. |
+| 20 | Today, Add meal | core, mutations, slice-a-meals | Typed and manual on. Photo is off. New picker, preview and capture controls are in this candidate. |
+| 21 | Add meal, ingredient review | core, mutations, slice-c-meal-ai, photo-cleanup | Off. Mock/fixture paths exist. Real AI accuracy gate pending. |
+| 22 | Today, Add activity | today, mutations, slice-bd-pro | On. Times on daily habit taps are D23. |
+| 23 | Today, exercise dialog | today, mutations, slice-bd-pro | Pro. POST and DELETE present. Editing is missing. |
+| 24 | Today, bowel dialog | today, mutations, slice-bd-pro | Pro. POST and DELETE present. Editing is missing. |
+| 25 | `/review/[date]` | core, mutations, slice-a-days | On. |
+| 26 | `/history` | history, charts, accessibility | On. Pro chart respects Hide charts. |
+| 27 | `/day/[date]` | history, time-edits, mutations | On. Additional editable fields are D24. |
+| 28 | `/report` | charts, mutations, report-privacy | Pro. |
+| 29 | `/journey` | charts, slice-bd-pro | Pro. v4.5 replaces monthly screen. |
+| 30 | `/insights` | balloons, charts, slice-bd-pro | Pro. |
+| 31 | `/experiments` | mutations, slice-ef | Off in S1. Functional synthetic flow. Kiwifruit remains paused (D5). |
+| 32 | Experiments, swap safety check | mutations, slice-ef | Off in S1. Synthetic eligibility/decline cases. |
+| 33 | `/experiments/[id]` | mutations, slice-ef | Off in S1. Synthetic progress, pause/end and result. |
+| 34 | `/cards` | cards, mutations, slice-ef | Off. Human source review and wording decisions pending. |
+| 35 | `/learn` | cards, slice-ef | Off. Article outlines only (D16). |
+| 36 | `/health` | navigation, mutations, slice-bd-pro | Pro. |
+| 37 | `/doctor`, `/share/[token]` | mutations, report-privacy, report-staleness, slice-bd-pro | Pro PDF and consented sharing. Signed-in hosted check pending. |
+| 38 | `/upgrade` | core, mutations, slice-bd-pro | Offer and upgrade tap. No provider checkout. |
+| 39 | `/me` | mutations, chart-preference, redesign, privacy | On. D44 name column unavailable on hosted S1. Export and deletion synthetic-tested, including files and revoked shares. |
+
+Extra D43 account screens include password reset, activation and expired-link handling under
+`/sign-in`. Local mail-capture coverage exists. Hosted invitation and reset remain off.
+The plan's prototype name step is currently an editable field in You. No new health fields are
+needed for preferred name. The separate D44 migration is already in the repository and still
+requires approval to apply on `bloat-test`.
+
+## B03 endpoint cross-check
+
+The route inventory below records the code surface. The same S1 flags as the screen table apply.
+The planned `POST /v1/meal-photos/analyze` operation is combined into `POST /v1/meal-photos` so
+photos can go straight to in-memory cleaning and the check. Exercise and bowel edit methods are
+missing. Recalled foods currently use the implemented `GET/PUT` contract. Pause, resume, cancel,
+ordering and webhook handling currently have synthetic billing evidence only. Provider checkout
+still returns an unavailable response. The founder queue exists in the repo but is off on the
+preview. Content publishing, processor notifications and a real restore rehearsal remain open.
+
+| Route | Methods in source |
+|---|---|
+| `/v1/account/delete` | POST |
+| `/v1/admin` | GET, POST |
+| `/v1/auth/test-login` | POST |
+| `/v1/billing/cancel` | POST |
+| `/v1/billing/checkout` | POST |
+| `/v1/billing/entitlement` | GET |
+| `/v1/billing/mock-purchase` | POST |
+| `/v1/billing/pause` | POST |
+| `/v1/billing/resume` | POST |
+| `/v1/billing/webhook` | POST |
+| `/v1/bowel/[id]` | DELETE |
+| `/v1/bowel` | POST |
+| `/v1/cards/[id]/feedback` | POST |
+| `/v1/cards/today` | GET |
+| `/v1/commands/[key]` | GET |
+| `/v1/consents/[type]` | DELETE |
+| `/v1/consents/reconfirm` | POST |
+| `/v1/consents` | GET, POST |
+| `/v1/days/[date]/activities` | PUT |
+| `/v1/days/[date]/no-bloating-so-far` | POST |
+| `/v1/days/[date]/review` | PUT |
+| `/v1/days/[date]` | GET |
+| `/v1/dishes/[id]/versions` | POST |
+| `/v1/dishes` | GET, POST |
+| `/v1/episodes/[id]/end` | POST |
+| `/v1/episodes/[id]` | PATCH, DELETE |
+| `/v1/episodes/[id]/samples` | POST |
+| `/v1/episodes/[id]/still-happening` | POST |
+| `/v1/episodes/[id]/suspicions` | POST |
+| `/v1/episodes/[id]/symptoms` | POST |
+| `/v1/episodes/[id]/warning-signs` | POST |
+| `/v1/episodes` | POST |
+| `/v1/exercise/[id]` | DELETE |
+| `/v1/exercise` | POST |
+| `/v1/experiments/[id]/add-back` | POST |
+| `/v1/experiments/[id]/days` | POST |
+| `/v1/experiments/[id]/end` | POST |
+| `/v1/experiments/[id]/result` | GET |
+| `/v1/experiments/[id]/resume` | POST |
+| `/v1/experiments/[id]/wellbeing` | POST |
+| `/v1/experiments/checks` | POST |
+| `/v1/experiments` | GET, POST |
+| `/v1/export/[job]` | GET |
+| `/v1/export` | POST |
+| `/v1/food-suggestions` | POST |
+| `/v1/health/conditions` | GET, PUT |
+| `/v1/health/family` | PUT |
+| `/v1/health/lactose` | PUT |
+| `/v1/health/tests` | POST, DELETE |
+| `/v1/help/ack` | POST |
+| `/v1/help` | GET |
+| `/v1/history` | GET |
+| `/v1/insights/coverage` | GET |
+| `/v1/insights/rhythm` | GET |
+| `/v1/insights/suggestions/dismiss` | POST |
+| `/v1/insights/suggestions` | GET |
+| `/v1/insights/summary` | GET |
+| `/v1/insights/triggers` | GET |
+| `/v1/journey` | GET |
+| `/v1/library` | GET |
+| `/v1/me/followed-activities` | PUT |
+| `/v1/me/logging-mode` | PUT |
+| `/v1/me/profile` | PATCH |
+| `/v1/me/state` | GET |
+| `/v1/meal-photos` | POST |
+| `/v1/meals/[id]/food-groups` | PUT |
+| `/v1/meals/[id]/ingredients` | PUT |
+| `/v1/meals/[id]` | PATCH, DELETE |
+| `/v1/meals/recalled-check` | GET, POST |
+| `/v1/meals` | POST |
+| `/v1/medicines/[id]/changes` | POST |
+| `/v1/medicines/[id]` | DELETE |
+| `/v1/medicines` | GET, POST |
+| `/v1/nudges/doctor/response` | POST |
+| `/v1/onboarding/commit` | POST |
+| `/v1/places/pincode` | POST |
+| `/v1/reports/[id]/pdf` | GET |
+| `/v1/reports/[id]` | GET, DELETE |
+| `/v1/reports/[id]/shares` | POST, DELETE |
+| `/v1/reports` | GET, POST |
+| `/v1/version` | GET |
+| `/v1/waitlist` | POST |
+
+## 200 acceptance cases
+
+[Acceptance traceability table](acceptance-table.md) maps all 200 JSON IDs to the available
+test references and known gaps. 173 have a test reference, 14 are partial, four are blocked and
+nine are unimplemented under the current classification. A matching test title alone cannot
+establish a pass. Use the run-level evidence in [TEST_RESULTS](../TEST_RESULTS.md) for execution.
+The 200-case public-launch requirement remains open.
+
+## Plan conflicts and owner prerequisites
+
+- v4.5 section 0.4 sets a 1,600 px maximum and 2 MB provider cap. The legacy photo config says
+  1,000 px. This candidate uses the v4.5 limits in the shared photo pipeline. The AI harness and
+  live route both use that same server prep.
+- The Build Guide specified hand-built SVG charts. The later D43 visual baseline retains the
+  current chart implementation and its text/table alternatives. The Today change reuses the
+  existing day summary and average functions.
+- The public auth plan uses email codes and Google. The later password/invitation decision applies
+  to S1. The Preview workflow verifies closed sign-ups. Public onboarding needs an isolated
+  staging environment with sign-ups enabled, a verified sender, the code template and matching
+  redirect URLs. Enable Google only after its consent screen and staging callback are configured.
+- Gate 1 needs the support contact and approved Terms/Privacy, a source/content review and helpline
+  check, a named incident owner and rehearsal, and founder MFA/queue access. D4, D5, D6, D7, D8,
+  D11, D12 and D16 remain open. Legal and health copy were left as reviewed.
+- The AI gate needs a separately scoped test key, spending approval and the sourced corpus of
+  300 typed dishes and 100 photos. The existing runner reports US, Canada and India including the
+  regional Indian subset. A mock or partial corpus cannot satisfy the accuracy gate.
+- Gate 2 needs an entity, a selected US/Canada merchant of record, and Razorpay sandbox access for
+  India. Provide sandbox plan IDs and hosted secret bindings after choosing the providers. The
+  approved price book remains US$5.99/14.99/39.99, CA$7.99/19.99/54.99, and ₹199/549/1,999 for
+  monthly/three-month/yearly respectively. Live charging also needs published refund, pause and
+  cancellation terms, a paid-conversion test and a unit-economics model.
+- Physical iOS Safari and Android Chrome camera tests, a real screen-reader pass, a backup/restore
+  rehearsal and signed-in hosted checks with approved disposable accounts are still open.
+- S3 consults, chatbot, label scanning and other later capabilities are outside this release.
+
+## Performance evidence for this candidate
+
+Five fresh Chromium contexts using the Pixel 7 preset, reduced motion and identical synthetic
+responses with a fixed 120 ms delay per API request. Each run uses the production build and starts
+from a fresh browser context. These are local interaction measurements, not real-network or
+database benchmarks.
+
+| Median endpoint | S1 baseline | Candidate |
+|---|---:|---:|
+| Open Today until the week shows a confirmed score | 522 ms | 431 ms |
+| Today state/History requests before the week is ready | 2 | 1 |
+| Open Log chooser | 82 ms | 105 ms |
+| Save a manual meal to confirmation | 230 ms | 217 ms |
+| Switch to History until a confirmed day is visible | 232 ms | 215 ms |
+| Switch to Patterns until the empty result is visible | 209 ms | 205 ms |
+
+The request sequence identified the state-to-History waterfall on Today. The candidate reuses the
+day summaries in the state response. The other timing differences are from a small, variable
+sample. Log opening measured slower in this run and needs a repeat on a real mobile device.

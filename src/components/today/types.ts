@@ -10,6 +10,11 @@ export type State = {
     keep_meal_photos: boolean; hide_charts: boolean; revision: number;
   };
   today: { date: string; highest_logged: number | null; provisional_zero: boolean; no_bloating_at?: string | null; episodes: number; duration_ms: number; duration_partial: boolean };
+  today_overview?: {
+    started: string;
+    days: Array<{ date: string; status: string; score: number | null; highest_logged: number | null; meals: number; episodes: number }>;
+    seven_day_average: { available: boolean; value?: number; days: number; needed?: number } | null;
+  };
   open_episode: null | {
     id: string; started_at: string; start_precision: string; revision: number; current_strength: number | null;
     samples: Array<{ strength: number; observed_at: string }>; ask_still_happening: boolean;

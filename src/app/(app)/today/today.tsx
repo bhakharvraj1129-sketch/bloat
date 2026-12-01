@@ -51,7 +51,6 @@ function Reconfirm({ due, onDone }: { due: Array<keyof typeof CONSENT_QUESTION>;
 }
 
 type HistoryDay = { date: string; status: string; score: number | null; highest_logged: number | null; meals?: number; episodes?: number };
-type HistoryResp = { days: HistoryDay[]; started?: string; pro: null | { seven_day_average?: { available: boolean; value?: number; days: number; needed?: number } } };
 
 /** A day mark on the fixed score ramp: confirmed score, dashed highest logged, "?" for no score. */
 function DayMark({ d, today }: { d: HistoryDay | null; today: boolean }) {
@@ -119,8 +118,6 @@ export function Today() {
   const savedThen = (text: string) => () => { savedToast(text); reload(); };
   const none = useSave();
   const wantLog = params.get("log");
-  const histPath = state?.onboarded ? `/v1/history?from=${addDays(state.today.date, -6)}&to=${state.today.date}` : null;
-  const { data: hist, reload: reloadHist } = useLoad<HistoryResp>(histPath);
 
   useEffect(() => { if (state && !state.onboarded) router.replace("/setup"); }, [state, router]);
   // The log button opens /today?log=1 (Log bloating) or ?log=choose (the chooser). Tidy the address FIRST, then
@@ -150,8 +147,8 @@ export function Today() {
       const ended = state.timeline.find((t) => t.kind === "episode" && t.id === a.id);
       text = ended?.ended_at ? `Ended at ${fmt(ended.ended_at)}. Highest logged ${state.today.highest_logged ?? ended.strongest ?? "–"}.` : "Bloating ended.";
     }
-    if (text) { setChange(text); reloadHist(); const t = window.setTimeout(() => setChange(null), 7000); return () => window.clearTimeout(t); }
-  }, [state, reloadHist]);
+    if (text) { setChange(text); const t = window.setTimeout(() => setChange(null), 7000); return () => window.clearTimeout(t); }
+  }, [state]);
 
   if (loading && !state) return <Screen title="Today" width="wide"><Loading what="Loading today" /></Screen>;
   if (error && !state) return <Screen title="Today" width="wide"><ErrorState error={error} onRetry={reload} /></Screen>;
@@ -169,7 +166,7 @@ export function Today() {
   const name = profile.preferred_name?.trim() || null;
   const part = daypartOf(profile.time_zone);
   const sky = part === "morning" ? "var(--sky-morning)" : part === "afternoon" ? "var(--sky-day)" : "var(--sky-evening)";
-  const avg = hist?.pro?.seven_day_average ?? null;
+  const avg = state.today_overview?.seven_day_average ?? null;
 
   const head = (
     <header className="-mx-4 -mt-5 flex flex-col gap-3 px-4 pb-1 pt-5 md:mx-0 md:mt-0 md:rounded-lg md:px-6 md:pt-6" style={{ background: `linear-gradient(180deg, ${sky} 0%, var(--ground) 100%)` }}>
@@ -181,7 +178,7 @@ export function Today() {
         <h1 className="t-greeting">{name ? `Hey, ${name}` : "Hey there"}</h1>
         <p className="text-[0.9375rem] text-ink-muted">Good {part}. {formatDate(today.date, profile.date_format)}{state.pro?.phase ? ` · ${state.pro.phase.label}` : ""}</p>
       </div>
-      <WeekStrip state={state} days={hist?.days ?? null} started={hist?.started} />
+      <WeekStrip state={state} days={state.today_overview?.days ?? null} started={state.today_overview?.started} />
     </header>
   );
 

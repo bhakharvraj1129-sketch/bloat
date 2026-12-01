@@ -277,13 +277,13 @@ describe("AI layer (plan A11, 0.4)", () => {
     expect(groupsFor("steak")).toEqual([]);  // nor "tea"
     expect(groupsFor("cola").sort()).toEqual(["TAG-09", "TAG-11"]);
   });
-  it("Q102, Q195: a photo is shrunk to 1000 px, re-encoded with all metadata removed, and refused if still over 2 MB", async () => {
+  it("Q102, Q195: a photo is shrunk to 1600 px, re-encoded with all metadata removed, and refused if still over 2 MB", async () => {
     const original = await sharp({ create: { width: 3000, height: 2000, channels: 3, background: { r: 180, g: 90, b: 40 } } })
       .withExif({ IFD0: { Make: "TestCam", Copyright: "location 51.5,-0.12" } }).jpeg().toBuffer();
     expect((await sharp(original).metadata()).exif).toBeDefined();
     const out = (await preparePhoto(original))!;
     const meta = await sharp(out).metadata();
-    expect(Math.max(meta.width!, meta.height!)).toBe(1000);
+    expect(Math.max(meta.width!, meta.height!)).toBe(aiProtection.photo_max_px);
     expect(meta.exif).toBeUndefined();
     expect(out.toString("latin1")).not.toContain("TestCam");
     expect(out.length).toBeLessThanOrEqual(2 * 1024 * 1024);

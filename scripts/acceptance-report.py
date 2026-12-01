@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Builds the 200-row acceptance table in TEST_RESULTS.md from the test files.
-A test counts as evidence only if a test title names its ID. Overrides below record, honestly,
+A test title is a traceability reference, not evidence that the test ran or passed. Overrides below record, honestly,
 where that evidence is partial, blocked or missing. Run after the test suites pass."""
 import json, re, glob, sys
 
@@ -50,14 +50,14 @@ NOT_BUILT = {
 MANUAL_PASS = {
  "Q51": ["tests/api/slice-bd-pro.test.ts"], "Q52": ["tests/e2e/core.spec.ts"], "Q163": ["tests/api/slice-a-episodes.test.ts"],
 }
-rows, counts = [], {"Passed": 0, "Partial": 0, "Blocked": 0, "Not implemented": 0}
+rows, counts = [], {"Test reference": 0, "Partial": 0, "Blocked": 0, "Not implemented": 0}
 for t in tests:
     q = t["id"]
     ev = found.get(q) or MANUAL_PASS.get(q) or []
     if q in BLOCKED: status, note = "Blocked", BLOCKED[q]
     elif q in NOT_BUILT: status, note = "Not implemented", NOT_BUILT[q]
     elif q in PARTIAL: status, note = "Partial", PARTIAL[q]
-    elif ev: status, note = "Passed", ""
+    elif ev: status, note = "Test reference", ""
     else: status, note = "Not implemented", "No test names this ID."
     counts[status] += 1
     files = ", ".join(sorted(set(e.replace("tests/", "") for e in ev))) or "–"

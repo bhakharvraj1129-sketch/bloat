@@ -1,18 +1,22 @@
 "use client";
 import { useRouter, useSearchParams } from "next/navigation";
 import { safeNext } from "@/lib/next-path";
-import { useEffect, useState } from "react";
+import { useEffect, useState, useSyncExternalStore } from "react";
 import { Button, Caption, Field, inputClass } from "@/components/ui";
 import { AuthPage } from "@/components/public";
+import { readOtpEmail, rememberOtpEmail } from "@/lib/client/otp-email";
 import { browserSupabase } from "@/lib/client/supabase";
 import { CODE_COOLDOWN_SECONDS, codeRequestOutcome, verifyMessage, type AuthErrorLike } from "@/lib/otp-messages";
+
+const subscribe = () => () => {};
+const serverEmail = () => "";
 
 // Screen 06: 6-digit email code. A new code can be asked for after the cooldown (60 seconds, or
 // whatever the server says).
 export function CodeForm() {
   const router = useRouter();
   const params = useSearchParams();
-  const email = params.get("email") ?? "";
+  const email = useSyncExternalStore(subscribe, readOtpEmail, serverEmail);
   const isNew = params.get("new") === "1";
   const next = safeNext(params.get("next"));
   const [code, setCode] = useState("");
@@ -26,8 +30,17 @@ export function CodeForm() {
     return () => clearTimeout(t);
   }, [wait]);
 
+  useEffect(() => {
+    if (readOtpEmail()) return;
+    const query = new URLSearchParams();
+    if (isNew) query.set("new", "1");
+    if (next) query.set("next", next);
+    router.replace(query.size ? `/sign-in?${query}` : "/sign-in");
+  }, [isNew, next, router]);
+
   async function verify(e: React.FormEvent) {
     e.preventDefault();
+    if (!email || busy || sending) return;
     setBusy(true); setMessage("");
     let error: AuthErrorLike = null;
     try {
@@ -38,10 +51,12 @@ export function CodeForm() {
     setBusy(false);
     const problem = verifyMessage(error);
     if (problem) return setMessage(problem);
+    rememberOtpEmail("");
     router.replace(next ?? "/today"); // the sign-in steps leave history once signed in
   }
 
   async function resend() {
+    if (!email || busy || sending || wait > 0) return;
     setMessage(""); setSending(true);
     let error: AuthErrorLike = null;
     try {
@@ -55,6 +70,8 @@ export function CodeForm() {
     if (out.kind === "sent") setWait(CODE_COOLDOWN_SECONDS);
     else if (out.kind === "rate_limited") setWait(out.retryAfter ?? CODE_COOLDOWN_SECONDS);
   }
+
+  if (!email) return null;
 
   return (
     <AuthPage title="Enter your code" back={isNew ? "/sign-in?new=1" : "/sign-in"}>

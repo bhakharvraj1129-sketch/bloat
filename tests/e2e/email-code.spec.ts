@@ -45,7 +45,7 @@ test("a new account by email code: the email arrives, a wrong code is refused, t
   await page.getByLabel("Email").fill(email);
   await page.getByLabel("I am 18 or older").check();
   await page.getByRole("button", { name: "Send code" }).click();
-  await expect(page).toHaveURL(/\/sign-in\/code\?email=.*&new=1/);
+  await expect(page).toHaveURL(/\/sign-in\/code\?new=1$/);
   const [first] = await codesFor(email);
 
   // Resend is locked during the 60 s cooldown, then works and sends a fresh code.
@@ -109,7 +109,7 @@ test("an existing account signs in by email code (a sign-in code, not a sign-up 
   await expect(page.getByRole("heading", { name: "Sign in" })).toBeVisible();
   await page.getByLabel("Email").fill(email);
   await page.getByRole("button", { name: "Send code" }).click();
-  await expect(page).toHaveURL(/\/sign-in\/code\?email=[^&]+$/);
+  await expect(page).toHaveURL(/\/sign-in\/code$/);
   const [code] = await codesFor(email);
   await page.getByLabel("6-digit code").fill(code!);
   await page.getByRole("button", { name: "Continue" }).click();

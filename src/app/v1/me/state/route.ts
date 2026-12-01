@@ -1,8 +1,9 @@
 import { ok, route } from "@/server/http";
 import { loadAnswers, loadUser } from "@/server/userdata";
 import { daysView, mealsOn } from "@/server/days";
-import { historyFrom, progressCounter, weekStrip } from "@/server/overview";
+import { dayRows, historyFrom, progressCounter, weekStrip } from "@/server/overview";
 import { addDays, analysisDate, weekStart, weekday } from "@/lib/time";
+import { sevenDayAverage } from "@/lib/domain/day";
 import { isPaused } from "@/lib/domain/plan";
 import { thresholds, activity } from "@/lib/registry";
 import { ApiError } from "@/server/http";
@@ -89,6 +90,13 @@ export const GET = route({}, async (ctx) => {
       // When "No bloating so far today" was noted (the day ribbon marks it); only while it still stands.
       no_bloating_at: today.provisionalZero ? view.data.marks.find((m) => m.date === u.today)?.no_bloating_at ?? null : null,
       episodes: today.episodeCount, duration_ms: today.durationMs, duration_partial: today.durationPartial,
+    },
+    today_overview: {
+      started: from,
+      days: dayRows(u, { ...view, summaries: view.summaries.slice(-7) }),
+      seven_day_average: ctx.plan === "pro"
+        ? sevenDayAverage(view.summaries.filter((day) => day.date < u.today).slice(-7))
+        : null,
     },
     open_episode: openEpisode,
     pending_review: !reviewRow && yesterday >= from ? { date: yesterday, highest_logged: ySummary?.highestLogged ?? null } : null,

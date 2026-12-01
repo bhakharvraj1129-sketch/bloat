@@ -223,9 +223,9 @@ test("when a session runs out, signing in again returns to the same screen", asy
   await expect(page).toHaveURL(/\/sign-in\?next=%2Fme$/);
   // A save on an open screen after the session ran out also comes back here.
   const second = await account(context);
-  const history = second.waitForResponse((response) => new URL(response.url()).pathname === "/v1/history");
+  const state = second.waitForResponse((response) => new URL(response.url()).pathname === "/v1/me/state");
   await second.goto("/today");
-  expect((await history).ok()).toBe(true);
+  expect((await state).ok()).toBe(true);
   await second.getByRole("button", { name: "Add activity" }).click();
   const activity = second.getByRole("dialog", { name: "Add activity" });
   await activity.getByRole("checkbox").first().click();

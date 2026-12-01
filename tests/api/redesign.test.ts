@@ -32,6 +32,23 @@ describe("Design v2: Today's week strip and the Patterns progress counts", () =>
     expect(after.filter((d) => d.logged).map((d) => d.date)).toEqual([today]);
   });
 
+  it("Today gets the same week and Pro average as History without a second browser request", async () => {
+    const pro = await proUser();
+    const state = (await call(pro, "GET", "/v1/me/state")).body;
+    const today = state.today.date as string;
+    const from = new Date(Date.parse(today) - 6 * 86_400_000).toISOString().slice(0, 10);
+    const history = (await call(pro, "GET", `/v1/history?from=${from}&to=${today}`)).body;
+    expect(state.today_overview.started).toBe(history.started);
+    expect(state.today_overview.seven_day_average).toEqual(history.pro.seven_day_average);
+    const visibleDays = history.days.filter((d: { date: string }) => d.date >= history.started);
+    expect(visibleDays).not.toHaveLength(0);
+    expect(visibleDays).toEqual([...state.today_overview.days].reverse()
+      .map((day: Record<string, unknown>) => ({ ...day, baseline: null })));
+
+    const free = await onboarded();
+    expect((await call(free, "GET", "/v1/me/state")).body.today_overview.seven_day_average).toBeNull();
+  });
+
   it("No bloating so far today also fills in today (unknown is not turned into anything)", async () => {
     const u = await onboarded();
     const today = (await call(u, "GET", "/v1/me/state")).body.today.date as string;

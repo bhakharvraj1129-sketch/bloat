@@ -6,6 +6,7 @@ import { useEffect, useRef, useState } from "react";
 import { Button, Card, Caption, Field, inputClass } from "@/components/ui";
 import { AuthPage } from "@/components/public";
 import { browserSupabase } from "@/lib/client/supabase";
+import { rememberOtpEmail } from "@/lib/client/otp-email";
 import { readPre, writePre } from "@/lib/client/pre";
 import { api, ApiFailure } from "@/lib/client/api";
 import { codeRequestOutcome, type AuthErrorLike } from "@/lib/otp-messages";
@@ -51,7 +52,11 @@ export function SignIn({ testLogin, google: googleOn }: { testLogin: boolean; go
     // here, so nobody is sent on to wait for an email that is not coming.
     const out = codeRequestOutcome(error);
     if (out.kind !== "sent") return setMessage(out.message);
-    router.push(`/sign-in/code?email=${encodeURIComponent(email.trim())}${isNew ? "&new=1" : ""}${next ? `&next=${encodeURIComponent(next)}` : ""}`);
+    rememberOtpEmail(email.trim());
+    const query = new URLSearchParams();
+    if (isNew) query.set("new", "1");
+    if (next) query.set("next", next);
+    router.push(query.size ? `/sign-in/code?${query}` : "/sign-in/code");
   }
 
   async function google() {

@@ -766,7 +766,8 @@ const ACTIONS: Action[] = [
       });
       await c.page.goto("/today"); await c.page.getByRole("button", { name: "Add meal" }).click();
       await dialog(c, "Add meal").getByRole("radio", { name: "Photo" }).click();
-      await dialog(c, "Add meal").locator('input[type="file"]').setInputFiles({ name: "meal.jpg", mimeType: "image/jpeg", buffer: await photo() });
+      await dialog(c, "Add meal").locator("[data-meal-photo-picker]").setInputFiles({ name: "meal.jpg", mimeType: "image/jpeg", buffer: await photo() });
+      await dialog(c, "Add meal").getByRole("button", { name: "Check photo" }).click();
       // ML-07: the dish is confirmed first (Keep), then the list.
       const dish = dialog(c, "Is this right?");
       await expect(dish.getByText("Looks like: Matrix photo burrito. Is this right?")).toBeVisible();
@@ -1050,7 +1051,8 @@ test("photo check with the local mock: it can't tell from the photo, the screen 
   const d = dialog(c, "Add meal");
   await d.getByRole("radio", { name: "Photo" }).click();
   const sent = c.page.waitForResponse((r) => r.request().method() === "POST" && r.url().endsWith("/v1/meal-photos"));
-  await d.locator('input[type="file"]').setInputFiles({ name: "meal.jpg", mimeType: "image/jpeg", buffer: await photo() });
+  await d.locator("[data-meal-photo-picker]").setInputFiles({ name: "meal.jpg", mimeType: "image/jpeg", buffer: await photo() });
+  await d.getByRole("button", { name: "Check photo" }).click();
   const reply = await sent;
   expect(reply.status()).toBe(200);
   expect((await reply.json()).status).toBe("abstained");

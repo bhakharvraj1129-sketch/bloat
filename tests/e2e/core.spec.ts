@@ -334,7 +334,15 @@ test("Q102 a photo chosen before the AI consent is checked after 'I agree'; the 
   const sent: string[] = [];
   page.on("request", (r) => { if (r.url().includes("/v1/meal-photos")) sent.push(r.method()); });
   await sheet.getByRole("radio", { name: "Photo" }).click();
-  await sheet.locator('input[type="file"]').setInputFiles({ name: "meal.jpg", mimeType: "image/jpeg", buffer: jpeg });
+  await sheet.locator("[data-meal-photo-picker]").setInputFiles({ name: "meal.jpg", mimeType: "image/jpeg", buffer: jpeg });
+  await expect(sheet.getByRole("img", { name: "Meal photo preview" })).toBeVisible();
+  expect(sent).toEqual([]);
+  await sheet.getByRole("button", { name: "Remove photo" }).click();
+  await expect(sheet.getByRole("img", { name: "Meal photo preview" })).toHaveCount(0);
+  expect(sent).toEqual([]);
+  await sheet.locator("input[capture]").setInputFiles({ name: "retake.jpg", mimeType: "image/jpeg", buffer: jpeg });
+  await expect(sheet.getByRole("button", { name: "Retake photo" })).toBeVisible();
+  await sheet.getByRole("button", { name: "Check photo" }).click();
   await expect(page.getByRole("dialog", { name: "Before the first check" })).toBeVisible();
   await page.getByRole("button", { name: "I agree" }).click();
   await expect(page.getByText(/didn't show clearly|Type the dish instead/).first()).toBeVisible({ timeout: 20000 });

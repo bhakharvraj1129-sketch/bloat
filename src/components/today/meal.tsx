@@ -1,6 +1,6 @@
 "use client";
 import Link from "next/link";
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Camera, Lock, Pencil, Plus, Type } from "lucide-react";
 import { motion } from "motion/react";
 import { Button, Caption, Card, Chip, Field, Label, ProTag, SaveStatus, Segmented, Sheet, inputClass } from "@/components/ui";
@@ -8,7 +8,7 @@ import { QuestionField } from "@/components/question";
 import { AmbiguousChoice, TimePick, timeMissing, type TimeValue } from "@/components/timepick";
 import { useSave } from "@/lib/client/hooks";
 import { api, ApiFailure, deviceZone, newKey } from "@/lib/client/api";
-import { question, tagLabel } from "@/lib/registry";
+import { aiProtection, question, tagLabel } from "@/lib/registry";
 import { AI_FIXED_TEXT } from "@/lib/wording";
 import type { State } from "./types";
 import { FoodGroupsField, groupsBody, type GroupAnswer } from "./food-groups";
@@ -69,7 +69,21 @@ export function MealSheet({ open, onOpenChange, state, onSaved }: Props) {
   const [notice, setNotice] = useState<string | null>(null);
   const [groups, setGroups] = useState<Record<string, GroupAnswer>>({});
   const [checkFailed, setCheckFailed] = useState(false); // the check request itself failed: it can be tried again
-  const fileRef = useRef<HTMLInputElement>(null);
+  const cameraRef = useRef<HTMLInputElement>(null);
+  const pickerRef = useRef<HTMLInputElement>(null);
+  const [photo, setPhoto] = useState<{ file: File; url: string; readable: boolean } | null>(null);
+  const previewUrl = photo?.url;
+  useEffect(() => () => { if (previewUrl) URL.revokeObjectURL(previewUrl); }, [previewUrl]);
+
+  function selectPhoto(file: File | undefined) {
+    if (!file) return; // A cancelled camera or picker leaves the previous photo in place.
+    if (!file.size || (file.type && !file.type.startsWith("image/"))) {
+      setNotice("Choose an image file, or type what you had.");
+      return;
+    }
+    setNotice(null);
+    setPhoto({ file, url: URL.createObjectURL(file), readable: false });
+  }
   const save = useSave<{ meal: { id: string; revision: number; ai_check_status: string } }>();
   const after = useSave<{ revision?: number }>();
 
@@ -119,16 +133,20 @@ export function MealSheet({ open, onOpenChange, state, onSaved }: Props) {
   async function onPhoto(file: File) {
     const id = ++run.current;
     setStage("checking"); setNotice(null);
-    const form = new FormData();
-    form.set("photo", file); form.set("save_key", saveKey.current);
+
     // Nothing is saved yet. If the photo can't be used, typing takes over with a fresh key, so a retake
     // or the typed check starts clean instead of replaying this answer.
-    const typeInstead = (message: string) => { saveKey.current = newKey(); setFromPhoto(false); setMode("typed"); setStage("compose"); setNotice(message); };
+    const typeInstead = (message: string) => { setPhoto(null); saveKey.current = newKey(); setFromPhoto(false); setMode("typed"); setStage("compose"); setNotice(message); };
     try {
+      const prepared = await photoForUpload(file);
+      if (id !== run.current) return;
+      const form = new FormData();
+      form.set("photo", prepared);
+      form.set("save_key", saveKey.current);
       const res = await api<Check>("POST", "/v1/meal-photos", undefined, { form });
       if (id !== run.current) return;
       if (res.status === "ok") {
-        setFromPhoto(true); setCheck(res); setAnswers({});
+        setPhoto(null); setFromPhoto(true); setCheck(res); setAnswers({});
         // No dish named: the person names it before the list.
         setDishes(res.dishes.length ? res.dishes.map((name) => ({ name, state: "keep" })) : [{ name: "", state: "edit" }]);
         setStage("dish");
@@ -170,7 +188,7 @@ export function MealSheet({ open, onOpenChange, state, onSaved }: Props) {
 
   const busy = save.saving || after.saving;
   const title = stage === "compose" || stage === "checking" || stage === "after" ? "Add meal" : stage === "consent" ? "Before the first check" : stage === "dish" ? "Is this right?" : "Which of these did you have?";
-  const dirty = stage === "compose" ? (!!text.trim() || Object.keys(groups).length > 0) && !save.saving : stage === "dish" || stage === "review" ? !busy : stage === "after" ? Object.keys(groups).length > 0 && !busy : false;
+  const dirty = stage === "compose" ? (!!text.trim() || !!photo || Object.keys(groups).length > 0) && !save.saving : stage === "dish" || stage === "review" ? !busy : stage === "after" ? Object.keys(groups).length > 0 && !busy : false;
   const observed = (check?.items ?? []).filter((i) => i.source_label === "seen_in_photo");
   const usual = (check?.items ?? []).filter((i) => i.source_label !== "seen_in_photo");
   const ml07 = question("ML-07").input as { options?: Array<{ value: Dish["state"]; label: string }>; add?: string };
@@ -203,7 +221,7 @@ export function MealSheet({ open, onOpenChange, state, onSaved }: Props) {
                 const Icon = m === "typed" ? Type : m === "photo" ? Camera : Pencil;
                 const on = mode === m;
                 return (
-                  <button key={m} type="button" role="radio" aria-checked={on} onClick={() => { setMode(m); setNotice(null); }}
+                  <button key={m} type="button" role="radio" aria-checked={on} onClick={() => { setMode(m); setPhoto(null); setNotice(null); }}
                     className={`relative inline-flex min-h-11 flex-1 items-center justify-center gap-1.5 whitespace-nowrap rounded-pill px-3 text-[0.875rem] font-semibold ${on ? "text-ink" : "text-ink-muted hover:text-ink"}`}>
                     {on && <motion.span layoutId="meal-mode" transition={{ duration: 0.25, ease: [0.2, 0, 0, 1] }} className="absolute inset-0 rounded-pill bg-surface shadow-card" />}
                     <span className="relative inline-flex items-center gap-1.5"><Icon size={16} strokeWidth={1.9} aria-hidden />{m === "typed" ? "Type it" : m === "photo" ? "Photo" : "By hand"}</span>
@@ -224,8 +242,21 @@ export function MealSheet({ open, onOpenChange, state, onSaved }: Props) {
               <span className="inline-flex h-12 w-12 items-center justify-center rounded-pill bg-surface text-ink shadow-card"><Camera size={22} strokeWidth={1.75} aria-hidden /></span>
               <p className="t-body-strong">Take or choose a photo of your meal</p>
               <Caption>It is used for the check. Nothing is saved until you confirm the dish and the list.</Caption>
-              <input ref={fileRef} type="file" accept="image/*" capture="environment" className="sr-only" tabIndex={-1} aria-hidden onChange={(e) => { const f = e.target.files?.[0]; if (f) onPhoto(f); e.target.value = ""; }} />
-              <Button full={false} onClick={() => fileRef.current?.click()}><Camera size={18} strokeWidth={1.9} aria-hidden />Take a photo</Button>
+              {photo && (
+                // Local blob preview. It must never go through Next's image optimizer.
+                // eslint-disable-next-line @next/next/no-img-element
+                <img src={photo.url} alt="Meal photo preview" className="max-h-64 w-full rounded-lg object-contain"
+                  onLoad={() => setPhoto((current) => current?.url === photo.url ? { ...current, readable: true } : current)}
+                  onError={() => { setPhoto((current) => current?.url === photo.url ? null : current); setNotice("This device could not open that photo. Choose another image or type what you had."); }} />
+              )}
+              <input ref={cameraRef} type="file" accept="image/*" capture="environment" className="sr-only" tabIndex={-1} aria-hidden onChange={(e) => { selectPhoto(e.target.files?.[0]); e.target.value = ""; }} />
+              <input ref={pickerRef} data-meal-photo-picker type="file" accept="image/*" className="sr-only" tabIndex={-1} aria-hidden onChange={(e) => { selectPhoto(e.target.files?.[0]); e.target.value = ""; }} />
+              <div className="flex flex-wrap justify-center gap-2">
+                <Button full={false} variant="secondary" onClick={() => cameraRef.current?.click()}><Camera size={18} strokeWidth={1.9} aria-hidden />{photo ? "Retake photo" : "Take a photo"}</Button>
+                <Button full={false} variant="secondary" onClick={() => pickerRef.current?.click()}>Choose photo</Button>
+                {photo && <Button full={false} variant="quiet" onClick={() => { setPhoto(null); setNotice(null); }}>Remove photo</Button>}
+              </div>
+              {photo && <Button full={false} disabled={!photo.readable || timeMissing(when)} onClick={() => onPhoto(photo.file)}>Check photo</Button>}
               <Link href="/privacy" className="inline-flex min-h-11 items-center t-caption font-semibold text-brand-text underline-offset-2 hover:underline">How meal photos and dish names are handled</Link>
             </div>
           )}
@@ -293,7 +324,7 @@ export function MealSheet({ open, onOpenChange, state, onSaved }: Props) {
           }} disabled={agreeing}>{agreeing ? "Saving…" : "I agree"}</Button>
           {meal
             ? <Button variant="secondary" onClick={() => { setCheck(null); setCheckFailed(false); setStage("after"); }}>Not now, add food groups by hand</Button>
-            : <Button variant="secondary" onClick={() => { pendingPhoto.current = null; setMode("typed"); setStage("compose"); setNotice("Type what you had instead. Your meal saves as usual."); }}>Not now, type it instead</Button>}
+            : <Button variant="secondary" onClick={() => { pendingPhoto.current = null; setPhoto(null); setMode("typed"); setStage("compose"); setNotice("Type what you had instead. Your meal saves as usual."); }}>Not now, type it instead</Button>}
           {notice && <p role="alert" className="t-caption text-ink">{notice}</p>}
         </>
       )}
@@ -304,7 +335,7 @@ export function MealSheet({ open, onOpenChange, state, onSaved }: Props) {
           <p className="t-body-strong">{mode === "photo" ? "Looking at the photo…" : "Checking ingredients…"}</p>
           <Caption>{meal ? "Your meal is already saved. This only suggests food groups for you to confirm." : "Nothing is saved yet. You confirm the dish and the list first."}</Caption>
           <div aria-hidden className="flex flex-col gap-2"><div className="skeleton h-12" /><div className="skeleton h-12" /><div className="skeleton h-12 w-3/4" /></div>
-          <Button variant="quiet" onClick={() => { run.current++; if (meal) { setCheck(null); setCheckFailed(false); setStage("after"); } else { saveKey.current = newKey(); setMode("manual"); setStage("compose"); } }}>Add by hand instead</Button>
+          <Button variant="quiet" onClick={() => { run.current++; if (meal) { setCheck(null); setCheckFailed(false); setStage("after"); } else { setPhoto(null); saveKey.current = newKey(); setMode("manual"); setStage("compose"); } }}>Add by hand instead</Button>
         </div>
       )}
 
@@ -401,4 +432,24 @@ function Suggestions({ title, note, list, answers, setAnswers }: { title: string
       </ul>
     </section>
   );
+}
+
+/** Keep photo uploads below the hosting request limit before the server validates and cleans them. */
+async function photoForUpload(file: File): Promise<File> {
+  if (file.size <= aiProtection.photo_max_mb * 1024 * 1024) return file;
+  const bitmap = await createImageBitmap(file);
+  try {
+    const scale = Math.min(1, aiProtection.photo_max_px / Math.max(bitmap.width, bitmap.height));
+    const canvas = document.createElement("canvas");
+    canvas.width = Math.max(1, Math.round(bitmap.width * scale));
+    canvas.height = Math.max(1, Math.round(bitmap.height * scale));
+    const context = canvas.getContext("2d");
+    if (!context) throw new Error("Image processing is unavailable");
+    context.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
+    const blob = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, "image/jpeg", 0.8));
+    if (!blob || blob.size > 4 * 1024 * 1024) throw new Error("Image is too large");
+    return new File([blob], "meal.jpg", { type: "image/jpeg" });
+  } finally {
+    bitmap.close();
+  }
 }
