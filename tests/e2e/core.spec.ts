@@ -122,6 +122,7 @@ test("log bloating with a warning sign, update it, end it, add a meal, and see i
   await expect(end.getByText("End time not known")).toBeVisible(); // never a made-up end
   await end.getByRole("button", { name: "Done" }).click();
   await expect(page.getByRole("button", { name: "I feel bloated" })).toBeVisible();
+  await expect(page.getByText("Duration not fully known")).toBeVisible(); // never presents an unknown end as zero minutes
 
   await page.getByRole("button", { name: "Add meal" }).click();
   const meal = page.getByRole("dialog", { name: "Add meal" });

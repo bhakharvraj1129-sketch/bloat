@@ -194,7 +194,7 @@ export function MealSheet({ open, onOpenChange, state, onSaved }: Props) {
   </> : undefined;
 
   return (
-    <Sheet open={open} onOpenChange={onOpenChange} title={title} dirty={dirty} footer={footer} description={meal && stage !== "compose" ? "Your meal is saved." : undefined}>
+    <Sheet open={open} onOpenChange={onOpenChange} title={title} dirty={dirty} busy={busy || agreeing} footer={footer} description={meal && stage !== "compose" ? "Your meal is saved." : undefined}>
       {stage === "compose" && (
         <>
           {modes.length > 1 && (

@@ -180,10 +180,11 @@ export function useWide(): boolean {
  * to the control that opened it, and when `dirty` is true closing asks before throwing away what
  * was entered.
  */
-export function Sheet({ open, onOpenChange, title, children, description, dirty = false, footer }: { open: boolean; onOpenChange: (o: boolean) => void; title: string; children: ReactNode; description?: string; dirty?: boolean; footer?: ReactNode }) {
+export function Sheet({ open, onOpenChange, title, children, description, dirty = false, busy = false, footer }: { open: boolean; onOpenChange: (o: boolean) => void; title: string; children: ReactNode; description?: string; dirty?: boolean; busy?: boolean; footer?: ReactNode }) {
   const [confirming, setConfirming] = useState(false);
   const request = (o: boolean) => {
     if (o) return onOpenChange(true);
+    if (busy) return; // Keep the form and its eventual save result together.
     if (dirty && !confirming) return setConfirming(true);
     setConfirming(false);
     onOpenChange(false);
@@ -198,17 +199,17 @@ export function Sheet({ open, onOpenChange, title, children, description, dirty 
     const back = rememberOpener();
     return () => returnFocus(back);
   }, [open]);
-  useUnsavedGuard(open && dirty);
+  useUnsavedGuard(open && (dirty || busy));
   const wide = useWide();
 
   return (
     // Vaul bottom sheet: slides and fades in over 250ms (globals.css), can be dragged down to close
     // when nothing unsaved would be lost. Closing with unsaved input always asks first.
-    <Drawer.Root open={open} onOpenChange={request} dismissible={!dirty} repositionInputs={false} autoFocus direction={wide ? "right" : "bottom"}>
+    <Drawer.Root open={open} onOpenChange={request} dismissible={!dirty && !busy} repositionInputs={false} autoFocus direction={wide ? "right" : "bottom"}>
       <Drawer.Portal>
         <Drawer.Overlay className="fixed inset-0 z-40 bg-ink/40" />
         <Drawer.Content
-          onEscapeKeyDown={(e) => { if (dirty) { e.preventDefault(); request(false); } }}
+          onEscapeKeyDown={(e) => { if (dirty || busy) { e.preventDefault(); request(false); } }}
           // The content is the scroll container, so Vaul's swipe to close works on a scrolled page too.
           className={cx("fixed z-50 flex flex-col overflow-y-auto overscroll-contain scroll-pt-24 scroll-pb-6 bg-surface shadow-float outline-none",
             wide ? "inset-y-0 right-0 h-full w-[460px] max-w-[92vw] rounded-l-[24px]" : "inset-x-0 bottom-0 mx-auto max-h-[92dvh] w-full max-w-lg rounded-t-[26px] pb-[env(safe-area-inset-bottom)] md:max-w-xl")}
@@ -217,7 +218,7 @@ export function Sheet({ open, onOpenChange, title, children, description, dirty 
             {!wide && <div aria-hidden className="mx-auto mt-2 h-[5px] w-10 shrink-0 rounded-pill bg-edge" />}
             <div className="flex items-start justify-between gap-3 px-5 pb-2 pt-3 md:px-7 md:pt-4">
               <Drawer.Title className="t-title pt-1">{title}</Drawer.Title>
-              <button type="button" onClick={() => request(false)} className="mt-0.5 inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-pill bg-subtle text-ink-muted hover:text-ink" aria-label="Close">
+              <button type="button" disabled={busy} onClick={() => request(false)} className="mt-0.5 inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-pill bg-subtle text-ink-muted hover:text-ink" aria-label="Close">
                 <X size={18} strokeWidth={2} aria-hidden />
               </button>
             </div>

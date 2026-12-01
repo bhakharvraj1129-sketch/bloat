@@ -222,6 +222,49 @@ test.describe("T4: a typed time that is empty cannot be sent, and the field says
   });
 });
 
+test.describe("Today ribbon access and pending-sheet safety", () => {
+  test("the ribbon is Pro-only, and Hide charts keeps its exact text instead", async ({ context }) => {
+    const free = await account(context);
+    await free.page.goto("/today");
+    await expect(free.page.getByRole("img", { name: /^Today:/ })).toHaveCount(0);
+    await expect(free.page.getByRole("button", { name: "Show as a table" })).toHaveCount(0);
+
+    const pro = await account(context, true);
+    await pro.page.goto("/today");
+    await expect(pro.page.getByRole("img", { name: /^Today:/ })).toBeVisible({ timeout: 20000 });
+    expect((await pro.api("PATCH", "/v1/me/profile", { hide_charts: true })).status).toBeLessThan(300);
+    await pro.page.reload();
+    await expect(pro.page.getByRole("img", { name: /^Today:/ })).toHaveCount(0);
+    await expect(pro.page.getByRole("button", { name: "Show as a table" })).toBeVisible();
+  });
+
+  test("Add meal cannot close while its save is pending, and a failed save keeps the entry", async ({ context }) => {
+    const c = await account(context);
+    let release!: () => void;
+    const gate = new Promise<void>((resolve) => { release = resolve; });
+    let writes = 0;
+    await c.page.route("**/v1/meals", async (route) => {
+      if (route.request().method() !== "POST") return route.continue();
+      writes++;
+      await gate;
+      await route.fulfill({ status: 503, contentType: "application/json", body: JSON.stringify({ error: { code: "UNAVAILABLE", message: "Try again." } }) });
+    });
+    await c.page.goto("/today");
+    await c.page.getByRole("button", { name: "Add meal" }).click();
+    const meal = c.page.getByRole("dialog", { name: "Add meal" });
+    await meal.getByLabel("What did you have?").fill("Synthetic lunch");
+    await meal.getByRole("button", { name: "Save meal" }).click();
+    await expect.poll(() => writes).toBe(1);
+    await c.page.keyboard.press("Escape");
+    await expect(meal).toBeVisible();
+    await expect(meal.getByRole("button", { name: "Close", exact: true })).toBeDisabled();
+    release();
+    await expect(meal.getByText("Try again.", { exact: true })).toBeVisible();
+    await expect(meal.getByLabel("What did you have?")).toHaveValue("Synthetic lunch");
+    await expect(meal.getByRole("button", { name: "Close", exact: true })).toBeEnabled();
+  });
+});
+
 // Redesign (27 Nov 2026, owner's design canvas): the log button in the bottom bar, the week strip,
 // the theme switch and the Patterns card shown before anything can be compared.
 test.describe("Redesign: log button, week strip, theme and Patterns progress", () => {

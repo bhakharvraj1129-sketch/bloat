@@ -30,7 +30,7 @@ export function BloatCard({ state, change, none, onLog, onOngoing, onEnd, onNone
   const kind = ep ? (ep.samples.length > 1 ? "changed" : "ongoing") : episodes.length ? "ended" : today.provisional_zero ? "none" : "nothing";
   const highest = today.highest_logged;
   const ribbon: RibbonEpisode[] = episodes.filter((e) => e.at).map((e) => ({
-    start: Date.parse(e.at!), end: e.ended_at ? Date.parse(e.ended_at) : null,
+    start: Date.parse(e.at!), end: e.ended_at ? Date.parse(e.ended_at) : null, open: e.open === true,
     samples: (e.samples ?? []).map((s) => ({ at: Date.parse(s.observed_at), strength: s.strength })),
   }));
   const meals = state.timeline.filter((t) => t.kind === "meal" && t.at).map((t) => Date.parse(t.at!));
@@ -75,10 +75,14 @@ export function BloatCard({ state, change, none, onLog, onOngoing, onEnd, onNone
         <div className="flex items-end justify-between gap-3">
           <div className="flex flex-col">
             <span className="text-[0.8125rem] font-medium text-ink-muted">Highest logged so far</span>
-            <span className="flex items-baseline gap-1" role="img" aria-label={`${highest ?? 0} out of 10`}><span className="font-display text-[2.875rem] font-bold leading-none tabular">{highest ?? "–"}</span><span className="font-semibold text-ink-faint">/ 10</span></span>
+            <span className="flex items-baseline gap-1" role="img" aria-label={highest === null ? "No strength logged today" : `${highest} out of 10`}><span className="font-display text-[2.875rem] font-bold leading-none tabular">{highest ?? "–"}</span><span className="font-semibold text-ink-faint">/ 10</span></span>
           </div>
           <div className="flex flex-col items-end gap-1 pb-1 text-right text-[0.875rem] text-ink-muted">
-            <span>{today.episodes} {today.episodes === 1 ? "episode" : "episodes"} · {formatDuration(today.duration_ms)}</span>
+            <span>
+              {today.episodes} {today.episodes === 1 ? "episode" : "episodes"} · {today.duration_partial
+                ? today.duration_ms > 0 ? `At least ${formatDuration(today.duration_ms)}` : "Duration not fully known"
+                : formatDuration(today.duration_ms)}
+            </span>
             <span className="rounded-pill border border-dashed border-ink-faint px-2 py-0.5 text-[0.75rem] font-semibold">Bloat Score: set tomorrow</span>
           </div>
         </div>
@@ -86,7 +90,9 @@ export function BloatCard({ state, change, none, onLog, onOngoing, onEnd, onNone
       {kind === "nothing" && <p className="text-ink-muted">Nothing logged yet today. How is your tummy right now? Days without bloating count too.</p>}
       {kind === "none" && <p className="text-ink-muted">Noted for today. If it starts later, log it here.</p>}
 
-      <DayRibbon episodes={ribbon} meals={meals} activities={acts} now={clockNow} zone={profile.time_zone} units={profile.units} label="Today" noBloatingAt={kind === "none" && today.no_bloating_at ? Date.parse(today.no_bloating_at) : null} />
+      {state.plan === "pro" && (
+        <DayRibbon date={today.date} hide={profile.hide_charts !== false} episodes={ribbon} meals={meals} activities={acts} now={clockNow} zone={profile.time_zone} units={profile.units} label="Today" noBloatingAt={kind === "none" && today.no_bloating_at ? Date.parse(today.no_bloating_at) : null} />
+      )}
 
       <AnimatePresence initial={false}>
         {change && (
