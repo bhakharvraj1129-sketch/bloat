@@ -4,18 +4,12 @@ A **public testing preview** exists (the owner's decision, 18 Nov 2026). It runs
 
 This file has the **current state** first, then **how things are done now** (publishing, hosted test runs, the test account, keys), then a short **history**. What remains to decide or build is in `PROGRESS.md`, "What remains".
 
-## Current state (1 Dec 2026, after run 34)
+## Current hosted preview (2 Dec 2026)
 
-- [S1 testing preview](https://bloat-preview.vercel.app) and its publishing-branch alias serve
-  `dpl_DPTXKL4xgwnwvP7aJ9ZZ7pSwG1xr` (commit `f3323314e637ebbba0795ed5aeb1a2f84db00f0f`), published by [Preview run 34](https://github.com/bhakharvraj1129-sketch/bloat/actions/runs/46630070981).
-  The Vercel alias and the public `/v1/version` endpoint returned this deployment.
-- The required rule, API, phone-browser and beta-settings checks passed. Six account-free hosted
-  checks passed before the alias moved and six passed afterward. Signed-in hosted checks were not run
-  because this release had no approved disposable hosted accounts.
-- The three main addresses still serve `dpl_DoAEN2q7gxKTrfvL9pZw1nGGEekn` (commit `83fe4da`).
-  The previous preview deployment, `dpl_DnksGeN4cRVvviFHtwyeAW1vQwdL`, is the rollback target.
-- Preview settings were checked against the S1 scope, including `bloat-test`, `BLOAT_TEST_LOGIN=0`,
-  AI off, mock billing and password sign-in. Password reset and invitations are off. D44 is unapplied.
+- [Bloat Buddy's S1 preview](https://bloat-preview.vercel.app) uses Vercel project `bloat` (`prj_VU5KCPfstYnPIRIiKnlXC01WHich`) and Supabase `bloat-test` (`qntazirusbuwfmnmihzu`).
+- [Preview run 46800023194](https://github.com/bhakharvraj1129-sketch/bloat/actions/runs/46800023194) published commit `49d7c0ed73a52fd18361d979ffe4be93d2e18042` as `dpl_CHgLwGWCiTo1qTcvNSrXY9Xv9do7`. Six account-free smoke checks passed before and six after cutover. The immediate rollback target for this alias is `dpl_Bhmo2mbT7QU9pWQ2sLyZF5ZRW16W`.
+- The preview uses password sign-in and fictional data. Public signup, email invitations, password reset, test login, paid billing, AI, preferred name, Learn, daily cards and experiments remain off in S1.
+- For account-free verification of the existing deployment, set the public `HOSTED_SUPABASE_URL` and `HOSTED_SUPABASE_KEY` from the Preview workflow, then run `HOSTED_URL=https://bloat-preview.vercel.app pnpm test:hosted --grep @smoke`. The existing Preview workflow on `claude/bloat-software-build-uxzoru` builds and publishes only when a new release is authorized. There is no separate hosted staging target. [Staging inventory and historical evidence](docs/ops/staging-retirement.md)
 
 ## Previous state (verified 28 Nov 2026, after run 26)
 
