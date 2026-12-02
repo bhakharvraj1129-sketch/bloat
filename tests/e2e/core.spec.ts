@@ -230,10 +230,10 @@ test("Q91 another country gets the honest waitlist; Q203 a Free user who opens Y
   await expect(page.getByRole("heading", { name: "Bloat Buddy Pro" })).toBeVisible({ timeout: 15000 });
   await expect(page.getByText("₹1,999 a year")).toBeVisible(); // yearly first, in the user's currency
   await expect(page.getByText(/Includes 18% GST/)).toBeVisible();
-  await expect(page.getByText(/There is no free trial/)).toBeVisible();
+  await expect(page.getByText(/The Free plan never expires/)).toBeVisible();
   await expect(page.locator("body")).not.toContainText(/worth watching/i);
-  await page.getByRole("button", { name: "Upgrade", exact: true }).click();
-  await expect(page.getByText(/Payments are not switched on yet. Nothing was charged/)).toBeVisible();
+  await expect(page.getByRole("button", { name: "Upgrade", exact: true })).toHaveCount(0);
+  await expect(page.getByText("Payments are not switched on yet.")).toBeVisible();
 
   await page.goto("/me/profile");
   await page.getByRole("button", { name: "Sign out" }).click();

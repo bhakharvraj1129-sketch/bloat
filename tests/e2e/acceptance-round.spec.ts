@@ -44,11 +44,12 @@ test("Pro: Today, History, Patterns and Your journey do not link to experiments;
 
   await page.goto("/today");
   await expect(page.getByRole("button", { name: "Log", exact: true })).toBeVisible();
-  await expect(page.getByRole("link", { name: "Patterns", exact: true }).first()).toBeVisible(); // the Pro shortcuts are there
+  await expect(page.getByRole("link", { name: "Patterns", exact: true }).first()).toBeVisible();
   await expect(experimentLinks()).toHaveCount(0);
 
   await page.goto("/history");
-  await expect(page.getByRole("navigation", { name: "Reports" }).getByRole("link", { name: "Weekly report" })).toBeVisible();
+  await page.getByRole("link", { name: "Reports", exact: true }).click();
+  await expect(page.getByRole("link", { name: "Weekly report", exact: true })).toBeVisible();
   await expect(experimentLinks()).toHaveCount(0);
 
   await page.goto("/insights");

@@ -56,6 +56,7 @@ async function signInByForm(page: Page, email: string) {
 /** Sign out from You and sign in again from the start page, all in-page (no reload). */
 async function switchAccount(page: Page, email: string) {
   await tab(page, "You").click();
+  await page.getByRole("link", { name: "Edit profile" }).click();
   await page.getByRole("button", { name: "Sign out" }).click();
   await expect(page).toHaveURL(/\/$/, { timeout: 20000 });
   // The start page shows Sign in directly when sign-ups are closed; otherwise it is in the Menu.
@@ -152,6 +153,7 @@ test.describe("Hide charts is per account", () => {
       ? route.fulfill({ status: 500, contentType: "application/json", body: JSON.stringify({ error: { code: "ERROR", message: "Something went wrong. Nothing was saved." } }) })
       : route.continue());
     await tab(page, "You").click();
+    await page.getByRole("link", { name: "Preferences" }).click();
     const box = page.getByRole("checkbox", { name: "Hide charts" });
     await box.click(); // (not check(): the refused save can untick it before Playwright looks)
     await expect(page.getByText("Something went wrong. Nothing was saved.").first()).toBeVisible({ timeout: 20000 });

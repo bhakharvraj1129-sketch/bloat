@@ -154,5 +154,5 @@ test("A1, Pro page: Pro given for testing is not described as a subscription to 
   const bought = await account(context, { pro: true });
   await bought.page.goto("/upgrade");
   await expect(bought.page.getByRole("heading", { name: "You have Pro" })).toBeVisible();
-  await expect(bought.page.getByText("Manage, pause or cancel in You.")).toBeVisible();
+  await expect(bought.page.getByRole("link", { name: "Plan & billing" })).toBeVisible();
 });

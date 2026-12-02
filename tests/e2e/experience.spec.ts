@@ -314,7 +314,7 @@ test.describe("app experience", () => {
     const navigated = page.waitForEvent("framenavigated");
     await page.getByRole("button", { name: "Reload" }).click();
     await navigated;
-    await expect(page.getByText("Appearance")).toBeVisible({ timeout: 20000 });
+    await expect(page.getByText("Appearance", { exact: true })).toBeVisible({ timeout: 20000 });
     expect(await page.evaluate(() => (window as unknown as { __stay?: number }).__stay)).toBeUndefined();
   });
 

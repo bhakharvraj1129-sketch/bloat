@@ -49,6 +49,8 @@ test("B3: Patterns for an account with no finished day says so, with no backward
   await expect(page.getByText("groups examined; differences can appear by chance.")).toBeVisible();
   await expect(page.getByText(/No finished days yet/).first()).toBeVisible();
   expect(backwardsRanges(await page.locator("main").innerText())).toEqual([]);
+  await page.getByRole("link", { name: "Change habits" }).click();
+  await expect(page.getByRole("heading", { name: "Tracking setup" })).toBeVisible();
 });
 
 test("B3: Your journey for an account with no finished day says so, with no backwards date range", async ({ context }) => {

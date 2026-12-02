@@ -93,7 +93,7 @@ export function Triggers() {
             <div className="flex flex-col gap-2 pb-4">
               <Caption>{d.header}{d.recalled_days ? ` Includes ${d.recalled_days} days with ingredients added afterwards.` : ""}{d.mostly_days ? ` Includes ${d.mostly_days} "mostly" days.` : ""}</Caption>
               <p className="t-caption">{d.footer}</p>
-              <Caption>{d.followed_note} <Link href="/me/preferences">Change habits</Link></Caption>
+              <Caption>{d.followed_note} <Link href="/me/tracking">Change habits</Link></Caption>
             </div>
           </details>
           {d.experiments_offered !== false && <Link href="/experiments" className="inline-flex min-h-12 items-center font-semibold">Experiments</Link>}

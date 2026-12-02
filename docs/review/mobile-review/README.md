@@ -70,6 +70,7 @@ Plan identifiers follow the [A05 inventory](../../public-launch-readiness.md#a05
 | “Switched on for testing. There is no subscription, so nothing renews and nothing is charged.” appeared among account settings | Plan owns subscription details. You shows the plan name. |
 | “Preview: everything the PDF and the shared link will contain” | “Report preview” |
 | “Free logging never expires. There is no trial: Free is yours to keep.” | “Free logging never expires.” |
+| An Upgrade button returned an unavailable-payment message after a tap | “Payments are not switched on yet.” is visible while checkout is disabled. |
 
 ## Defect reproduction
 
@@ -132,3 +133,4 @@ The first build of the deferred Pro timeline delayed Today because the chart loa
 - Entitlement fixtures verified Free, test Pro, active, cancelled, paused, grace, pending, failed, expired, and retry after an unavailable response. The unavailable state never showed confirmed Free in either You or Plan & billing. The existing local mock supported pause, resume and cancellation. Provider billing and payment metadata stayed out of the test.
 - Broader browser checks covered reachable screens and keyboard focus, warning-sign and ordinary bloating logging, typed meals, mocked photo input and manual fallback, medicines, bowel and exercise edits, morning review, History date selection, report section exclusions, PDF and share revocation, JSON and CSV export, and account deletion. The local storage gateway had an empty test bucket. Real stored-object deletion remains unchecked.
 - Phone emulation covered 320 and 390 CSS pixels, dark and light, doubled root text and reduced motion. Physical iOS Safari and Android Chrome were unavailable. The full GitHub Preview gate and hosted candidate checks are pending approval to publish.
+- Beta-settings regression checks passed for password sign-in and the Change password form, chart preferences across two sessions in one tab, and the Pro screens available with AI and experiments off. The final navigation checks verified that Change habits opens Tracking setup and that payments-off accounts see the status without an Upgrade action.

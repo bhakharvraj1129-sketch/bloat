@@ -9,7 +9,7 @@ import type { State } from "@/components/today/types";
 import { experimentsOffered } from "@/lib/availability";
 
 type Ent = {
-  plan: string; status: string; paused: boolean; checkout_enabled: boolean; recalled_check_offered: boolean;
+  plan: string; test_access: boolean; checkout_enabled: boolean;
   prices: { currency: string; tax: string; annual: string; three_month: string; monthly: string; annual_per_month: string; three_month_per_month: string };
 };
 type Recall = { offered: boolean; meals: Array<{ id: string; dish_text: string }> };
@@ -50,7 +50,11 @@ export function Upgrade({ testMode }: { testMode: boolean }) {
     return (
       <Screen title="You have Pro" back="/me">
         {/* Pro given for testing has no subscription: nothing to manage, pause or cancel (same wording as Me). */}
-        <Card><p>Everything in Pro is switched on.</p><Caption>{e.status === "none" ? "Switched on for testing. There is no subscription, so nothing renews and nothing is charged." : "Manage, pause or cancel in You."}</Caption></Card>
+        {e.test_access ? (
+          <Card><Caption>Switched on for testing. There is no subscription, so nothing renews and nothing is charged.</Caption></Card>
+        ) : (
+          <Card><Link href="/me/plan" className="font-semibold">Plan & billing</Link></Card>
+        )}
         {recall.data && !recall.data.offered && recall.data.meals.length > 0 && (
           <Card className="flex flex-col gap-3">
             <p className="t-body-strong">Add ingredients to your last 7 days of meals?</p>
@@ -86,15 +90,15 @@ export function Upgrade({ testMode }: { testMode: boolean }) {
           <Chip role="radio" selected={plan === "monthly"} onClick={() => setPlan("monthly")}>{p.monthly} a month</Chip>
         </div>
         <Caption>
-          {p.tax === "added at checkout" ? "Tax is added at checkout." : "Includes 18% GST."} The plan renews at the same price until you cancel or pause. Cancel in two taps in You; your records and past reports are kept. You can pause for 1, 2 or 3 months instead. There is no free trial: the Free plan never expires.
+          {p.tax === "added at checkout" ? "Tax is added at checkout." : "Includes 18% GST."} The plan renews until you cancel or pause in Plan &amp; billing. Your records and past reports are kept. There is no free trial. The Free plan never expires.
         </Caption>
         <Caption>The price charged follows the country of your payment method.</Caption>
       </section>
-      <Button disabled={busy} aria-busy={busy || undefined} onClick={async () => {
+      {e.checkout_enabled ? <Button disabled={busy} aria-busy={busy || undefined} onClick={async () => {
         setBusy(true); setMsg("");
         try { const r = await api<{ message: string }>("POST", "/v1/billing/checkout", { interval: plan }); setMsg(r.message); } catch { setMsg("That didn't work. Nothing was charged."); }
         finally { setBusy(false); }
-      }}>{busy ? "Opening checkout…" : "Upgrade"}</Button>
+      }}>{busy ? "Opening checkout…" : "Upgrade"}</Button> : <Caption>Payments are not switched on yet.</Caption>}
       {msg && <p role="status" className="t-caption text-ink">{msg}</p>}
       {testMode && (
         <Card className="flex flex-col gap-2">
