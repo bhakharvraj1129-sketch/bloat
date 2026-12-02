@@ -7,10 +7,14 @@ import { thresholds } from "./registry";
 export type EvalCase = {
   id: string; set: "US" | "IN" | "CA_and_restaurant" | "photo"; regional_indian?: boolean; unclear?: boolean;
   dish_text?: string; photo_path?: string;
+  expected_dishes?: string[];
+  /** Names known from the recipe, with evidence independent of what the image shows. */
+  hidden_ingredients?: string[];
+  reference?: string;
   /** Food groups expected from published recipes and labels. Empty for unclear photos. */
   expected_groups: string[];
 };
-export type EvalOutput = { groups: string[]; abstain: boolean };
+export type EvalOutput = { groups: string[]; abstain: boolean; dishes?: string[]; itemsSeen?: string[] };
 export type EvalRow = { case: EvalCase; output: EvalOutput };
 
 export type EvalScore = {
@@ -67,4 +71,19 @@ export function report(rows: EvalRow[], model: string, promptVersion: string): E
     pass: { ...pass, all: pass.missed === true && pass.wrong === true && pass.correct_abstain === true && sets.complete },
     set_complete: sets.complete, set_counts: sets.counts,
   };
+}
+
+export function recognitionReport(rows: EvalRow[]) {
+  const normalize = (value: string) => value.trim().toLowerCase().normalize("NFKC");
+  const labeled = rows.filter((row) => !row.case.unclear && row.case.expected_dishes?.length);
+  const exact = labeled.filter((row) => {
+    const recognized = new Set(row.output.abstain ? [] : row.output.dishes?.map(normalize));
+    return recognized.size === row.case.expected_dishes!.length && row.case.expected_dishes!.every((entry) => recognized.has(normalize(entry)));
+  });
+  const hiddenLabeled = rows.filter((row) => !!row.case.hidden_ingredients?.length);
+  const claimedVisible = hiddenLabeled.flatMap((row) => {
+    const hidden = new Set(row.case.hidden_ingredients!.map(normalize));
+    return (row.output.itemsSeen ?? []).filter((entry) => hidden.has(normalize(entry)));
+  });
+  return { dish_cases: labeled.length, exact_dish_matches: exact.length, hidden_labeled_cases: hiddenLabeled.length, hidden_claimed_visible: claimedVisible.length };
 }

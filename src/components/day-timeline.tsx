@@ -16,7 +16,7 @@ import { Key, TableView, scoreFill, scoreOutline } from "./chart-kit";
 type Ep = { started_at: string; ended_at: string | null; samples: Array<{ strength: number; observed_at: string }> };
 type Props = {
   date: string; today: string; zone: string; units: "us" | "metric"; dateFormat?: "MM/DD" | "DD/MM";
-  episodes: Ep[]; meals: Array<{ eaten_at: string; dish_text: string }>; exercise: Array<{ started_at: string; type: string; minutes: number }>;
+  episodes: Ep[]; meals: Array<{ eaten_at: string; time_precision?: string; dish_text: string }>; exercise: Array<{ started_at: string; type: string; minutes: number }>;
   bowel: Array<{ occurred_at: string }>;
 };
 
@@ -71,7 +71,8 @@ export function DayTimeline({ date, today, zone, units, dateFormat = "MM/DD", ep
       }),
     });
   }
-  if (meals.length) rows.push({ name: "Meals", marks: meals.map((m, i) => <span key={`m-${i}`} title={`${m.dish_text} at ${clock(m.eaten_at)}`} className="absolute top-1/2 h-3 w-3 -translate-x-1/2 -translate-y-1/2 rounded-full bg-brand outline-2 outline-surface" style={{ left: pct(Date.parse(m.eaten_at)) }} />) });
+  const timedMeals = meals.filter((meal) => meal.time_precision !== "unknown");
+  if (timedMeals.length) rows.push({ name: "Meals", marks: timedMeals.map((m, i) => <span key={`m-${i}`} title={`${m.dish_text} at ${clock(m.eaten_at)}`} className="absolute top-1/2 h-3 w-3 -translate-x-1/2 -translate-y-1/2 rounded-full bg-brand outline-2 outline-surface" style={{ left: pct(Date.parse(m.eaten_at)) }} />) });
   if (exercise.length) {
     rows.push({
       name: "Exercise",
@@ -82,14 +83,14 @@ export function DayTimeline({ date, today, zone, units, dateFormat = "MM/DD", ep
     });
   }
   if (bowel.length) rows.push({ name: "Bowel", marks: bowel.map((b, i) => <span key={`b-${i}`} title={`Bowel movement at ${clock(b.occurred_at)}`} className="absolute top-1/2 h-2.5 w-2.5 -translate-x-1/2 -translate-y-1/2 rotate-45 rounded-[2px] bg-control" style={{ left: pct(Date.parse(b.occurred_at)) }} />) });
-  if (!rows.length) return null;
+  if (!rows.length && !meals.length) return null;
 
   const table: Array<[number, string, string, string]> = [
     ...episodes.flatMap((e) => [
       [Date.parse(e.started_at), clock(e.started_at), "Bloating started", e.ended_at ? `ended ${clock(e.ended_at)}` : "end not logged"] as [number, string, string, string],
       ...e.samples.map((s) => [Date.parse(s.observed_at), clock(s.observed_at), "Strength", String(s.strength)] as [number, string, string, string]),
     ]),
-    ...meals.map((m) => [Date.parse(m.eaten_at), clock(m.eaten_at), "Meal", m.dish_text] as [number, string, string, string]),
+    ...meals.map((m) => [m.time_precision === "unknown" ? Infinity : Date.parse(m.eaten_at), m.time_precision === "unknown" ? "Time unknown" : clock(m.eaten_at), "Meal", m.dish_text] as [number, string, string, string]),
     ...exercise.map((x) => [Date.parse(x.started_at), clock(x.started_at), "Exercise", `${x.type}, ${x.minutes} min`] as [number, string, string, string]),
     ...bowel.map((b) => [Date.parse(b.occurred_at), clock(b.occurred_at), "Bowel movement", ""] as [number, string, string, string]),
   ].sort((a, b) => a[0] - b[0]);

@@ -7,7 +7,7 @@ const RULES: Array<[RegExp, Owner]> = [
   [/^\/(today|meal|cards)(\/|$)/, "today"],
   [/^\/(history|day)(\/|$)/, "history"],
   [/^\/(insights|triggers|experiments|report|reports|doctor|journey)(\/|$)/, "insights"],
-  [/^\/(me|health|learn|upgrade)(\/|$)/, "me"],
+  [/^\/(me|health|periods|learn|upgrade)(\/|$)/, "me"],
 ];
 
 /** `from` is the previous screen in this tab, when known: a review opened from History stays under History. */

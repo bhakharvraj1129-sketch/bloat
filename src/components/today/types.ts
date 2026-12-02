@@ -37,7 +37,7 @@ export type State = {
     shortcuts?: Array<{ href: string; label: string }>;
     adaptive?: { more_activities: string[]; more_symptoms: string[] };
     frequent_dishes?: string[];
-    saved_dishes?: Array<{ id: string; name: string; place: string | null }>;
+    saved_dishes?: Array<{ id: string; name: string; place: string | null; current_version: number }>;
   };
   recent_dishes?: string[];
   adaptive?: { more_activities: string[]; more_symptoms: string[] };

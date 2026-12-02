@@ -23,7 +23,7 @@ type Data = {
 };
 
 // Screen 30. Three sections, alphabetical inside each, never sorted by the size of the difference.
-export function Triggers() {
+export function Triggers({ mealTiming = false }: { mealTiming?: boolean }) {
   const load = useLoad<Data>("/v1/insights/triggers");
   return (
     <ProScreen title="Patterns" section="Possible triggers" tabs={<PatternsNav current="triggers" />} load={load}>
@@ -35,6 +35,8 @@ export function Triggers() {
             <p className="t-body-strong">{waiting ? "Collecting more data" : d.worth_watching.length ? `${d.worth_watching.length} worth watching` : d.no_clear_difference.length ? "No clear difference found" : "Nothing compared yet"}</p>
             <Caption>{formatRange(d.from, d.to, d.date_format) ?? "No finished days yet"}{d.examined ? ` · ${d.examined} days examined` : ""}</Caption>
           </Card>
+
+          {mealTiming && <Link href="/insights/meal-timing" className="inline-flex min-h-12 items-center font-semibold">Compare meal timing</Link>}
 
           {/* Before anything is compared, one progress card replaces the two empty result sections. */}
           {waiting && <WaitingBalloon confirmed={d.progress!.confirmed_days} needed={d.progress!.confirmed_needed} />}

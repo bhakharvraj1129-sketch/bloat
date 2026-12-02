@@ -19,7 +19,7 @@ export type Mark = { date: string; no_bloating_at: string };
 export type Meal = {
   id: string; eaten_at: string; zone: string; offset_min: number; time_precision: string; dish_text: string;
   portion: string | null; amount_count: number | null; amount_unit: string | null; pace: string | null;
-  origin: string | null; source: string; saved_dish_id: string | null; saved_dish_confirmed: boolean;
+  origin: string | null; source: string; saved_dish_id: string | null; saved_dish_confirmed: boolean; saved_dish_version?: number | null;
   ai_check_status: string; revision: number; save_key?: string;
 };
 export type Ingredient = {

@@ -3,7 +3,8 @@ import { ApiError, route } from "@/server/http";
 import { loadAnswers, loadUser } from "@/server/userdata";
 import type { Op } from "@/server/db";
 import { activity, PRO_ACTIVITY_IDS } from "@/lib/registry";
-import { diffDays, isDate } from "@/lib/time";
+import { diffDays, isDate, zoneForDate } from "@/lib/time";
+import { commitPeriod, periodCorrection, periodRecords } from "@/server/periods";
 import { staleReportOps } from "@/server/meals";
 
 const body = z.strictObject({
@@ -41,11 +42,19 @@ export const PUT = route({ capability: "recording", body, mutation: true, featur
     const answers = await loadAnswers(ctx.db, ctx.userId);
     const on10 = (answers["ON-10"] as string[] | undefined) ?? [];
     if (!on10.includes("cycle_context")) throw new ApiError(403, "CAPABILITY_OFF", "Period logging is off. Turn on cycle context in You first.");
+    const current = await periodRecords(ctx, { boundaries: true });
+    const corrected: string[] = [];
+    ops.unshift({ op: "update", table: "profiles", match: { revision: u.profile.revision }, set: { revision: u.profile.revision + 1 }, require: true });
     for (const c of ctx.body.cycle) {
-      if (c.date > u.today) throw new ApiError(422, "FUTURE_TIME", "That date is in the future.");
-      ops.push({ op: "upsert", table: "cycle_events", row: { kind: c.kind, date: c.date, date_precision: c.precision }, conflict: ["user_id", "kind", "date"] });
+      if (!isDate(c.date) || c.date > u.today) throw new ApiError(422, "FUTURE_TIME", "That date isn’t available.");
+      const prior = current.find((record) => record.kind === c.kind && record.date === c.date);
+      if (prior) corrected.push(c.date);
+      ops.push({ op: "upsert", table: "cycle_events", row: {
+        kind: c.kind, date: c.date, date_precision: c.precision, revision: (prior?.revision ?? 0) + 1, zone: zoneForDate(c.date, u.periods),
+      }, conflict: ["user_id", "kind", "date"] });
     }
+    if (corrected.length) ops.push(...await periodCorrection(ctx, ...corrected));
   }
   ops.push({ op: "insert", table: "product_events", row: { name: "activities_logged", props: { count: ctx.body.taps.length } } });
-  return ctx.commit(ops, 200, { date, saved: ctx.body.taps.map((t) => t.activity_id), removed: ctx.body.remove });
+  return commitPeriod(ctx, ops, 200, { date, saved: ctx.body.taps.map((t) => t.activity_id), removed: ctx.body.remove });
 });

@@ -4,18 +4,20 @@ import { useState } from "react";
 import { Button, Caption, Card, Empty, ErrorState, Field, Label, Loading, SaveStatus, ScoreBadge, Screen, Sheet, inputClass } from "@/components/ui";
 import { TimePick, AmbiguousChoice, timeMissing, type TimeValue } from "@/components/timepick";
 import { useLoad, useSave, type Load } from "@/lib/client/hooks";
-import { deviceZone } from "@/lib/client/api";
+import { api, deviceZone } from "@/lib/client/api";
 import { label as optionLabel, optionValues, question } from "@/lib/registry";
 import { formatClock, formatClockNoted, formatDate, formatDuration, localDate, localParts } from "@/lib/time";
 import { zoneLabel } from "@/lib/regions";
 import { ChartGate } from "@/components/chart-kit";
+import { NamedIngredients, type NamedIngredient } from "@/components/today/named-ingredients";
+import { QuestionField } from "@/components/question";
 import { DayTimeline } from "@/components/day-timeline";
 
 type Ep = {
   id: string; started_at: string; ended_at: string | null; state: string; start_precision: string; end_precision: string | null; revision: number;
   samples: Array<{ strength: number; observed_at: string }>; warning_signs: string[]; symptoms: string[];
 };
-type MealRow = { id: string; eaten_at: string; dish_text: string; portion: string | null; ai_check_status: string; revision: number; ingredients: Array<{ name: string; group_label: string; answer: string; source: string }> };
+type MealRow = { id: string; eaten_at: string; time_precision: string; source: string; dish_text: string; portion: string | null; ai_check_status: string; revision: number; ingredients: Array<{ id: string; name: string; group_label: string; answer: string; source: string }> };
 type BowelRow = { id: string; revision: number; occurred_at: string; stool_type: string | null; strain: string | null; complete: string | null };
 type ExerciseRow = { id: string; revision: number; started_at: string; type: string; minutes: number; intensity: string | null; meal_relation: string | null };
 type ActivityEdit = { kind: "bowel"; record: BowelRow } | { kind: "exercise"; record: ExerciseRow };
@@ -138,11 +140,11 @@ export function DayDetailContent({ date, load, embedded = false }: { date: strin
             <Card key={m.id} className="flex flex-col gap-3">
               <div>
                 <p className="t-body-strong">{m.dish_text}</p>
-                <Caption>{clock(m.eaten_at)}{m.portion ? ` · ${optionLabel("ML-04", m.portion)}` : ""}{MEAL_STATUS[m.ai_check_status] ? ` · ${MEAL_STATUS[m.ai_check_status]}` : ""}</Caption>
+                <Caption>{m.time_precision === "unknown" ? "Time unknown" : clock(m.eaten_at) + (m.time_precision === "approximate" ? " · Approximate" : "")}{m.portion ? ` · ${optionLabel("ML-04", m.portion)}` : ""}{MEAL_STATUS[m.ai_check_status] ? ` · ${MEAL_STATUS[m.ai_check_status]}` : ""}</Caption>
               </div>
               {m.ingredients.length > 0 && (
                 <ul className="t-caption">
-                  {m.ingredients.map((i) => <li key={i.name} className="py-0.5"><span className="capitalize text-ink">{i.name}</span> · {i.group_label} · {ANSWER[i.answer]}{i.source === "guess" ? " (guess, left out of comparisons)" : i.source === "recalled" ? " (added afterwards)" : ""}</li>)}
+                  {m.ingredients.map((i) => <li key={i.id} className="py-0.5"><span className="capitalize text-ink">{i.name}</span> · {i.group_label} · {ANSWER[i.answer]}{i.source === "guess" ? " (guess, left out of comparisons)" : i.source === "recalled" ? " (added afterwards)" : ""}</li>)}
                 </ul>
               )}
               <div className="grid grid-cols-2 gap-2">
@@ -203,7 +205,7 @@ export function DayDetailContent({ date, load, embedded = false }: { date: strin
       )}
 
       {editEp && <EpisodeEdit ep={editEp} zone={data.zone} clock={clock} onClose={() => setEditEp(null)} onSaved={() => { setEditEp(null); reload(); }} />}
-      {editMeal && <MealEdit meal={editMeal} zone={data.zone} clock={clock} onClose={() => setEditMeal(null)} onSaved={() => { setEditMeal(null); reload(); }} />}
+      {editMeal && <MealEdit meal={editMeal} pro={data.plan === "pro"} zone={data.zone} clock={clock} onClose={() => setEditMeal(null)} onSaved={() => { setEditMeal(null); reload(); }} />}
 
       {editActivity && <ActivityRecordEdit edit={editActivity} zone={data.zone} clock={clock} onClose={() => setEditActivity(null)} onSaved={() => { setEditActivity(null); reload(); }} />}
 
@@ -282,22 +284,65 @@ function EpisodeEdit({ ep, zone, clock, onClose, onSaved }: { ep: Ep; zone: stri
   );
 }
 
-function MealEdit({ meal, zone, clock, onClose, onSaved }: { meal: MealRow; zone: string; clock: (iso: string) => string; onClose: () => void; onSaved: () => void }) {
+function SavedMealPhoto({ id }: { id: string }) {
+  const [url, setUrl] = useState<string | null>(null);
+  const [notice, setNotice] = useState("");
+  const [loading, setLoading] = useState(false);
+  return <div className="flex flex-col gap-2">
+    {!url && <Button variant="secondary" disabled={loading} onClick={async () => {
+      setLoading(true);
+      setNotice("");
+      try {
+        const photo = await api<{ url: string | null }>("GET", `/v1/meals/${id}/photo`);
+        setUrl(photo.url);
+        if (!photo.url) setNotice("This photo wasn’t kept.");
+      } catch { setNotice("The photo couldn’t be opened. Try again."); }
+      finally { setLoading(false); }
+    }}>Open saved photo</Button>}
+    {/* eslint-disable-next-line @next/next/no-img-element */}
+    {url && <img alt="Saved meal photo" src={url} className="max-h-64 rounded-lg object-contain" onError={() => { setUrl(null); setNotice("The photo couldn’t be opened. Try again."); }} />}
+    {notice && <p role="status" className="t-caption">{notice}</p>}
+  </div>;
+}
+
+function MealEdit({ meal, pro, zone, clock, onClose, onSaved }: { meal: MealRow; pro: boolean; zone: string; clock: (iso: string) => string; onClose: () => void; onSaved: () => void }) {
   const [text, setText] = useState(meal.dish_text);
   const [when, setWhen] = useState<TimeValue | null>(null); // null: keep the saved time
+  const [portion, setPortion] = useState(meal.portion);
+  const [removed, setRemoved] = useState<string[]>([]);
+  const [added, setAdded] = useState<NamedIngredient[]>([]);
+  const ingredientsChanged = removed.length > 0 || added.length > 0;
+  const dirty = text.trim() !== meal.dish_text || when !== null || portion !== meal.portion || ingredientsChanged;
   const save = useSave();
   const submit = async (offset?: number) => {
-    if (text.trim() === meal.dish_text && when === null) return onClose(); // nothing changed
+    if (!dirty) return onClose();
     // A name-only change sends no time, so the saved time stays exactly as it is.
     const eaten = when && (when.mode === "exact" || when.mode === "approximate") && offset !== undefined ? { ...when, offset_min: offset } : when;
-    const ok = await save.run("PATCH", `/v1/meals/${meal.id}`, { dish_text: text.trim(), ...(eaten ? { eaten } : {}) }, { ifMatch: meal.revision });
+    const ok = await save.run("PATCH", `/v1/meals/${meal.id}`, { dish_text: text.trim(), portion, ...(eaten ? { eaten } : {}), ...(ingredientsChanged ? { ingredient_edits: { remove: removed, add: added } } : {}) }, { ifMatch: meal.revision });
     if (ok) onSaved();
   };
   return (
-    <Sheet open onOpenChange={(o) => { if (!o) onClose(); }} title="Edit meal" dirty={text !== meal.dish_text && !save.saving}>
+    <Sheet open onOpenChange={(o) => { if (!o) onClose(); }} title="Edit meal" dirty={dirty && !save.saving}>
       <Field label="What did you have?" hint={`${text.length}/300`}><textarea className={`${inputClass} min-h-20 py-3`} maxLength={300} value={text} onChange={(e) => setText(e.target.value)} /></Field>
       <div className="flex flex-col gap-3"><p className="t-body-strong">When did you have it?</p>
-        <SavedTimePick name="When" saved={meal.eaten_at} savedText={clock(meal.eaten_at)} zone={zone} value={when} onChange={setWhen} allowApproximate={false} /></div>
+        <SavedTimePick name="When" saved={meal.eaten_at} savedText={meal.time_precision === "unknown" ? "Time unknown" : clock(meal.eaten_at)} zone={zone} value={when} onChange={setWhen} allowUnknown /></div>
+      <QuestionField id="ML-04" value={portion} onChange={(value) => setPortion(value as string | null)} />
+      {pro && meal.source === "photo" && <SavedMealPhoto id={meal.id} />}
+      {pro && <details className="rounded-lg bg-subtle p-3">
+        <summary className="min-h-11 cursor-pointer font-semibold">Edit ingredients</summary>
+        <ul className="mb-3 flex flex-col gap-1">
+          {meal.ingredients.map((item) => (
+            <li className="flex flex-wrap items-center justify-between gap-2" key={item.id}>
+              <span>{item.name} · {item.source === "guess" ? "Usual recipe guess" : item.answer === "had" ? "Had" : item.answer === "didnt_have" ? "Didn’t have" : "Not sure"}</span>
+              <Button variant="quiet" full={false} aria-label={`${removed.includes(item.id) ? "Restore" : "Remove"} saved ${item.name}`}
+                onClick={() => setRemoved(removed.includes(item.id) ? removed.filter((id) => id !== item.id) : [...removed, item.id])}>
+                {removed.includes(item.id) ? "Restore" : "Remove"}
+              </Button>
+            </li>
+          ))}
+        </ul>
+        <NamedIngredients value={added} onChange={setAdded} />
+      </details>}
       <AmbiguousChoice error={save.error} onChoose={(o) => submit(o)} />
       <SaveStatus state={save.state} error={save.error?.code === "AMBIGUOUS_TIME" ? null : save.error} onCheck={async () => { if ((await save.check()).ok) onSaved(); }} />
       {save.error?.code === "REVISION_CONFLICT" && <Button variant="secondary" onClick={onSaved}>Reload this day</Button>}

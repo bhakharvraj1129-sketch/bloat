@@ -1,0 +1,92 @@
+import { addDays } from "@/lib/time";
+import type { CycleEvent } from "./types";
+
+export const PERIOD_OBSERVATIONS = {
+  cramps: "Cramps", digestive: "Digestive discomfort", mood: "Low mood",
+  sleep: "Sleep difficulty", energy: "Low energy",
+} as const;
+export const PERIOD_LEVELS = ["none", "mild", "moderate", "strong", "unknown", "prefer_not_to_say"] as const;
+export const PERIOD_FLOW = ["none", "spotting", "light", "medium", "heavy", "unknown", "prefer_not_to_say"] as const;
+
+export type PeriodRecord = {
+  id: string;
+  kind: CycleEvent["kind"] | "daily";
+  date: string;
+  date_precision: "exact" | "approximate";
+  zone: string | null;
+  revision: number;
+  flow: typeof PERIOD_FLOW[number] | null;
+  observations: Partial<Record<keyof typeof PERIOD_OBSERVATIONS, typeof PERIOD_LEVELS[number]>>;
+};
+
+type Boundary = Pick<PeriodRecord, "id" | "kind" | "date"> & { date_precision: string };
+
+export function periodPairs(records: readonly Boundary[]) {
+  const ordered = records.filter((r) => r.kind !== "daily").sort((a, b) =>
+    a.date.localeCompare(b.date) || Number(a.kind === "end") - Number(b.kind === "end") || a.id.localeCompare(b.id));
+  const pairs: Array<{ start: Boundary; end: Boundary }> = [];
+  const unmatched: Boundary[] = [];
+  let start: Boundary | undefined;
+  for (const record of ordered) {
+    if (record.kind === "start") {
+      if (start) unmatched.push(start);
+      start = record;
+    } else if (start) {
+      pairs.push({ start, end: record });
+      start = undefined;
+    } else unmatched.push(record);
+  }
+  if (start) unmatched.push(start);
+  return { pairs, unmatched };
+}
+
+const PERIOD_METHOD = "period-relative-v1";
+const windows = ["before", "during", "after"] as const;
+type Window = typeof windows[number];
+
+/** Day-level comparison using completed, date-certain records. A nearby day is never coded as no bleeding. */
+export function comparePeriods(records: readonly Boundary[], scores: readonly { date: string; score: number }[], from: string, to: string) {
+  const { pairs, unmatched } = periodPairs(records);
+  const exact = pairs.filter(({ start, end }) => start.date_precision === "exact" && end.date_precision === "exact");
+  const assignments = new Map<string, Array<{ cycle: string; window: Window }>>();
+  const observed = new Map(scores.map((row) => [row.date, row.score]));
+  for (const { start, end } of exact) {
+    const first = addDays(start.date, -5);
+    const last = addDays(end.date, 5);
+    for (let date = first < from ? from : first; date <= to && date <= last; date = addDays(date, 1)) {
+      const window: Window = date < start.date ? "before" : date > end.date ? "after" : "during";
+      const entry = { cycle: start.id, window };
+      const items = assignments.get(date);
+      if (items) items.push(entry);
+      else assignments.set(date, [entry]);
+    }
+  }
+  const counts = { before: { possible: 0, recorded: 0, total: 0 }, during: { possible: 0, recorded: 0, total: 0 }, after: { possible: 0, recorded: 0, total: 0 } };
+  const coveredCycles = new Map<string, Set<Window>>();
+  let excludedOverlap = 0;
+  for (const [date, items] of assignments) {
+    const during = items.filter((item) => item.window === "during");
+    const owner = during.length === 1 ? during[0] : items.length === 1 ? items[0] : undefined;
+    if (!owner) { excludedOverlap++; continue; }
+    const { cycle, window } = owner;
+    counts[window].possible++;
+    const score = observed.get(date);
+    if (score === undefined) continue;
+    counts[window].recorded++;
+    counts[window].total += score;
+    const covered = coveredCycles.get(cycle) ?? new Set<Window>();
+    covered.add(window);
+    coveredCycles.set(cycle, covered);
+  }
+  const usableCycles = [...coveredCycles.values()].filter((coverage) => coverage.size === windows.length).length;
+  const ready = usableCycles >= 3 && windows.every((key) => counts[key].recorded >= 7);
+  return {
+    method: PERIOD_METHOD, from, to, state: ready ? "ready" as const : "not_enough" as const,
+    completedPeriods: pairs.length, uncertainPeriods: pairs.length - exact.length, missingBoundaries: unmatched.length,
+    usableCycles, excludedOverlap,
+    windows: windows.map((key) => ({
+      key, recorded: counts[key].recorded, missing: counts[key].possible - counts[key].recorded,
+      mean: ready ? Math.round(10 * counts[key].total / counts[key].recorded) / 10 : null,
+    })),
+  };
+}

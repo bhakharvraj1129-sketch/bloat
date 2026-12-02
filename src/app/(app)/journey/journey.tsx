@@ -118,12 +118,13 @@ export function Journey() {
               {d.records.cycle.state !== "off" && (
                 <Card className="flex flex-col gap-2">
                   <p className="t-body-strong">Your cycle</p>
+                  <Link href="/periods" className="font-semibold">Open period records and comparisons</Link>
                   {d.records.cycle.state === "ready" && (
                     <>
                       <p>5 days before a period: {d.records.cycle.before!.mean.toFixed(1)} ({d.records.cycle.before!.days} days) · period days: {d.records.cycle.period!.mean.toFixed(1)} ({d.records.cycle.period!.days} days) · other days: {d.records.cycle.other!.mean.toFixed(1)} ({d.records.cycle.other!.days} days)</p>
                       <ChartGate><ValueBars label="Average Bloat Score through the cycle" rows={[{ label: "5 days before", value: d.records.cycle.before!.mean, days: d.records.cycle.before!.days }, { label: "Period days", value: d.records.cycle.period!.mean, days: d.records.cycle.period!.days }, { label: "Other days", value: d.records.cycle.other!.mean, days: d.records.cycle.other!.days }]} /></ChartGate>
                       <Caption>Before a period compared with other days: first half {signed(d.records.cycle.before_vs_other!.first_half)} · second half {signed(d.records.cycle.before_vs_other!.second_half)}. Based on {d.records.cycle.cycles} complete cycles.</Caption>
-                      <Caption>{d.comparison_line}</Caption>
+                      <Caption>Period status on other days is unknown unless you recorded it. {d.comparison_line}</Caption>
                     </>
                   )}
                   {d.records.cycle.state === "not_enough" && <Caption>Not enough data yet. {d.records.cycle.needed_cycles ? `${d.records.cycle.needed_cycles} more complete ${d.records.cycle.needed_cycles === 1 ? "cycle" : "cycles"} needed (3 in all).` : "Each part of the cycle needs 7 confirmed days."}</Caption>}

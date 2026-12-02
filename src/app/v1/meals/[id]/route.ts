@@ -1,14 +1,15 @@
 import { z } from "zod";
 import { ApiError, route } from "@/server/http";
 import { loadUser, resolveTime } from "@/server/userdata";
-import { ifMatch, timeInput } from "@/server/schemas";
-import { getMeal, staleReportOps } from "@/server/meals";
-import { DbError } from "@/server/db";
+import { ifMatch } from "@/server/schemas";
+import { getMeal, mealTimeInput, manualIngredients, manualIngredientRows, staleReportOps } from "@/server/meals";
+import { DbError, type Op } from "@/server/db";
 
 const body = z.strictObject({
   dish_text: z.string().trim().min(1).max(300).optional(),
-  eaten: timeInput.optional(),
-  portion: z.enum(["small", "medium", "large", "not_sure"]).optional(),
+  eaten: mealTimeInput.optional(),
+  portion: z.enum(["small", "medium", "large", "not_sure"]).nullable().optional(),
+  ingredient_edits: z.strictObject({ remove: z.array(z.uuid()).max(100), add: manualIngredients }).optional(),
   pace: z.enum(["slowly", "usual_pace", "quickly", "not_sure"]).nullable().optional(),
   origin: z.enum(["home", "restaurant_or_takeaway", "someone_else_s_home", "other", "not_sure"]).nullable().optional(),
 });
@@ -21,19 +22,34 @@ export const PATCH = route({ body, mutation: true, feature: "edit_delete" }, asy
   if (rev !== m.revision) throw new ApiError(409, "REVISION_CONFLICT", "This record changed somewhere else. Reload and try again.", { revision: m.revision });
   const set: Record<string, unknown> = { revision: m.revision + 1 };
   const b = ctx.body;
-  if (b.dish_text !== undefined) set.dish_text = b.dish_text;
+  if (b.dish_text !== undefined) {
+    set.dish_text = b.dish_text;
+    if (m.dish_text !== b.dish_text) Object.assign(set, { dish_catalogue_key: null, dish_catalogue_version: null });
+  }
+  const ingredients: Op[] = [];
+  if (b.ingredient_edits) {
+    if (ctx.plan !== "pro") throw new ApiError(403, "PLAN_REQUIRED", "Ingredient edits are part of Pro.");
+    for (const id of new Set(b.ingredient_edits.remove)) {
+      ingredients.push({ op: "delete", table: "meal_ingredients", match: { id, meal_id: m.id }, require: true });
+    }
+    for (const row of manualIngredientRows(m.id, b.ingredient_edits.add)) ingredients.push({ op: "insert", table: "meal_ingredients", row });
+    if (ingredients.length) Object.assign(set, { saved_dish_version: null, saved_dish_id: null });
+  }
   if (b.portion !== undefined) set.portion = b.portion;
   if (b.pace !== undefined) set.pace = b.pace;
   if (b.origin !== undefined) set.origin = b.origin;
   if (b.eaten) {
-    const t = resolveTime(b.eaten, u, ctx.now);
-    Object.assign(set, { eaten_at: t.iso, zone: t.zone, offset_min: t.offset_min, time_precision: t.precision });
+    if (b.eaten.mode === "unknown") set.time_precision = "unknown";
+    else {
+      const t = resolveTime(b.eaten, u, ctx.now);
+      Object.assign(set, { eaten_at: t.iso, zone: t.zone, offset_min: t.offset_min, time_precision: t.precision });
+    }
   }
   const { analysisDate } = await import("@/lib/time");
   const stale = await staleReportOps(ctx.db, ctx.userId, analysisDate(Date.parse(m.eaten_at), u.periods), set.eaten_at ? analysisDate(Date.parse(set.eaten_at as string), u.periods) : "");
   try {
     return await ctx.commit(
-      [{ op: "update", table: "meals", match: { id: m.id, revision: m.revision }, set, require: true }, ...stale],
+      [{ op: "update", table: "meals", match: { id: m.id, revision: m.revision }, set, require: true }, ...ingredients, ...stale],
       200, { meal: { ...m, ...set } },
     );
   } catch (e) {
@@ -49,5 +65,12 @@ export const DELETE = route({ mutation: true, feature: "edit_delete" }, async (c
   const m = await getMeal(ctx.db, ctx.userId, ctx.params.id!);
   const { analysisDate } = await import("@/lib/time");
   const stale = await staleReportOps(ctx.db, ctx.userId, analysisDate(Date.parse(m.eaten_at), u.periods));
+  const { data: photos, error } = await ctx.db.from("meal_photos").select("path").eq("user_id", ctx.userId).eq("meal_id", m.id);
+  if (error) throw new ApiError(503, "UNAVAILABLE", "Couldn’t check this meal’s saved photos. Try again.");
+  const paths = (photos ?? []).map((photo) => photo.path as string).filter((path) => path.startsWith(`${ctx.userId}/`));
+  if (paths.length) {
+    const result = await ctx.db.storage.from("meal-photos").remove(paths);
+    if (result.error) throw new ApiError(503, "UNAVAILABLE", "Couldn’t remove the saved photo. Try deleting the meal again.");
+  }
   return ctx.commit([{ op: "delete", table: "meals", match: { id: m.id }, require: true }, ...stale], 204, null);
 });

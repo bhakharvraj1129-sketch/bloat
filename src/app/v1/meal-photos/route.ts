@@ -17,7 +17,7 @@ export const POST = route({ capability: "recording", feature: "meal_photos" }, a
   const form = await ctx.req.formData().catch(() => null);
   const file = form?.get("photo");
   const saveKey = String(form?.get("save_key") ?? "");
-  if (!(file instanceof File) || saveKey.length < 8 || saveKey.length > 128) throw new ApiError(422, "VALIDATION", "Send a photo and a save key.");
+  if (!(file instanceof File) || !/^[A-Za-z0-9_-]{8,128}$/.test(saveKey)) throw new ApiError(422, "VALIDATION", "Send a photo and a save key.");
   if (file.size > 12 * 1024 * 1024) throw new ApiError(422, "PHOTO_TOO_LARGE", "That photo is too large. Type the dish instead.");
   let prepared: Buffer | null;
   try {
@@ -33,13 +33,20 @@ export const POST = route({ capability: "recording", feature: "meal_photos" }, a
     image: { base64: prepared.toString("base64"), media_type: "image/jpeg" },
   });
   let kept = false;
-  if (u.profile.keep_meal_photos) {
+  if (u.profile.keep_meal_photos && form?.get("defer_keep") !== "1") {
     const path = `${ctx.userId}/${saveKey}.jpg`;
     const up = await ctx.db.storage.from("meal-photos").upload(path, prepared, { contentType: "image/jpeg", upsert: true });
     kept = !up.error;
     if (kept) {
       const { tx } = await import("@/server/db");
-      await tx(ctx.userId, [{ op: "insert", table: "meal_photos", row: { path, kept: true } }]);
+      const { data: existing } = await ctx.db.from("meal_photos").select("id").eq("user_id", ctx.userId).eq("path", path).limit(1).maybeSingle();
+      if (!existing) {
+        try { await tx(ctx.userId, [{ op: "insert", table: "meal_photos", row: { path, kept: true } }]); }
+        catch (error) {
+          await ctx.db.storage.from("meal-photos").remove([path]);
+          throw error;
+        }
+      }
     }
   }
   // Otherwise the photo only ever lived in memory and is gone when this request ends.

@@ -60,7 +60,7 @@ export const GET = route({}, async (ctx) => {
     .map(([type]) => type);
 
   const timeline = [
-    ...mealsOn(u.today, u, view.data).map((m) => ({ kind: "meal" as const, id: m.id, at: m.eaten_at, text: m.dish_text })),
+    ...mealsOn(u.today, u, view.data).map((m) => ({ kind: "meal" as const, id: m.id, at: m.time_precision === "unknown" ? null : m.eaten_at, text: m.dish_text })),
     ...view.data.episodes.filter((e) => analysisDate(Date.parse(e.started_at), u.periods) === u.today).map((e) => {
       const strengths = view.data.samples.filter((s) => s.episode_id === e.id).map((s) => s.strength);
       // Design v3 day ribbon: when it ended and each reading, so Today can draw the strength steps (additive fields).

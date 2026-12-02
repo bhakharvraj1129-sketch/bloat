@@ -277,6 +277,7 @@ export function Me({ section = "menu", testMode = false, passwordSignIn = false 
         </Card>
       </>}
       {section === "health" && <>
+        {!(s.unavailable ?? []).includes("cycle_logging") && <Card className="px-4 py-1"><Row href="/periods" title="Period records" text={s.cycle_context ? "On" : "Off"} /></Card>}
       <section className="flex flex-col gap-2" aria-labelledby="meds">
         <Label id="meds" heading>Medicines and supplements</Label>
         <Card className="flex flex-col gap-3">

@@ -1,7 +1,7 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { createServerClient } from "@supabase/ssr";
 
-const PRIVATE = ["/today", "/history", "/insights", "/me", "/setup", "/log", "/day", "/review", "/meal", "/upgrade", "/learn", "/experiments", "/journey", "/report", "/reports", "/triggers", "/cards", "/health", "/doctor"];
+const PRIVATE = ["/today", "/history", "/insights", "/me", "/setup", "/log", "/day", "/review", "/meal", "/upgrade", "/learn", "/experiments", "/journey", "/report", "/reports", "/triggers", "/cards", "/health", "/doctor", "/periods"];
 
 // Keeps the session fresh and sends signed-out visitors away from private screens.
 export async function proxy(request: NextRequest) {

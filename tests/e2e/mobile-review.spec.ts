@@ -1,4 +1,5 @@
 import { expect, test, type BrowserContext, type Page } from "@playwright/test";
+import { anon, srvRpc } from "../api/helpers";
 
 const password = "synthetic-password-1";
 
@@ -6,7 +7,7 @@ async function request(page: Page, method: string, path: string, data?: unknown)
   return page.request.fetch(path, { method, data, headers: { "Idempotency-Key": crypto.randomUUID() } });
 }
 
-async function account(context: BrowserContext, pro = false) {
+async function account(context: BrowserContext, pro = false, cycle = false) {
   const page = await context.newPage();
   const email = `mobile-review-${crypto.randomUUID()}@example.com`;
   await page.goto("/");
@@ -14,7 +15,7 @@ async function account(context: BrowserContext, pro = false) {
   expect((await request(page, "POST", "/v1/onboarding/commit", {
     age_18_or_older: "yes", country: "US", time_zone: "America/New_York", units: "us",
     help: { viewed_at: new Date().toISOString(), page_version: "nhs-bloating-2026-11-07" },
-    consents: ["terms_privacy", "health_data", "wellness_ack"], answers: [], medicines: [], followed: [],
+    consents: ["terms_privacy", "health_data", "wellness_ack"], answers: cycle ? [{ question_id: "ON-10", value: ["cycle_context"], answered_at: new Date().toISOString() }] : [], medicines: [], followed: [],
   })).status()).toBe(201);
   if (pro) expect((await request(page, "POST", "/v1/billing/mock-purchase", { interval: "three_month" })).ok()).toBe(true);
   return { page, email };
@@ -229,4 +230,118 @@ test("Camera and picker inputs preview files and a failed photo check keeps manu
   await meal.getByRole("textbox").first().fill("Fictional oats");
   await meal.getByRole("button", { name: "Save meal", exact: true }).click();
   await expect(page.getByText("Fictional oats")).toBeVisible();
+});
+
+test("Period calendar supports touch viewport, keyboard date selection and historical correction", async ({ context }) => {
+  const { page } = await account(context, true, true);
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.goto("/periods");
+  await page.getByRole("button", { name: "Previous month" }).click();
+  const calendar = page.getByRole("list", { name: "Period calendar" });
+  const bounds = await calendar.boundingBox();
+  if (!bounds) throw new Error("Period calendar was missing.");
+  const input = await context.newCDPSession(page);
+  const y = Math.round(bounds.y + bounds.height / 2);
+  const x = Math.round(bounds.x + bounds.width - 25);
+  await input.send("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: [{ x, y }] });
+  for (const distance of [40, 90, 140, 190]) {
+    await input.send("Input.dispatchTouchEvent", { type: "touchMove", touchPoints: [{ x: x - distance, y }] });
+  }
+  await input.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] });
+  await expect.poll(() => calendar.evaluate((element) => element.scrollLeft)).toBeGreaterThan(0);
+  await input.detach();
+  const selected = page.locator('[aria-current="date"]');
+  await selected.focus();
+  await page.keyboard.press("End");
+  await expect(selected).toBeFocused();
+  await page.getByRole("button", { name: "Daily observations" }).click();
+  await page.getByLabel("Flow").selectOption("spotting");
+  await page.getByLabel("Cramps").selectOption("moderate");
+  await page.getByRole("button", { name: "Save period record" }).click();
+  await page.getByRole("button", { name: "Edit daily observations" }).click();
+  await expect(page.getByLabel("Flow")).toHaveValue("spotting");
+  await page.getByLabel("Flow").selectOption("light");
+  await page.getByRole("button", { name: "Save period record" }).click();
+  await page.getByRole("button", { name: "Edit daily observations" }).click();
+  await expect(page.getByLabel("Flow")).toHaveValue("light");
+});
+
+test("Manual named meals save a recipe for reuse and keep different servings editable", async ({ context }) => {
+  const { page } = await account(context, true);
+  await page.goto("/today");
+  const open = async () => {
+    await page.getByRole("button", { name: "Log", exact: true }).click();
+    await page.getByRole("button", { name: "Meal", exact: true }).click();
+    return page.getByRole("dialog", { name: "Add meal" });
+  };
+  let sheet = await open();
+  await sheet.getByRole("radio", { name: "By hand", exact: true }).click();
+  await sheet.getByRole("textbox").first().fill("Fictional tomato stew");
+  await sheet.getByRole("button", { name: "Add ingredients by hand" }).click();
+  await sheet.getByRole("textbox", { name: "Ingredient name" }).fill("onion");
+  await sheet.getByRole("button", { name: "Add ingredient", exact: true }).click();
+  await sheet.getByRole("checkbox", { name: "Save this as a usual recipe" }).check();
+  await sheet.getByRole("button", { name: "Save meal", exact: true }).click();
+  await expect(sheet).toBeHidden();
+  sheet = await open();
+  await expect(sheet.getByRole("checkbox", { name: "Fictional tomato stew" })).toHaveCount(1);
+  await sheet.getByRole("checkbox", { name: "Fictional tomato stew" }).click();
+  await sheet.getByRole("button", { name: "Different this time" }).click();
+  await sheet.getByRole("combobox", { name: "Did you have onion?" }).selectOption("didnt_have");
+  await sheet.getByRole("button", { name: "Save meal", exact: true }).click();
+  await expect(sheet).toBeHidden();
+  const state = await (await request(page, "GET", "/v1/me/state")).json();
+  const result = await (await request(page, "GET", `/v1/days/${state.today.date}`)).json();
+  expect(result.meals.map((meal: { ingredients: { answer: string }[] }) => meal.ingredients[0]?.answer).sort()).toEqual(["didnt_have", "had"]);
+});
+
+test("Mock photo review saves explicit corrections and reopens the fictional meal", async ({ context }) => {
+  const { page, email } = await account(context, true);
+  expect((await request(page, "POST", "/v1/consents", { type: "ai_meal" })).ok()).toBe(true);
+  const auth = await anon().auth.signInWithPassword({ email, password });
+  const id = auth.data.user?.id;
+  if (!id) throw new Error("Disposable account couldn’t be loaded.");
+  const result = {
+    dishes: ["Fictional stew"], items: [
+      { name: "onion", food_group: "TAG-03", source_label: "usually_in_recipe" },
+      { name: "peas", food_group: "TAG-04", source_label: "seen_in_photo" },
+    ], status: "ok", provider_label: "Test data (mock)", message: null,
+  };
+  await page.route("**/v1/meal-photos", async (route) => {
+    const body = route.request().postDataBuffer()?.toString("latin1") ?? "";
+    const key = body.match(/name="save_key"\r\n\r\n([0-9a-f-]+)/i)?.[1];
+    if (!key) throw new Error("Photo request lost its save key.");
+    await srvRpc("srv_tx", { p_user: id, p_ops: [{ op: "insert", table: "food_suggestions", row: {
+      save_key: key, purpose: "DISH_RECOGNITION_FROM_PHOTO", status: "ok", input_hash: "fictional-image-fixture",
+      output: result, model: "mock-ingredients-1",
+    } }] });
+    await route.fulfill({ json: result });
+  });
+  await page.goto("/today");
+  await page.getByRole("button", { name: "Log", exact: true }).click();
+  await page.getByRole("button", { name: "Meal", exact: true }).click();
+  await page.getByRole("radio", { name: "Photo", exact: true }).click();
+  await page.locator("[data-meal-photo-picker]").setInputFiles("docs/eval/v5-fixtures/illustrated-dal.jpg");
+  await page.getByRole("button", { name: "Check photo", exact: true }).click();
+  await expect(page.getByRole("dialog", { name: "Is this right?" })).toContainText("Fictional stew");
+  await page.getByRole("radio", { name: "Edit", exact: true }).click();
+  await page.getByRole("textbox", { name: "Dish name" }).fill("Corrected photo stew");
+  await page.getByRole("button", { name: "Continue", exact: true }).click();
+  const review = page.getByRole("dialog", { name: "Which of these did you have?" });
+  await review.getByRole("textbox", { name: "Ingredient not in this list" }).fill("cream");
+  await review.getByRole("button", { name: "Add", exact: true }).click();
+  await review.getByRole("button", { name: "Save meal", exact: true }).click();
+  await expect(review).toBeHidden();
+  const state = await (await request(page, "GET", "/v1/me/state")).json();
+  const saved = await (await request(page, "GET", `/v1/days/${state.today.date}`)).json();
+  expect(saved.meals).toMatchObject([{ dish_text: "Corrected photo stew", source: "photo", ingredients: expect.arrayContaining([
+    expect.objectContaining({ name: "onion", answer: "not_sure" }),
+    expect.objectContaining({ name: "peas", answer: "not_sure" }),
+    expect.objectContaining({ name: "cream", answer: "had" }),
+  ]) }]);
+  await page.goto(`/day/${state.today.date}`);
+  await expect(page.getByText("Corrected photo stew", { exact: true })).toBeVisible();
+  await page.getByRole("button", { name: "Edit", exact: true }).click();
+  await page.getByRole("button", { name: "Open saved photo" }).click();
+  await expect(page.getByText("This photo wasn’t kept.")).toBeVisible();
 });

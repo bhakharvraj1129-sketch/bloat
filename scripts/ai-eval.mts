@@ -11,7 +11,7 @@
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import sharp from "sharp";
-import { report, setCounts, type EvalCase, type EvalRow } from "../src/lib/ai-eval.ts";
+import { recognitionReport, report, setCounts, type EvalCase, type EvalRow } from "../src/lib/ai-eval.ts";
 import { aiProtection, config } from "../src/lib/registry.ts";
 import { AnthropicProvider } from "../src/server/ai/anthropic.ts";
 import { MockProvider } from "../src/server/ai/mock.ts";
@@ -68,11 +68,13 @@ for (const c of cases) {
   tokensIn += r.tokensIn; tokensOut += r.tokensOut;
   if (r.status === "failed") failed++;
   // A failed or abstained check gives the user no items, exactly as in the app.
-  rows.push({ case: c, output: { groups: [...new Set(r.items.map((i) => i.food_group))], abstain: r.status !== "ok" } });
+  rows.push({ case: c, output: { groups: [...new Set(r.items.map((i) => i.food_group))], abstain: r.status !== "ok", dishes: r.dishes, itemsSeen: r.items.filter((item) => item.source_label === "seen_in_photo").map((item) => item.name) } });
 }
 const result = {
   at: new Date().toISOString(), provider: provider.label, ...report(rows, provider.model, PROMPT_VERSION),
-  failed_calls: failed, cost_usd: costMicros(provider.model, tokensIn, tokensOut) / 1_000_000,
+  typed_recognition: recognitionReport(rows.filter((row) => row.case.set !== "photo")),
+  photo_recognition: recognitionReport(rows.filter((row) => row.case.set === "photo")),
+  failed_calls: failed, cost_usd: providerName === "mock" ? 0 : costMicros(provider.model, tokensIn, tokensOut) / 1_000_000,
   ...(providerName === "mock" ? { note: "MOCK provider: this proves the harness runs. It is NOT an AI accuracy result.", pass: undefined } : {}),
 };
 if (providerName !== "mock") writeFileSync("docs/eval/last-result.json", JSON.stringify(result, null, 2));

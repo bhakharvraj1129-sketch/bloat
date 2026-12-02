@@ -1,10 +1,11 @@
 import "server-only";
+import { timeInput } from "./schemas";
 import { randomUUID } from "node:crypto";
 import { z } from "zod";
 import type { Db } from "./supabase";
 import { ApiError, notFound } from "./http";
 import type { Op } from "./db";
-import { deriveGroup } from "@/lib/food-keywords";
+import { deriveGroup, normalizeRecordedIngredient } from "@/lib/food-keywords";
 import { FOOD_TAG_IDS, tagLabel } from "@/lib/registry";
 import type { CheckItem } from "./ai/check";
 import { PROMPT_VERSION } from "./ai/types";
@@ -21,7 +22,7 @@ export const ingredientsBody = {
   // marked = ML-03 answers; dont_know = ML-10; assume_usual = ML-11
   mode: z.enum(["marked", "dont_know", "assume_usual"]).optional(),
   ingredients: z.array(ingredientInput).max(30).optional(),
-  save_as_dish: z.strictObject({ place: z.string().trim().max(80).optional() }).optional(),
+  save_as_dish: z.strictObject({ place: z.string().trim().max(80).optional(), replace: z.uuid().optional(), revision: z.number().int().positive().optional() }).refine((r) => Boolean(r.replace) === Boolean(r.revision)).optional(),
 };
 
 /**
@@ -168,12 +169,54 @@ export async function staleDoctorReportOps(db: Db, userId: string): Promise<Op[]
  */
 export function saveDishOps(name: string, place: string | undefined, rows: Array<Record<string, unknown>>): { dishId: string; ops: Op[] } {
   const dishId = randomUUID();
-  const confirmed = rows.every((r) => r.source !== "guess" && r.source !== "dont_know" && r.answer !== "unknown");
+  const confirmed = recipeConfirmed(rows);
   return {
     dishId,
     ops: [
       { op: "insert", table: "saved_dishes", row: { id: dishId, name, place: place ?? null, current_version: 1 } },
-      { op: "insert", table: "saved_dish_versions", row: { dish_id: dishId, version: 1, confirmed, ingredients: rows.map((r) => ({ name: r.name, food_group: r.food_group, answer: r.answer })) } },
+      { op: "insert", table: "saved_dish_versions", row: { dish_id: dishId, version: 1, confirmed, ingredients: recipeSnapshot(rows) } },
     ],
   };
+}
+
+export const mealTimeInput = z.union([timeInput, z.strictObject({ mode: z.literal("unknown"), zone: z.string().max(64).optional() })]);
+
+export const manualIngredient = z.strictObject({
+  name: z.string().trim().min(1).max(60),
+  answer: z.enum(["had", "didnt_have", "not_sure"]),
+});
+export const manualIngredients = z.array(manualIngredient).max(30)
+  .refine((items) => new Set(items.map(({ name }) => normalizeRecordedIngredient(name))).size === items.length, { message: "Add each ingredient only once." });
+
+export function manualIngredientRows(mealId: string, inputs: z.infer<typeof manualIngredients>) {
+  return inputs.map(({ name, answer }) => ({
+    meal_id: mealId, name, answer, food_group: deriveGroup(name), source: "user_added", ai_listed: false, source_label: null,
+  }));
+}
+
+export async function rememberDish(db: Db, userId: string, name: string, choice: { place?: string; replace?: string; revision?: number }, rows: Array<Record<string, unknown>>) {
+  if (!choice.replace) {
+    const saved = saveDishOps(name, choice.place, rows);
+    return { ...saved, version: 1 };
+  }
+  const { data, error } = await db.from("saved_dishes").select("id,current_version").eq("user_id", userId)
+    .eq("id", choice.replace).eq("archived", false).maybeSingle();
+  if (error) throw new ApiError(503, "UNAVAILABLE", "Couldn’t read the saved recipe. Try again.");
+  if (!data) notFound("Saved recipe");
+  if (data!.current_version !== choice.revision) throw new ApiError(409, "REVISION_CONFLICT", "This saved recipe changed. Reopen it before replacing the usual version.");
+  const version = data!.current_version + 1;
+  const dishId = data!.id as string;
+  const ops: Op[] = [
+    { op: "update", table: "saved_dishes", match: { id: dishId, current_version: choice.revision! }, set: { current_version: version }, require: true },
+    { op: "insert", table: "saved_dish_versions", row: { dish_id: dishId, version, confirmed: recipeConfirmed(rows), ingredients: recipeSnapshot(rows) } },
+  ];
+  return { dishId, version, ops };
+}
+
+export function recipeConfirmed(rows: Array<Record<string, unknown>>) {
+  return rows.length > 0 && rows.every((r) => ["ai_confirmed", "user_added", "saved_dish", "recalled"].includes(String(r.source)) && r.answer !== "unknown");
+}
+
+function recipeSnapshot(rows: Array<Record<string, unknown>>) {
+  return rows.map((r) => ({ name: r.name, food_group: r.food_group, answer: r.answer }));
 }

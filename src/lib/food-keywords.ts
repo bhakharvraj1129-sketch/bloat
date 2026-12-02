@@ -33,3 +33,8 @@ export function deriveGroup(name: string, proposed?: string): string {
   if (proposed && groups.includes(proposed)) return proposed;
   return groups[0] ?? "other";
 }
+
+/** Exact user-entered ingredient identity after case, accents and whitespace normalization. */
+export function normalizeRecordedIngredient(name: string): string {
+  return name.normalize("NFKD").replace(/\p{M}/gu, "").toLowerCase().trim().replace(/\s+/g, " ");
+}

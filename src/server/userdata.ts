@@ -65,7 +65,7 @@ export async function loadRange(db: Db, userId: string, u: UserCtx, from: string
 
 export async function loadExtras(db: Db, userId: string) {
   const [cy, md, mc, bw, ex] = await Promise.all([
-    db.from("cycle_events").select("*").eq("user_id", userId).order("date"),
+    db.from("cycle_events").select("*").eq("user_id", userId).neq("kind", "daily").order("date"),
     db.from("medicines").select("*").eq("user_id", userId).order("created_at"),
     db.from("medicine_changes").select("*").eq("user_id", userId).order("created_at"),
     db.from("bowel_movements").select("*").eq("user_id", userId).order("occurred_at"),

@@ -13,6 +13,9 @@ import { AI_FIXED_TEXT } from "@/lib/wording";
 import type { State } from "./types";
 import { FoodGroupsField, groupsBody, type GroupAnswer } from "./food-groups";
 
+import { catalogueMatches } from "@/lib/dish-catalogue";
+import { NamedIngredients, type NamedIngredient } from "./named-ingredients";
+
 type Item = { name: string; food_group: string; source_label: "seen_in_photo" | "usually_in_recipe" };
 type Check = { status: string; dishes: string[]; items: Item[]; message: string | null; provider_label: string };
 type Answer = "had" | "didnt_have" | "not_sure";
@@ -38,7 +41,7 @@ export function MealSheet({ open, onOpenChange, state, onSaved }: Props) {
   const off = new Set(state.unavailable ?? []);
   const checkOn = pro && !off.has("ai_ingredient_check");
   const photoOn = pro && !off.has("meal_photos");
-  const dishesOn = checkOn && !off.has("saved_dishes");
+  const dishesOn = pro && !off.has("saved_dishes");
   const modes: Mode[] = pro ? (["typed", ...(photoOn ? ["photo"] : []), "manual"] as Mode[]) : ["typed"];
   const zone = deviceZone();
   const saveKey = useRef(newKey());
@@ -53,10 +56,18 @@ export function MealSheet({ open, onOpenChange, state, onSaved }: Props) {
   const [origin, setOrigin] = useState<string | null>(null);
   const [source, setSource] = useState<"typed" | "recent" | "saved_dish">("typed");
   const [dishId, setDishId] = useState<string | null>(null);
+  const [variant, setVariant] = useState<{ id: string; version: number } | null>(null);
+  const [recipeLoading, setRecipeLoading] = useState(false);
+  const [named, setNamed] = useState<NamedIngredient[]>([]);
+  const [namedOpen, setNamedOpen] = useState(false);
+  const [match, setMatch] = useState<{ key: string; original: string } | null>(null);
   const [meal, setMeal] = useState<{ id: string; revision: number } | null>(null); // the typed meal, once saved
   const [check, setCheck] = useState<Check | null>(null);
   const [fromPhoto, setFromPhoto] = useState(false);
   const [dishes, setDishes] = useState<Dish[]>([]);
+  const checkedPhoto = useRef<File | null>(null);
+  const [retention, setRetention] = useState<string | null>(null);
+  const [retaining, setRetaining] = useState(false);
   const pendingPhoto = useRef<File | null>(null); // a photo waiting for the AI consent answer
   const run = useRef(0); // the latest check; an abandoned one is ignored when it answers
   const [agreeing, setAgreeing] = useState(false);
@@ -87,13 +98,40 @@ export function MealSheet({ open, onOpenChange, state, onSaved }: Props) {
   const save = useSave<{ meal: { id: string; revision: number; ai_check_status: string } }>();
   const after = useSave<{ revision?: number }>();
 
-  const shortcuts = [...new Set([...(state.pro?.frequent_dishes ?? []), ...(state.recent_dishes ?? [])])].slice(0, 6);
+  const choices = catalogueMatches(text, state.profile.country, state.profile.cuisines);
+  const savedDishes = dishesOn ? (state.pro?.saved_dishes ?? []) : [];
+  const chosenNames = new Set(savedDishes.map((dish) => dish.name.trim().toLowerCase()));
+  const shortcuts = [...new Set([...(state.pro?.frequent_dishes ?? []), ...(state.recent_dishes ?? [])])]
+    .filter((dish) => !chosenNames.has(dish.trim().toLowerCase())).slice(0, 6);
+  const savedDish = savedDishes.find((entry) => dishId === entry.id);
+  const isCheckingTyped = checkOn && mode !== "manual" && !dishId && !named.length;
+
+  async function changeServing() {
+    if (!savedDish || recipeLoading) return;
+    setRecipeLoading(true);
+    setNotice(null);
+    try {
+      const { dish } = await api<{ dish: { version: number; confirmed: boolean; ingredients: NamedIngredient[] } }>(
+        "GET", `/v1/dishes/${savedDish.id}?version=${savedDish.current_version}`);
+      setVariant({ id: savedDish.id, version: dish.version });
+      setText(savedDish.name);
+      setDishId(null);
+      setNamed(dish.ingredients.map((entry) => ({ name: entry.name, answer: dish.confirmed ? entry.answer : "not_sure" })));
+      setNamedOpen(true);
+      setMode("manual");
+      setAsDish(false);
+    } catch {
+      setNotice("Couldn’t load the recipe. Try again or enter the serving by hand.");
+    } finally { setRecipeLoading(false); }
+  }
+
   const kept = dishes.filter((d) => d.state !== "remove" && d.name.trim()).map((d) => d.name.trim());
   const dishText = (fromPhoto ? text.trim() || kept.join(", ") : text.trim()).slice(0, 300);
 
   function base(offset?: number): Record<string, unknown> {
-    const eaten = when.mode === "now" || when.mode === "unknown" ? { mode: "now", zone } : { ...when, ...(offset !== undefined ? { offset_min: offset } : {}) };
+    const eaten = when.mode === "unknown" ? { mode: "unknown", zone } : when.mode === "now" ? { mode: "now", zone } : { ...when, ...(offset !== undefined ? { offset_min: offset } : {}) };
     const body: Record<string, unknown> = { save_key: saveKey.current, dish_text: dishText, eaten, source: fromPhoto ? "photo" : dishId ? "typed" : source };
+    if (match) { body.catalogue_key = match.key; body.dish_entry_text = match.original; }
     if (portion) body.portion = portion;
     if (count && Number(count) > 0) body.amount = { count: Number(count), unit };
     if (pace) body.pace = pace;
@@ -106,12 +144,17 @@ export function MealSheet({ open, onOpenChange, state, onSaved }: Props) {
   // Save from the first step. A typed meal on Pro then goes on to the check; everything else is done.
   async function saveMeal(offset?: number) {
     const body = base(offset);
-    if (dishId) body.saved_dish_id = dishId;
-    else if (mode === "manual" && Object.keys(groups).length) body.food_groups = groupsBody(groups);
+    if (savedDish) {
+      body.saved_dish_id = savedDish.id;
+      body.saved_dish_version = savedDish.current_version;
+    } else if (named.length) {
+      body.manual_ingredients = named;
+      if (asDish && dishesOn) body.save_as_dish = variant ? { replace: variant.id, revision: variant.version } : { place: place.trim() };
+    } else if (mode === "manual" && Object.keys(groups).length) body.food_groups = groupsBody(groups);
     const out = await save.run("POST", "/v1/meals", body);
     if (!out) return;
     onSaved("Meal saved.");
-    if (checkOn && mode !== "manual" && !dishId) { setMeal({ id: out.meal.id, revision: out.meal.revision }); setGroups({}); await runCheck(); }
+    if (isCheckingTyped) { setMeal({ id: out.meal.id, revision: out.meal.revision }); setGroups({}); await runCheck(); }
     else close();
   }
 
@@ -143,9 +186,11 @@ export function MealSheet({ open, onOpenChange, state, onSaved }: Props) {
       const form = new FormData();
       form.set("photo", prepared);
       form.set("save_key", saveKey.current);
+      form.set("defer_keep", "1");
       const res = await api<Check>("POST", "/v1/meal-photos", undefined, { form });
       if (id !== run.current) return;
       if (res.status === "ok") {
+        checkedPhoto.current = prepared;
         setPhoto(null); setFromPhoto(true); setCheck(res); setAnswers({});
         // No dish named: the person names it before the list.
         setDishes(res.dishes.length ? res.dishes.map((name) => ({ name, state: "keep" })) : [{ name: "", state: "edit" }]);
@@ -170,14 +215,31 @@ export function MealSheet({ open, onOpenChange, state, onSaved }: Props) {
       ...(asDish ? { save_as_dish: place.trim() ? { place: place.trim() } : {} } : {}),
     };
   }
+  async function keepPhoto(id: string) {
+    const file = checkedPhoto.current;
+    if (!file || !state.profile.keep_meal_photos) { close(); return; }
+    setRetaining(true);
+    setNotice(null);
+    try {
+      const form = new FormData();
+      form.set("photo", file);
+      await api("POST", `/v1/meals/${id}/photo`, undefined, { form });
+      checkedPhoto.current = null;
+      close();
+    } catch {
+      setRetention(id);
+      setNotice("Your meal is saved. Its photo couldn’t be kept.");
+    } finally { setRetaining(false); }
+  }
+
   // Typed: the meal exists, so the answers replace its ingredients. Photo: the meal saves now, with them.
-  async function saveAnswers(extra: Record<string, unknown>) {
+  async function saveAnswers(extra: Record<string, unknown>, offset?: number) {
     if (meal) {
-      const out = await after.run("PUT", `/v1/meals/${meal.id}/ingredients`, extra);
+      const out = await after.run("PUT", `/v1/meals/${meal.id}/ingredients`, extra, { ifMatch: meal.revision });
       if (out) { onSaved("Food groups saved."); close(); }
     } else {
-      const out = await save.run("POST", "/v1/meals", { ...base(), ...extra });
-      if (out) { onSaved("Meal saved."); close(); }
+      const out = await save.run("POST", "/v1/meals", { ...base(offset), ...extra });
+      if (out) { onSaved("Meal saved."); await keepPhoto(out.meal.id); }
     }
   }
   async function saveGroupsByHand() {
@@ -186,7 +248,7 @@ export function MealSheet({ open, onOpenChange, state, onSaved }: Props) {
     if (out) { onSaved("Food groups saved."); close(); }
   }
 
-  const busy = save.saving || after.saving;
+  const busy = save.saving || after.saving || retaining;
   const title = stage === "compose" || stage === "checking" || stage === "after" ? "Add meal" : stage === "consent" ? "Before the first check" : stage === "dish" ? "Is this right?" : "Which of these did you have?";
   const dirty = stage === "compose" ? (!!text.trim() || !!photo || Object.keys(groups).length > 0) && !save.saving : stage === "dish" || stage === "review" ? !busy : stage === "after" ? Object.keys(groups).length > 0 && !busy : false;
   const observed = (check?.items ?? []).filter((i) => i.source_label === "seen_in_photo");
@@ -194,15 +256,31 @@ export function MealSheet({ open, onOpenChange, state, onSaved }: Props) {
   const ml07 = question("ML-07").input as { options?: Array<{ value: Dish["state"]; label: string }>; add?: string };
 
   // Design v3: each step's main action sits in the sheet's sticky footer.
-  const footer = stage === "compose" ? <>
+  const footer = retention ? <>
+    <p role="status">{notice}</p>
+    <Button disabled={retaining} onClick={() => keepPhoto(retention)}>{retaining ? "Keeping photo…" : "Try keeping photo again"}</Button>
+    <Button variant="secondary" disabled={retaining} onClick={close}>Done without photo</Button>
+  </> : stage === "compose" ? <>
     <SaveStatus state={save.state} error={save.error?.code === "AMBIGUOUS_TIME" ? null : save.error} onCheck={async () => { if ((await save.check()).ok) { onSaved("Meal saved."); close(); } }} />
     <Button size="lg" onClick={() => saveMeal()} disabled={!text.trim() || timeMissing(when) || save.saving}>{save.saving ? "Saving…" : "Save meal"}</Button>
     {!text.trim()
       ? <Caption className="text-center">{mode === "photo" ? "Add a photo, or type what you had to save." : "Type what you had to save."}</Caption>
-      : checkOn && mode !== "manual" && !dishId && <Caption className="text-center">The meal saves first; the ingredient check comes after.</Caption>}
-  </> : stage === "dish" ? <Button size="lg" disabled={!kept.length} onClick={() => setStage("review")}>Continue</Button>
+      : isCheckingTyped && <Caption className="text-center">The meal saves first; the ingredient check comes after.</Caption>}
+  </> : stage === "dish" ? <Button size="lg" disabled={!kept.length} onClick={() => { setText(""); setMatch(null); setDishId(null); setStage("review"); }}>Continue</Button>
   : stage === "review" && check ? <>
-    <SaveStatus state={meal ? after.state : save.state} error={meal ? after.error : save.error} onCheck={async () => { if ((await (meal ? after : save).check()).ok) { onSaved(meal ? "Food groups saved." : "Meal saved."); close(); } }} />
+    <SaveStatus state={meal ? after.state : save.state} error={meal ? after.error : save.error} onCheck={async () => {
+      if (meal) {
+        if ((await after.check()).ok) { onSaved("Food groups saved."); close(); }
+      } else {
+        const result = await save.check();
+        if (result.ok) {
+          onSaved("Meal saved.");
+          if (result.value?.meal.id) await keepPhoto(result.value.meal.id);
+          else close();
+        }
+      }
+    }} />
+    {!meal && <AmbiguousChoice error={save.error} onChoose={(offset) => saveAnswers(marked(), offset)} />}
     <Button size="lg" disabled={busy || !dishText} onClick={() => saveAnswers(marked())}>{busy ? "Saving…" : meal ? "Save food groups" : "Save meal"}</Button>
   </> : stage === "after" ? <>
     <SaveStatus state={after.state} error={after.error} onCheck={async () => { if ((await after.check()).ok) { onSaved("Food groups saved."); close(); } }} />
@@ -235,7 +313,7 @@ export function MealSheet({ open, onOpenChange, state, onSaved }: Props) {
           )}
           <div className="flex flex-col gap-3">
             <p className="t-body-strong">{question("ML-02").prompt}</p>
-            <TimePick name="When did you have it?" value={when} onChange={setWhen} allowApproximate={false} />
+            <TimePick name="When did you have it?" value={when} onChange={setWhen} allowUnknown />
           </div>
           {mode === "photo" && (
             <div className="flex flex-col items-center gap-3 rounded-[18px] border border-dashed border-control bg-subtle px-4 py-6 text-center">
@@ -261,24 +339,30 @@ export function MealSheet({ open, onOpenChange, state, onSaved }: Props) {
             </div>
           )}
           <Field label={mode === "photo" ? "Or type what you had" : question("ML-01").prompt} hint={`${text.length}/300`}>
-            <textarea className={`${inputClass} min-h-20 py-3`} maxLength={300} value={text} onChange={(e) => { setText(e.target.value); setDishId(null); setSource("typed"); }} placeholder="For example: rajma chawal with salad" />
+            <textarea className={`${inputClass} min-h-20 py-3`} maxLength={300} disabled={recipeLoading} value={text} onChange={(e) => { setText(e.target.value); setDishId(null); setVariant(null); setMatch(null); setSource("typed"); }} placeholder="For example: rajma chawal with salad" />
           </Field>
-          {(shortcuts.length > 0 || (pro && (state.pro?.saved_dishes?.length ?? 0) > 0)) && (
-            <div className="-mt-3 flex flex-col gap-2">
-              {pro && (state.pro?.saved_dishes?.length ?? 0) > 0 && (
-                <>
-                  <Label>Your saved dishes</Label>
-                  <div className="flex flex-wrap gap-2">
-                    {state.pro!.saved_dishes!.map((d) => <Chip key={d.id} role="radio" selected={dishId === d.id} onClick={() => { setDishId(d.id); setText(d.place ? `${d.name} – ${d.place}` : d.name); setSource("saved_dish"); }}>{d.name}{d.place ? ` – ${d.place}` : ""}</Chip>)}
-                  </div>
-                </>
-              )}
-              {shortcuts.length > 0 && (
-                <>
-                  <Label>Recent</Label>
-                  <div className="flex flex-wrap gap-2">{shortcuts.map((d) => <Chip key={d} role="radio" selected={text === d && !dishId} onClick={() => { setText(d); setDishId(null); setSource("recent"); }}>{d}</Chip>)}</div>
-                </>
-              )}
+          {savedDishes.length > 0 && (
+            <div className="flex flex-col gap-2">
+              <Label>Use the same ingredients</Label>
+              <div className="flex flex-wrap gap-2">
+                {savedDishes.map((dish) => <Chip key={dish.id} selected={dishId === dish.id} disabled={recipeLoading}
+                  onClick={() => { setDishId(dish.id); setVariant(null); setMatch(null); setNamed([]); setGroups({}); setAsDish(false); setText(dish.name); setSource("saved_dish"); }}>
+                  {dish.name}{dish.place ? ` – ${dish.place}` : ""}
+                </Chip>)}
+              </div>
+              {savedDish && <Button variant="quiet" full={false} disabled={recipeLoading} onClick={changeServing}>Different this time</Button>}
+            </div>
+          )}
+          {!dishId && !match && choices.length > 0 && (
+            <div className="flex flex-wrap gap-2" aria-label="Dish name suggestions">
+              {choices.map((dish) => <Chip key={dish.key} onClick={() => { setMatch({ key: dish.key, original: text.trim() }); setText(dish.name); setSource("typed"); }}>{dish.name}</Chip>)}
+            </div>
+          )}
+          {shortcuts.length > 0 && (
+            <div className="flex flex-col gap-2">
+              <Label>Recent</Label>
+              <div className="flex flex-wrap gap-2">{shortcuts.map((dish) => <Chip key={dish} selected={text === dish && !dishId}
+                onClick={() => { setText(dish); setDishId(null); setVariant(null); setMatch(null); setSource("recent"); }}>{dish}</Chip>)}</div>
             </div>
           )}
           {!pro && !off.has("ai_ingredient_check") && (
@@ -299,7 +383,20 @@ export function MealSheet({ open, onOpenChange, state, onSaved }: Props) {
           </div>
           <QuestionField id="ML-05" value={pace} onChange={(v) => setPace(v as string | null)} hide={["skip"]} />
           <QuestionField id="ML-06" value={origin} onChange={(v) => setOrigin(v as string | null)} hide={["skip"]} />
-          {mode === "manual" && !dishId && <FoodGroupsField value={groups} onChange={setGroups} />}
+          {pro && !dishId && mode !== "photo" && (
+            <>
+              {!namedOpen && <Button variant="quiet" onClick={() => setNamedOpen(true)}>Add ingredients by hand</Button>}
+              {namedOpen && <NamedIngredients value={named} onChange={(next) => { setNamed(next); if (next.length) setGroups({}); }} />}
+              {dishesOn && named.length > 0 && (
+                <label className="flex min-h-12 items-center gap-3">
+                  <input type="checkbox" className="size-6 accent-(--brand)" checked={asDish} onChange={(event) => setAsDish(event.target.checked)} />
+                  {variant ? "Make this my usual recipe" : "Save this as a usual recipe"}
+                </label>
+              )}
+              {asDish && !variant && named.length > 0 && <Field label="Place (optional)"><input className={inputClass} maxLength={80} value={place} onChange={(event) => setPlace(event.target.value)} /></Field>}
+            </>
+          )}
+          {mode === "manual" && !dishId && !named.length && <FoodGroupsField value={groups} onChange={setGroups} />}
           <AmbiguousChoice error={save.error} onChoose={(o) => saveMeal(o)} />
         </>
       )}
@@ -354,11 +451,12 @@ export function MealSheet({ open, onOpenChange, state, onSaved }: Props) {
               </li>
             ))}
           </ul>
+          <QuestionField id="ML-04" value={portion} onChange={(value) => setPortion(value as string | null)} />
           <Button variant="secondary" onClick={() => setDishes([...dishes, { name: "", state: "edit" }])}><Plus size={18} strokeWidth={1.9} aria-hidden />{ml07.add ?? "Add a dish"}</Button>
         </>
       )}
 
-      {stage === "review" && check && (
+      {stage === "review" && check && !retention && (
         <>
           <p className="t-body-strong">{dishText}</p>
           <Caption>{AI_FIXED_TEXT}{check.provider_label && check.provider_label !== "AI suggestion" ? ` (${check.provider_label})` : ""}</Caption>
