@@ -244,10 +244,9 @@ measures inclusion of the chunk, with too little timing evidence to conclude
 that every view is faster. The Pro chart waits for a separate download on a
 cold load.
 
-## Isolated staging verification
+## Historical isolated staging verification
 
-[Protected staging](https://bloat-staging-ro5277lza-typeshi2.vercel.app)
-serves `2971c158fd8ebb68c13a8f543d4d61257cf5c57d`, deployment
+The former protected host `https://bloat-staging-ro5277lza-typeshi2.vercel.app` served `2971c158fd8ebb68c13a8f543d4d61257cf5c57d`, deployment
 `dpl_6eqN4gk3YSUCXLyQyYkipQ15KxZk`. The full repository suite passed on
 [the build run](https://github.com/bhakharvraj1129-sketch/bloat/actions/runs/46691793370).
 [The smoke-only rerun](https://github.com/bhakharvraj1129-sketch/bloat/actions/runs/46700018905)
@@ -267,11 +266,7 @@ Deletion was also checked with a legacy photo in a nested Storage folder.
 Direct database checks found zero remaining fixture accounts and photo objects. This
 exercise used no email and no existing tester account.
 
-The owner chose Resend. Staging needs a From address on a domain verified in
-Resend, custom SMTP configured in Supabase Auth, the repository email templates,
-and approved staging callback URLs. Verification, resend, password reset and
-expired-link behavior still need testing with a real staging inbox. Staging
-migration approval applies to `bloat-staging` only.
+Email delivery was never verified in the isolated setup. The work above is historical evidence. Use [the S1 preview](https://bloat-preview.vercel.app) for current hosted checks and keep its invitation-only settings. Email code, reset and expired-link behavior can still be checked locally with synthetic accounts. The staging schema approval did not carry over to `bloat-test`.
 
 ## Safety-source verification on 1 Dec 2026
 

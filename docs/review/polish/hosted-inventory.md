@@ -1,6 +1,6 @@
-# Hosted inventory
+# Historical hosted inventory
 
-Inventory read from Vercel on 1 December 2026. Vercel’s listing for the project was complete, with no next page. Environment inspection used undecrypted metadata.
+Inventory read from Vercel on 1 December 2026. The [retirement inventory](../../ops/staging-retirement.md) supersedes historical staging and rollback references. Vercel’s listing for the project was complete, with no next page. Environment inspection used undecrypted metadata.
 
 | Project | ID | Active role and dependencies |
 |---|---|---|

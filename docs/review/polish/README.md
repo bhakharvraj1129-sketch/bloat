@@ -2,9 +2,9 @@
 
 This pass starts with repository revision `78ca916`, the D43 prototype, Master Plan v4.5, and the previously verified protected staging build. The plan still governs scoring, eligible logging dates, free and Pro access, and account data. See the [D43 completion matrix](../2026-11-30-complete/SCOPE.md), [public launch report](../../public-launch-readiness.md), and [release test notes](../../../TEST_RESULTS.md).
 
-## Protected staging review
+## Historical protected staging review
 
-The review build serves `81dffcbe4f5959496940546ab050c326849bf9c2` from Vercel deployment `dpl_7Cmy7E9oWmQ48TiyLLEp5axV3GaD`. [Protected staging](https://bloat-staging-6ve55o40u-typeshi2.vercel.app)
+The protected review build served `81dffcbe4f5959496940546ab050c326849bf9c2` from Vercel deployment `dpl_7Cmy7E9oWmQ48TiyLLEp5axV3GaD`. [Staging inventory and retirement](../../ops/staging-retirement.md)
 
 The build run passed typecheck, lint, the production build, and all repository test gates. Its initial hosted attempt exited without naming a failed check. The first smoke-only retry received a non-JSON response. A follow-up made failures explicit and retried the private API response before failing. The next smoke-only run passed on the original deployment and SHA, including Vercel Authentication, email-code form rendering, and signed-out API denial. Independent requests agreed with the run. [Build run](https://github.com/bhakharvraj1129-sketch/bloat/actions/runs/46774400822) · [Passing hosted smoke](https://github.com/bhakharvraj1129-sketch/bloat/actions/runs/46779894364)
 

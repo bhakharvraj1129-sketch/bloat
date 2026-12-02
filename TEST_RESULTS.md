@@ -4,9 +4,9 @@ Latest: 1 Dec 2026 (shared S1 preview, candidate `7e147bb`, below). Before that:
 
 Each result is one of: **passed** (it ran and the outcome was right), **expected failure** (marked to fail until a known defect is fixed; never counted as passed), **skipped** (did not run), **failed**, or **not performed** (nobody has run it).
 
-## Protected D43 polish staging, 2 Dec 2026
+## Historical protected D43 polish checks, 2 Dec 2026
 
-Vercel deployment `dpl_7Cmy7E9oWmQ48TiyLLEp5axV3GaD` serves `81dffcbe4f5959496940546ab050c326849bf9c2`. [Protected staging](https://bloat-staging-6ve55o40u-typeshi2.vercel.app)
+Vercel deployment `dpl_7Cmy7E9oWmQ48TiyLLEp5axV3GaD` served `81dffcbe4f5959496940546ab050c326849bf9c2` on the former protected host. See the [staging inventory](docs/ops/staging-retirement.md).
 
 Typecheck, lint and the production build passed on the exact release SHA. [Preview build run](https://github.com/bhakharvraj1129-sketch/bloat/actions/runs/46774400822)
 
@@ -22,10 +22,10 @@ Both date-strip motion modes and preferred-name persistence, retry and clearing 
 
 The initial hosted step and the first smoke-only attempt failed. The passing retry checked the original repository gates and the same deployment ID, served SHA, Vercel Authentication, email-code form, and private API denial. The S1 and main aliases still resolve to their previous deployments. Signed-in Vercel browser automation, email delivery, physical phone checks, and screen readers remain open. [Passing hosted smoke](https://github.com/bhakharvraj1129-sketch/bloat/actions/runs/46779894364) · [Screenshots, measured timings, and remaining verification](docs/review/polish/README.md)
 
-## Protected onboarding staging, 1 Dec 2026
+## Historical protected onboarding checks, 1 Dec 2026
 
-[Protected staging](https://bloat-staging-ro5277lza-typeshi2.vercel.app)
-serves `2971c158fd8ebb68c13a8f543d4d61257cf5c57d`, Vercel
+The former protected host
+served `2971c158fd8ebb68c13a8f543d4d61257cf5c57d`, Vercel
 `dpl_6eqN4gk3YSUCXLyQyYkipQ15KxZk`. [Build run](https://github.com/bhakharvraj1129-sketch/bloat/actions/runs/46691793370)
 passed every repository gate, including 133 rule, 188 normal API, 346
 phone-browser, 10 beta API and 65 beta browser tests. The hosted command
