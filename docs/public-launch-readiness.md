@@ -175,9 +175,9 @@ The 200-case public-launch requirement remains open.
   current chart implementation and its text/table alternatives. The Today change reuses the
   existing day summary and average functions.
 - The public auth plan uses email codes and Google. The later password/invitation decision applies
-  to S1. The Preview workflow verifies closed sign-ups. Public onboarding needs an isolated
-  staging environment with sign-ups enabled, a verified sender, the code template and matching
-  redirect URLs. Enable Google only after its consent screen and staging callback are configured.
+  to S1. The Preview workflow verifies closed sign-ups. Continue public-auth checks locally
+  with synthetic accounts. Live sender, redirect and Google consent verification are deferred
+  to an authorized public-release review. The hosted S1 preview retains invitation-only sign-in.
 - Gate 1 needs the support contact and approved Terms/Privacy, a source/content review and helpline
   check, a named incident owner and rehearsal, and founder MFA/queue access. D4, D5, D6, D7, D8,
   D11, D12 and D16 remain open. Legal and health copy were left as reviewed.
