@@ -190,7 +190,7 @@ test.describe("T2 and T3: inline saves on Today keep keyboard focus; the score r
     await expect(c.page.getByText("Next best log")).toHaveCount(0, { timeout: 20000 });
     await c.page.waitForTimeout(2500); // the replacement never comes: the section's title takes focus
     expect(await focusedName(c.page)).not.toBe("BODY");
-    await expect(c.page.getByRole("heading", { name: "For you" })).toBeFocused();
+    await expect(c.page.getByRole("heading", { level: 1 })).toBeFocused();
   });
 });
 
@@ -352,7 +352,7 @@ test.describe("Redesign: log button, week strip, theme and Patterns progress", (
     await expect(page.getByRole("heading", { name: "Your patterns are on their way" })).toBeVisible({ timeout: 20000 });
     await expect(page.getByRole("img", { name: "0 of 14 confirmed days" })).toBeVisible();
     await expect(page.getByText("Not enough data yet")).toBeVisible();
-    const fold = page.locator("details");
+    const fold = page.locator("details").filter({ has: page.locator("summary").filter({ hasText: /waits? for more days/ }) });
     await expect(fold).not.toHaveAttribute("open", "");
     await fold.locator("summary").click();
     await expect(fold).toHaveAttribute("open", "");

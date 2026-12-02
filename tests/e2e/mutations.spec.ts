@@ -186,11 +186,11 @@ const ACTIONS: Action[] = [
   },
   {
     name: "No bloating so far today", role: "free",
-    open: async (c) => { await c.page.goto("/today"); },
+    open: async (c) => { await c.page.goto("/today"); await c.page.getByRole("button", { name: "Log", exact: true }).click(); },
     submit: (c) => c.page.getByRole("button", { name: "No bloating so far today" }),
     write: { method: "POST", path: /\/no-bloating-so-far$/ },
     changed: async (c) => (await st(c)).today.provisional_zero === true,
-    after: async (c) => { await expect(c.page.getByText("No bloating so far", { exact: true })).toBeVisible(); },
+    after: async (c) => { await expect(c.page.getByRole("region", { name: "Bloating now" })).toContainText("No bloating so far"); },
   },
   {
     name: "Add a meal", role: "free",

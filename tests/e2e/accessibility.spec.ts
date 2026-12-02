@@ -119,7 +119,7 @@ for (const [label, size] of Object.entries(SIZES)) {
       await expect(addMeal, "focus returns to Add meal").toBeFocused();
 
       // 4. Add a meal.
-      await page.keyboard.press("Enter");
+      await keyboardLog(page, "Meal");
       await expect(sheet).toBeVisible();
       await tabTo(page, sheet.getByLabel("What did you have?"));
       await page.keyboard.type("Keyboard toast");

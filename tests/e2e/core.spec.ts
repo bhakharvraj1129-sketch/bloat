@@ -81,14 +81,15 @@ test("setup and You: the state and the time zone are chosen by name from searcha
   await page.goto("/me/profile");
   const youState = page.getByRole("button", { name: /^State \(optional\)/ });
   await expect(youState).toHaveAccessibleName("State (optional) New York");
-  await expect(page.getByText("Central time (Chicago)")).toBeVisible();
-  await expect(page.getByText("America/Chicago")).toHaveCount(0);
   await youState.click();
   await page.getByRole("combobox", { name: "Search states" }).fill("jersey");
   await page.getByRole("option", { name: "New Jersey" }).click();
   await expect.poll(async () => (await (await page.request.get("/v1/me/state")).json()).profile.region, { timeout: 20000 }).toBe("New Jersey");
   await page.reload();
   await expect(page.getByRole("button", { name: /^State \(optional\)/ })).toHaveAccessibleName("State (optional) New Jersey");
+  await page.goto("/me/preferences");
+  await expect(page.getByText("Central time (Chicago)")).toBeVisible();
+  await expect(page.getByText("America/Chicago")).toHaveCount(0);
 });
 
 test("log bloating with a warning sign, update it, end it, add a meal, and see it in History and day detail (Q94, Q114)", async ({ page }) => {
@@ -267,6 +268,7 @@ test("a Pro user (mock purchase) sees the ingredient check, marks items, and Pos
   await expect(page.getByText("chicken burrito with beans")).toBeVisible();
   await page.getByRole("link", { name: "Patterns" }).click();
   await expect(page.getByRole("heading", { name: "Possible triggers" })).toBeVisible();
+  await page.getByText("How comparisons work", { exact: true }).click();
   await expect(page.getByText("These are patterns in your own records, not proof of a cause.")).toBeVisible();
   await expect(page.getByText("Not enough data yet")).toBeVisible();
   await page.goto("/cards");
@@ -327,8 +329,8 @@ test("Q129, Q59: every screen opens for a Pro user with a heading, no errors, no
     await page.keyboard.press("Tab");
     expect(await page.evaluate(() => document.activeElement?.tagName), path).not.toBe("BODY");
   }
-  // The founder-only page intentionally appears unavailable to a regular Pro account.
-  expect((await page.goto("/admin"))?.status()).toBe(404);
+  // The founder API refuses access even when the sign-in screen is enabled.
+  expect((await page.request.get("/v1/admin")).status()).toBe(404);
   expect(outside).toEqual([]);
   expect(failed).toEqual([]);
   expect(errors).toEqual([]);

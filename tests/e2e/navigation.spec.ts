@@ -39,10 +39,11 @@ test("Back returns to the screen you came from, and falls back to the parent on 
   await page.getByRole("link", { name: "Back" }).click();
   await expect(page).toHaveURL(/\/today$/); // came from Today, so back to Today (it used to go to History)
 
-  await page.getByRole("link", { name: "What Pro adds" }).click();
+  await page.goto("/me/plan");
+  await page.getByRole("link", { name: "See what Pro adds" }).click();
   await expect(page).toHaveURL(/\/upgrade$/);
   await page.getByRole("link", { name: "Back" }).click();
-  await expect(page).toHaveURL(/\/today$/); // it used to go to Me
+  await expect(page).toHaveURL(/\/me\/plan$/);
 
   // Opened directly (a bookmark or a shared link): Back goes to the screen's parent.
   const fresh = await context.newPage();
@@ -198,6 +199,7 @@ test("withdrawing a consent and removing a medicine ask first, and show progress
   await expect(page.getByText(/Withdrawn [A-Z][a-z]{2} \d{1,2}, \d{4}$/)).toBeVisible();
   await expect(page.getByText(/\d{4}-\d{2}-\d{2}|version \d/)).toHaveCount(0);
 
+  await page.goto("/health");
   await page.getByRole("button", { name: "Manage medicines" }).click();
   const meds = page.getByRole("dialog", { name: "Medicines and supplements" });
   await meds.getByRole("button", { name: "Remove" }).click();

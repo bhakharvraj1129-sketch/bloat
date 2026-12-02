@@ -72,7 +72,14 @@ async function crawl(page: Page) {
     const se = document.scrollingElement!;
     if (se.scrollWidth > vw + 1) out.push(`sideways scroll: page ${se.scrollWidth}px wide in ${vw}px`);
     const scrollerAncestor = (el: Element) => { for (let p = el.parentElement; p; p = p.parentElement) { const o = getComputedStyle(p).overflowX; if (o === "auto" || o === "scroll" || o === "hidden") return true; } return false; };
-    const visible = (el: Element) => { const r = el.getBoundingClientRect(); const c = getComputedStyle(el); return r.width > 0 && r.height > 0 && c.visibility !== "hidden" && c.display !== "none" && !el.closest("[aria-hidden=true],[inert]"); };
+    const visible = (el: Element) => {
+      if (!el.checkVisibility({ contentVisibilityAuto: true }) || el.closest("[aria-hidden=true],[inert]")) return false;
+      for (let parent = el.parentElement; parent; parent = parent.parentElement) {
+        if (parent.matches("details:not([open])") && !parent.querySelector(":scope > summary")?.contains(el)) return false;
+      }
+      const r = el.getBoundingClientRect();
+      return r.width > 0 && r.height > 0 && getComputedStyle(el).visibility !== "hidden";
+    };
     const nameOf = (el: HTMLElement) => {
       const by = el.getAttribute("aria-labelledby");
       if (by) return by.split(/\s+/).map((id) => document.getElementById(id)?.textContent ?? "").join(" ").trim();

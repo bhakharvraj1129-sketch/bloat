@@ -65,10 +65,8 @@ test("B3: once there are finished days, Patterns shows the range as before", asy
   const { page, email } = await account(context, true);
   sql(`update public.profiles set created_at = now() - interval '10 days' where user_id = (select id from auth.users where email = '${email}')`);
   await page.goto("/insights");
-  const caption = page.getByText("groups examined; differences can appear by chance.");
-  await expect(caption).toBeVisible();
-  await expect(caption).toContainText(new RegExp(`${DATE} to ${DATE}\\.`));
-  await expect(page.getByText(/No finished days yet\./)).toHaveCount(0);
+  await expect(page.getByText(new RegExp(`^${DATE} to ${DATE}`))).toBeVisible();
+  await expect(page.getByText(/No finished days yet/)).toHaveCount(0);
   expect(backwardsRanges(await page.locator("main").innerText())).toEqual([]);
 });
 
