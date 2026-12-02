@@ -10,6 +10,10 @@ Inventory read from Vercel on 1 December 2026. Vercel’s listing for the projec
 
 The documented S1 rollback is `dpl_DPTXKL4xgwnwvP7aJ9ZZ7pSwG1xr`. The previous first staging deployment `dpl_9ZS3FjYHGuDVneDQqvGR4aLFzucF` remains behind Vercel Authentication. Both staging operations and rollback are separate from S1.
 
+The complete pre-polish listing contained 62 deployments under `bloat` (60 ready, two canceled), two ready deployments under `bloat-staging`, and 43 under `bloat-zlrr` (30 ready, 13 canceled). The repository has one release workflow, [Preview](../../../.github/workflows/preview.yml), with separate jobs and dispatch conditions for S1 and protected staging.
+
+The polish pass added one ready Preview to `bloat-staging`, `dpl_7Cmy7E9oWmQ48TiyLLEp5axV3GaD`, at commit `81dffcbe4f5959496940546ab050c326849bf9c2`. The previous protected deployment remains available for rollback. All S1 and main alias targets below were checked again after the successful hosted smoke.
+
 ## Alias lookup
 
 | Alias | Deployment |

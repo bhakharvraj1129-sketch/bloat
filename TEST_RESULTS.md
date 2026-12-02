@@ -4,6 +4,24 @@ Latest: 1 Dec 2026 (shared S1 preview, candidate `7e147bb`, below). Before that:
 
 Each result is one of: **passed** (it ran and the outcome was right), **expected failure** (marked to fail until a known defect is fixed; never counted as passed), **skipped** (did not run), **failed**, or **not performed** (nobody has run it).
 
+## Protected D43 polish staging, 2 Dec 2026
+
+Vercel deployment `dpl_7Cmy7E9oWmQ48TiyLLEp5axV3GaD` serves `81dffcbe4f5959496940546ab050c326849bf9c2`. [Protected staging](https://bloat-staging-6ve55o40u-typeshi2.vercel.app)
+
+Typecheck, lint and the production build passed on the exact release SHA. [Preview build run](https://github.com/bhakharvraj1129-sketch/bloat/actions/runs/46774400822)
+
+| Suite | Passed | Failed | Skipped |
+|---|---:|---:|---:|
+| Rule tests | 142 | 0 | 0 |
+| API, normal settings | 190 | 0 | 10 |
+| Phone browser, normal settings | 350 | 0 | 8 |
+| API, beta settings | 10 | 0 | 0 |
+| Phone browser and password sign-in, beta settings | 66 | 0 | 0 |
+
+Both date-strip motion modes and preferred-name persistence, retry and clearing passed. The normal suite has setting-specific skips. The beta gate required zero skips in both beta suites.
+
+The initial hosted step and the first smoke-only attempt failed. The passing retry checked the original repository gates and the same deployment ID, served SHA, Vercel Authentication, email-code form, and private API denial. The S1 and main aliases still resolve to their previous deployments. Signed-in Vercel browser automation, email delivery, physical phone checks, and screen readers remain open. [Passing hosted smoke](https://github.com/bhakharvraj1129-sketch/bloat/actions/runs/46779894364) · [Screenshots, measured timings, and remaining verification](docs/review/polish/README.md)
+
 ## Protected onboarding staging, 1 Dec 2026
 
 [Protected staging](https://bloat-staging-ro5277lza-typeshi2.vercel.app)

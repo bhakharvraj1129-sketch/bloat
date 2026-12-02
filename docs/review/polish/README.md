@@ -2,6 +2,12 @@
 
 This pass starts with repository revision `78ca916`, the D43 prototype, Master Plan v4.5, and the previously verified protected staging build. The plan still governs scoring, eligible logging dates, free and Pro access, and account data. See the [D43 completion matrix](../2026-11-30-complete/SCOPE.md), [public launch report](../../public-launch-readiness.md), and [release test notes](../../../TEST_RESULTS.md).
 
+## Protected staging review
+
+The review build serves `81dffcbe4f5959496940546ab050c326849bf9c2` from Vercel deployment `dpl_7Cmy7E9oWmQ48TiyLLEp5axV3GaD`. [Protected staging](https://bloat-staging-6ve55o40u-typeshi2.vercel.app)
+
+The build run passed typecheck, lint, the production build, and all repository test gates. Its initial hosted attempt exited without naming a failed check. The first smoke-only retry received a non-JSON response. A follow-up made failures explicit and retried the private API response before failing. The next smoke-only run passed on the original deployment and SHA, including Vercel Authentication, email-code form rendering, and signed-out API denial. Independent requests agreed with the run. [Build run](https://github.com/bhakharvraj1129-sketch/bloat/actions/runs/46774400822) · [Passing hosted smoke](https://github.com/bhakharvraj1129-sketch/bloat/actions/runs/46779894364)
+
 ## Interaction references
 
 - Apple keeps primary destinations labeled and stable. Motion should clarify a change or make feedback easier to follow. Today keeps its D43 tab bar and dates. Its status and Patterns selection honor Reduce Motion. [Apple tab bars](https://developer.apple.com/design/human-interface-guidelines/tab-bars) · [Apple motion](https://developer.apple.com/design/human-interface-guidelines/motion)
@@ -25,21 +31,24 @@ Production-mode Chromium captures with the same fictional account and fixed time
 
 The five-run Pixel 7 Chromium benchmark used the same 120 ms synthetic API delay on both builds. The date comparison measures the time from selecting an older date to seeing its diary state. The old build opened Day detail. The new build shows that detail inside Today.
 
-| Action | Before median, ms | After median, ms |
-|---|---:|---:|
-| Today | 621 | 420 |
-| Select older date | 491 | 213 |
-| Open Log | 113 | 108 |
-| Save a manual meal | 230 | 228 |
-| History | 224 | 476 |
-| Patterns | 221 | 247 |
+| Action | Before median, ms | After median, ms | Repeat after median, ms |
+|---|---:|---:|---:|
+| Today | 621 | 420 | 402 |
+| Select older date | 491 | 213 | 207 |
+| Open Log | 113 | 108 | 113 |
+| Save a manual meal | 230 | 228 | 218 |
+| History | 224 | 476 | 215 |
+| Patterns | 221 | 247 | 214 |
 
-The first inline version took 812 ms to switch dates. The trace and source showed that the Day-detail JavaScript loaded before its API request. Parallel loading removed that dependency. History and Patterns showed no verified speedup in this sample. These measurements cover browser behavior with fixture responses, not production network or device performance.
+The first inline version took 812 ms to switch dates. The trace and source showed that the Day-detail JavaScript loaded before its API request. Parallel loading removed that dependency. History and Patterns varied between samples and showed no consistent speed change. These measurements describe Chromium with fixture responses.
 
 ## Verification scope
 
 - Chromium fixture checks passed at 320, 390, and 1280 CSS pixels, in light and dark themes and with both motion settings. They covered keyboard navigation, horizontal wheel and emulated touch input, 200% text sizing, month-boundary selection, stale responses, and a failed name save followed by a retry.
+- WebKit with iPhone 13 emulation passed date taps, selected-date visibility, both themes and motion modes, and a failed name save followed by a retry. Separate Chromium fixtures with a UTC browser verified account-local dates and greetings for New York, Kolkata, and Auckland at the same instant, plus past-date deep links and browser Back.
+- The photo picker and capture input passed Chromium and WebKit emulation at 320 and 390 CSS pixels. The check exercised choosing a file, capture, retake, removal, invalid-file rejection, upload failure, manual food-group save, and an activity edit.
 - Two disposable accounts against the separate hosted Supabase staging database passed the profile and preference reads and writes, sign-in and session renewal, account isolation, report and export isolation, photo access and deletion, and revocation of report shares on account deletion. The app server in this integration check ran locally in production mode.
-- Physical iOS Safari and Android Chrome camera and gesture checks, a screen-reader pass, and email-code delivery require separate verification. Public rollout, live email, real AI, and paid billing are outside this pass.
+- The hosted smoke checked account-free requests on Vercel. The browser runner reached Vercel sign-in when it tried deployment-scoped test access, so signed-in Vercel journeys remain open. The temporary share was revoked and this attempt created no accounts.
+- Physical iOS Safari and Android Chrome camera and gesture checks, a screen-reader pass, and email-code delivery require separate verification. Protected staging keeps the AI provider off, which also hides Pro photo checks. The photo interaction checks use synthetic files and fixture responses.
 
 See the separate [hosted inventory](hosted-inventory.md) for alias targets, rollback references, and the results for bloat-zlrr.
