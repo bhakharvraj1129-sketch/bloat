@@ -1,4 +1,5 @@
 import { sheetHistorySettled } from "./sheet-history";
+import { chooseLog } from "./log-chooser";
 import { expect, test, type Browser, type BrowserContext, type Page } from "@playwright/test";
 import { execFileSync } from "node:child_process";
 
@@ -317,9 +318,9 @@ test("200% zoom on the chart screens: nothing sideways, tables scroll inside the
 test("drawers at 320 px in dark: Log bloating and Add meal fit, scroll inside, and Save is reachable", async ({ browser }) => {
   const context = await browser.newContext({ viewport: { width: 320, height: 568 }, colorScheme: "dark", hasTouch: true, isMobile: true });
   const page = await signedIn(context, fresh);
-  for (const opener of ["I feel bloated", "Add meal"]) {
+  for (const opener of ["Bloating", "Meal"]) {
     await page.goto("/today", { waitUntil: "networkidle" });
-    await page.getByRole("button", { name: opener }).first().click();
+    await chooseLog(page, opener);
     const sheet = page.getByRole("dialog");
     await expect(sheet).toBeVisible();
     const box = (await sheet.boundingBox())!;
@@ -365,7 +366,7 @@ test("password forms: sign-in and change password have labels, explain problems 
     expect((await crawl(page)).filter((p) => p.startsWith("sideways") || p.startsWith("outside") || p.startsWith("no accessible"))).toEqual([]);
     await page.keyboard.press("Enter");
     await expect(page).toHaveURL(/\/today$/, { timeout: 20000 });
-    await page.goto("/me", { waitUntil: "networkidle" });
+    await page.goto("/me/profile", { waitUntil: "networkidle" });
     await page.getByRole("button", { name: "Change password" }).click();
     const sheet = page.getByRole("dialog", { name: "Change password" });
     await expect(sheet).toBeVisible();

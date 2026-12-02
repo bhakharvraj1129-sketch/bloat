@@ -230,7 +230,7 @@ test.describe("app experience", () => {
       await expect(second.getByRole("heading", { name: "History", level: 1 })).toBeVisible();
       await second.close();
       for (let i = 0; i < 4; i++) {
-        await page.getByRole("button", { name: i % 2 ? "Add meal" : "I feel bloated" }).first().click();
+        await chooseLog(page, i % 2 ? "Meal" : "Bloating");
         await expect(page.getByRole("dialog")).toBeVisible();
         await page.keyboard.press("Escape");
         const discard = page.getByRole("button", { name: "Close without saving" });
