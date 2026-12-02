@@ -19,7 +19,7 @@ The review branch starts from `1153fdd32d06c5c5db38cf98b9812dcd00046076`, the S1
 
 ## Setup and reversal
 
-Run local migrations first, then build and run the tests against isolated Supabase. The additive migration is [20261202154242_food_cycle_v5.sql](../supabase/migrations/20261202154242_food_cycle_v5.sql). It keeps existing ownership policies and historical snapshots. New code expects the new columns. Apply it to a hosted database only after separate approval. The review does not touch any hosted configuration.
+Run local migrations first, then build and run the tests against isolated Supabase. The additive migration is [20261202164610_food_cycle_v5.sql](../supabase/migrations/20261202164610_food_cycle_v5.sql). It keeps existing ownership policies and historical snapshots. New code expects the new columns. Applied to `bloat-test` with the owner's approval on 2 Dec 2026; Supabase recorded version `20261202164610`. The preview workflow checks the corresponding repository file locally. AI remains off.
 
 For the local comparison page, set `BLOAT_EXPLORATORY_PATTERNS=1` during build and start. Use `BLOAT_AI_PROVIDER=mock` for local photo and typed-check flows. The normal mock abstains on image content. The successful photo browser test stubs a clearly identified fictional response and stores a matching suggestion in the isolated test database. The existing AI-off setting still hides Photo and AI checks, and keeps typed and manual logging available according to plan.
 
