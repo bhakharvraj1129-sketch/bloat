@@ -209,7 +209,7 @@ The request sequence identified the state-to-History waterfall on Today. The can
 day summaries in the state response. The other timing differences are from a small, variable
 sample. Log opening measured slower in this run and needs a repeat on a real mobile device.
 
-## Isolated staging verification
+## Historical isolated staging verification
 
 On 1 Dec 2026, `bloat-staging` received all eight migrations, including the optional
 preferred name, account deletion, and atomic founder review. The production-mode
@@ -223,11 +223,7 @@ Deletion was also checked with a legacy photo in a nested Storage folder.
 Direct database checks found zero remaining fixture accounts and photo objects. This
 exercise used no email and no existing tester account.
 
-The owner chose Resend. Staging needs a From address on a domain verified in
-Resend, custom SMTP configured in Supabase Auth, the repository email templates,
-and approved staging callback URLs. Verification, resend, password reset and
-expired-link behavior still need testing with a real staging inbox. Staging
-migration approval applies to `bloat-staging` only.
+Email delivery was never verified in the isolated setup. The work above is historical evidence. Use [the S1 preview](https://bloat-preview.vercel.app) for current hosted checks and keep its invitation-only settings. Email code, reset and expired-link behavior can still be checked locally with synthetic accounts. The staging schema approval did not carry over to `bloat-test`.
 
 ## Safety-source verification on 1 Dec 2026
 

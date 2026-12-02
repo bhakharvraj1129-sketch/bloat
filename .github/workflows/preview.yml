@@ -12,7 +12,7 @@
 #   2. build    BLOCKS  Vercel builds the commit as a new preview deployment. No public address
 #                       points at it yet.
 #   3. smoke    BLOCKS  The account-free hosted checks (@smoke) run against that new deployment.
-#   4. publish          Only now the two preview addresses move to it. Then the workflow confirms
+#   4. publish          Only now the beta preview address moves to it. Then the workflow confirms
 #                       that bloat-preview.vercel.app serves exactly that deployment.
 #   5. after            The same hosted checks again on the public address. A failure here turns the
 #                       run red but cannot un-publish: roll back by pointing the address at the
@@ -32,17 +32,12 @@ on:
     branches: ["claude/bloat-software-build-uxzoru"]
   pull_request:
   workflow_dispatch:
-    inputs:
-      public_staging:
-        description: Deploy a separate protected public-onboarding staging preview
-        type: boolean
-        default: false
 
 permissions:
   contents: read
 
 concurrency:
-  group: preview-${{ github.ref }}${{ inputs.public_staging && '-public-staging' || '' }}
+  group: preview-${{ github.ref }}
   cancel-in-progress: true
 
 env:
@@ -127,7 +122,7 @@ jobs:
   build:
     name: Build on Vercel (not yet published)
     needs: checks
-    if: github.event_name != 'pull_request' && !inputs.public_staging && github.ref == 'refs/heads/claude/bloat-software-build-uxzoru'
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/claude/bloat-software-build-uxzoru'
     runs-on: ubuntu-latest
     timeout-minutes: 30
     outputs:
@@ -163,7 +158,8 @@ jobs:
         id: deploy
         working-directory: ${{ runner.temp }}/src
         run: |
-          url=$(npx --yes "$VERCEL_CLI" deploy --yes --token "$VERCEL_TOKEN" --meta commit="$GITHUB_SHA" --meta source=preview-workflow 2>"$RUNNER_TEMP/deploy.log") || { tail -40 "$RUNNER_TEMP/deploy.log"; exit 1; }
+          build="NEXT_PUBLIC_BLOAT_BUILD=$GITHUB_SHA"
+          url=$(npx --yes "$VERCEL_CLI" deploy --yes --token "$VERCEL_TOKEN" --meta commit="$GITHUB_SHA" --meta source=preview-workflow --env "$build" --build-env "$build" 2>"$RUNNER_TEMP/deploy.log") || { tail -40 "$RUNNER_TEMP/deploy.log"; exit 1; }
           echo "url=$url" >> "$GITHUB_OUTPUT"
           echo "Commit $GITHUB_SHA built as $url" >> "$GITHUB_STEP_SUMMARY"
 
@@ -187,7 +183,7 @@ jobs:
           HOSTED_URL: ${{ needs.build.outputs.url }}
 
   publish:
-    name: Publish to the preview addresses
+    name: Publish to the beta preview address
     needs: [build, smoke]
     runs-on: ubuntu-latest
     timeout-minutes: 10
@@ -195,11 +191,9 @@ jobs:
       VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
       URL: ${{ needs.build.outputs.url }}
     steps:
-      - name: Point the addresses at the tested build
+      - name: Point the beta preview address at the tested build
         run: |
-          for host in bloat-preview.vercel.app bloat-git-claude-bloat-software-build-uxzoru-typeshi2.vercel.app; do
-            npx --yes "$VERCEL_CLI" alias set "$URL" "$host" --token "$VERCEL_TOKEN" --scope typeshi2
-          done
+          npx --yes "$VERCEL_CLI" alias set "$URL" bloat-preview.vercel.app --token "$VERCEL_TOKEN" --scope typeshi2
       - name: Confirm which deployment the address serves
         run: |
           api() { curl -fsS -H "Authorization: Bearer $VERCEL_TOKEN" "https://api.vercel.com$1?teamId=$VERCEL_ORG_ID"; }
@@ -226,60 +220,7 @@ jobs:
         run: pnpm test:hosted --grep @smoke
         env:
           HOSTED_URL: https://bloat-preview.vercel.app
-
-  public-staging:
-    name: Build and smoke-check isolated onboarding staging
-    needs: checks
-    if: github.event_name == 'workflow_dispatch' && inputs.public_staging && github.ref == 'refs/heads/codex/founder-review'
-    runs-on: ubuntu-latest
-    timeout-minutes: 30
-    env:
-      VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
-      STAGING_PROJECT_ID: prj_l8ukOu3jwlLGIp2NJa2F2t7BQPjX
-      STAGING_SUPABASE_URL: https://idcaxpbyitjccsqxyzyq.supabase.co
-    steps:
-      - uses: actions/checkout@v5
-      - name: Verify isolated staging project and access controls
+      - name: Verify the public address serves this commit
         run: |
-          if [[ -z "$VERCEL_TOKEN" || ! "$STAGING_PROJECT_ID" =~ ^prj_[a-zA-Z0-9]+$ || "$STAGING_PROJECT_ID" == "$VERCEL_PROJECT_ID" ]]; then
-            echo "::error::An authorised Vercel token and a separate staging project are required."
-            exit 1
-          fi
-          jq -e '.git.deploymentEnabled == false and (has("ignoreCommand") | not)' vercel.json >/dev/null \
-            || { echo "::error::Automatic Git deployments must be disabled."; exit 1; }
-          project=$(curl -fsS -H "Authorization: Bearer $VERCEL_TOKEN" "https://api.vercel.com/v9/projects/$STAGING_PROJECT_ID?teamId=$VERCEL_ORG_ID")
-          jq -e --arg id "$STAGING_PROJECT_ID" '.id == $id and .name == "bloat-staging" and .ssoProtection.deploymentType == "all" and .commandForIgnoringBuildStep == "test -n \"$VERCEL_GIT_COMMIT_SHA\""' <<< "$project" >/dev/null \
-            || { echo "::error::Vercel staging must use the separate bloat-staging project with all deployments protected and Git-triggered builds skipped."; exit 1; }
-      - name: Build isolated Preview and verify the served commit
-        run: |
-          set -euo pipefail
-          export VERCEL_PROJECT_ID="$STAGING_PROJECT_ID"
-          mkdir "$RUNNER_TEMP/staging-src"
-          git archive HEAD | tar -x -C "$RUNNER_TEMP/staging-src"
-          cd "$RUNNER_TEMP/staging-src"
-          vars=(
-            "NEXT_PUBLIC_BLOAT_BUILD=$GITHUB_SHA"
-            "NEXT_PUBLIC_SUPABASE_URL=$STAGING_SUPABASE_URL"
-            "BLOAT_TEST_LOGIN=0"
-            "BLOAT_SIGN_IN_METHOD=email_code"
-            "BLOAT_AI_PROVIDER=off"
-            "BLOAT_BILLING_PROVIDER=mock"
-          )
-          env_args=()
-          for binding in "${vars[@]}"; do
-            env_args+=(--env "$binding" --build-env "$binding")
-          done
-          url=$(npx --yes "$VERCEL_CLI" deploy --yes --token "$VERCEL_TOKEN" --meta commit="$GITHUB_SHA" --meta source=public-staging-workflow "${env_args[@]}" 2>"$RUNNER_TEMP/staging-deploy.log") \
-            || { echo "::error::Staging Vercel build failed. Inspect the project deployment log."; exit 1; }
-          [[ "$url" =~ ^https://[a-z0-9.-]+\.vercel\.app$ ]]
-          anonymous_status=$(curl -sS -o /dev/null -w '%{http_code}' "$url/v1/version")
-          [ "$anonymous_status" = 401 ] || { echo "::error::Anonymous request did not encounter Vercel Authentication."; exit 1; }
-          deployment=$(curl -fsS -H "Authorization: Bearer $VERCEL_TOKEN" "https://api.vercel.com/v13/deployments/${url#https://}?teamId=$VERCEL_ORG_ID")
-          id=$(jq -er --arg sha "$GITHUB_SHA" --arg project "$STAGING_PROJECT_ID" 'select(.meta.commit == $sha and .projectId == $project and .readyState == "READY" and .target != "production") | .id' <<< "$deployment")
-          stage_curl() { npx --yes "$VERCEL_CLI" curl --token "$VERCEL_TOKEN" "$url$1" --silent --show-error; }
-          served=$(stage_curl /v1/version | jq -er '.build')
-          [ "$served" = "$GITHUB_SHA" ] || { echo "::error::The staging endpoint did not return the intended commit."; exit 1; }
-          stage_curl /sign-in > "$RUNNER_TEMP/staging-sign-in.html"
-          grep -qi 'send.*code' "$RUNNER_TEMP/staging-sign-in.html"
-          stage_curl /v1/me/state | jq -e '.error.code == "UNAUTHENTICATED"' >/dev/null
-          echo "Protected onboarding staging $url serves deployment $id, commit $GITHUB_SHA." >> "$GITHUB_STEP_SUMMARY"
+          curl --fail --silent --show-error --max-time 20 --retry 3 "https://bloat-preview.vercel.app/v1/version?build=$GITHUB_SHA" \
+            | jq -e --arg expected "$GITHUB_SHA" '.build == $expected' >/dev/null
