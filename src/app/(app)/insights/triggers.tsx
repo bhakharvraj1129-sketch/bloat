@@ -31,7 +31,10 @@ export function Triggers() {
         const waiting = !!d.progress && d.worth_watching.length === 0 && d.no_clear_difference.length === 0;
         return (
         <>
-          <Caption>{d.header} {formatRange(d.from, d.to, d.date_format) ?? "No finished days yet"}.{d.recalled_days ? ` Includes ${d.recalled_days} days with ingredients added afterwards.` : ""}{d.mostly_days ? ` Includes ${d.mostly_days} "mostly" days.` : ""}</Caption>
+          <Card className="flex flex-col gap-1">
+            <p className="t-body-strong">{waiting ? "Collecting more data" : d.worth_watching.length ? `${d.worth_watching.length} worth watching` : d.no_clear_difference.length ? "No clear difference found" : "Nothing compared yet"}</p>
+            <Caption>{formatRange(d.from, d.to, d.date_format) ?? "No finished days yet"}{d.examined ? ` · ${d.examined} days examined` : ""}</Caption>
+          </Card>
 
           {/* Before anything is compared, one progress card replaces the two empty result sections. */}
           {waiting && <WaitingBalloon confirmed={d.progress!.confirmed_days} needed={d.progress!.confirmed_needed} />}
@@ -47,7 +50,7 @@ export function Triggers() {
           {/* Balloons (owner's choice, 29 Nov 2026): Worth watching, then No clear difference, each alphabetical. */}
           {!waiting && (d.worth_watching.length + d.no_clear_difference.length > 0
             ? <Balloons worth={d.worth_watching} noClear={d.no_clear_difference} pairs={d.co_occurrence} line={d.comparison_line} />
-            : <Card><Caption>Nothing compared yet.</Caption></Card>)}
+            : null)}
 
           {d.daily_food.length > 0 && (
             <section aria-labelledby="daily" className="flex flex-col gap-2">
@@ -65,7 +68,7 @@ export function Triggers() {
             </section>
           )}
 
-          <section aria-labelledby="ned" className="flex flex-col gap-2">
+          {d.not_enough_data.length > 0 && <section aria-labelledby="ned" className="flex flex-col gap-2">
             <Label id="ned">Not enough data yet</Label>
             {/* Folded, so a long list of items waiting for days does not fill the screen. */}
             <details className="group rounded-lg border border-line bg-surface">
@@ -82,15 +85,18 @@ export function Triggers() {
                 ))}
               </ul>
             </details>
-          </section>
+          </section>}
 
           {d.co_occurrence.map((c) => <Card key={c.note}><Caption>{c.note}</Caption></Card>)}
-          <Caption>{d.followed_note} <Link href="/me">Change habits in You</Link></Caption>
-          <p className="t-caption text-ink">{d.footer}</p>
-          <nav aria-label="More" className="grid grid-cols-2 gap-2">
-            {d.experiments_offered !== false && <Link href="/experiments" className="flex min-h-12 items-center justify-center rounded-sm border border-line bg-surface px-3 font-semibold text-ink no-underline">Experiments</Link>}
-            <Link href="/journey" className="flex min-h-12 items-center justify-center rounded-sm border border-line bg-surface px-3 font-semibold text-ink no-underline">Your journey</Link>
-          </nav>
+          <details className="rounded-lg border border-line bg-surface px-4">
+            <summary className="flex min-h-12 cursor-pointer items-center font-semibold">How comparisons work</summary>
+            <div className="flex flex-col gap-2 pb-4">
+              <Caption>{d.header}{d.recalled_days ? ` Includes ${d.recalled_days} days with ingredients added afterwards.` : ""}{d.mostly_days ? ` Includes ${d.mostly_days} "mostly" days.` : ""}</Caption>
+              <p className="t-caption">{d.footer}</p>
+              <Caption>{d.followed_note} <Link href="/me/preferences">Change habits</Link></Caption>
+            </div>
+          </details>
+          {d.experiments_offered !== false && <Link href="/experiments" className="inline-flex min-h-12 items-center font-semibold">Experiments</Link>}
         </>
         );
       }}

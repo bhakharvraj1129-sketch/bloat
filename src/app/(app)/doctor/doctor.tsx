@@ -1,11 +1,12 @@
 "use client";
+import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { useState } from "react";
-import { Button, Caption, Card, Chip, Field, Label, SaveStatus, inputClass } from "@/components/ui";
+import { Button, Caption, Card, Chip, Field, Label, SaveStatus, Screen, inputClass } from "@/components/ui";
 import { ProScreen } from "@/components/pro";
 import { useLoad, useSave } from "@/lib/client/hooks";
-import { api } from "@/lib/client/api";
 import { savedToast } from "@/lib/client/feedback";
+import { addDays, diffDays, isDate } from "@/lib/time";
 import { question } from "@/lib/registry";
 import type { State } from "@/components/today/types";
 import { DoctorReportView } from "@/components/report/doctor-report";
@@ -14,14 +15,17 @@ import { DOCTOR_SECTIONS, DOCTOR_SECTION_NAMES } from "@/lib/domain/report-priva
 const SECTIONS: Array<[string, string]> = DOCTOR_SECTIONS.map((k) => [k, DOCTOR_SECTION_NAMES[k]]);
 type Made = { id: string; snapshot: Parameters<typeof DoctorReportView>[0]["snapshot"]; pdf_url: string };
 type Share = { url: string; expires_at: string; share_id: string; note: string };
-const iso = (d: Date) => d.toISOString().slice(0, 10);
 
 // Screen 37: the doctor-ready report. Page 1 is a one-page summary.
 export function Doctor() {
   const q = useSearchParams();
   const st = useLoad<State>("/v1/me/state");
-  const [from, setFrom] = useState(() => q.get("from") ?? iso(new Date(Date.now() - 60 * 86400000)));
-  const [to, setTo] = useState(() => q.get("to") ?? iso(new Date(Date.now() - 86400000)));
+  const [fromEdit, setFrom] = useState<string | null>(null);
+  const [toEdit, setTo] = useState<string | null>(null);
+  const lastFinishedDay = st.data?.today.date ? addDays(st.data.today.date, -1) : null;
+  const from = fromEdit ?? q.get("from") ?? (lastFinishedDay ? addDays(lastFinishedDay, -29) : "");
+  const to = toEdit ?? q.get("to") ?? lastFinishedDay ?? "";
+  const validDates = isDate(from) && isDate(to) && from <= to && diffDays(to, from) <= 91 && !!lastFinishedDay && to <= lastFinishedDay;
   const [questions, setQuestions] = useState("");
   const [off, setOff] = useState<string[]>([]);
   const [made, setMade] = useState<Made | null>(null);
@@ -34,39 +38,50 @@ export function Doctor() {
   const make = useSave<Made>();
   const shareSave = useSave<Share>();
   const revoke = useSave();
+  const [shareNotice, setShareNotice] = useState("");
+  const showReport = (out: Made) => { setMade(out); setShare(null); setRevoked(false); setShareNotice(""); };
+
+  if (st.data && st.data.plan !== "pro") {
+    return <Screen title="Doctor report" back="/reports"><Card><p>Doctor reports are part of Bloat Buddy Pro.</p><Link href="/upgrade">See Pro</Link></Card></Screen>;
+  }
 
   return (
-    <ProScreen title="Doctor report" back="/insights" load={st}>
+    <ProScreen title="Doctor report" back="/reports" load={st}>
       {() => (
         <>
-          <Caption>A report of your own records to bring to an appointment. Everything in it is self-reported.</Caption>
+          <Caption>Your self-reported records for an appointment.</Caption>
           <section className="flex flex-col gap-3" aria-labelledby="range">
             <Label id="range">Date range</Label>
-            <div className="grid grid-cols-2 gap-2">
-              <Field label="From"><input type="date" className={inputClass} value={from} max={to} onChange={(e) => { setFrom(e.target.value); setMade(null); }} /></Field>
-              <Field label="To"><input type="date" className={inputClass} value={to} min={from} onChange={(e) => { setTo(e.target.value); setMade(null); }} /></Field>
+            <div className="flex flex-wrap gap-2">
+              {[7, 30].map((length) => <Button key={length} full={false} variant="secondary" disabled={!lastFinishedDay || make.saving} onClick={() => {
+                if (lastFinishedDay) { setFrom(addDays(lastFinishedDay, 1 - length)); setTo(lastFinishedDay); setMade(null); }
+              }}>Last {length} days</Button>)}
             </div>
-            <Caption>Up to 92 days.</Caption>
+            <div className="grid grid-cols-1 gap-2 min-[390px]:grid-cols-2">
+              <Field label="From"><input type="date" className={inputClass} value={from} max={to} disabled={make.saving} onChange={(e) => { setFrom(e.target.value); setMade(null); }} /></Field>
+              <Field label="To"><input type="date" className={inputClass} value={to} min={from} max={lastFinishedDay ?? undefined} disabled={make.saving} onChange={(e) => { setTo(e.target.value); setMade(null); }} /></Field>
+            </div>
+            <Caption>Choose up to 92 finished days.</Caption>
           </section>
-          <Field label={question("PD-01").prompt} hint={`${questions.length}/600 · printed in its own box on page 1`}>
-            <textarea className={`${inputClass} min-h-28 py-3`} maxLength={600} value={questions} onChange={(e) => { setQuestions(e.target.value); setMade(null); }} />
+          <Field label={question("PD-01").prompt} hint={`${questions.length}/600`}>
+            <textarea className={`${inputClass} min-h-28 py-3`} maxLength={600} disabled={make.saving} value={questions} onChange={(e) => { setQuestions(e.target.value); setMade(null); }} />
           </Field>
           <section className="flex flex-col gap-3" aria-labelledby="sections">
             <Label id="sections">Sections to include</Label>
-            <div className="flex flex-wrap gap-2">{SECTIONS.map(([k, name]) => <Chip key={k} selected={!off.includes(k)} onClick={() => { setOff((o) => (o.includes(k) ? o.filter((x) => x !== k) : [...o, k])); setMade(null); }}>{name}</Chip>)}</div>
+            <div className="flex flex-wrap gap-2">{SECTIONS.map(([k, name]) => <Chip key={k} disabled={make.saving} selected={!off.includes(k)} onClick={() => { setOff((o) => (o.includes(k) ? o.filter((x) => x !== k) : [...o, k])); setMade(null); }}>{name}</Chip>)}</div>
           </section>
-          <SaveStatus state={make.state === "saved" ? "idle" : make.state} error={make.error} />
+          <SaveStatus state={make.state === "saved" ? "idle" : make.state} error={make.error} onCheck={async () => { const result = await make.check(); if (result.value) showReport(result.value); }} />
           {!made && (
-            <Button disabled={make.saving} onClick={async () => {
+            <Button disabled={make.saving || make.state === "unknown" || !validDates} onClick={async () => {
               const out = await make.run("POST", "/v1/reports", { kind: "doctor", from, to, ...(questions.trim() ? { questions: questions.trim() } : {}), sections: Object.fromEntries(off.map((k) => [k, false])) });
-              if (out) { setMade(out); setShare(null); setRevoked(false); }
+              if (out) showReport(out);
             }}>{make.saving ? "Preparing…" : "Preview report"}</Button>
           )}
 
           {made && (
             <>
               <section className="flex flex-col gap-2" aria-labelledby="preview">
-                <Label id="preview">Preview: everything the PDF and the shared link will contain</Label>
+                <Label id="preview">Report preview</Label>
                 <Caption>Sections you switched off are left out of every part of the report, including the summary.</Caption>
                 <Card className="flex flex-col gap-2"><DoctorReportView snapshot={made.snapshot} /></Card>
               </section>
@@ -75,6 +90,8 @@ export function Doctor() {
 
               <section className="flex flex-col gap-3" aria-labelledby="share">
                 <Label id="share">Share by link</Label>
+                <Link href="/reports">Manage shared links</Link>
+                {shareNotice && <p role="status">{shareNotice}</p>}
                 {share && !revoked ? (
                   <Card className="flex flex-col gap-2">
                     <p className="t-body-strong">Link ready</p>
@@ -94,8 +111,13 @@ export function Doctor() {
                       <input type="checkbox" className="mt-0.5 h-6 w-6 shrink-0 accent-(--brand)" checked={agree} onChange={(e) => setAgree(e.target.checked)} />
                       <span>I agree to share this report with {recipient || "this person"} through a link that works for {days} {days === 1 ? "day" : "days"}. Anyone with the link can read it until it expires or I revoke it.</span>
                     </label>
-                    <SaveStatus state={shareSave.state === "saved" ? "idle" : shareSave.state} error={shareSave.error} />
-                    <Button variant="secondary" disabled={!agree || !recipient.trim() || !purpose.trim() || shareSave.saving} onClick={async () => {
+                    <SaveStatus state={shareSave.state === "saved" ? "idle" : shareSave.state} error={shareSave.error} onCheck={async () => {
+                      const result = await shareSave.check();
+                      if (result.value?.url) setShare(result.value);
+                      else if (result.ok) setShareNotice("The link was created, but its address can only be shown once. Revoke it in Reports before creating another.");
+                      if (result.ok) setAgree(false);
+                    }} />
+                    <Button variant="secondary" disabled={!agree || !recipient.trim() || !purpose.trim() || shareSave.saving || shareSave.state === "unknown"} onClick={async () => {
                       const out = await shareSave.run("POST", `/v1/reports/${made.id}/shares`, { recipient: recipient.trim(), purpose: purpose.trim(), expires_in_days: days, consent: true });
                       if (out) { setShare(out); setRevoked(false); setAgree(false); }
                     }}>{shareSave.saving ? "Creating link…" : "Create share link"}</Button>

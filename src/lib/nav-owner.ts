@@ -6,7 +6,7 @@ export type Owner = "today" | "history" | "insights" | "me";
 const RULES: Array<[RegExp, Owner]> = [
   [/^\/(today|meal|cards)(\/|$)/, "today"],
   [/^\/(history|day)(\/|$)/, "history"],
-  [/^\/(insights|triggers|experiments|report|doctor|journey)(\/|$)/, "insights"],
+  [/^\/(insights|triggers|experiments|report|reports|doctor|journey)(\/|$)/, "insights"],
   [/^\/(me|health|learn|upgrade)(\/|$)/, "me"],
 ];
 

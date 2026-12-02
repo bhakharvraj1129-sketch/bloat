@@ -44,17 +44,18 @@ function TabLink({ id, href, label, icon: Icon, on }: (typeof TABS)[number] & { 
 // their words' widths and the log button floats just above the bar's right end.
 export function TabBar() {
   const owner = useOwner();
+  const today = usePathname() === "/today";
   const [left, right] = [TABS.slice(0, 2), TABS.slice(2)];
   return (
     <nav aria-label="Main" className="@container fixed inset-x-3 bottom-[max(env(safe-area-inset-bottom),0.75rem)] max-[20rem]:inset-x-1.5 z-30 rounded-[24px] bg-surface/95 px-1 py-1.5 shadow-float ring-1 ring-black/[0.03] backdrop-blur md:hidden">
-      <ul className="relative mx-auto grid max-w-lg grid-cols-5 items-center px-1 @max-[19rem]:grid-cols-[repeat(4,auto)] @max-[19rem]:justify-between @max-[19rem]:px-3">
+      <ul className={cx("relative mx-auto grid max-w-lg items-center px-1 @max-[19rem]:grid-cols-[repeat(4,auto)] @max-[19rem]:justify-between @max-[19rem]:px-3", today ? "grid-cols-4" : "grid-cols-5")}>
         {left.map((t) => <li key={t.id}><TabLink {...t} on={owner === t.id} /></li>)}
-        <li className="flex justify-center @max-[19rem]:absolute @max-[19rem]:bottom-full @max-[19rem]:right-3 @max-[19rem]:mb-5">
+        {!today && <li className="flex justify-center @max-[19rem]:absolute @max-[19rem]:bottom-full @max-[19rem]:right-3 @max-[19rem]:mb-5">
           <Link href={LOG_HREF} replace={owner === "today"} data-press className="group -mt-1 inline-flex h-[3.25rem] w-[3.25rem] items-center justify-center rounded-full bg-brand text-on-brand no-underline shadow-lift hover:brightness-110 @max-[19rem]:mt-0">
             <Plus size={26} strokeWidth={2.4} className="transition-transform duration-150 group-active:rotate-90" aria-hidden />
             <span className="sr-only">Log something</span>
           </Link>
-        </li>
+        </li>}
         {right.map((t) => <li key={t.id}><TabLink {...t} on={owner === t.id} /></li>)}
       </ul>
     </nav>
@@ -64,15 +65,16 @@ export function TabBar() {
 // Tablets and desktops: a sidebar with the log button and the same four destinations.
 export function SideNav() {
   const owner = useOwner();
+  const today = usePathname() === "/today";
   return (
     <aside className="sticky top-0 hidden h-dvh flex-col gap-6 border-r border-line bg-surface px-3 py-6 md:flex lg:px-4">
       <div className="flex flex-col gap-1 px-2">
         <Link href="/today" className="no-underline" aria-label="Bloat Buddy, Today"><Logo size={28} /></Link>
       </div>
-      <Link href={LOG_HREF} replace={owner === "today"} data-press className="group flex min-h-11 items-center justify-center gap-2 rounded-pill bg-brand px-4 font-semibold text-on-brand no-underline hover:brightness-110">
+      {!today && <Link href={LOG_HREF} replace={owner === "today"} data-press className="group flex min-h-11 items-center justify-center gap-2 rounded-pill bg-brand px-4 font-semibold text-on-brand no-underline hover:brightness-110">
         <Plus size={20} strokeWidth={2.2} className="transition-transform duration-150 group-hover:rotate-90" aria-hidden />
         Log something
-      </Link>
+      </Link>}
       <nav aria-label="Main" className="-mt-4">
         <ul className="flex flex-col gap-1">
           {TABS.map(({ id, href, label, icon: Icon }) => {

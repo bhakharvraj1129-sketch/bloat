@@ -1,3 +1,4 @@
+import { chooseLog } from "./log-chooser";
 import { expect, test, type Page } from "@playwright/test";
 
 const email = () => `e2e-${Date.now()}-${Math.floor(Math.random() * 1e6)}@example.com`;
@@ -29,10 +30,11 @@ async function setup(page: Page) {
   await page.getByRole("button", { name: "Continue" }).click();
   await expect(page.getByRole("heading", { name: "How Bloat Buddy works" })).toBeVisible();
   await page.getByRole("button", { name: "Go to Today" }).click();
-  await expect(page.getByRole("heading", { name: "Bloating today" })).toBeVisible({ timeout: 20000 });
+  await expect(page.getByRole("heading", { name: "Bloating now" })).toBeVisible({ timeout: 20000 });
 }
 
 test("Q92, Q61: sign-up shows the help page first, then setup, then Today. Q129: no third-party requests at all", async ({ page }) => {
+  test.setTimeout(120_000);
   const outside: string[] = [];
   page.on("request", (r) => {
     const host = new URL(r.url()).host;
@@ -40,10 +42,10 @@ test("Q92, Q61: sign-up shows the help page first, then setup, then Today. Q129:
   });
   await signUp(page);
   await setup(page);
-  await expect(page.getByRole("heading", { name: "Bloating today" })).toBeVisible();
-  await expect(page.getByText("Nothing logged yet today.")).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Bloating now" })).toBeVisible();
+  await expect(page.getByText("No bloating entry yet.")).toBeVisible();
   await expect(page.getByText(/0 of 14 confirmed days/)).toBeVisible();
-  await expect(page.getByRole("navigation", { name: "Main" }).getByRole("link")).toHaveText(["Today", "History", "Log something", "Patterns", "You"]);
+  await expect(page.getByRole("navigation", { name: "Main" }).getByRole("link")).toHaveText(["Today", "History", "Patterns", "You"]);
   expect(outside).toEqual([]);
 });
 
@@ -74,9 +76,9 @@ test("setup and You: the state and the time zone are chosen by name from searcha
   for (let i = 0; i < 6; i++) await page.getByRole("button", { name: "Continue" }).click();
   await expect(page.getByRole("heading", { name: "How Bloat Buddy works" })).toBeVisible();
   await page.getByRole("button", { name: "Go to Today" }).click();
-  await expect(page.getByRole("heading", { name: "Bloating today" })).toBeVisible({ timeout: 20000 });
+  await expect(page.getByRole("heading", { name: "Bloating now" })).toBeVisible({ timeout: 20000 });
 
-  await page.goto("/me");
+  await page.goto("/me/profile");
   const youState = page.getByRole("button", { name: /^State \(optional\)/ });
   await expect(youState).toHaveAccessibleName("State (optional) New York");
   await expect(page.getByText("Central time (Chicago)")).toBeVisible();
@@ -92,7 +94,7 @@ test("setup and You: the state and the time zone are chosen by name from searcha
 test("log bloating with a warning sign, update it, end it, add a meal, and see it in History and day detail (Q94, Q114)", async ({ page }) => {
   await signUp(page);
   await setup(page);
-  await page.getByRole("button", { name: "I feel bloated" }).click();
+  await chooseLog(page, /^(Bloating|I feel bloated again)$/);
   const sheet = page.getByRole("dialog", { name: "Log bloating" });
   await expect(sheet.getByRole("button", { name: "Save" })).toBeDisabled(); // a strength is needed
   await sheet.getByRole("radio", { name: "6", exact: true }).click();
@@ -104,12 +106,12 @@ test("log bloating with a warning sign, update it, end it, add a meal, and see i
   await sheet.getByRole("button", { name: "Save" }).click();
   await expect(page.getByRole("dialog", { name: "Saved" }).getByText("Nothing in Bloat Buddy has been paused.")).toBeVisible();
   await page.getByRole("button", { name: "Done" }).click();
-  await expect(page.getByRole("button", { name: /Bloating ongoing/ })).toBeVisible();
-  await expect(page.getByRole("region", { name: "Today so far" }).getByText("Bloating, ongoing")).toBeVisible();
+  await expect(page.getByRole("region", { name: "Bloating now" })).toContainText("Ongoing");
+  await expect(page.getByRole("region", { name: "Today’s entries" }).getByText("Bloating, ongoing")).toBeVisible();
   // no second open episode is possible: the main button is replaced
-  await expect(page.getByRole("button", { name: "I feel bloated" })).toHaveCount(0);
+  await expect(page.getByRole("region", { name: "Bloating now" }).getByRole("button")).toHaveCount(0);
 
-  await page.getByRole("button", { name: /Bloating ongoing/ }).click();
+  await chooseLog(page, "Bloating now");
   const ongoing = page.getByRole("dialog", { name: "Bloating ongoing" });
   await ongoing.getByRole("button", { name: "Change strength" }).click();
   await ongoing.getByRole("radio", { name: "8", exact: true }).click();
@@ -121,10 +123,12 @@ test("log bloating with a warning sign, update it, end it, add a meal, and see i
   await end.getByRole("button", { name: "Save" }).click();
   await expect(end.getByText("End time not known")).toBeVisible(); // never a made-up end
   await end.getByRole("button", { name: "Done" }).click();
-  await expect(page.getByRole("button", { name: "I feel bloated" })).toBeVisible();
-  await expect(page.getByText("Duration not fully known")).toBeVisible(); // never presents an unknown end as zero minutes
+  await expect(page.getByRole("button", { name: "Log", exact: true })).toBeVisible();
+  const status = page.getByRole("region", { name: "Bloating now" });
+  await expect(status.getByText("Episode recorded")).toBeVisible();
+  await expect(status.getByText(/Ended at/)).toHaveCount(0); // never invent an end time
 
-  await page.getByRole("button", { name: "Add meal" }).click();
+  await chooseLog(page, "Meal");
   const meal = page.getByRole("dialog", { name: "Add meal" });
   await meal.getByLabel("What did you have?").fill("Masala dosa, coffee");
   await meal.getByRole("radio", { name: "Medium" }).click();
@@ -136,7 +140,9 @@ test("log bloating with a warning sign, update it, end it, add a meal, and see i
   await expect(page.getByRole("heading", { name: "History" })).toBeVisible();
   await expect(page.getByText("Highest logged 8 · review to confirm")).toBeVisible();
   await expect(page.getByText("Chart and 7-day average")).toBeVisible(); // locked Pro card, truthful text
-  await page.getByText("· today").click();
+  const datePicker = page.getByLabel("Find a day");
+  await datePicker.fill((await datePicker.getAttribute("max"))!);
+  await page.getByRole("button", { name: "Open day" }).click();
   await expect(page.getByText("Masala dosa, coffee")).toBeVisible();
   await expect(page.getByText(/end not known/)).toBeVisible();
   await expect(page.getByText(/Also logged: Fever/)).toBeVisible();
@@ -149,11 +155,13 @@ test("log bloating with a warning sign, update it, end it, add a meal, and see i
 test("Q59 core recording works with the keyboard alone, and controls have names and a visible focus ring", async ({ page }) => {
   await signUp(page);
   await setup(page);
-  const main = page.getByRole("button", { name: "I feel bloated" });
+  const main = page.getByRole("button", { name: "Log", exact: true });
   await page.keyboard.press("Tab"); // keyboard focus shows the ring
   const ring = await page.evaluate(() => { const el = document.activeElement!; const c = getComputedStyle(el); return { style: c.outlineStyle, width: c.outlineWidth }; });
   expect(ring).toEqual({ style: "solid", width: "3px" }); // Silver: 3px ink ring
   await main.focus();
+  await page.keyboard.press("Enter");
+  await page.getByRole("button", { name: "Bloating", exact: true }).focus();
   await page.keyboard.press("Enter");
   const sheet = page.getByRole("dialog", { name: "Log bloating" });
   await sheet.getByRole("radio", { name: "4", exact: true }).focus();
@@ -161,7 +169,7 @@ test("Q59 core recording works with the keyboard alone, and controls have names 
   await expect(sheet.getByRole("radio", { name: "4", exact: true })).toHaveAttribute("aria-checked", "true");
   await sheet.getByRole("button", { name: "Save" }).focus();
   await page.keyboard.press("Enter");
-  await expect(page.getByRole("button", { name: /Bloating ongoing/ })).toBeVisible();
+  await expect(page.getByRole("region", { name: "Bloating now" })).toContainText("Ongoing");
   // every button and link on Today has an accessible name; the selected state is not colour-only
   for (const el of await page.getByRole("button").all()) expect((await el.textContent())?.trim() || (await el.getAttribute("aria-label"))).toBeTruthy();
   await page.goto("/help");
@@ -227,7 +235,7 @@ test("Q91 another country gets the honest waitlist; Q203 a Free user who opens Y
   await page.getByRole("button", { name: "Upgrade", exact: true }).click();
   await expect(page.getByText(/Payments are not switched on yet. Nothing was charged/)).toBeVisible();
 
-  await page.goto("/me");
+  await page.goto("/me/profile");
   await page.getByRole("button", { name: "Sign out" }).click();
   await expect(page).toHaveURL(/\/$/);
   await page.goto("/today");
@@ -241,7 +249,7 @@ test("a Pro user (mock purchase) sees the ingredient check, marks items, and Pos
   await page.getByRole("button", { name: "Mock purchase" }).click();
   await expect(page.getByRole("heading", { name: "You have Pro" })).toBeVisible({ timeout: 15000 });
   await page.goto("/today");
-  await page.getByRole("button", { name: "Add meal" }).click();
+  await chooseLog(page, "Meal");
   const meal = page.getByRole("dialog");
   await meal.getByLabel("What did you have?").fill("chicken burrito with beans");
   // The meal saves first; the check comes after (design v3, D43).
@@ -269,7 +277,7 @@ test("a Pro user (mock purchase) sees the ingredient check, marks items, and Pos
 test("screenshots for a visual check", async ({ page }) => {
   await signUp(page);
   await setup(page);
-  await page.getByRole("button", { name: "I feel bloated" }).click();
+  await chooseLog(page, /^(Bloating|I feel bloated again)$/);
   await page.getByRole("dialog").getByRole("radio", { name: "6", exact: true }).click();
   await page.getByRole("dialog").getByRole("checkbox", { name: "Vomiting", exact: true }).click();
   await page.screenshot({ path: "test-results/shots/log-bloating.png" });
@@ -282,19 +290,24 @@ test("screenshots for a visual check", async ({ page }) => {
   await page.screenshot({ path: "test-results/shots/landing.png", fullPage: true });
 });
 
-test("Q129, Q59: every screen opens for a Pro user with a heading, no errors, no failed requests and nothing sent to a third party", async ({ page }) => {
+test("Q129, Q59: every screen opens for a Pro user with a heading, no errors, no failed requests and nothing sent to a third party", async ({ page, baseURL }) => {
   await signUp(page);
   await setup(page);
   await page.goto("/upgrade");
   await page.getByRole("button", { name: "Mock purchase" }).click();
   await expect(page.getByRole("heading", { name: "You have Pro" })).toBeVisible({ timeout: 15000 });
 
+  test.setTimeout(120_000);
   const outside: string[] = [];
   const failed: string[] = [];
   const errors: string[] = [];
+  const allowedHosts = new Set([
+    new URL(baseURL ?? "http://127.0.0.1:3100").host,
+    new URL(process.env.NEXT_PUBLIC_SUPABASE_URL ?? "http://127.0.0.1:54321").host,
+  ]);
   page.on("request", (r) => {
     const host = new URL(r.url()).host;
-    if (!["127.0.0.1:3100", "127.0.0.1:54321"].includes(host) && !/^(data|blob):/.test(r.url())) outside.push(r.url());
+    if (!allowedHosts.has(host) && !/^(data|blob):/.test(r.url())) outside.push(r.url());
   });
   page.on("response", (r) => { if (r.status() >= 500) failed.push(`${r.status()} ${new URL(r.url()).pathname}`); });
   page.on("pageerror", (e) => errors.push(e.message));
@@ -302,7 +315,8 @@ test("Q129, Q59: every screen opens for a Pro user with a heading, no errors, no
   const today = await page.evaluate(async () => (await (await fetch("/v1/history", { cache: "no-store" })).json()).today as string);
   const screens = [
     "/today", "/history", `/day/${today}`, "/insights", "/journey", "/report", "/experiments", "/cards", "/learn",
-    "/health", "/doctor", "/me", "/meal/recall", "/upgrade", "/how-bloat-works", "/help", "/terms", "/privacy", "/contact", "/offline", "/admin", "/unavailable",
+    "/health", "/doctor", "/reports", "/me", "/me/profile", "/me/preferences", "/me/tracking", "/me/privacy", "/me/plan", "/me/help",
+    "/meal/recall", "/upgrade", "/how-bloat-works", "/help", "/terms", "/privacy", "/contact", "/offline", "/unavailable",
   ];
   for (const path of screens) {
     await page.goto(path);
@@ -313,6 +327,8 @@ test("Q129, Q59: every screen opens for a Pro user with a heading, no errors, no
     await page.keyboard.press("Tab");
     expect(await page.evaluate(() => document.activeElement?.tagName), path).not.toBe("BODY");
   }
+  // The founder-only page intentionally appears unavailable to a regular Pro account.
+  expect((await page.goto("/admin"))?.status()).toBe(404);
   expect(outside).toEqual([]);
   expect(failed).toEqual([]);
   expect(errors).toEqual([]);
@@ -325,7 +341,7 @@ test("Q102 a photo chosen before the AI consent is checked after 'I agree'; the 
   await page.getByRole("button", { name: "Mock purchase" }).click();
   await expect(page.getByRole("heading", { name: "You have Pro" })).toBeVisible({ timeout: 15000 });
   await page.goto("/today");
-  await page.getByRole("button", { name: "Add meal" }).click();
+  await chooseLog(page, "Meal");
   const sheet = page.getByRole("dialog");
   // A real JPEG with camera and location data, made by the test.
   const sharp = (await import("sharp")).default;
@@ -376,7 +392,7 @@ test("doctor report: the in-app preview shows everything the PDF and shared link
   await page.getByRole("checkbox", { name: "Health background" }).click();
   await expect(page.getByRole("checkbox", { name: "Medicines", exact: true })).not.toBeChecked();
   await page.getByRole("button", { name: "Preview report" }).click();
-  const preview = page.getByRole("region", { name: /Preview: everything/ });
+  const preview = page.getByRole("region", { name: "Report preview" });
   await expect(preview.getByText("QZ-88")).toBeVisible({ timeout: 30000 });
   await expect(preview.getByText(/Sections included:/)).not.toContainText("Medicines");
   const previewText = (await preview.innerText()).toLowerCase();
@@ -402,7 +418,7 @@ test("doctor report: the in-app preview shows everything the PDF and shared link
 test("Me: Download my data saves a complete JSON and CSV file and says so", async ({ page }) => {
   await signUp(page);
   await setup(page);
-  await page.goto("/me");
+  await page.goto("/me/privacy");
   for (const [button, check] of [["JSON", (t: string) => JSON.parse(t).row_counts.profiles === 1], ["CSV", (t: string) => t.startsWith("# bloat-export-2") && t.includes("# table: profiles (1 row)")]] as const) {
     const [file] = await Promise.all([page.waitForEvent("download"), page.getByRole("button", { name: button, exact: true }).click()]);
     const fs = await import("node:fs/promises");

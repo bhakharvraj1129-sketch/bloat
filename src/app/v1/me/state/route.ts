@@ -5,7 +5,7 @@ import { dayRows, historyFrom, progressCounter, weekStrip } from "@/server/overv
 import { addDays, analysisDate, weekStart, weekday } from "@/lib/time";
 import { sevenDayAverage } from "@/lib/domain/day";
 import { isPaused } from "@/lib/domain/plan";
-import { thresholds, activity } from "@/lib/registry";
+import { thresholds, activity, label } from "@/lib/registry";
 import { ApiError } from "@/server/http";
 import { todayExtras } from "@/server/today";
 import { featuresOff } from "@/server/availability";
@@ -40,12 +40,17 @@ export const GET = route({}, async (ctx) => {
       ask_still_happening: openMs >= thresholds.still_happening_after_hours * 3600_000,
     };
   }
-  const [{ data: followed }, { data: reviewRow }, answers, { data: impact }, { data: consentRows }] = await Promise.all([
+  const start = `${addDays(u.today, -1)}T00:00:00.000Z`;
+  const end = `${addDays(u.today, 2)}T00:00:00.000Z`;
+  const onToday = (at: string) => analysisDate(Date.parse(at), u.periods) === u.today;
+  const [{ data: followed }, { data: reviewRow }, answers, { data: impact }, { data: consentRows }, { data: bowel }, { data: exercise }] = await Promise.all([
     ctx.db.from("followed_activities").select("activity_id,position").eq("user_id", ctx.userId).order("position"),
     ctx.db.from("day_reviews").select("date").eq("user_id", ctx.userId).eq("date", yesterday).maybeSingle(),
     loadAnswers(ctx.db, ctx.userId),
     ctx.db.from("weekly_impacts").select("week_start").eq("user_id", ctx.userId).eq("week_start", weekStart(addDays(weekStart(u.today), -1))).maybeSingle(),
     ctx.db.from("consents").select("type,version,granted_at,created_at").eq("user_id", ctx.userId).in("type", Object.keys(CONSENT_RECONFIRM)).order("created_at"),
+    ctx.plan === "pro" ? ctx.db.from("bowel_movements").select("id,occurred_at").eq("user_id", ctx.userId).gte("occurred_at", start).lt("occurred_at", end) : Promise.resolve({ data: [] }),
+    ctx.plan === "pro" ? ctx.db.from("exercise_records").select("id,started_at,type,minutes").eq("user_id", ctx.userId).gte("started_at", start).lt("started_at", end) : Promise.resolve({ data: [] }),
   ]);
   // A required consent given with wording that has since changed (D33) is asked again once.
   const latestConsent = new Map<string, { version: string; granted_at: string | null }>();
@@ -65,7 +70,12 @@ export const GET = route({}, async (ctx) => {
     ...view.data.observations.filter((o) => o.date === u.today && o.answer === "yes").map((o) => ({
       kind: "activity" as const, id: o.id, activity_id: o.activity_id, at: o.observed_at ?? null, text: activity(o.activity_id)?.label ?? o.activity_id,
     })),
-  ].sort((a, b) => String(a.at ?? "").localeCompare(String(b.at ?? "")));
+    ...(bowel ?? []).filter((entry) => onToday(entry.occurred_at)).map((entry) => ({ kind: "bowel" as const, id: entry.id, at: entry.occurred_at, text: "Bowel movement" })),
+    ...(exercise ?? []).filter((entry) => onToday(entry.started_at)).map((entry) => ({ kind: "exercise" as const, id: entry.id, at: entry.started_at, text: label("EX-01", entry.type), minutes: entry.minutes })),
+  ].sort((a, b) => {
+    if (!a.at || !b.at) return Number(!a.at) - Number(!b.at);
+    return Date.parse(a.at) - Date.parse(b.at) || a.id.localeCompare(b.id);
+  });
 
   const on10 = (answers["ON-10"] as string[] | undefined) ?? [];
   const extras = await todayExtras(ctx, u, view, answers);
@@ -77,10 +87,10 @@ export const GET = route({}, async (ctx) => {
     paused: isPaused(ctx.entitlement, ctx.now),
     profile: {
       preferred_name: u.profile.preferred_name ?? null,
-      // False until the preferred-name column exists on this database (D44): the name field stays hidden.
+      // False until D44 adds the column. Profile explains the unavailable editor.
       name_available: "preferred_name" in u.profile, country: u.profile.residence_country, region: u.profile.region, time_zone: u.profile.time_zone, analysis_time_zone: u.profile.analysis_time_zone,
       units: u.profile.units, date_format: u.profile.date_format, logging_mode: u.profile.logging_mode,
-      watched_groups: u.profile.watched_groups, goals: u.profile.goals, cuisines: u.profile.cuisines,
+      watched_groups: u.profile.watched_groups, goals: u.profile.goals, cuisines: u.profile.cuisines, food_preferences: u.profile.food_preferences,
       keep_meal_photos: u.profile.keep_meal_photos, hide_charts: u.profile.hide_charts, revision: u.profile.revision,
     },
     today: {
@@ -103,6 +113,11 @@ export const GET = route({}, async (ctx) => {
     weekly_impact_due: weekday(u.today) === 1 && !impact,
     followed: (followed ?? []).map((f) => f.activity_id),
     cycle_context: on10.includes("cycle_context"),
+    health_context: {
+      options: on10,
+      age_range: typeof answers["ON-14"] === "string" ? answers["ON-14"] : null,
+      cycle_stage: typeof answers["ON-15"] === "string" ? answers["ON-15"] : null,
+    },
     progress: progressCounter(u, view),
     consents_due: consentsDue,
     // This week, Monday first: which days have anything logged (no scores, no judgement).

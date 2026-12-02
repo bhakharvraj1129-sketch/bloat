@@ -1,3 +1,4 @@
+import { chooseLog } from "./log-chooser";
 import { expect, test, type BrowserContext, type Page } from "@playwright/test";
 import { sheetHistorySettled } from "./sheet-history";
 
@@ -53,7 +54,7 @@ test.describe("app experience", () => {
 
   test("Reduce motion in You turns animation off on this device, survives a reload, and can be turned back on", async ({ context }) => {
     const page = await account(context);
-    await page.goto("/me");
+    await page.goto("/me/preferences");
     const box = page.getByRole("checkbox", { name: "Reduce motion" });
     await expect(box).not.toBeChecked({ timeout: 20000 });
     await expect(page.getByText("Turns off animations in Bloat Buddy on this device. Nothing else changes.")).toBeVisible();
@@ -62,12 +63,12 @@ test.describe("app experience", () => {
     await box.check();
     await expect(page.locator("html")).toHaveAttribute("data-motion", "reduce");
     await page.goto("/today");
-    await expect(page.getByRole("heading", { name: "Bloating today" })).toBeVisible({ timeout: 20000 });
+    await expect(page.getByRole("heading", { name: "Bloating now" })).toBeVisible({ timeout: 20000 });
     expect(await animationOf(page, ".tab-pill")).toBe("none");
     // Set before the first paint: the attribute is there as soon as the document is parsed.
     await page.reload({ waitUntil: "domcontentloaded" });
     expect(await page.evaluate(() => document.documentElement.dataset.motion)).toBe("reduce");
-    await page.goto("/me");
+    await page.goto("/me/preferences");
     await page.getByRole("checkbox", { name: "Reduce motion" }).uncheck();
     await expect(page.locator("html")).not.toHaveAttribute("data-motion", "reduce");
     expect(await page.evaluate(() => localStorage.getItem("bb-motion"))).toBeNull();
@@ -76,7 +77,7 @@ test.describe("app experience", () => {
   test("the device's own Reduce motion keeps animation off whatever the app setting says", async ({ browser }) => {
     const context = await browser.newContext({ reducedMotion: "reduce" });
     const page = await account(context);
-    await page.goto("/me");
+    await page.goto("/me/preferences");
     await expect(page.getByText("Your device is set to reduce motion, so animations are already off.")).toBeVisible({ timeout: 20000 });
     await expect(page.getByRole("checkbox", { name: "Reduce motion" })).not.toBeChecked();
     expect(await animationOf(page, ".tab-pill")).toBe("none");
@@ -86,7 +87,7 @@ test.describe("app experience", () => {
   test("themes: Dark is applied before the first paint and kept; Same as device follows the device; blocked storage still works", async ({ browser }) => {
     const context = await browser.newContext({ colorScheme: "light" });
     const page = await account(context);
-    await page.goto("/me");
+    await page.goto("/me/preferences");
     await page.getByRole("radio", { name: "Dark" }).click();
     await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
     await page.reload({ waitUntil: "domcontentloaded" });
@@ -109,7 +110,7 @@ test.describe("app experience", () => {
     });
     const errors: string[] = [];
     p2.on("pageerror", (e) => errors.push(e.message));
-    await p2.goto("/me");
+    await p2.goto("/me/preferences");
     await p2.getByRole("radio", { name: "Dark" }).click({ timeout: 20000 });
     await expect(p2.locator("html")).toHaveAttribute("data-theme", "dark");
     await p2.getByRole("checkbox", { name: "Reduce motion" }).check();
@@ -144,7 +145,7 @@ test.describe("app experience", () => {
       const context = await browser.newContext(mode === "zoom" ? { viewport: { width: 195, height: 422 }, deviceScaleFactor: 2 } : { viewport: { width: 390, height: 844 } });
       if (mode === "text") await largerText(context);
       const page = await account(context);
-      await page.goto("/today");
+      await page.goto("/history");
       const bar = page.getByRole("navigation", { name: "Main" });
       await expect(bar).toBeVisible({ timeout: 20000 });
       // A sighted person reads every destination: each tab's word is on screen, not only its icon.
@@ -214,7 +215,7 @@ test.describe("app experience", () => {
       const context = await browser.newContext({ serviceWorkers, viewport: { width: 320, height: 568 }, hasTouch: true, isMobile: true });
       const page = await account(context); // a first visit: the start page, then sign-in
       await page.goto("/today", { waitUntil: "networkidle" });
-      await expect(page.getByRole("heading", { name: "Bloating today" })).toBeVisible({ timeout: 20000 });
+      await expect(page.getByRole("heading", { name: "Bloating now" })).toBeVisible({ timeout: 20000 });
       // The offline helper: on a first visit it installs and becomes active (its install fetches the public shell,
       // which can take a while on a busy machine, so the wait is generous but bounded); a page loaded after that
       // (the repeat visit below) is always controlled by it. With service workers blocked there is none.
@@ -222,7 +223,7 @@ test.describe("app experience", () => {
       if (serviceWorkers === "allow") await expect.poll(activeWorker, { timeout: 30_000 }).toBe("activated");
       else expect(await activeWorker()).toBeNull();
       await page.reload({ waitUntil: "networkidle" }); // a repeat visit
-      await expect(page.getByRole("heading", { name: "Bloating today" })).toBeVisible();
+      await expect(page.getByRole("heading", { name: "Bloating now" })).toBeVisible();
       expect(await page.evaluate(() => navigator.serviceWorker?.controller?.state ?? null)).toBe(serviceWorkers === "allow" ? "activated" : null);
       const second = await context.newPage();
       await second.goto("/history", { waitUntil: "networkidle" });
@@ -236,7 +237,7 @@ test.describe("app experience", () => {
         if (await discard.isVisible().catch(() => false)) await discard.click();
         await sheetHistorySettled(page);
         await page.goto("/today", { waitUntil: "networkidle" });
-        await expect(page.getByRole("heading", { name: "Bloating today" })).toBeVisible();
+        await expect(page.getByRole("heading", { name: "Bloating now" })).toBeVisible();
       }
       await context.close();
     }
@@ -254,7 +255,7 @@ test.describe("app experience", () => {
         : answer === "not json" ? r.fulfill({ status: 200, contentType: "text/html", body: "<html>sign in to the wifi</html>" })
         : r.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ build: answer === "no build" ? null : "local" }) }));
       await page.goto("/today");
-      await expect(page.getByRole("heading", { name: "Bloating today" })).toBeVisible({ timeout: 20000 });
+      await expect(page.getByRole("heading", { name: "Bloating now" })).toBeVisible({ timeout: 20000 });
       const done = answer === "offline" ? page.waitForEvent("requestfailed", (r) => r.url().endsWith("/v1/version")) : page.waitForResponse("**/v1/version");
       await page.evaluate(() => document.dispatchEvent(new Event("visibilitychange")));
       await done;
@@ -269,9 +270,9 @@ test.describe("app experience", () => {
     const page = await account(context);
     await page.route("**/v1/version", (r) => r.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ build: "newer-build" }) }));
     await page.goto("/today");
-    await expect(page.getByRole("heading", { name: "Bloating today" })).toBeVisible({ timeout: 20000 });
+    await expect(page.getByRole("heading", { name: "Bloating now" })).toBeVisible({ timeout: 20000 });
     // 1. A sheet open when the check comes back: the notice waits.
-    await page.getByRole("button", { name: "I feel bloated" }).click();
+    await chooseLog(page, /^(Bloating|I feel bloated again)$/);
     await expect(page.getByRole("dialog")).toBeVisible();
     const first = page.waitForResponse("**/v1/version");
     await page.evaluate(() => document.dispatchEvent(new Event("visibilitychange")));
@@ -286,7 +287,7 @@ test.describe("app experience", () => {
     const reload = page.getByRole("button", { name: "Reload" });
     const stay = await page.evaluate(() => { (window as unknown as { __stay: number }).__stay = 1; return 1; });
     // 2. A sheet opened AFTER the notice appeared: the tap keeps the page and the notice, and says why.
-    await page.getByRole("button", { name: "I feel bloated" }).click();
+    await chooseLog(page, /^(Bloating|I feel bloated again)$/);
     await expect(page.getByRole("dialog")).toBeVisible();
     await reload.dispatchEvent("click");
     await expect(page.getByText("Save or close what you're working on first, then tap Reload.")).toBeVisible();
@@ -296,7 +297,7 @@ test.describe("app experience", () => {
     if (await discard.isVisible().catch(() => false)) await discard.click();
     await sheetHistorySettled(page);
     // 3. A save still on the network (no sheet open): the tap keeps the page until the answer has arrived.
-    await page.goto("/me");
+    await page.goto("/me/preferences");
     let releaseProfile!: () => void;
     const heldProfile = new Promise<void>((r) => { releaseProfile = r; });
     await page.route("**/v1/me/profile", async (r) => { if (r.request().method() === "PATCH") await heldProfile; await r.continue(); });
@@ -322,7 +323,7 @@ test.describe("app experience", () => {
     await page.clock.install();
     await page.route("**/v1/version", (r) => r.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ build: "newer-build" }) }));
     await page.goto("/today");
-    await expect(page.getByRole("heading", { name: "Bloating today" })).toBeVisible({ timeout: 20000 });
+    await expect(page.getByRole("heading", { name: "Bloating now" })).toBeVisible({ timeout: 20000 });
     await page.evaluate(() => document.dispatchEvent(new Event("visibilitychange")));
     await expect(page.getByText(NOTICE)).toBeVisible({ timeout: 10000 });
     await page.getByRole("button", { name: "Later" }).click();
@@ -339,7 +340,7 @@ test.describe("app experience", () => {
   test("offline: a quiet line says saving needs a connection, and Back online when it returns", async ({ context }) => {
     const page = await account(context);
     await page.goto("/today");
-    await expect(page.getByRole("heading", { name: "Bloating today" })).toBeVisible({ timeout: 20000 });
+    await expect(page.getByRole("heading", { name: "Bloating now" })).toBeVisible({ timeout: 20000 });
     await context.setOffline(true);
     await expect(page.getByText("You're offline. Saving needs a connection; nothing you saved is lost.")).toBeVisible();
     await context.setOffline(false);
@@ -349,21 +350,21 @@ test.describe("app experience", () => {
 
   test("install card in You: explains how, and Not now hides it on this device for good", async ({ context }) => {
     const page = await account(context);
-    await page.goto("/me");
+    await page.goto("/me/help");
     const card = page.getByText("Keep Bloat Buddy on your home screen");
     await expect(card).toBeVisible({ timeout: 20000 });
     await page.getByRole("button", { name: "Not now" }).click();
     await expect(card).toHaveCount(0);
     await page.reload();
-    await expect(page.getByText("Appearance")).toBeVisible({ timeout: 20000 });
+    await expect(page.getByRole("heading", { name: "Help" })).toBeVisible({ timeout: 20000 });
     await expect(page.getByText("Keep Bloat Buddy on your home screen")).toHaveCount(0);
   });
 
   for (const outcome of ["accepted", "dismissed"] as const) {
     test(`install card with the browser's own prompt (simulated in a test, not a real installation): ${outcome}, and the card is gone for good`, async ({ context }) => {
       const page = await account(context);
-      await page.goto("/me");
-      await expect(page.getByText("Appearance")).toBeVisible({ timeout: 20000 });
+      await page.goto("/me/help");
+      await expect(page.getByRole("heading", { name: "Help" })).toBeVisible({ timeout: 20000 });
       await page.evaluate((choice) => {
         const e = new Event("beforeinstallprompt", { cancelable: true }) as Event & { prompt: () => Promise<void>; userChoice: Promise<{ outcome: string }> };
         e.prompt = () => { (window as unknown as { __prompted: number }).__prompted = ((window as unknown as { __prompted?: number }).__prompted ?? 0) + 1; return Promise.resolve(); };
@@ -376,7 +377,7 @@ test.describe("app experience", () => {
       await expect(page.getByText("Keep Bloat Buddy on your home screen")).toHaveCount(0);
       expect(await page.evaluate(() => (window as unknown as { __prompted?: number }).__prompted)).toBe(1);
       await page.reload();
-      await expect(page.getByText("Appearance")).toBeVisible({ timeout: 20000 });
+      await expect(page.getByRole("heading", { name: "Help" })).toBeVisible({ timeout: 20000 });
       await expect(page.getByText("Keep Bloat Buddy on your home screen")).toHaveCount(0);
     });
   }
@@ -401,7 +402,7 @@ test.describe("app experience", () => {
     await page.goto("/history", { waitUntil: "networkidle" });
     await page.getByRole("radiogroup", { name: "Show your days as" }).getByRole("radio", { name: "List" }).click(); // design v3: the days are one of three views
     await expect(page.getByText("Highest logged 5 · review to confirm").first()).toBeVisible({ timeout: 20000 });
-    await page.goto("/me");
+    await page.goto("/me/profile");
     await page.getByRole("button", { name: "Sign out" }).click();
     await expect(page).toHaveURL(/\/$/, { timeout: 20000 });
     await expect.poll(cached, { timeout: 10_000 }).toEqual([]);

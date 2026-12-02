@@ -8,7 +8,7 @@ import { useReduceMotion } from "@/lib/client/motion-pref";
 const VIEWS = [
   { id: "triggers", href: "/insights", label: "Possible triggers" },
   { id: "journey", href: "/journey", label: "Your journey" },
-  { id: "report", href: "/report", label: "Weekly report" },
+  { id: "report", href: "/reports", label: "Reports" },
 ] as const;
 
 export function PatternsNav({ current }: { current: (typeof VIEWS)[number]["id"] }) {

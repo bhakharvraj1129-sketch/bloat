@@ -1,14 +1,15 @@
 "use client";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { Lock } from "lucide-react";
-import { Caption, Empty, ErrorState, Label, Loading, ProTag, ScoreBadge, Screen, StatTile, useWide } from "@/components/ui";
+import { Button, Caption, Empty, ErrorState, Field, Label, Loading, ProTag, ScoreBadge, Screen, StatTile, inputClass, useWide } from "@/components/ui";
 import { DoctorLineBox, type DoctorLineData } from "@/components/doctorline";
 import { ReportLinks, type ProHistoryData } from "@/components/history-pro";
 import { HistoryOverview } from "@/components/history-overview";
 import { HistoryDayPanel } from "@/components/history-day-panel";
 import { useState } from "react";
 import { useLoad } from "@/lib/client/hooks";
-import { formatDate } from "@/lib/time";
+import { formatDate, isDate } from "@/lib/time";
 import { SmoothList } from "@/components/glide";
 
 export type DayRow = {
@@ -39,6 +40,8 @@ const LOCKED = [
 export function History() {
   const { data, error, loading, reload } = useLoad<Data>("/v1/history");
   const wide = useWide();
+  const router = useRouter();
+  const [day, setDay] = useState("");
   const [picked, setPicked] = useState<DayRow | null>(null);
   if (loading && !data) return <Screen title="History"><Loading what="Loading history" /></Screen>;
   if (error && !data) return <Screen title="History"><ErrorState error={error} onRetry={reload} /></Screen>;
@@ -53,7 +56,7 @@ export function History() {
     <section aria-labelledby="days" className="flex flex-col gap-2">
       <Label id="days">Your days</Label>
       {!anything ? (
-        <Empty title="No days yet">Log bloating or a meal on Today and your days will appear here.</Empty>
+        <Empty title="No days yet">Log bloating or a meal to start your history.</Empty>
       ) : (
         <div className="@container">
           <SmoothList>
@@ -72,13 +75,22 @@ export function History() {
           </SmoothList>
         </div>
       )}
-      <Caption>? means no confirmed score. A score is confirmed by the morning review.</Caption>
+      <Caption>A morning review confirms the Bloat Score.</Caption>
     </section>
   );
   return (
     <Screen title="History" width={wide && data.pro ? "wide" : "page"} subtitle={`${total} ${total === 1 ? "day" : "days"} since ${formatDate(first, data.date_format)}`}>
       <div className={wide && data.pro && !data.pro.hide_charts ? "grid grid-cols-[minmax(0,1fr)_22rem] items-start gap-6" : "contents"}>
       <div className="flex flex-col gap-5">
+      <form className="flex flex-wrap items-end gap-2" onSubmit={(event) => {
+        event.preventDefault();
+        if (isDate(day) && day >= first && day <= data.today) router.push(`/day/${day}`);
+      }}>
+        <div className="min-w-0 flex-1">
+          <Field label="Find a day"><input type="date" className={inputClass} min={first} max={data.today} value={day} onChange={(event) => setDay(event.target.value)} /></Field>
+        </div>
+        <Button full={false} type="submit" disabled={!isDate(day) || day < first || day > data.today}>Open day</Button>
+      </form>
       {/* Three across on a phone; one under another when the words need the room (200% zoom, larger text). */}
       <div className="@container"><div className={`grid gap-3 ${data.pro ? "grid-cols-3 @max-[20rem]:grid-cols-1" : "grid-cols-2 @max-[20rem]:grid-cols-1"}`}>
         {avg && <StatTile label="7-day average" value={avg.available ? avg.value.toFixed(1) : "–"} note={avg.available ? avg.label : `Needs 4 scored days of 7. You have ${avg.days}.`} />}
@@ -87,7 +99,7 @@ export function History() {
       </div></div>
       {data.doctor_line && <DoctorLineBox line={data.doctor_line} onChanged={reload} report={!!data.pro} />}
       <HistoryOverview days={data.days} today={data.today} dateFormat={data.date_format} context={data.pro?.context ?? []} list={list} charts={!!data.pro && !data.pro.hide_charts} onSelect={setPicked} />
-      {data.pro && <ReportLinks data={data.pro} />}
+      {data.pro && <ReportLinks />}
       </div>
       {wide && data.pro && !data.pro.hide_charts && picked && <div className="sticky top-6"><HistoryDayPanel key={picked.date} day={picked} dateFormat={data.date_format} /></div>}
       </div>

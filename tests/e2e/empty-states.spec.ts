@@ -45,8 +45,9 @@ function backwardsRanges(text: string): string[] {
 test("B3: Patterns for an account with no finished day says so, with no backwards date range", async ({ context }) => {
   const { page } = await account(context, true);
   await page.goto("/insights");
+  await page.getByText("How comparisons work", { exact: true }).click();
   await expect(page.getByText("groups examined; differences can appear by chance.")).toBeVisible();
-  await expect(page.getByText(/No finished days yet\./).first()).toBeVisible();
+  await expect(page.getByText(/No finished days yet/).first()).toBeVisible();
   expect(backwardsRanges(await page.locator("main").innerText())).toEqual([]);
 });
 
@@ -54,7 +55,7 @@ test("B3: Your journey for an account with no finished day says so, with no back
   const { page } = await account(context, true);
   await page.goto("/journey");
   await expect(page.getByRole("heading", { name: "Your journey" })).toBeVisible();
-  await expect(page.getByText(/No finished days yet\./).first()).toBeVisible();
+  await expect(page.getByText(/No finished days yet/).first()).toBeVisible();
   expect(backwardsRanges(await page.locator("main").innerText())).toEqual([]);
 });
 

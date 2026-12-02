@@ -6,7 +6,7 @@ export type State = {
   paused: boolean;
   profile: {
     preferred_name?: string | null; name_available?: boolean; country: string; region?: string | null; time_zone: string; analysis_time_zone: string; units: "us" | "metric"; date_format: "MM/DD" | "DD/MM";
-    logging_mode: "full" | "keep_an_eye"; watched_groups: string[]; goals: string[]; cuisines: string[];
+    logging_mode: "full" | "keep_an_eye"; watched_groups: string[]; goals: string[]; cuisines: string[]; food_preferences?: string[];
     keep_meal_photos: boolean; hide_charts: boolean; revision: number;
   };
   today: { date: string; highest_logged: number | null; provisional_zero: boolean; no_bloating_at?: string | null; episodes: number; duration_ms: number; duration_partial: boolean };
@@ -23,11 +23,12 @@ export type State = {
   weekly_impact_due: boolean;
   followed: string[];
   cycle_context: boolean;
+  health_context?: { options: string[]; age_range: string | null; cycle_stage: string | null };
   progress: { days_logged: number; confirmed_days: number; confirmed_needed: number };
   week: Array<{ date: string; logged: boolean; future: boolean }>;
   /** Required consents to confirm again because their wording changed (D33). */
   consents_due?: Array<"health_data" | "wellness_ack">;
-  timeline: Array<{ kind: "meal" | "episode" | "activity"; id: string; activity_id?: string; at: string | null; text: string; strongest?: number | null; open?: boolean; ended_at?: string | null; samples?: Array<{ strength: number; observed_at: string }> }>;
+  timeline: Array<{ kind: "meal" | "episode" | "activity" | "bowel" | "exercise"; minutes?: number; id: string; activity_id?: string; at: string | null; text: string; strongest?: number | null; open?: boolean; ended_at?: string | null; samples?: Array<{ strength: number; observed_at: string }> }>;
   pro: null | {
     phase?: { label: string } | null;
     experiment?: { id: string; name: string; day: number; of: number; phase: string; answered_today: boolean } | null;

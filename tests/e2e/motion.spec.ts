@@ -1,3 +1,4 @@
+import { chooseLog } from "./log-chooser";
 import { expect, test, type BrowserContext, type Page } from "@playwright/test";
 
 // The owner's motion and design spec (27 Nov 2026): every tap answers within 150ms, overlays slide
@@ -30,7 +31,7 @@ test.describe("motion spec", () => {
   test("a pressed button shrinks slightly at once, and the motion tokens stay within 400ms", async ({ context }) => {
     const page = await account(context);
     await page.goto("/today");
-    const button = page.getByRole("button", { name: "I feel bloated" });
+    const button = page.getByRole("button", { name: "Log", exact: true });
     const box = (await button.boundingBox())!;
     await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
     await page.mouse.down();
@@ -50,7 +51,7 @@ test.describe("motion spec", () => {
   test("a bottom sheet slides in over 250ms; a save ends with a tick and a toast that screen readers hear", async ({ context }) => {
     const page = await account(context);
     await page.goto("/today");
-    await page.getByRole("button", { name: "I feel bloated" }).click();
+    await chooseLog(page, /^(Bloating|I feel bloated again)$/);
     const sheet = page.getByRole("dialog", { name: "Log bloating" });
     await expect(sheet).toBeVisible();
     expect(await page.locator("[data-vaul-drawer]").evaluate((el) => getComputedStyle(el).animationDuration)).toBe("0.25s");
@@ -72,7 +73,7 @@ test.describe("motion spec", () => {
     const context = await browser.newContext({ reducedMotion: "reduce" });
     const page = await account(context);
     await page.goto("/today");
-    await page.getByRole("button", { name: "I feel bloated" }).click();
+    await chooseLog(page, /^(Bloating|I feel bloated again)$/);
     await expect(page.getByRole("dialog", { name: "Log bloating" })).toBeVisible();
     expect(await page.locator("[data-vaul-drawer]").evaluate((el) => getComputedStyle(el).animationName)).toBe("none");
     const visitor = await context.newPage();
@@ -102,7 +103,7 @@ test.describe("motion spec", () => {
 
   test("India: a PIN code fills in the state (and shows the city); a wrong one gets a gentle message under the field", async ({ context }) => {
     const page = await account(context, { country: "IN" });
-    await page.goto("/me");
+    await page.goto("/me/profile");
     const pin = page.getByLabel("PIN code (optional)");
     await pin.fill("012345");
     await pin.blur();
@@ -122,7 +123,7 @@ test.describe("motion spec", () => {
     // BLOAT_SIGN_IN_METHOD=password and E2E_SIGN_IN=password.
     test.skip(process.env.E2E_SIGN_IN !== "password", "needs a server with password sign-in");
     const page = await account(context);
-    await page.goto("/me");
+    await page.goto("/me/profile");
     await page.getByRole("button", { name: "Change password" }).click();
     const sheet = page.getByRole("dialog", { name: "Change password" });
     const [first, second] = [sheet.locator('input[autocomplete="new-password"]').nth(0), sheet.locator('input[autocomplete="new-password"]').nth(1)];
@@ -237,7 +238,7 @@ test.describe("motion spec", () => {
     await page.goto("/today");
     await expect(page.getByRole("navigation", { name: "Main" }).getByRole("link", { name: "Today" }).locator(".tab-pill")).toHaveCount(1);
     await expect(page.locator(".week-fill")).toHaveCount(1);
-    await page.getByRole("button", { name: "I feel bloated" }).click();
+    await chooseLog(page, /^(Bloating|I feel bloated again)$/);
     const sheet = page.getByRole("dialog", { name: "Log bloating" });
     await expect(sheet.getByRole("radio", { name: "Now" }).locator("svg.pop-in")).toHaveCount(1);
     await sheet.getByRole("radio", { name: "6", exact: true }).click();

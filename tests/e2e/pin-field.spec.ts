@@ -57,7 +57,7 @@ async function openYou(page: Page, browser: Browser) {
   const email = await indiaAccount(browser);
   await page.goto("/");
   expect((await page.request.post("/v1/auth/test-login", { data: { email, password: PASSWORD } })).ok()).toBe(true);
-  await page.goto("/me");
+  await page.goto("/me/profile");
   await expect(page.getByLabel("PIN code (optional)")).toBeVisible({ timeout: 20000 });
   // Type only once the screen has settled (its data loaded and controls wired up), as a person would:
   // typing in the first milliseconds could land before the field listens, and no lookup would start.

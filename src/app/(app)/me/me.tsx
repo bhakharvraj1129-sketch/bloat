@@ -5,13 +5,14 @@ import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { Check, ChevronRight, Lock, UserRound } from "lucide-react";
 import { Button, Caption, Card, Chip, ErrorState, Field, Label, Loading, ProTag, SaveStatus, Screen, Segmented, Sheet, inputClass } from "@/components/ui";
+import { HealthConditions } from "../health/health";
 import { QuestionField } from "@/components/question";
 import { MotionSwitch, ThemeSwitch } from "@/components/theme-switch";
 import { InstallCard } from "@/components/install-card";
 import { RegionSelect, ZoneSelect } from "@/components/zone-select";
 import { zoneLabel, type Country } from "@/lib/regions";
 import { formatDate, localDate } from "@/lib/time";
-import { useLoad, useSave } from "@/lib/client/hooks";
+import { useLoad, useSave, type Load } from "@/lib/client/hooks";
 import { DELETE_REFUSED, DELETE_UNFINISHED } from "@/lib/wording";
 import { api, ApiFailure } from "@/lib/client/api";
 import { browserSupabase } from "@/lib/client/supabase";
@@ -31,9 +32,29 @@ import { z } from "zod";
 type Med = { id: string; name: string; type: string; med_group: string | null; started_on: string | null; changes: Array<{ change: string; date: string | null }> };
 type Consent = { type: string; version: string; granted_at: string | null; withdrawn_at: string | null };
 type Ent = {
-  plan: string; status: string; paused: boolean; pause_until: string | null; interval: string | null; renews_or_ends_at: string | null;
+  plan: "free" | "pro"; status: string; test_access: boolean; access_expired: boolean; can_manage: boolean; paused: boolean; pause_until: string | null; interval: string | null; renews_or_ends_at: string | null;
   prices: { annual: string; three_month: string; monthly: string };
 };
+const BILLING_INTERVALS: Record<string, string> = { monthly: "Monthly", three_month: "Every 3 months", annual: "Yearly" };
+
+function billingStatus(ent: Ent, format: (value: string) => string): string {
+  const end = ent.renews_or_ends_at ? format(ent.renews_or_ends_at) : null;
+  if (ent.test_access) return "Switched on for testing. There is no subscription, so nothing renews and nothing is charged.";
+  if (ent.paused) return ent.pause_until
+    ? `Pro paused until ${format(ent.pause_until)}. Your records are kept.`
+    : "Pro paused. Your records are kept.";
+  if (ent.status === "pending") return "Payment pending. Check this page after your provider confirms it.";
+  if (ent.status === "failed") return "Payment failed. Contact support for help with this payment.";
+  if (ent.status === "refunded") return "Payment refunded. Your records are kept.";
+  if (ent.status === "chargeback") return "Payment reversed. Your records are kept.";
+  if (ent.access_expired) return end ? `Pro access ended on ${end}. Free logging is still available.` : "Pro access ended. Free logging is still available.";
+  if (ent.status === "cancelled") return end ? `Pro ends on ${end}. Free logging and your records stay available.` : "Pro cancelled. Free logging and your records stay available.";
+  if (ent.status === "grace") return "There’s a problem with your payment. Pro is still available during the grace period.";
+  if (ent.status === "active" && ent.plan === "pro") return end ? `Renews on ${end}.` : "Subscription active.";
+  if (ent.status === "none" && ent.plan === "free") return "Free logging never expires.";
+  return "Subscription details are unavailable. Contact support if your access looks wrong.";
+}
+
 const CONSENT_NAMES: Record<string, string> = {
   terms_privacy: "Terms and Privacy Policy", health_data: "Storing my health information", wellness_ack: "Bloat Buddy is a wellness tracker, not medical advice",
   ai_meal: "AI ingredient check", email: "Weekly email", research: "Research use", doctor_share: "Sharing a report by link",
@@ -52,23 +73,37 @@ function Row({ href, title, text, locked }: { href: string; title: string; text?
 
 export async function signOutEverywhere() {
   // Sign-out clears private caches so nothing is left on a shared device (plan B04).
-  await browserSupabase().auth.signOut().catch(() => {});
+  const { auth } = browserSupabase();
+  const { error } = await auth.signOut().catch(() => ({ error: true }));
+  if (error) await auth.signOut({ scope: "local" }).catch(() => {});
   resetChartsHidden(); // the next account starts with its own Hide charts choice
   clearPre();
   try { sessionStorage.clear(); } catch { /* storage off */ }
-  if ("caches" in window) { const keys = await caches.keys(); await Promise.all(keys.map((k) => caches.delete(k))); }
+  if ("caches" in window) { const keys = await caches.keys().catch(() => []); await Promise.allSettled(keys.map((k) => caches.delete(k))); }
   navigator.serviceWorker?.controller?.postMessage("clear");
 }
 
-// Screen 39: settings and rights.
-export function Me({ testMode, passwordSignIn = false }: { testMode: boolean; passwordSignIn?: boolean }) {
+export type SettingsSection = "menu" | "profile" | "preferences" | "tracking" | "health" | "privacy" | "plan" | "help";
+const TITLES: Record<SettingsSection, string> = {
+  menu: "You", profile: "Profile & account", preferences: "Preferences", tracking: "Tracking setup", health: "Health background",
+  privacy: "Privacy & data", plan: "Plan & billing", help: "Help",
+};
+
+function AccountEmail({ account }: { account: Load<{ email: string | null }> }) {
+  if (account.error) return <ErrorState error={account.error} onRetry={account.reload} />;
+  return <p className="t-caption [overflow-wrap:anywhere]">{account.loading && !account.data ? "Loading sign-in email…" : account.data?.email ?? "No verified sign-in email"}</p>;
+}
+
+export function Me({ section = "menu", testMode = false, passwordSignIn = false }: {
+  section?: SettingsSection; testMode?: boolean; passwordSignIn?: boolean;
+}) {
   const router = useRouter();
   const st = useLoad<State>("/v1/me/state");
-  const account = useLoad<{ email: string | null }>("/v1/me/profile");
-  const meds = useLoad<{ medicines: Med[] }>("/v1/medicines");
-  const consents = useLoad<{ consents: Consent[] }>("/v1/consents");
-  const ent = useLoad<Ent>("/v1/billing/entitlement");
-  const [sheet, setSheet] = useState<null | "habits" | "zone" | "med" | "delete" | "eye" | "goal" | "context" | "pause" | "cancel" | "password">(null);
+  const account = useLoad<{ email: string | null }>(section === "menu" || section === "profile" ? "/v1/me/profile" : null);
+  const meds = useLoad<{ medicines: Med[] }>(section === "health" ? "/v1/medicines" : null);
+  const consents = useLoad<{ consents: Consent[] }>(section === "privacy" ? "/v1/consents" : null);
+  const ent = useLoad<Ent>(section === "plan" || section === "menu" ? "/v1/billing/entitlement" : null);
+  const [sheet, setSheet] = useState<null | "habits" | "zone" | "med" | "delete" | "eye" | "goal" | "food" | "context" | "pause" | "cancel" | "password">(null);
   const profile = useSave();
   const plan = useSave();
   const mode = useSave();
@@ -80,14 +115,18 @@ export function Me({ testMode, passwordSignIn = false }: { testMode: boolean; pa
   // A profile change being saved, and the data it was made against: once fresh data arrives, the saved value shows.
   const [pending, setPending] = useState<{ body: Record<string, unknown>; base: State | null }>({ body: {}, base: null });
 
-  if (st.loading && !st.data) return <Screen title="You"><Loading /></Screen>;
-  if (st.error && !st.data) return <Screen title="You"><ErrorState error={st.error} onRetry={st.reload} /></Screen>;
+  const frame = { title: TITLES[section], back: section === "menu" ? undefined : "/me" };
+  const [switchKey, setSwitchKey] = useState("");
+
+  if (st.loading && !st.data) return <Screen {...frame}><Loading /></Screen>;
+  if (st.error && !st.data) return <Screen {...frame}><ErrorState error={st.error} onRetry={st.reload} /></Screen>;
   const s = st.data;
   if (!s || !s.onboarded) return null;
   const pro = s.plan === "pro";
   // Profile switches show the new choice at once, stay locked while it saves, and go back to the
   // saved value (with a message) if the save fails.
   const patch = async (body: Record<string, unknown>) => {
+    setSwitchKey(Object.keys(body)[0] ?? "");
     setPending({ body, base: st.data });
     const ok = await profile.run("PATCH", "/v1/me/profile", body);
     if (ok !== null) st.reload();
@@ -101,7 +140,6 @@ export function Me({ testMode, passwordSignIn = false }: { testMode: boolean; pa
   };
   const shown = <K extends keyof State["profile"]>(k: K): State["profile"][K] =>
     (pending.base === st.data && k in pending.body ? pending.body[k as string] : s.profile[k]) as State["profile"][K];
-  const switchKey = Object.keys(pending.body)[0];
   const switchStatus = (keys: string[]) => (switchKey && keys.includes(switchKey) ? <SaveStatus state={profile.state === "saved" ? "idle" : profile.state} error={profile.error} onCheck={async () => { if ((await profile.check()).ok) st.reload(); }} /> : null);
 
   async function download(format: "json" | "csv") {
@@ -135,58 +173,81 @@ export function Me({ testMode, passwordSignIn = false }: { testMode: boolean; pa
   const reloadPlan = () => { st.reload(); ent.reload(); };
 
   return (
-    <Screen title="You">
-      {/* Design v3 (D43): who this is, then the settings in groups. */}
-      <div className="flex items-center gap-4 rounded-[24px] bg-surface p-4 shadow-card">
-        <span aria-hidden className="inline-flex h-14 w-14 shrink-0 items-center justify-center rounded-full bg-brand font-display text-[1.5rem] font-bold text-on-brand">
-          {shown("preferred_name") ? String(shown("preferred_name")).slice(0, 1).toUpperCase() : <UserRound size={26} strokeWidth={2} />}
-        </span>
-        <div className="min-w-0 grow">
-          <p className="truncate text-[1.125rem] font-semibold">{shown("preferred_name") || "Your profile"}</p>
-        </div>
-        <span className="shrink-0 rounded-pill bg-brand-tint px-3 py-1 text-[0.8125rem] font-semibold text-brand-text">{pro ? (ent.data?.status === "none" ? "Pro · test" : "Pro") : s.paused ? "Pro · paused" : "Free"}</span>
-      </div>
+    <Screen {...frame}>
 
-      <nav aria-label="You sections" className="flex flex-wrap gap-2">
-        {[["profile", "Profile"], ["preferences", "Preferences"], ["data", "Privacy & data"]].map(([id, label]) => (
-          <a key={id} href={`#${id}`} className="inline-flex min-h-11 items-center rounded-pill border border-line bg-surface px-3 text-sm font-semibold text-ink no-underline hover:bg-subtle">{label}</a>
-        ))}
-      </nav>
-
-      <section className="flex flex-col gap-2" aria-labelledby="profile">
-        <Label id="profile" heading>Profile</Label>
-        <Card className="flex flex-col gap-4">
-          {s.profile.name_available !== false && <NameField value={s.profile.preferred_name ?? ""} onSaved={st.reload} />}
-          {account.data?.email && <p className="[overflow-wrap:anywhere]">Email: <strong>{account.data.email}</strong></p>}
-          <p>Country: <strong>{countryCfg(s.profile.country)?.name}</strong></p>
-          {s.profile.country === "IN" && <PinField region={shown("region") ?? null} onPlace={(place) => { if (!profile.saving) patch({ region: place.state }); }} />}
-          <RegionSelect country={s.profile.country as Country} value={shown("region") ?? ""} onChange={(v) => { if (!profile.saving) patch({ region: v || null }); }} />
-          <div className="flex flex-wrap items-center justify-between gap-3">
-            <p>Time zone: <strong>{zoneLabel(s.profile.analysis_time_zone)}</strong></p>
-            <Button variant="quiet" full={false} onClick={() => setSheet("zone")}>Change</Button>
+      {section === "menu" && <>
+        <Card className="flex flex-wrap items-center gap-3">
+          <span aria-hidden className="grid h-12 w-12 shrink-0 place-items-center rounded-full bg-brand font-display text-2xl font-bold text-on-brand">
+            {s.profile.preferred_name ? s.profile.preferred_name.slice(0, 1).toUpperCase() : <UserRound size={24} />}
+          </span>
+          <div className="min-w-0 grow">
+            <p className="t-body-strong [overflow-wrap:anywhere]">{s.profile.preferred_name || "Your account"}</p>
+            <AccountEmail account={account} />
           </div>
+          <Link href="/me/profile" className="inline-flex min-h-11 shrink-0 items-center font-semibold">Edit profile</Link>
+        </Card>
+        <Card className="px-4 py-1">
+          <Row href="/me/plan" title="Plan & billing" text={ent.error ? "Access unavailable" : !ent.data ? "Checking access…" : ent.data.plan === "pro" ? "Bloat Buddy Pro" : ent.data.paused ? "Pro paused" : "Bloat Buddy Free"} />
+          <Row href="/me/preferences" title="Preferences" />
+          <Row href="/me/tracking" title="Tracking setup" />
+          <Row href="/health" title="Health background" />
+          <Row href="/me/privacy" title="Privacy & data" />
+          {!(s.unavailable ?? []).includes("learn_library") && <Row href={pro ? "/learn" : "/upgrade"} title="Learn" locked={!pro} />}
+          <Row href="/me/help" title="Help" />
+        </Card>
+      </>}
+      {section === "profile" && <>
+      <section className="flex flex-col gap-2" aria-label="Profile">
+        <Card className="flex flex-col gap-4">
+          {s.profile.name_available !== false ? <NameField value={s.profile.preferred_name ?? ""} onSaved={st.reload} /> : <div><p className="t-body-strong">Preferred name</p><Caption>Name editing is unavailable in this preview.</Caption></div>}
+          <div><p className="t-body-strong">Sign-in email</p><AccountEmail account={account} /></div>
+          <p>Country: <strong>{countryCfg(s.profile.country)?.name}</strong></p>
+          {s.profile.country === "IN" && <PinField region={shown("region") ?? null} onPlace={(place) => { if (!profile.saving && profile.state !== "unknown") patch({ region: place.state }); }} />}
+          <RegionSelect country={s.profile.country as Country} value={shown("region") ?? ""} onChange={(v) => { if (!profile.saving && profile.state !== "unknown") patch({ region: v || null }); }} />
           {switchStatus(["region"])}
         </Card>
       </section>
 
+        {passwordSignIn && <Button variant="secondary" onClick={() => setSheet("password")}>Change password</Button>}
+        <Button variant="secondary" disabled={signingOut} onClick={async () => { setSigningOut(true); await signOutEverywhere(); router.replace("/"); router.refresh(); }}>{signingOut ? "Signing out…" : "Sign out"}</Button>
+      </>}
+      {section === "preferences" && <>
       <section className="flex flex-col gap-2" aria-labelledby="preferences">
-        <Label id="preferences" heading>Preferences</Label>
+        <Label id="preferences" heading>Appearance and units</Label>
         <Card className="flex flex-col gap-4">
           <div className="flex flex-col gap-2">
             <p className="t-body-strong">{question("ST-01").prompt}</p>
-            <Segmented label="Units" value={shown("units")} onChange={(v) => { if (!profile.saving) patch({ units: v }); }} options={[{ value: "us", label: "US" }, { value: "metric", label: "Metric" }]} />
+            <Segmented label="Units" value={shown("units")} onChange={(v) => { if (!profile.saving && profile.state !== "unknown") patch({ units: v }); }} options={[{ value: "us", label: "US" }, { value: "metric", label: "Metric" }]} />
           </div>
           <ThemeSwitch />
           <MotionSwitch />
+        <label className="flex min-h-11 items-center gap-3 px-1">
+          <input type="checkbox" className="h-6 w-6 shrink-0 accent-(--brand)" checked={shown("hide_charts")} disabled={profile.saving || profile.state === "unknown"} onChange={(e) => { const v = e.target.checked; setChartsHidden(v); void patch({ hide_charts: v }).then((ok) => { if (ok === null) setChartsHidden(!v); }); }} />
+          <span>Hide charts</span>
+        </label>
+        {switchStatus(["hide_charts"])}
+
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <p>Analysis time zone: <strong>{zoneLabel(s.profile.analysis_time_zone)}</strong></p>
+            <Button variant="quiet" full={false} onClick={() => setSheet("zone")}>Change</Button>
+          </div>
+          <div className="flex flex-col gap-2">
+            <p className="t-body-strong">Date format</p>
+            <Segmented label="Date format" value={shown("date_format")} onChange={(date_format) => { if (!profile.saving && profile.state !== "unknown") patch({ date_format }); }} options={[{ value: "MM/DD", label: "Month first" }, { value: "DD/MM", label: "Day first" }]} />
+          </div>
+          {switchStatus(["date_format"])}
+          <Caption>Theme and Reduce Motion apply on this device.</Caption>
+          {switchStatus(["units"])}
+        </Card>
+      </section>
+      </>}
+      {section === "tracking" && <>
+        <Card className="flex flex-col gap-3">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <p>What you want to find out: <strong>{s.profile.goals.length ? s.profile.goals.map((g) => optionLabel("ON-16", g)).join(", ") : "Not chosen"}</strong></p>
             <Button variant="quiet" full={false} onClick={() => setSheet("goal")}>Change</Button>
           </div>
-          <Button variant="secondary" onClick={() => setSheet("context")}>Cycle, age and other optional context</Button>
-          {switchStatus(["units", "goals", "answers"]) ?? (!switchKey && <SaveStatus state={profile.state === "saved" ? "idle" : profile.state} error={profile.error} />)}
         </Card>
-      </section>
-
       <section className="flex flex-col gap-2" aria-labelledby="habits">
         <Label id="habits">Habits to follow</Label>
         <Card className="flex flex-col gap-3">
@@ -195,29 +256,6 @@ export function Me({ testMode, passwordSignIn = false }: { testMode: boolean; pa
         </Card>
       </section>
 
-      <section className="flex flex-col gap-2" aria-labelledby="meds">
-        <Label id="meds">Medicines and supplements</Label>
-        <Card className="flex flex-col gap-3">
-          {meds.data?.medicines.length ? (
-            <SmoothList>{meds.data.medicines.map((m) => (
-              <li key={m.id} className="border-b border-line py-2 last:border-0">
-                <span className="font-semibold">{m.name}</span>
-                <span className="t-caption"> · {m.med_group ? optionLabel("MD-04", m.med_group) : m.type === "medicine" ? "Medicine" : "Supplement"}{m.started_on ? ` · started ${m.started_on}` : ""}{m.changes.map((c) => ` · ${c.change.replace("_", " ")}${c.date ? ` ${c.date}` : ""}`).join("")}</span>
-              </li>
-            ))}</SmoothList>
-          ) : <Caption>Nothing in your record yet.</Caption>}
-          <Button variant="secondary" onClick={() => setSheet("med")}>Add or change</Button>
-        </Card>
-      </section>
-
-      <section className="flex flex-col gap-2" aria-labelledby="pro">
-        <Label id="pro">Pro</Label>
-        <Card className="px-4 py-1">
-          <Row href={pro ? "/health" : "/upgrade"} title="Health background" text="Conditions and tests for your record" locked={!pro} />
-          {!(s.unavailable ?? []).includes("learn_library") && <Row href={pro ? "/learn" : "/upgrade"} title="Learn library" text="Cards and articles, each with its source" locked={!pro} />}
-          <Row href={pro ? "/doctor" : "/upgrade"} title="Doctor PDF" text="A report to bring to an appointment" locked={!pro} />
-          <Row href={pro ? "/journey" : "/upgrade"} title="Your journey" text="Your whole story on one screen" locked={!pro} />
-        </Card>
         {pro && (
           <Card className="flex flex-col gap-3">
             <p className="t-body-strong">Keep an eye on it mode</p>
@@ -229,22 +267,39 @@ export function Me({ testMode, passwordSignIn = false }: { testMode: boolean; pa
               </div>
             ) : <Button variant="secondary" onClick={() => setSheet("eye")}>Switch on</Button>}
             <SaveStatus state={mode.state} error={mode.error} onCheck={async () => { if ((await mode.check()).ok) st.reload(); }} />
-            {!(s.unavailable ?? []).includes("meal_photos") && <label className="flex min-h-11 items-center gap-3">
-              <input type="checkbox" className="h-6 w-6 shrink-0 accent-(--brand)" checked={shown("keep_meal_photos")} disabled={profile.saving} onChange={(e) => patch({ keep_meal_photos: e.target.checked })} />
-              <span>Keep my meal photos <span className="t-caption">(off: a photo is deleted right after its check)</span></span>
-            </label>}
-            {switchStatus(["keep_meal_photos"])}
           </Card>
         )}
-        <label className="flex min-h-11 items-center gap-3 px-1">
-          <input type="checkbox" className="h-6 w-6 shrink-0 accent-(--brand)" checked={shown("hide_charts")} disabled={profile.saving} onChange={(e) => { const v = e.target.checked; setChartsHidden(v); void patch({ hide_charts: v }).then((ok) => { if (ok === null) setChartsHidden(!v); }); }} />
-          <span>Hide charts</span>
-        </label>
-        {switchStatus(["hide_charts"])}
+        <Card className="flex flex-col gap-3">
+          <p className="t-body-strong">Food preferences</p>
+          <p>Cuisines: {s.profile.cuisines.map((value) => optionLabel("ON-04", value)).join(", ") || "None selected"}</p>
+          <p>Preferences: {s.profile.food_preferences?.map((value) => optionLabel("ON-05", value)).join(", ") || "None selected"}</p>
+          <Button variant="secondary" onClick={() => setSheet("food")}>Edit food preferences</Button>
+        </Card>
+      </>}
+      {section === "health" && <>
+      <section className="flex flex-col gap-2" aria-labelledby="meds">
+        <Label id="meds" heading>Medicines and supplements</Label>
+        <Card className="flex flex-col gap-3">
+          {meds.error ? <ErrorState error={meds.error} onRetry={meds.reload} /> : meds.loading ? <Loading /> : meds.data?.medicines.length ? (
+            <SmoothList>{meds.data.medicines.map((m) => (
+              <li key={m.id} className="border-b border-line py-2 last:border-0">
+                <span className="font-semibold">{m.name}</span>
+                <span className="t-caption"> · {m.med_group ? optionLabel("MD-04", m.med_group) : m.type === "medicine" ? "Medicine" : "Supplement"}{m.started_on ? ` · started ${m.started_on}` : ""}{m.changes.map((c) => ` · ${c.change.replace("_", " ")}${c.date ? ` ${c.date}` : ""}`).join("")}</span>
+              </li>
+            ))}</SmoothList>
+          ) : <Caption>Nothing in your record yet.</Caption>}
+          <Button variant="secondary" disabled={!meds.data} onClick={() => setSheet("med")}>Manage medicines</Button>
+        </Card>
       </section>
 
-      <section className="flex flex-col gap-2" aria-labelledby="data">
-        <Label id="data" heading>Privacy &amp; data</Label>
+        <Card className="flex flex-col gap-3">
+          <p className="t-body-strong">Optional context</p>
+          <Button variant="secondary" onClick={() => setSheet("context")}>Edit cycle, age and other context</Button>
+        </Card>
+        {pro ? <HealthConditions /> : <Card><Row href="/upgrade" title="Conditions, family history and tests" locked /></Card>}
+      </>}
+      {section === "privacy" && <>
+      <section className="flex flex-col gap-2" aria-label="Data and consent">
         <Card className="flex flex-col gap-3">
           <p className="t-body-strong">Download my data</p>
           <Caption>Export your diary and settings.</Caption>
@@ -257,62 +312,76 @@ export function Me({ testMode, passwordSignIn = false }: { testMode: boolean; pa
         <section aria-labelledby="consents" className="flex flex-col gap-2">
         <Label id="consents" heading>Consents</Label>
         <Card className="px-4 py-1">
-          <ul>{(consents.data?.consents ?? []).map((c) => (
+          {consents.error ? <ErrorState error={consents.error} onRetry={consents.reload} /> : consents.loading ? <Loading /> : <ul>{(consents.data?.consents ?? []).map((c) => (
             <li key={c.type} className="flex items-center justify-between gap-3 border-b border-line py-3 last:border-0">
               <span className="flex flex-col"><span className="font-semibold">{CONSENT_NAMES[c.type] ?? c.type}</span><span className="t-caption">{c.withdrawn_at ? `Withdrawn ${dayText(c.withdrawn_at)}` : c.granted_at ? `Agreed ${dayText(c.granted_at)}` : ""}</span></span>
               {!REQUIRED.includes(c.type) && !c.withdrawn_at && <button type="button" className="min-h-11 px-2 font-semibold text-brand" onClick={() => { consent.reset(); setWithdraw(c.type); }}>Withdraw</button>}
             </li>
-          ))}</ul>
+          ))}</ul>}
         </Card>
-        <Caption>The first three are needed to use Bloat Buddy. To withdraw them, delete your account. Withdrawing an optional consent never deletes your diary.</Caption>
+        <Caption>Terms and Privacy, health-data storage, and the wellness acknowledgment are required. To withdraw them, delete your account. Withdrawing optional consent keeps your diary.</Caption>
       </section>
-        <Card className="px-4 py-1">
-          <Row href="/help" title="When to get medical help" />
-          <Row href="/how-bloat-works" title="How Bloat Buddy works" text="How scores and comparisons are calculated" />
-        </Card>
-        {passwordSignIn && <Button variant="secondary" onClick={() => setSheet("password")}>Change password</Button>}
-        <Button variant="secondary" disabled={signingOut} onClick={async () => { setSigningOut(true); await signOutEverywhere(); router.replace("/"); router.refresh(); }}>{signingOut ? "Signing out…" : "Sign out"}</Button>
+        {pro && !(s.unavailable ?? []).includes("meal_photos") && <Card>{!(s.unavailable ?? []).includes("meal_photos") && <label className="flex min-h-11 items-center gap-3">
+              <input type="checkbox" className="h-6 w-6 shrink-0 accent-(--brand)" checked={shown("keep_meal_photos")} disabled={profile.saving || profile.state === "unknown"} onChange={(e) => patch({ keep_meal_photos: e.target.checked })} />
+              <span>Keep my meal photos <span className="t-caption">(off: a photo is deleted right after its check)</span></span>
+            </label>}
+            {switchStatus(["keep_meal_photos"])}</Card>}
+        <Link href="/privacy">Privacy Policy</Link>
         <Button variant="danger" onClick={() => setSheet("delete")}>Delete account</Button>
-        {testMode && pro === false && !s.paused && (
+      </section>
+      </>}
+      {section === "plan" && <>
+        {ent.error ? <ErrorState error={ent.error} onRetry={ent.reload} /> : !ent.data ? <Loading what="Loading plan and billing" /> : (
+          <section className="flex flex-col gap-2" aria-labelledby="plan">
+            <Label id="plan">Plan</Label>
+            <Card className="flex flex-col gap-3">
+              <p className="t-body-strong">{ent.data.plan === "pro" ? "Bloat Buddy Pro" : "Bloat Buddy Free"}</p>
+              <p>{billingStatus(ent.data, dayText)}</p>
+              {!ent.data.test_access && ent.data.plan === "pro" && ent.data.interval && BILLING_INTERVALS[ent.data.interval] &&
+                <Caption>Billing interval: {BILLING_INTERVALS[ent.data.interval]}</Caption>}
+              {ent.data.plan === "free" && (ent.data.access_expired || ["none", "cancelled", "refunded", "chargeback"].includes(ent.data.status)) && !ent.data.paused && (
+                <Link href="/upgrade" className="inline-flex min-h-12 items-center justify-center rounded-sm bg-brand px-5 font-semibold text-on-brand no-underline">See what Pro adds</Link>
+              )}
+              {ent.data.can_manage && ent.data.paused && <Button disabled={plan.saving || plan.state === "unknown"} onClick={async () => {
+                if (await plan.run("POST", "/v1/billing/resume")) reloadPlan();
+              }}>{plan.saving ? "Resuming…" : "Resume Pro"}</Button>}
+              {ent.data.can_manage && ent.data.plan === "pro" && ent.data.status === "active" && (
+                <div className="grid grid-cols-2 gap-2">
+                  <Button variant="secondary" onClick={() => setSheet("pause")}>Pause Pro</Button>
+                  <Button variant="secondary" onClick={() => setSheet("cancel")}>Cancel</Button>
+                </div>
+              )}
+              {["failed", "grace"].includes(ent.data.status) && <Link href="/contact">Contact support</Link>}
+              <SaveStatus state={plan.state === "saved" ? "idle" : plan.state} error={plan.error} onCheck={async () => { if ((await plan.check()).ok) reloadPlan(); }} />
+            </Card>
+          </section>
+        )}
+
+        {testMode && ent.data?.plan === "free" && ent.data.status === "none" && !ent.error && (
           <Card className="flex flex-col gap-2">
             <p className="t-body-strong">Preview tools (synthetic accounts only)</p>
             <Caption>Turns on Pro with a mock purchase so Pro screens can be tried. No payment is involved.</Caption>
             <Button variant="secondary" disabled={plan.saving} onClick={async () => { if ((await plan.run("POST", "/v1/billing/mock-purchase", { interval: "three_month" })) !== null) reloadPlan(); }}>Mock purchase: Pro for 3 months</Button>
           </Card>
         )}
-      </section>
-
-      <section className="flex flex-col gap-2" aria-labelledby="plan">
-        <Label id="plan">Plan</Label>
-        <Card className="flex flex-col gap-3">
-          <p className="t-body-strong">{pro ? "Bloat Buddy Pro" : s.paused ? "Bloat Buddy Pro (paused)" : "Bloat Buddy Free"}</p>
-          {/* Pro given for testing has no subscription: nothing renews, nothing to pause or cancel. */}
-          {pro && ent.data?.status === "none" && <Caption>Switched on for testing. There is no subscription, so nothing renews and nothing is charged.</Caption>}
-          {pro && ent.data && ent.data.status !== "none" && <Caption>{ent.data.status === "cancelled" ? "Cancelled. Pro stays on until" : "Renews on"} {ent.data.renews_or_ends_at ? new Date(ent.data.renews_or_ends_at).toLocaleDateString(undefined, { day: "numeric", month: "long", year: "numeric" }) : "the end of the period"}.</Caption>}
-          {s.paused && ent.data && <Caption>Paused until {ent.data.pause_until ? new Date(ent.data.pause_until).toLocaleDateString(undefined, { day: "numeric", month: "long", year: "numeric" }) : "you resume"}. No charge while paused. Your records are kept.</Caption>}
-          {!pro && !s.paused && <Caption>Free logging never expires. There is no trial: Free is yours to keep.</Caption>}
-          {!pro && !s.paused && <Link href="/upgrade" className="inline-flex min-h-12 items-center justify-center rounded-sm bg-brand px-5 font-semibold text-on-brand no-underline">See what Pro adds</Link>}
-          {s.paused && <Button disabled={plan.saving} onClick={async () => { if ((await plan.run("POST", "/v1/billing/resume")) !== null) reloadPlan(); }}>{plan.saving ? "Resuming…" : "Resume Pro"}</Button>}
-          {pro && ent.data && ent.data.status !== "cancelled" && ent.data.status !== "none" && (
-            <div className="grid grid-cols-2 gap-2">
-              <Button variant="secondary" onClick={() => setSheet("pause")}>Pause Pro</Button>
-              <Button variant="secondary" onClick={() => setSheet("cancel")}>Cancel</Button>
-            </div>
-          )}
-          <SaveStatus state={plan.state === "saved" ? "idle" : plan.state} error={plan.error} onCheck={async () => { if ((await plan.check()).ok) reloadPlan(); }} />
+      </>}
+      {section === "help" && <>
+        <Card className="px-4 py-1">
+          <Row href="/help" title="When to get medical help" />
+          <Row href="/how-bloat-works" title="How Bloat Buddy works" />
+          <Row href="/contact" title="Contact and support" />
         </Card>
-      </section>
-
-      <InstallCard />
-
+        <InstallCard />
+      </>}
       {sheet === "habits" && <HabitsSheet s={s} onClose={() => setSheet(null)} onSaved={() => { setSheet(null); st.reload(); }} />}
       {sheet === "zone" && <ZoneSheet s={s} onClose={() => setSheet(null)} onSaved={() => { setSheet(null); st.reload(); }} />}
       {sheet === "med" && <MedSheet meds={meds.data?.medicines ?? []} onClose={() => { setSheet(null); meds.reload(); }} />}
       {sheet === "delete" && <DeleteSheet onClose={() => setSheet(null)} />}
       {sheet === "password" && <PasswordSheet onClose={() => setSheet(null)} />}
       {sheet === "eye" && <EyeSheet s={s} onClose={() => setSheet(null)} onSaved={() => { setSheet(null); st.reload(); }} />}
+      {sheet === "food" && <FoodSheet s={s} onClose={() => setSheet(null)} onSaved={() => { setSheet(null); st.reload(); }} />}
       {sheet === "goal" && <GoalSheet s={s} onClose={() => setSheet(null)} onSaved={() => { setSheet(null); st.reload(); }} />}
-      {sheet === "context" && <ContextSheet onClose={() => setSheet(null)} onSaved={() => { setSheet(null); st.reload(); }} />}
+      {sheet === "context" && <ContextSheet context={s.health_context} onClose={() => setSheet(null)} onSaved={() => { setSheet(null); st.reload(); }} />}
       {sheet === "pause" && <PauseSheet onClose={() => setSheet(null)} onDone={() => { setSheet(null); reloadPlan(); }} />}
       {sheet === "cancel" && <CancelSheet onClose={() => setSheet(null)} onPause={() => setSheet("pause")} onDone={() => { setSheet(null); reloadPlan(); }} />}
       {withdraw && (
@@ -484,7 +553,7 @@ function EyeSheet({ s, onClose, onSaved }: { s: State; onClose: () => void; onSa
       <div className="flex flex-wrap gap-2">
         {foodTags.map((t) => { const on = groups.includes(t.id); return <Chip key={t.id} selected={on} disabled={!on && groups.length >= 5} onClick={() => setGroups((g) => (on ? g.filter((x) => x !== t.id) : g.length < 5 ? [...g, t.id] : g))}>{t.label}</Chip>; })}
       </div>
-      <Caption>Each morning the review asks whether you had each one. Meal logging becomes optional. One tap in You returns to full logging.</Caption>
+      <Caption>Each morning the review asks whether you had each one. Meal logging becomes optional. Switch back in Tracking setup.</Caption>
       <SaveStatus state={save.state} error={save.error} />
       <Button disabled={!groups.length || save.saving} onClick={async () => { const ok = await save.run("PUT", "/v1/me/logging-mode", { mode: "keep_an_eye", watched_groups: groups }); if (ok) onSaved(); }}>{save.saving ? "Saving…" : "Save"}</Button>
     </Sheet>
@@ -504,15 +573,32 @@ function GoalSheet({ s, onClose, onSaved }: { s: State; onClose: () => void; onS
   );
 }
 
-function ContextSheet({ onClose, onSaved }: { onClose: () => void; onSaved: () => void }) {
-  const [on10, setOn10] = useState<string[] | null>(null);
-  const [on14, setOn14] = useState<string | null>(null);
-  const [on15, setOn15] = useState<string | null>(null);
+function FoodSheet({ s, onClose, onSaved }: { s: State; onClose: () => void; onSaved: () => void }) {
+  const [cuisines, setCuisines] = useState(s.profile.cuisines);
+  const [preferences, setPreferences] = useState(s.profile.food_preferences ?? []);
+  const save = useSave();
+
+  return (
+    <Sheet open onOpenChange={(open) => { if (!open && !save.saving) onClose(); }} title="Food preferences">
+      <QuestionField id="ON-04" value={cuisines} onChange={(value) => setCuisines((value ?? []) as string[])} />
+      <QuestionField id="ON-05" value={preferences} onChange={(value) => setPreferences((value ?? []) as string[])} />
+      <SaveStatus state={save.state} error={save.error} onCheck={async () => { if ((await save.check()).ok) onSaved(); }} />
+      <Button disabled={save.saving || save.state === "unknown"} onClick={async () => {
+        if (await save.run("PATCH", "/v1/me/profile", { cuisines, food_preferences: preferences })) onSaved();
+      }}>{save.saving ? "Saving…" : "Save"}</Button>
+    </Sheet>
+  );
+}
+
+function ContextSheet({ context, onClose, onSaved }: { context: State["health_context"]; onClose: () => void; onSaved: () => void }) {
+  const [on10, setOn10] = useState<string[] | null>(context?.options ?? null);
+  const [on14, setOn14] = useState<string | null>(context?.age_range ?? null);
+  const [on15, setOn15] = useState<string | null>(context?.cycle_stage ?? null);
   const [touched, setTouched] = useState<Record<string, boolean>>({});
   const save = useSave();
   return (
     <Sheet open onOpenChange={(o) => { if (!o) onClose(); }} title="Optional context">
-      <Caption>Optional, and used only as context in your own record. Choose an answer to change it; leave a question untouched to keep what you answered before.</Caption>
+      <Caption>Optional details for your health record.</Caption>
       <QuestionField id="ON-10" value={on10} onChange={(v) => { setOn10(v as string[] | null); setTouched((t) => ({ ...t, "ON-10": true })); }} hide={["skip"]} />
       <QuestionField id="ON-14" value={on14} onChange={(v) => { setOn14(v as string | null); setTouched((t) => ({ ...t, "ON-14": true })); }} />
       <QuestionField id="ON-15" value={on15} onChange={(v) => { setOn15(v as string | null); setTouched((t) => ({ ...t, "ON-15": true })); }} />

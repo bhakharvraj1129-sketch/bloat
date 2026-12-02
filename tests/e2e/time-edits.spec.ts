@@ -230,4 +230,9 @@ test("Pro can correct bowel and exercise details without changing their saved ti
   expect(Date.parse(result.bowel[0].occurred_at)).toBe(Date.parse(bowel.body.bowel_movement.occurred_at));
   expect(result.exercise[0]).toMatchObject({ minutes: 35, revision: 2 });
   expect(Date.parse(result.exercise[0].started_at)).toBe(Date.parse(exercise.body.exercise.started_at));
+
+  await page.goto("/today");
+  const entries = page.getByRole("region", { name: "Today’s entries" });
+  await expect(entries.getByText("Bowel movement", { exact: true })).toBeVisible();
+  await expect(entries.getByText("Exercise · 35 min", { exact: true })).toBeVisible();
 });

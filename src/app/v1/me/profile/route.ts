@@ -12,6 +12,7 @@ const body = z.strictObject({
   // Preferred name for the greeting on Today. null or "" removes it. Never used anywhere else.
   preferred_name: z.string().trim().max(40).regex(/^[^\p{Cc}]*$/u, "Use letters, spaces and ordinary punctuation.").nullable().optional(),
   units: z.enum(["us", "metric"]).optional(),
+  date_format: z.enum(["MM/DD", "DD/MM"]).optional(),
   region: z.string().trim().max(80).nullable().optional(),
   // Zone change: send preview=true first to see when it takes effect; history never moves.
   analysis_time_zone: z.string().max(64).optional(),
@@ -36,6 +37,7 @@ export const PATCH = route({ body, mutation: true }, async (ctx) => {
   const set: Record<string, unknown> = {};
   const ops: Op[] = [];
   if (b.units) set.units = b.units;
+  if (b.date_format) set.date_format = b.date_format;
   if (b.preferred_name !== undefined) {
     // Before the preferred-name column is added to this database (D44) a name can't be stored: say so plainly.
     if (!("preferred_name" in u.profile)) throw new ApiError(409, "NAME_NOT_AVAILABLE", "Saving a name isn't available yet.");

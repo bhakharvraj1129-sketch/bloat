@@ -33,6 +33,7 @@ export type Ctx<B> = {
 
 type Options<B> = {
   auth?: boolean;
+  requireEntitlement?: boolean;
   body?: ZodType<B>;
   /** Feature key from the configuration. Pro features answer 403 PLAN_REQUIRED for Free accounts. */
   feature?: FeatureKey;
@@ -97,8 +98,9 @@ export function isProTestAccount(email: string | null): boolean {
   return env.proTestEmails.split(",").map((s) => s.trim().toLowerCase()).filter(Boolean).includes(email);
 }
 
-async function loadEntitlement(db: Db, userId: string): Promise<Entitlement | null> {
+async function loadEntitlement(db: Db, userId: string, required = false): Promise<Entitlement | null> {
   const { data, error } = await db.from("entitlements").select("*").eq("user_id", userId).maybeSingle();
+  if (error && required) throw new ApiError(503, "UNAVAILABLE", "Couldn’t load your plan. Try again.");
   if (error) return null; // fail closed: an unreadable entitlement is treated as Free
   return (data as Entitlement | null) ?? null;
 }
@@ -164,7 +166,7 @@ export function route<B = undefined>(opts: Options<B>, handler: Handler<B>) {
       // offered to anyone, whatever the plan.
       if (opts.feature && featureOff(opts.feature)) throw new ApiError(404, "NOT_AVAILABLE", "This isn't part of this version of Bloat Buddy.");
       if (who) {
-        entitlement = await loadEntitlement(who.db, who.userId);
+        entitlement = await loadEntitlement(who.db, who.userId, opts.requireEntitlement);
         plan = effectivePlan(entitlement, now);
         if (plan !== "pro" && isProTestAccount(who.email)) plan = "pro";
         if (opts.feature && isProFeature(opts.feature) && plan !== "pro") {

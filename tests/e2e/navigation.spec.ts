@@ -1,3 +1,4 @@
+import { chooseLog } from "./log-chooser";
 import { expect, test, type BrowserContext, type Page } from "@playwright/test";
 
 // Navigation and action repairs (control ledger round). Each test reproduces a failure found in
@@ -54,16 +55,16 @@ test("the phone's Back button closes an open sheet and stays on the screen; focu
   const page = await account(context);
   await page.goto("/me");
   await page.getByRole("navigation", { name: "Main" }).getByRole("link", { name: "Today" }).click();
-  await expect(page.getByRole("heading", { name: "Bloating today" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Bloating now" })).toBeVisible();
 
-  const opener = page.getByRole("button", { name: "I feel bloated" });
-  await opener.click();
+  const opener = page.getByRole("button", { name: "Log", exact: true });
+  await chooseLog(page, "Bloating");
   await expect(page.getByRole("dialog", { name: "Log bloating" })).toBeVisible();
   await page.goBack();
   await expect(page.getByRole("dialog", { name: "Log bloating" })).toHaveCount(0);
   await expect(page).toHaveURL(/\/today$/); // it used to leave Today for the previous screen
 
-  await opener.click();
+  await chooseLog(page, "Bloating");
   await expect(page.getByRole("dialog", { name: "Log bloating" })).toBeVisible();
   await page.keyboard.press("Escape");
   await expect(page.getByRole("dialog")).toHaveCount(0);
@@ -73,7 +74,7 @@ test("the phone's Back button closes an open sheet and stays on the screen; focu
   await expect(page).toHaveURL(/\/me$/);
 });
 
-test("the tab bar's Log button: the phone's Back closes the log chooser and then leaves Today, from another screen or from Today itself", async ({ context }) => {
+test("the phone's Back closes the chooser after opening Log from the tab bar or Today", async ({ context }) => {
   // Found in the interface review of 28 Nov 2026: after Log, Back landed on /today?log=1 again and
   // reopened the sheet, so Back could neither close it nor leave Today.
   const page = await account(context);
@@ -97,7 +98,8 @@ test("the tab bar's Log button: the phone's Back closes the log chooser and then
   // From Today itself: Back closes the sheet, and the next Back leaves Today.
   await page.getByRole("navigation", { name: "Main" }).getByRole("link", { name: "Today" }).click();
   await expect(page).toHaveURL(/\/today$/);
-  await log().click();
+  await expect(log()).toHaveCount(0);
+  await page.getByRole("button", { name: "Log", exact: true }).click();
   await expect(sheet()).toBeVisible();
   await page.goBack();
   await expect(sheet()).toHaveCount(0);
@@ -109,7 +111,7 @@ test("the tab bar's Log button: the phone's Back closes the log chooser and then
 test("closing a sheet with something typed asks first, and keeps what was typed", async ({ context }) => {
   const page = await account(context);
   await page.goto("/today");
-  await page.getByRole("button", { name: "Add meal" }).click();
+  await chooseLog(page, "Meal");
   const sheet = page.getByRole("dialog", { name: "Add meal" });
   await sheet.getByLabel("What did you have?").fill("Lentil soup");
   await page.keyboard.press("Escape");
@@ -142,7 +144,7 @@ test("in setup, the phone's Back button goes to the previous step instead of lea
 test("a lost reply followed by a failed check keeps the sheet open and says so", async ({ context }) => {
   const page = await account(context);
   await page.goto("/today");
-  await page.getByRole("button", { name: "I feel bloated" }).click();
+  await chooseLog(page, /^(Bloating|I feel bloated again)$/);
   const sheet = page.getByRole("dialog", { name: "Log bloating" });
   await sheet.getByRole("radio", { name: "5", exact: true }).click();
   await page.route("**/v1/episodes", (r) => r.abort());
@@ -157,7 +159,7 @@ test("a lost reply followed by a failed check keeps the sheet open and says so",
   await page.unroute("**/v1/commands/**");
   await sheet.getByRole("button", { name: "Check save status" }).click();
   await expect(page.getByRole("dialog")).toHaveCount(0);
-  await expect(page.getByRole("button", { name: /Bloating ongoing/ })).toBeVisible(); // saved exactly once
+  await expect(page.getByRole("region", { name: "Bloating now" })).toContainText("Ongoing"); // saved exactly once
 });
 
 test("health background: a failed part of the save is reported, never shown as saved", async ({ context }) => {
@@ -183,7 +185,7 @@ test("the recall screen asks before turning on the AI ingredient check", async (
 test("withdrawing a consent and removing a medicine ask first, and show progress", async ({ context }) => {
   const page = await account(context);
   expect((await send(page, "POST", "/v1/consents", { type: "ai_meal" })).status).toBeLessThan(300);
-  await page.goto("/me");
+  await page.goto("/me/privacy");
   const writes: string[] = [];
   page.on("request", (r) => { if (r.method() !== "GET" && r.url().includes("/v1/")) writes.push(`${r.method()} ${new URL(r.url()).pathname}`); });
   await page.getByRole("button", { name: "Withdraw" }).click();
@@ -196,7 +198,7 @@ test("withdrawing a consent and removing a medicine ask first, and show progress
   await expect(page.getByText(/Withdrawn [A-Z][a-z]{2} \d{1,2}, \d{4}$/)).toBeVisible();
   await expect(page.getByText(/\d{4}-\d{2}-\d{2}|version \d/)).toHaveCount(0);
 
-  await page.getByRole("button", { name: "Add or change" }).click();
+  await page.getByRole("button", { name: "Manage medicines" }).click();
   const meds = page.getByRole("dialog", { name: "Medicines and supplements" });
   await meds.getByRole("button", { name: "Remove" }).click();
   await expect(meds.getByText("Remove Nav iron from your record?")).toBeVisible();
@@ -206,7 +208,7 @@ test("withdrawing a consent and removing a medicine ask first, and show progress
 
 test("a double tap on Download sends one request", async ({ context }) => {
   const page = await account(context);
-  await page.goto("/me");
+  await page.goto("/me/privacy");
   let exports = 0;
   page.on("request", (r) => { if (r.method() === "POST" && r.url().endsWith("/v1/export")) exports++; });
   await page.getByRole("button", { name: "JSON" }).dblclick();
@@ -226,7 +228,7 @@ test("when a session runs out, signing in again returns to the same screen", asy
   const state = second.waitForResponse((response) => new URL(response.url()).pathname === "/v1/me/state");
   await second.goto("/today");
   expect((await state).ok()).toBe(true);
-  await second.getByRole("button", { name: "Add activity" }).click();
+  await chooseLog(second, "Activity");
   const activity = second.getByRole("dialog", { name: "Add activity" });
   await activity.getByRole("checkbox").first().click();
   await context.clearCookies();
@@ -252,16 +254,17 @@ test("the help page's Back works when the page was opened directly", async ({ pa
 
 test("Pro plan actions, the photo setting and account deletion each confirm their result", async ({ context }) => {
   const page = await account(context, { pro: true });
-  await page.goto("/me");
+  await page.goto("/me/plan");
   await page.getByRole("button", { name: "Pause Pro" }).click();
   await page.getByRole("dialog", { name: "Pause Pro" }).getByRole("button", { name: "Pause for 1 month" }).click();
-  await expect(page.getByText("Bloat Buddy Pro (paused)")).toBeVisible();
+  await expect(page.getByText(/Pro paused until/)).toBeVisible();
   await page.getByRole("button", { name: "Resume Pro" }).click();
   await expect(page.getByRole("button", { name: "Pause Pro" })).toBeVisible();
   await page.getByRole("button", { name: "Cancel", exact: true }).click();
   await page.getByRole("dialog", { name: "Cancel Pro" }).getByRole("button", { name: "Cancel Pro" }).click();
-  await expect(page.getByText(/Cancelled\. Pro stays on until/)).toBeVisible();
+  await expect(page.getByText(/Pro ends on/)).toBeVisible();
 
+  await page.goto("/me/privacy");
   const photos = page.getByRole("checkbox", { name: /Keep my meal photos/ });
   await photos.check();
   await expect(page.getByText("Saving…")).toHaveCount(0);

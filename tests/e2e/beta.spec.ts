@@ -1,3 +1,4 @@
+import { chooseLog } from "./log-chooser";
 import { expect, test, type BrowserContext, type Page } from "@playwright/test";
 import { sheetHistorySettled } from "./sheet-history";
 
@@ -53,7 +54,7 @@ test.describe("invited beta: switched-off features are not offered", () => {
     const { page, api } = await account(context, { pro: true });
     await switchedOff(page, AI_OFF);
     await page.goto("/today");
-    await page.getByRole("button", { name: "Add meal" }).click();
+    await chooseLog(page, "Meal");
     const meal = page.getByRole("dialog", { name: "Add meal" });
     await meal.getByLabel("What did you have?").fill("beta soup");
     await expect(meal.getByRole("button", { name: /Take a photo/ })).toHaveCount(0);
@@ -68,8 +69,8 @@ test.describe("invited beta: switched-off features are not offered", () => {
     const day = (await api("GET", `/v1/days/${state.today.date}`)).body;
     expect(day.meals.map((m: { dish_text: string; ai_check_status: string }) => `${m.dish_text}:${m.ai_check_status}`)).toEqual(["beta soup:not_requested"]);
     // You: no "Keep my meal photos" when there is no photo check. Upgrade: no recalled-meals offer request.
-    await page.goto("/me");
-    await expect(page.getByText("Keep an eye on it mode")).toBeVisible(); // the Pro card has loaded
+    await page.goto("/me/privacy");
+    await expect(page.getByText("Download my data", { exact: true })).toBeVisible();
     await expect(page.getByText("Keep my meal photos")).toHaveCount(0);
   });
 
@@ -77,7 +78,7 @@ test.describe("invited beta: switched-off features are not offered", () => {
     const { page } = await account(context);
     await switchedOff(page, AI_OFF);
     await page.goto("/today");
-    await page.getByRole("button", { name: "Add meal" }).click();
+    await chooseLog(page, "Meal");
     const meal = page.getByRole("dialog", { name: "Add meal" });
     await expect(meal.getByLabel("What did you have?")).toBeVisible();
     await expect(meal.getByText("Photo and ingredient check")).toHaveCount(0);
@@ -89,12 +90,12 @@ test.describe("invited beta: switched-off features are not offered", () => {
     await expect(page.getByText(/Ingredient check for typed dishes and photos/)).toHaveCount(0);
   });
 
-  test("Learn and daily cards off: no Learn row in You and no Learn line on the Pro page", async ({ context }) => {
+  test("Learn and daily cards off: no Learn link in You and no Learn line on the Pro page", async ({ context }) => {
     const { page } = await account(context);
     await switchedOff(page, ["learn_library", "daily_cards"]);
     await page.goto("/me");
-    await expect(page.getByText("Doctor PDF")).toBeVisible(); // the Pro rows have loaded, and the other rows stay
-    await expect(page.getByText("Learn library")).toHaveCount(0);
+    await expect(page.getByRole("link", { name: "Preferences" })).toBeVisible();
+    await expect(page.getByRole("link", { name: "Learn", exact: true })).toHaveCount(0);
     await page.goto("/upgrade");
     await expect(page.getByText(/Possible triggers, with day counts/)).toBeVisible(); // the list has loaded
     await expect(page.getByText(/One card a day and the Learn library/)).toHaveCount(0);
@@ -103,7 +104,7 @@ test.describe("invited beta: switched-off features are not offered", () => {
   test("control: with nothing switched off, the AI check, photo and Learn row are offered as before", async ({ context }) => {
     const { page } = await account(context, { pro: true });
     await page.goto("/today");
-    await page.getByRole("button", { name: "Add meal" }).click();
+    await chooseLog(page, "Meal");
     const meal = page.getByRole("dialog", { name: "Add meal" });
     await meal.getByRole("radio", { name: "Photo" }).click();
     await expect(meal.getByRole("button", { name: /Take a photo/ })).toBeVisible();
@@ -114,9 +115,11 @@ test.describe("invited beta: switched-off features are not offered", () => {
     await page.getByRole("button", { name: "Close without saving" }).click();
     await expect(meal).toBeHidden();
     await page.waitForTimeout(300); // the sheet's history entry is undone as it closes
-    await page.goto("/me");
+    await page.goto("/me/tracking");
     await expect(page.getByText("Keep an eye on it mode")).toBeVisible();
-    await expect(page.getByText("Learn library")).toBeVisible();
+    await page.goto("/me");
+    await expect(page.getByRole("link", { name: "Learn", exact: true })).toBeVisible();
+    await page.goto("/me/privacy");
     await expect(page.getByText("Keep my meal photos")).toBeVisible();
   });
 });
@@ -124,7 +127,7 @@ test.describe("invited beta: switched-off features are not offered", () => {
 test("A1: Pro given for testing shows no renewal and no Pause or Cancel; a bought plan still does", async ({ context }) => {
   // pro-tester@bloat.test is on the local server's Pro test list (.env.local).
   const { page } = await account(context, { email: "pro-tester@bloat.test" });
-  await page.goto("/me");
+  await page.goto("/me/plan");
   const plan = page.locator("section", { has: page.getByText("Plan", { exact: true }) });
   await expect(plan.getByText("Bloat Buddy Pro", { exact: true })).toBeVisible();
   await expect(plan.getByText("Switched on for testing. There is no subscription, so nothing renews and nothing is charged.")).toBeVisible();
@@ -133,7 +136,7 @@ test("A1: Pro given for testing shows no renewal and no Pause or Cancel; a bough
   await expect(plan.getByRole("button", { name: "Cancel" })).toHaveCount(0);
 
   const bought = await account(context, { pro: true });
-  await bought.page.goto("/me");
+  await bought.page.goto("/me/plan");
   const p2 = bought.page.locator("section", { has: bought.page.getByText("Plan", { exact: true }) });
   await expect(p2.getByText(/Renews on/)).toBeVisible();
   await expect(p2.getByRole("button", { name: "Pause Pro" })).toBeVisible();

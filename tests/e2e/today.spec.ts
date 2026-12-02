@@ -1,3 +1,4 @@
+import { chooseLog } from "./log-chooser";
 import { expect, test, type BrowserContext, type Locator, type Page } from "@playwright/test";
 import { execFileSync } from "node:child_process";
 
@@ -70,7 +71,7 @@ test.describe("T1: every save started on Today says what was saved", () => {
     const c = await account(context);
     const { page } = c;
     await page.goto("/today");
-    await page.getByRole("button", { name: "I feel bloated" }).click();
+    await chooseLog(page, /^(Bloating|I feel bloated again)$/);
     const log = page.getByRole("dialog", { name: "Log bloating" });
     await log.getByRole("radio", { name: "5", exact: true }).click();
     await log.getByRole("button", { name: "Save" }).click();
@@ -78,7 +79,7 @@ test.describe("T1: every save started on Today says what was saved", () => {
     await expect(notice(page, "bloating")).toHaveText("Bloating saved.");
 
     // A new reading: "Saved" stays in the sheet after the reading form closes.
-    await page.getByRole("button", { name: /Bloating ongoing/ }).click();
+    await chooseLog(page, "Bloating now");
     const now = page.getByRole("dialog", { name: "Bloating ongoing" });
     await now.getByRole("button", { name: "Change strength" }).click();
     await now.getByRole("radio", { name: "7", exact: true }).click();
@@ -89,14 +90,14 @@ test.describe("T1: every save started on Today says what was saved", () => {
     await expect(now).toBeHidden();
 
     // Opening another sheet clears the earlier message, so it never describes the wrong save.
-    await page.getByRole("button", { name: "Add meal" }).click();
+    await chooseLog(page, "Meal");
     const meal = page.getByRole("dialog", { name: "Add meal" });
     await meal.getByLabel("What did you have?").fill("toast with butter");
     await meal.getByRole("button", { name: "Save meal" }).click();
     await expect(meal).toBeHidden({ timeout: 20000 });
     await expect(notice(page, "add")).toHaveText("Meal saved.");
 
-    await page.getByRole("button", { name: "Add activity" }).click();
+    await chooseLog(page, "Activity");
     const act = page.getByRole("dialog", { name: "Add activity" });
     await expect(act.getByRole("button", { name: "Save", exact: true })).toBeInViewport();
     await act.getByRole("checkbox", { name: "Ate quickly" }).click();
@@ -111,7 +112,7 @@ test.describe("T1: every save started on Today says what was saved", () => {
   test("Pro: a bowel movement and exercise", async ({ context }) => {
     const { page } = await account(context, true);
     await page.goto("/today");
-    await page.getByRole("button", { name: "Log bowel movement" }).click();
+    await chooseLog(page, "Bowel movement");
     const bowel = page.getByRole("dialog", { name: "Log bowel movement" });
     await expect(bowel.getByRole("button", { name: "Save", exact: true })).toBeInViewport();
     await bowel.getByRole("radio", { name: "Choose time" }).click();
@@ -123,7 +124,7 @@ test.describe("T1: every save started on Today says what was saved", () => {
     await expect(bowel).toBeHidden({ timeout: 20000 });
     await expect(notice(page, "add")).toHaveText("Bowel movement saved.");
 
-    await page.getByRole("button", { name: "Add activity" }).click();
+    await chooseLog(page, "Activity");
     await page.getByRole("dialog", { name: "Add activity" }).getByRole("button", { name: "Log a walk or exercise in detail" }).click();
     const ex = page.getByRole("dialog", { name: "Log exercise" });
     await expect(ex.getByRole("button", { name: "Save", exact: true })).toBeInViewport();
@@ -141,18 +142,20 @@ test.describe("T2 and T3: inline saves on Today keep keyboard focus; the score r
   test("No bloating so far today: focus moves to I feel bloated, the save is announced, and the day reads the same to everyone", async ({ context }) => {
     const { page } = await account(context, true);
     await page.goto("/today");
-    await expect(page.getByText("Nothing logged yet today.")).toBeVisible();
+    await expect(page.getByText("No bloating entry yet.")).toBeVisible();
     await expect(page.getByRole("img", { name: /out of 10/ })).toHaveCount(0);
     await expect(page.getByText("?", { exact: true })).toHaveCount(0);
+    await tabTo(page, page.getByRole("button", { name: "Log", exact: true }));
+    await page.keyboard.press("Enter");
     await tabTo(page, page.getByRole("button", { name: "No bloating so far today" }));
     await page.keyboard.press("Enter");
-    await expect(page.getByText("No bloating so far", { exact: true })).toBeVisible({ timeout: 20000 });
-    await expect(page.getByRole("button", { name: "I feel bloated" })).toBeFocused();
+    await expect(page.getByRole("region", { name: "Bloating now" }).getByText(/^No bloating so far/)).toBeVisible({ timeout: 20000 });
+    await expect(page.getByRole("button", { name: "Log", exact: true })).toBeFocused();
     await expect(notice(page, "bloating")).toHaveText("Noted: no bloating so far today.");
     // Design v3 (D43): no number in this state; the day ribbon says it in words, and nothing shows "?".
     await expect(page.getByRole("img", { name: /^Today: No bloating noted up to / })).toBeVisible();
     await expect(page.getByText("?", { exact: true })).toHaveCount(0);
-    await expect(page.getByText("Nothing logged yet today.")).toHaveCount(0);
+    await expect(page.getByText("No bloating entry yet.")).toHaveCount(0);
   });
 
   test("experiment answer: focus moves to Open experiment", async ({ context }) => {
@@ -196,7 +199,7 @@ test.describe("T4: a typed time that is empty cannot be sent, and the field says
     const c = await account(context);
     const { page } = c;
     await page.goto("/today");
-    await page.getByRole("button", { name: "I feel bloated" }).click();
+    await chooseLog(page, /^(Bloating|I feel bloated again)$/);
     const log = page.getByRole("dialog", { name: "Log bloating" });
     await log.getByRole("radio", { name: "4", exact: true }).click();
     await log.getByRole("radio", { name: "Earlier" }).click();
@@ -209,7 +212,7 @@ test.describe("T4: a typed time that is empty cannot be sent, and the field says
     await page.getByRole("button", { name: "Close without saving" }).click();
     await expect(log).toBeHidden();
 
-    await page.getByRole("button", { name: "Add meal" }).click();
+    await chooseLog(page, "Meal");
     const meal = page.getByRole("dialog", { name: "Add meal" });
     await meal.getByLabel("What did you have?").fill("soup");
     await meal.getByRole("radio", { name: "Choose time" }).click();
@@ -235,7 +238,7 @@ test.describe("Today ribbon access and pending-sheet safety", () => {
     const free = await account(context);
     expect((await free.api("POST", `/v1/days/${free.today}/no-bloating-so-far`)).status).toBeLessThan(300);
     await free.page.goto("/today");
-    await expect(free.page.getByText("No bloating so far", { exact: true })).toBeVisible();
+    await expect(free.page.getByRole("region", { name: "Bloating now" }).getByText(/^No bloating so far/)).toBeVisible();
     await expect(free.page.getByRole("img", { name: /^Today:/ })).toHaveCount(0);
     await expect(free.page.getByRole("button", { name: "Show as a table" })).toHaveCount(0);
 
@@ -263,7 +266,7 @@ test.describe("Today ribbon access and pending-sheet safety", () => {
       await route.fulfill({ status: 503, contentType: "application/json", body: JSON.stringify({ error: { code: "UNAVAILABLE", message: "Try again." } }) });
     });
     await c.page.goto("/today");
-    await c.page.getByRole("button", { name: "Add meal" }).click();
+    await chooseLog(c.page, "Meal");
     const meal = c.page.getByRole("dialog", { name: "Add meal" });
     await meal.getByLabel("What did you have?").fill("Synthetic lunch");
     await meal.getByRole("button", { name: "Save meal" }).click();
@@ -301,7 +304,7 @@ test.describe("Redesign: log button, week strip, theme and Patterns progress", (
     await expect(week.getByRole("link", { name: /, today$/ })).toHaveCount(1);
     await expect(week.getByRole("link", { name: /Bloat Score/ })).toHaveCount(0);
 
-    await page.goto("/me");
+    await page.goto("/me/profile");
     await page.getByRole("navigation", { name: "Main" }).getByRole("link", { name: "Log something" }).click();
     await page.getByRole("dialog", { name: "What do you want to log?" }).getByRole("button", { name: "Bloating now" }).click();
     await expect(page.getByRole("dialog", { name: "Bloating ongoing" })).toBeVisible();
@@ -312,23 +315,24 @@ test.describe("Redesign: log button, week strip, theme and Patterns progress", (
     const c = await account(context);
     const { page } = c;
     await page.goto("/today");
-    await page.getByRole("button", { name: "I feel bloated" }).click();
+    await chooseLog(page, /^(Bloating|I feel bloated again)$/);
     const log = page.getByRole("dialog", { name: "Log bloating" });
     await log.getByRole("radio", { name: "3", exact: true }).click();
     await log.getByRole("button", { name: "Save" }).click();
     await expect(log).toBeHidden({ timeout: 20000 });
-    await page.getByRole("button", { name: "It's gone" }).click();
+    await chooseLog(page, "Bloating now");
+    await page.getByRole("dialog", { name: "Bloating ongoing" }).getByRole("button", { name: "It's gone" }).click();
     const end = page.getByRole("dialog", { name: "Bloating ended" });
     await end.getByRole("button", { name: "Save" }).click();
     await expect(end.getByRole("button", { name: "Done" })).toBeVisible({ timeout: 20000 });
     await end.getByRole("button", { name: "Done" }).click();
     await expect(page.getByRole("button", { name: /Bloating ongoing/ })).toHaveCount(0);
-    await expect(page.getByRole("region", { name: "Today so far" }).getByLabel("Strongest 3")).toBeVisible();
+    await expect(page.getByRole("region", { name: "Today’s entries" }).getByLabel("Strongest 3")).toBeVisible();
   });
 
   test("Appearance in You switches to dark or light at once, is kept after a reload, and Same as device clears it", async ({ context }) => {
     const { page } = await account(context);
-    await page.goto("/me");
+    await page.goto("/me/preferences");
     const group = page.getByRole("radiogroup", { name: "Appearance" });
     await expect(group.getByRole("radio", { name: "Same as device" })).toHaveAttribute("aria-checked", "true");
     await group.getByRole("radio", { name: "Dark" }).click();
@@ -367,7 +371,7 @@ test("D33: an account set up before the rename confirms the two renamed sentence
   await expect(card).toBeVisible();
   await expect(card.getByText("I consent to Bloat Buddy storing my health information to show me my own records.")).toBeVisible();
   await expect(card.getByText("I understand Bloat Buddy is a wellness tracker, not medical advice, and not for emergencies.")).toBeVisible();
-  await expect(page.getByRole("button", { name: "I feel bloated" })).toBeEnabled(); // logging is not blocked
+  await expect(page.getByRole("button", { name: "Log", exact: true })).toBeEnabled(); // logging is not blocked
   const confirm = card.getByRole("button", { name: "Confirm" });
   await expect(confirm).toBeDisabled();
   await card.getByRole("checkbox").first().check();
@@ -424,6 +428,9 @@ for (const reducedMotion of ["reduce", "no-preference"] as const) {
       await strip.getByRole("link", { name: "Back to Today" }).click();
       await expect(page).toHaveURL(/\/today$/);
       await expect(page.getByRole("heading", { name: "Hey there" })).toBeVisible();
+      await strip.getByRole("link", { name: /Nov 30/ }).tap();
+      await expect(page.getByRole("heading", { level: 1 })).toHaveText(/Nov 30/);
+      await expect(selected).toHaveAttribute("data-date", "2026-11-30");
     } finally {
       release();
     }
@@ -432,7 +439,7 @@ for (const reducedMotion of ["reduce", "no-preference"] as const) {
 
 test("preferred name can recover from a failed save, persists through sign-in, and can be cleared", async ({ context }) => {
   const { page, api, email } = await account(context);
-  await page.goto("/me");
+  await page.goto("/me/profile");
   const name = page.getByRole("textbox", { name: "Preferred name (optional)" });
   await name.fill("Alex");
   let reject = true;
@@ -455,7 +462,7 @@ test("preferred name can recover from a failed save, persists through sign-in, a
   expect((await page.request.post("/v1/auth/test-login", { data: { email, password: PASSWORD, create: false } })).ok()).toBe(true);
   await page.goto("/today");
   await expect(page.getByRole("heading", { name: "Hey, Alex" })).toBeVisible();
-  await page.goto("/me");
+  await page.goto("/me/profile");
   await page.getByRole("button", { name: "Clear name" }).click();
   await name.press("Enter");
   await expect.poll(async () => (await api("GET", "/v1/me/state")).body.profile.preferred_name).toBeNull();
