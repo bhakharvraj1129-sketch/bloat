@@ -12,6 +12,8 @@ The confirmed user requirements are: country and cuisine inform dish discovery; 
 
 The repository currently has `src/components/today/meal.tsx`, `src/server/ai/`, `src/server/meals.ts`, `src/lib/domain/insights.ts`, saved dishes and tests. The photo path suggests dishes and ingredients, records the user's answers, and has a typed/manual fallback. Current Possible triggers chiefly compares **day-level food groups** with **confirmed daily scores**, using coverage and two halves of a date range. It does not implement a verified meal-level lag engine or a country-aware recipe knowledge base. `docs/eval/README.md` records that the required real-AI 300-dish/100-photo reference corpus is absent. Real hosted photo accuracy, physical camera behavior, and signed-in hosted end-to-end analysis are unverified. Check the current preview commit and feature flags again before any implementation; code on a branch is not evidence of availability to users.
 
+Founder scope decision (2 December 2026): **No meal planner**. Do not generate meal schedules, menus, shopping plans, calorie/nutrient targets, or personalized dietary prescriptions. Nutrition measurement and deficiency estimates are also out of scope. Meal timing or portion observations below refer only to what the user chooses to log or reflect on; they do not create a meal plan. Preserve the existing food, cycle, personal-pattern and action-outcome requirements.
+
 ## Meal capture and confirmed recipe
 
 1. Entry: type, choose photo, take photo, select a saved recipe, or log manually. Show a useful save path when camera permission, network, budget, provider, or model validation fails. Never block a manual meal on AI.
