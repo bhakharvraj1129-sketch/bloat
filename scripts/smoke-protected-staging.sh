@@ -15,12 +15,18 @@ api() {
   curl -fsS --max-time 15 -H "Authorization: Bearer $VERCEL_TOKEN" "$@" "https://api.vercel.com$path?teamId=$VERCEL_ORG_ID"
 }
 project="/v9/projects/$STAGING_PROJECT_ID"
-api "$project" | jq -e '.name == "bloat-staging" and .ssoProtection.deploymentType == "all"' >/dev/null
+if ! api "$project" | jq -e '.name == "bloat-staging" and .ssoProtection.deploymentType == "all"' >/dev/null; then
+  echo "::error::Vercel did not confirm that all bloat-staging deployments require authentication."
+  exit 1
+fi
 
 deployment=$(api "/v13/deployments/${url#https://}")
-id=$(jq -er --arg sha "$sha" --arg project "$STAGING_PROJECT_ID" '
+if ! id=$(jq -er --arg sha "$sha" --arg project "$STAGING_PROJECT_ID" '
   select(.meta.commit == $sha and (.projectId // .project.id) == $project and .readyState == "READY" and .target != "production") | .id
-' <<< "$deployment")
+' <<< "$deployment"); then
+  echo "::error::Vercel did not confirm a ready staging Preview for the tested commit."
+  exit 1
+fi
 
 read -r status redirect < <(curl -sS --max-time 15 -o /dev/null -w '%{http_code} %{redirect_url}\n' "$url/v1/version")
 if [[ "$status" != 401 && ! ("$status" == 302 && "$redirect" == https://vercel.com/sso-api\?*) ]]; then
@@ -70,6 +76,20 @@ if [[ "$served" != "$sha" ]]; then
   exit 1
 fi
 sign_in=$(get /sign-in)
-grep -qi 'send.*code' <<< "$sign_in"
-get /v1/me/state | jq -e '.error.code == "UNAUTHENTICATED"' >/dev/null
+if ! grep -qi 'send.*code' <<< "$sign_in"; then
+  echo "::error::Protected staging did not show the email-code sign-in form."
+  exit 1
+fi
+private_denied=false
+for attempt in 1 2 3 4 5; do
+  if private=$(get /v1/me/state) && jq -e '.error.code == "UNAUTHENTICATED"' <<< "$private" >/dev/null 2>&1; then
+    private_denied=true
+    break
+  fi
+  sleep 1
+done
+if [[ "$private_denied" != true ]]; then
+  echo "::error::Protected staging did not return the app's unauthenticated response for /v1/me/state."
+  exit 1
+fi
 echo "Protected onboarding staging $url serves deployment $id, commit $sha."
