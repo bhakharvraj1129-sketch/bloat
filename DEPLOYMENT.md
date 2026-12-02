@@ -4,18 +4,12 @@ A **public testing preview** exists (the owner's decision, 18 Nov 2026). It runs
 
 This file has the **current state** first, then **how things are done now** (publishing, hosted test runs, the test account, keys), then a short **history**. What remains to decide or build is in `PROGRESS.md`, "What remains".
 
-## Current state (1 Dec 2026, after run 34)
+## Current hosted preview (2 Dec 2026)
 
-- [S1 testing preview](https://bloat-preview.vercel.app) and its publishing-branch alias serve
-  `dpl_DPTXKL4xgwnwvP7aJ9ZZ7pSwG1xr` (commit `f3323314e637ebbba0795ed5aeb1a2f84db00f0f`), published by [Preview run 34](https://github.com/bhakharvraj1129-sketch/bloat/actions/runs/46630070981).
-  The Vercel alias and the public `/v1/version` endpoint returned this deployment.
-- The required rule, API, phone-browser and beta-settings checks passed. Six account-free hosted
-  checks passed before the alias moved and six passed afterward. Signed-in hosted checks were not run
-  because this release had no approved disposable hosted accounts.
-- The three main addresses still serve `dpl_DoAEN2q7gxKTrfvL9pZw1nGGEekn` (commit `83fe4da`).
-  The previous preview deployment, `dpl_DnksGeN4cRVvviFHtwyeAW1vQwdL`, is the rollback target.
-- Preview settings were checked against the S1 scope, including `bloat-test`, `BLOAT_TEST_LOGIN=0`,
-  AI off, mock billing and password sign-in. Password reset and invitations are off. D44 is unapplied.
+- [Bloat Buddy's S1 preview](https://bloat-preview.vercel.app) uses Vercel project `bloat` (`prj_VU5KCPfstYnPIRIiKnlXC01WHich`) and Supabase `bloat-test` (`qntazirusbuwfmnmihzu`).
+- [Preview run 46800023194](https://github.com/bhakharvraj1129-sketch/bloat/actions/runs/46800023194) published commit `49d7c0ed73a52fd18361d979ffe4be93d2e18042` as `dpl_CHgLwGWCiTo1qTcvNSrXY9Xv9do7`. Six account-free smoke checks passed before and six after cutover. The immediate rollback target for this alias is `dpl_Bhmo2mbT7QU9pWQ2sLyZF5ZRW16W`.
+- The preview uses password sign-in and fictional data. Public signup, email invitations, password reset, test login, paid billing, AI, preferred name, Learn, daily cards and experiments remain off in S1.
+- For account-free verification of the existing deployment, set the public `HOSTED_SUPABASE_URL` and `HOSTED_SUPABASE_KEY` from the Preview workflow, then run `HOSTED_URL=https://bloat-preview.vercel.app pnpm test:hosted --grep @smoke`. The existing Preview workflow on `claude/bloat-software-build-uxzoru` builds and publishes only when a new release is authorized. There is no separate hosted staging target.
 
 ## Previous state (verified 28 Nov 2026, after run 26)
 
@@ -72,8 +66,8 @@ A build that compiles is not a tested release. `vercel.json` switches off Vercel
 | 1. Checks | Yes | Typecheck, lint, rule tests; then the local Supabase stack in Docker, `scripts/ci-env.sh` (local-only test settings), the app build, the API tests and the browser tests on a phone screen (including the interface review, `tests/e2e/interface-review.spec.ts`). Since 28 Nov (choice 37): a second app server from the same build with the preview's beta settings (AI off; Learn, daily cards and experiments off; password sign-in) runs the round's API checks and the browser checks that need those settings or password sign-in; any skipped, failed or empty beta suite blocks publishing. Passed, failed and skipped counts per suite are written to the run summary. |
 | 2. Vercel build | Yes | Reads back the deployment controls (Git builds off, Ignored Build Step) and stops if they differ; then Vercel builds the commit's files with the Preview variables. Nothing public points at it yet. |
 | 3. Hosted checks on the new build | Yes | The six account-free hosted checks (`pnpm test:hosted --grep @smoke`): signed-out return path, Back on public pages, empty-form messages, opens with no Vercel login, signed-out data refused, nobody can create an account. |
-| 4. Publish | - | Both addresses are pointed at the tested build; the workflow then confirms through Vercel which deployment `bloat-preview.vercel.app` serves and fails if it is not that one. The run summary records commit and deployment. |
-| 5. Hosted checks after publishing | No (reports only) | The same six checks on `https://bloat-preview.vercel.app`. A failure turns the run red; roll back as below. |
+| 4. Publish | - | The workflow points `bloat-preview.vercel.app` at the tested build and confirms the alias target through Vercel. The run summary records the commit and deployment. |
+| 5. Hosted checks after publishing | No (reports only) | The same six checks on `https://bloat-preview.vercel.app` and a check that `/v1/version` returns the workflow commit. A failure turns the run red and requires the rollback below. |
 | Signed-in hosted suite | No (manual) | Needs owner-approved synthetic accounts ("Hosted test run"). Run it on the published build before calling a milestone tested. |
 
 A commit whose message contains `[skip ci]` skips the whole workflow, publishing included. Use it only for commits that change notes or tests, not the app.
@@ -226,35 +220,6 @@ values ('preview', encode(sha256(convert_to('<the secret>', 'utf8')), 'hex'));
 3. In Supabase Auth settings: add the preview URL to the redirect list; put `{{ .Token }}` in the Magic Link and Confirm sign-up email templates (see `supabase/templates/code.html`); set up custom SMTP; switch on Google only if wanted.
 4. Create a Vercel project from this repo, framework Next.js, and add the variables above for Preview, with `BLOAT_TEST_LOGIN=0`. Set its Ignored Build Step to `test -n "$VERCEL_GIT_COMMIT_SHA"` (`vercel.json` already switches Git builds off).
 5. Add the `VERCEL_TOKEN` repository secret (above) and publish only through the Preview workflow; its hosted checks include "opens with no Vercel login" and "nobody can create an account".
-
-## Protected public-onboarding staging
-
-The optional `public_staging` input on `codex/founder-review` runs the same
-repository checks, builds on the separate Vercel project `bloat-staging` and
-checks the protected deployment URL against the exact commit. The S1 target
-stays the default and uses the shared invite-only preview addresses.
-
-1. Provision the separate Vercel project in the same team. In Deployment
-   Protection set Vercel Authentication to All Deployments. Set its Ignored
-   Build Step to `test -n "$VERCEL_GIT_COMMIT_SHA"`. The workflow binds the staged commit explicitly.
-2. Configure `BLOAT_SERVER_SECRET` in that project's Preview environment and
-   insert only its digest in the separate Supabase `bloat-staging` project.
-   Apply that environment's migrations, including preferred name.
-3. Set `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` to the staging publishable key
-   in that Vercel project’s Preview environment. Preview’s existing
-   `VERCEL_TOKEN` secret must be authorised for the staging project.
-4. Dispatch Preview with `public_staging` enabled on the staging branch.
-   The summary provides the protected URL, SHA and deployment ID after the
-   signed-out smoke checks pass.
-5. In the separate Supabase project's Auth settings, add that protected URL
-   as the Site URL and add the auth callback and confirm URLs from the app.
-   Configure Resend with a verified From address, and install the OTP and
-   recovery templates under `supabase/templates`. To test password recovery,
-   set `BLOAT_PASSWORD_RESET=1` in the staging project’s Preview environment and dispatch
-   again. Verify signup, resend, link expiry and resets with a disposable inbox.
-
-The staging build sets `BLOAT_TEST_LOGIN=0`, email-code sign-in, AI off and mock
-billing. Use fictional data and stage-only accounts for signed-in checks.
 
 ## Replace a key
 
