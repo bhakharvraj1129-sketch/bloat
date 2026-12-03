@@ -48,23 +48,22 @@ async function logDay(c: Ctx, date: string, score: number, ateQuickly: boolean, 
 }
 
 test.describe("charts", () => {
-  test("Patterns and Your journey: balloons with and without, the halves check, the trend and coverage; Hide charts keeps the numbers", async ({ context }) => {
+  test("Patterns and Your journey: comparisons with and without, the halves check, the trend and coverage; Hide charts keeps the numbers", async ({ context }) => {
     test.setTimeout(120_000);
     const c = await account(context);
     for (let k = 14; k >= 1; k--) await logDay(c, addDays(c.today, -k), k % 2 ? 7 : 2, k % 2 === 1);
 
-    // The observation has both groups. The original balloons and halves are available under evidence.
+    // Group counts and values remain visible while supporting details stay folded.
     await c.page.goto("/insights");
-    const card = c.page.locator('[aria-roledescription="slide"]:not([aria-hidden="true"])').getByRole("article", { name: "Ate quickly", exact: true });
+    const card = c.page.getByRole("article", { name: "Ate quickly", exact: true });
     await expect(card).toBeVisible({ timeout: 20000 });
     const groups = card.getByRole("list", { name: "Score by comparison group" });
     await expect(groups.getByText("7.0", { exact: true })).toBeVisible();
     await expect(groups.getByText("2.0", { exact: true })).toBeVisible();
-    await card.getByText("View evidence", { exact: true }).click();
-    await expect(card.getByRole("img", { name: /^Average Bloat Score 7\.0 on 7 days with it, 2\.0 on 7 days without\. Difference \+5\.0\.$/ })).toBeVisible();
-    await expect(card.locator('[data-balloon="With it"]')).toContainText("7.0");
-    await expect(card.locator('[data-balloon="Without"]')).toContainText("2.0");
-    await expect(card.getByText("Same in both halves")).toBeVisible();
+    await card.getByText("View details", { exact: true }).click();
+    await expect(card.getByText(/Both halves point the same way/)).toBeVisible();
+    await expect(groups.getByRole("listitem").filter({ hasText: "7.0" })).toContainText("7 days");
+    await expect(groups.getByRole("listitem").filter({ hasText: "2.0" })).toContainText("7 days");
 
     await c.page.goto("/journey");
     await expect(c.page.getByRole("img", { name: /Weekly average Bloat Score/ })).toBeVisible({ timeout: 20000 });
@@ -81,9 +80,9 @@ test.describe("charts", () => {
     // Hide charts (You): the charts go, every number stays as text.
     expect((await c.api("PATCH", "/v1/me/profile", { hide_charts: true })).status).toBeLessThan(300);
     await c.page.goto("/insights");
-    await expect(c.page.getByText(/Average 7\.0 on 7 days with, 2\.0 on 7 days without/)).toBeVisible({ timeout: 20000 });
-    await expect(c.page.locator("[data-balloon]")).toHaveCount(0);
-    await expect(c.page.getByText("Both halves point the same way.").first()).toBeVisible();
+    await expect(groups.getByText("7.0", { exact: true })).toBeVisible({ timeout: 20000 });
+    await expect(groups.getByText("2.0", { exact: true })).toBeVisible();
+    await expect(c.page.locator(".journal-meter")).toHaveCount(0);
     await c.page.goto("/journey");
     await expect(c.page.getByText("Days tracked")).toBeVisible({ timeout: 20000 });
     await expect(c.page.getByRole("img", { name: /Weekly average Bloat Score/ })).toHaveCount(0);
@@ -98,9 +97,9 @@ test.describe("charts", () => {
     await logDay(c, addDays(c.today, -6), 6, true);
     await logDay(c, addDays(c.today, -5), 3, false, 3); // reviewed three days later: a late review
     await c.page.goto("/history");
-    // One switch shows the chart or the calendar (approved 29 Nov 2026); the chart comes first.
+    // History opens on the diary; the chart and calendar have separate views.
     const view = c.page.getByRole("radiogroup", { name: "Show your days as" });
-    await expect(view.getByRole("radio", { name: "Chart" })).toHaveAttribute("aria-checked", "true", { timeout: 20000 });
+    await expect(view.getByRole("radio", { name: "Diary" })).toHaveAttribute("aria-checked", "true", { timeout: 20000 });
     await expect(c.page.getByRole("list", { name: /^Days in / })).toHaveCount(0);
     await view.getByRole("radio", { name: "Calendar" }).click();
     await expect(c.page.getByRole("img", { name: /^Daily Bloat Score for/ })).toHaveCount(0);

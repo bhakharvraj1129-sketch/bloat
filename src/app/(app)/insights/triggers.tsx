@@ -2,7 +2,7 @@
 import Link from "next/link";
 import { ChevronDown } from "lucide-react";
 import { Caption, Card, Label } from "@/components/ui";
-import { Balloons, WaitingBalloon } from "@/components/balloons";
+import { Observations } from "@/components/observations";
 import { ProScreen } from "@/components/pro";
 import { PatternsNav } from "@/components/patterns-nav";
 import { useLoad } from "@/lib/client/hooks";
@@ -33,13 +33,17 @@ export function Triggers({ mealTiming = false }: { mealTiming?: boolean }) {
         const coverage = `${range}${d.examined ? ` · ${d.examined} days examined` : ""}`;
         return (
         <>
-          {!waiting && <section className="journal-hero flex flex-col gap-2">
-            <h2 className="t-title">{d.worth_watching.length ? `${d.worth_watching.length} ${d.worth_watching.length === 1 ? "difference" : "differences"} worth watching` : d.no_clear_difference.length ? "No clear difference found" : "Nothing compared yet"}</h2>
-            <Caption>{coverage}</Caption>
-          </section>}
-
-          {/* Before anything is compared, one progress card replaces the two empty result sections. */}
-          {waiting && <WaitingBalloon confirmed={d.progress!.confirmed_days} needed={d.progress!.confirmed_needed} coverage={coverage} />}
+          <div className="workspace-pattern-index">
+            {mealTiming && <Link href="/insights/meal-timing" className="workspace-link">Compare meal timing</Link>}
+            <Link href="/journey" className="workspace-link">Bloating over time</Link>
+          </div>
+          <section className="workspace-pattern-question">
+            <h2 className="workspace-serif">What did I notice on different days?</h2>
+            {waiting && <div className="workspace-empty">
+              <p className="font-semibold">Not enough records to compare yet</p>
+              <Caption>{d.progress!.confirmed_days} confirmed days. Keep reviewing days with and without the item.</Caption>
+            </div>}
+          </section>
 
           {d.needs_correction.length > 0 && (
             <Card className="flex flex-col gap-2">
@@ -49,10 +53,9 @@ export function Triggers({ mealTiming = false }: { mealTiming?: boolean }) {
             </Card>
           )}
 
-          {/* Balloons (owner's choice, 29 Nov 2026): Worth watching, then No clear difference, each alphabetical. */}
           {!waiting && (d.worth_watching.length + d.no_clear_difference.length > 0
-            ? <Balloons worth={d.worth_watching} noClear={d.no_clear_difference} pairs={d.co_occurrence} line={d.comparison_line} coverage={coverage} />
-            : null)}
+            ? <Observations results={[...d.worth_watching, ...d.no_clear_difference]} pairs={d.co_occurrence} line={d.comparison_line} coverage={coverage} />
+            : <Caption>No comparable days yet.</Caption>)}
 
           {d.daily_food.length > 0 && (
             <section aria-labelledby="daily" className="flex flex-col gap-2">
@@ -71,7 +74,7 @@ export function Triggers({ mealTiming = false }: { mealTiming?: boolean }) {
           )}
 
           {d.not_enough_data.length > 0 && <section aria-labelledby="ned" className="flex flex-col gap-2">
-            <Label id="ned">{waiting ? "Items needing more days" : "Not enough data yet"}</Label>
+            <Label id="ned">Items needing more records</Label>
             {/* Folded, so a long list of items waiting for days does not fill the screen. */}
             <details className="group rounded-lg border border-line bg-surface">
               <summary className="flex min-h-14 cursor-pointer list-none items-center justify-between gap-3 px-5 font-semibold [&::-webkit-details-marker]:hidden">
@@ -89,10 +92,10 @@ export function Triggers({ mealTiming = false }: { mealTiming?: boolean }) {
             </details>
           </section>}
 
-          {mealTiming && <Link href="/insights/meal-timing" className="journal-section inline-flex min-h-12 items-center font-semibold">Compare meal timing</Link>}
-          <details className="rounded-lg border border-line bg-surface px-4">
+          <details className="journal-evidence">
             <summary className="flex min-h-12 cursor-pointer items-center font-semibold">How comparisons work</summary>
             <div className="flex flex-col gap-2 pb-4">
+              <Caption>{range}</Caption>
               <Caption>{d.header}{d.recalled_days ? ` Includes ${d.recalled_days} days with ingredients added afterwards.` : ""}{d.mostly_days ? ` Includes ${d.mostly_days} "mostly" days.` : ""}</Caption>
               {d.co_occurrence.map((c) => <Caption key={c.note}>{c.note}</Caption>)}
               <p className="t-caption">{d.footer}</p>

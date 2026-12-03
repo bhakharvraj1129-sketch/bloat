@@ -12,7 +12,7 @@ import { execFileSync } from "node:child_process";
 
 test.use({ serviceWorkers: "block" });
 const HELP_VERSION = "nhs-bloating-2026-11-07";
-const FAIL_MESSAGE = "Something went wrong. Nothing was saved.";
+const FAIL_MESSAGE = "Couldn’t save. Try again.";
 
 type Api = (method: string, url: string, body?: unknown, at?: string) => Promise<{ status: number; body: any }>; // at: local test clock
 type Ctx = { page: Page; api: Api; today: string; seed: Record<string, any> };
@@ -196,7 +196,7 @@ const ACTIONS: Action[] = [
   {
     name: "Add a meal", role: "free",
     open: async (c) => { await c.page.goto("/today"); await chooseLog(c.page, "Meal"); await dialog(c, "Add meal").getByLabel("What did you have?").fill("Matrix lentil soup"); },
-    submit: (c) => dialog(c, "Add meal").getByRole("button", { name: "Save meal" }),
+    submit: (c) => dialog(c, "Add meal").getByRole("button", { name: /^(Save meal|Retry)$/ }),
     write: { method: "POST", path: /\/v1\/meals$/ },
     changed: async (c) => (await st(c)).timeline.filter((t: any) => t.kind === "meal" && t.text === "Matrix lentil soup").length === 1,
     after: async (c) => { await expect(c.page.getByText("Matrix lentil soup")).toBeVisible(); },
@@ -742,7 +742,7 @@ const ACTIONS: Action[] = [
       await c.page.goto("/today"); await chooseLog(c.page, "Meal");
       await dialog(c, "Add meal").getByRole("checkbox", { name: "Matrix home soup – Home", exact: true }).click();
     },
-    submit: (c) => dialog(c, "Add meal").getByRole("button", { name: "Save meal" }),
+    submit: (c) => dialog(c, "Add meal").getByRole("button", { name: /^(Save meal|Retry)$/ }),
     write: { method: "POST", path: /\/v1\/meals$/ },
     onSaved: async (c, response) => {
       const { meal } = await response.json();
@@ -882,7 +882,7 @@ const ACTIONS: Action[] = [
   {
     name: "Answer the experiment on Today (Pro)", role: "pro",
     setup: (c) => startExperiment(c, "eat_more_slowly"),
-    open: async (c) => { await c.page.goto("/today"); await expect(todayExperiment(c)).toBeVisible(); },
+    open: async (c) => { await c.page.goto("/today"); await c.page.getByText("Day details", { exact: true }).click(); await expect(todayExperiment(c)).toBeVisible(); },
     submit: (c) => todayExperiment(c).getByRole("button", { name: "Partly", exact: true }),
     write: { method: "POST", path: /\/v1\/experiments\/[^/]+\/days$/ },
     changed: async (c) => { const r = await xpResult(c); return r.answered_today && r.days.some((d: any) => d.date === r.today && d.answer === "partly"); },
@@ -891,7 +891,7 @@ const ACTIONS: Action[] = [
   {
     name: "Dismiss the next best log on Today: Not useful (Pro)", role: "pro",
     setup: (c) => unfollowedHabitOn6Days(c),
-    open: async (c) => { await c.page.goto("/today"); await expect(c.page.getByText("Next best log")).toBeVisible(); },
+    open: async (c) => { await c.page.goto("/today"); await c.page.getByText("Day details", { exact: true }).click(); await expect(c.page.getByText("Next best log")).toBeVisible(); },
     submit: (c) => c.page.getByRole("button", { name: "Not useful" }),
     write: { method: "POST", path: /\/v1\/insights\/suggestions\/dismiss$/ },
     changed: async (c) => (await st(c)).pro?.next_best_log?.id !== c.seed.nbl,

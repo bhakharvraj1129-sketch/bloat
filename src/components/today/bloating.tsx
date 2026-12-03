@@ -5,7 +5,7 @@ import { useState } from "react";
 import { Lock } from "lucide-react";
 import { Advice, Button, Caption, Chip, ChipGroup, Label, ProTag, SaveStatus, Sheet, StrengthScale, ScoreBadge, cx } from "@/components/ui";
 import { QuestionField } from "@/components/question";
-import { AmbiguousChoice, TimePick, timeMissing, type TimeValue } from "@/components/timepick";
+import { AmbiguousChoice, TimePick, entryTime, timeMissing, type EntryDay, type TimeValue } from "@/components/timepick";
 import { useNow, useSave } from "@/lib/client/hooks";
 import { deviceZone } from "@/lib/client/api";
 import { options, question } from "@/lib/registry";
@@ -13,7 +13,7 @@ import { COMMON_SYMPTOM_LEVEL, commonSymptomSentence, levelSentence, NHS_SOURCE_
 import { formatClock, formatDuration } from "@/lib/time";
 import type { State } from "./types";
 
-type SheetProps = { open: boolean; onOpenChange: (o: boolean) => void; state: State; onSaved: () => void };
+type SheetProps = { open: boolean; onOpenChange: (o: boolean) => void; state: State; entryDay?: EntryDay; onSaved: () => void };
 type AdviceItem = { code: string; sentence: string; source: string };
 
 function ProLocked({ label }: { label: string }) {
@@ -49,9 +49,9 @@ export function WarningChips({ value, onChange, country }: { value: string[]; on
 }
 
 // Screen 16: start an episode in two taps (strength, Save).
-export function LogBloatingSheet({ open, onOpenChange, state, onSaved }: SheetProps) {
+export function LogBloatingSheet({ open, onOpenChange, state, onSaved, entryDay }: SheetProps) {
   const [strength, setStrength] = useState<number | null>(null);
-  const [when, setWhen] = useState<TimeValue>({ mode: "now", zone: deviceZone() });
+  const [when, setWhen] = useState<TimeValue>(() => entryTime(deviceZone(), entryDay));
   const [warnings, setWarnings] = useState<string[]>([]);
   const [feel, setFeel] = useState<string[] | null>(null);
   const [symptoms, setSymptoms] = useState<string[] | null>(null);
@@ -65,7 +65,7 @@ export function LogBloatingSheet({ open, onOpenChange, state, onSaved }: SheetPr
   const hidden = state.adaptive?.more_symptoms ?? [];
   // Entries offered for EP-04: today's meals and habit taps up to the start time (all of today's for "now").
   const startMs = when.mode === "exact" && when.local ? Date.parse(when.local) : Number.POSITIVE_INFINITY;
-  const candidates = (state.timeline ?? []).filter((t) => (t.kind === "meal" || (t.kind === "activity" && t.activity_id)) && (!t.at || Date.parse(t.at) <= startMs))
+  const candidates = (entryDay ? [] : state.timeline ?? []).filter((t) => (t.kind === "meal" || (t.kind === "activity" && t.activity_id)) && (!t.at || Date.parse(t.at) <= startMs))
     .map((t) => ({ key: `${t.kind}-${t.id}`, id: t.id, kind: t.kind, activity_id: t.activity_id, label: `${t.text}${t.at ? `, ${formatClock(Date.parse(t.at), state.profile.time_zone, state.profile.units)}` : ""}` }));
 
   async function submit(offset?: number) {
@@ -88,7 +88,6 @@ export function LogBloatingSheet({ open, onOpenChange, state, onSaved }: SheetPr
   if (advice) {
     return (
       <Sheet open={open} onOpenChange={onOpenChange} title="Saved">
-        <p>Your bloating is being recorded. Nothing in Bloat Buddy has been paused.</p>
         <Advice items={advice} />
         <Button onClick={() => onOpenChange(false)}>Done</Button>
       </Sheet>
@@ -100,16 +99,18 @@ export function LogBloatingSheet({ open, onOpenChange, state, onSaved }: SheetPr
     <Sheet open={open} onOpenChange={onOpenChange} title="Log bloating" dirty={(strength !== null || warnings.length > 0) && !save.saving} footer={<>
       <SaveStatus state={save.state} error={save.error?.code === "AMBIGUOUS_TIME" ? null : save.error} onCheck={async () => { if ((await save.check()).ok) { onSaved(); onOpenChange(false); } }} />
       <Button size="lg" onClick={() => submit()} disabled={strength === null || timeMissing(when) || save.saving}>{save.saving ? "Saving…" : "Save"}</Button>
-      {strength === null && <Caption className="text-center">Choose a strength to save.</Caption>}
     </>}>
       <div className="flex flex-col gap-3">
         <p className="t-body-strong">{question("EP-01").prompt}</p>
         <StrengthScale name="Strength, 1 to 10" value={strength} onChange={setStrength} />
-        <Caption>This is how it feels to you. It is a record, not a danger scale.</Caption>
+        <details className="text-sm">
+          <summary className="cursor-pointer py-2 font-semibold">About this rating</summary>
+          <Caption>This is how it feels to you. It is a record, not a danger scale.</Caption>
+        </details>
       </div>
       <div className="flex flex-col gap-3">
         <p className="t-body-strong">{question("EP-02").prompt}</p>
-        <TimePick name="When did it start?" value={when} onChange={setWhen} labels={{ exact: "Earlier" }} />
+        <TimePick name="When did it start?" value={when} onChange={setWhen} labels={{ exact: "Earlier" }} day={entryDay} />
       </div>
       <WarningChips value={warnings} onChange={setWarnings} country={state.profile.country} />
       {pro ? (

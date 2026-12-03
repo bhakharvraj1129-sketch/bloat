@@ -45,6 +45,7 @@ test("hosted: the four reported defects are fixed (phone in Los Angeles, account
 
   // B3: Patterns on the first day.
   await page.goto("/insights");
+  await page.getByText("How comparisons work", { exact: true }).click();
   const caption = page.getByText("groups examined; differences can appear by chance.");
   await expect(caption).toBeVisible({ timeout: 30000 });
   await expect(caption).toContainText("No finished days yet.");

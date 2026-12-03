@@ -1,4 +1,5 @@
 import { expect, test, type BrowserContext, type Page } from "@playwright/test";
+import { execFileSync } from "node:child_process";
 import { anon, srvRpc } from "../api/helpers";
 
 const password = "synthetic-password-1";
@@ -81,7 +82,7 @@ test("Profile confirms writes, preserves a failed draft, and isolates two accoun
     await expect(field).toHaveValue("Alex");
     await expect(page.getByText("Preferred name saved.")).toHaveCount(0);
     await page.unroute("**/v1/me/profile");
-    await page.getByRole("button", { name: "Save", exact: true }).click();
+    await page.getByRole("button", { name: "Retry", exact: true }).click();
     await expect(page.getByText("Preferred name saved.")).toBeVisible();
     await page.reload();
     await expect(field).toHaveValue("Alex");
@@ -376,4 +377,62 @@ test("Desktop diary dates work with a mouse and keyboard without hiding Log", as
   await expect(page.getByRole("dialog", { name: "What do you want to log?" })).toBeVisible();
   await page.keyboard.press("Escape");
   await expect(page.getByRole("button", { name: "Log for today", exact: true })).toBeFocused();
+});
+
+test("the diary preserves the selected day through a historical meal save, detail view, edit and refresh", async ({ context }) => {
+  const { page, email } = await account(context);
+  execFileSync("docker", ["exec", "supabase_db_bloat", "psql", "-U", "postgres", "-tAc",
+    `update public.profiles set created_at = now() - interval '10 days' where user_id = (select id from auth.users where email = '${email}')`,
+  ]);
+  const state = await (await request(page, "GET", "/v1/me/state")).json();
+  const prior = new Date(`${state.today.date}T12:00:00Z`);
+  prior.setUTCDate(prior.getUTCDate() - 1);
+  const date = prior.toISOString().slice(0, 10);
+  await page.goto("/history");
+  await expect(page.getByText("Nothing logged on this day")).toBeVisible();
+
+  // A past diary entry is entered with an explicit wall-clock time.
+  await page.getByRole("button", { name: "Previous day" }).click();
+  await page.getByRole("link", { name: "Add entry" }).click();
+  await page.getByRole("button", { name: "Meal", exact: true }).click();
+  const meal = page.getByRole("dialog", { name: "Add meal" });
+  await meal.getByLabel("What did you have?").fill("Fictional soup");
+  await expect(meal.getByRole("button", { name: "Save meal", exact: true })).toBeDisabled();
+  await meal.getByLabel(`Time on ${date}`).fill("12:45");
+  const saved = page.waitForResponse((response) => response.url().endsWith("/v1/meals") && response.request().method() === "POST");
+  await meal.getByRole("button", { name: "Save meal", exact: true }).click();
+  const receipt = await saved;
+  expect(receipt.status()).toBe(201);
+  const { meal: record } = await receipt.json();
+  await expect(meal).toBeHidden();
+  expect((await (await request(page, "GET", `/v1/days/${date}`)).json()).meals.map((entry: { id: string }) => entry.id)).toContain(record.id);
+
+  for (const [index, hour] of ["07", "08", "09", "10", "11"].entries()) {
+    const earlier = await request(page, "POST", "/v1/meals", {
+      save_key: crypto.randomUUID(), dish_text: `Earlier meal ${index + 1}`,
+      eaten: { mode: "exact", local: `${date}T${hour}:00`, zone: "America/New_York" },
+    });
+    expect(earlier.status()).toBe(201);
+  }
+  await page.setViewportSize({ width: 390, height: 620 });
+  await page.goto(`/history?date=${date}`);
+  const diary = page.getByRole("region", { name: "Selected day entries" });
+  const view = diary.getByRole("link", { name: "View Fictional soup" });
+  await view.scrollIntoViewIfNeeded();
+  const position = await page.evaluate(() => window.scrollY);
+  expect(position).toBeGreaterThan(0);
+  await view.click();
+  await expect(page).toHaveURL(new RegExp(`/day/${date}#entry-${record.id}$`));
+  await page.goBack();
+  await expect(diary.getByText("Fictional soup")).toBeVisible();
+  await expect.poll(async () => Math.abs(await page.evaluate(() => window.scrollY) - position)).toBeLessThan(12);
+  await expect(page.getByLabel("Find a day")).toHaveValue(date);
+  await diary.getByRole("button", { name: "Edit Fictional soup" }).click();
+  const edit = page.getByRole("dialog", { name: "Edit meal" });
+  await edit.getByLabel("What did you have?").fill("Fictional tomato soup");
+  await edit.getByRole("button", { name: "Save changes" }).click();
+  await expect(diary.getByText("Fictional tomato soup")).toBeVisible();
+  await page.reload();
+  await expect(diary.getByText("Fictional tomato soup")).toBeVisible();
+  await expect(page.getByLabel("Find a day")).toHaveValue(date);
 });

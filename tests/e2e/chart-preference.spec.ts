@@ -156,7 +156,7 @@ test.describe("Hide charts is per account", () => {
     await page.getByRole("link", { name: "Preferences" }).click();
     const box = page.getByRole("checkbox", { name: "Hide charts" });
     await box.click(); // (not check(): the refused save can untick it before Playwright looks)
-    await expect(page.getByText("Something went wrong. Nothing was saved.").first()).toBeVisible({ timeout: 20000 });
+    await expect(page.getByText("Couldn’t save. Try again.").first()).toBeVisible({ timeout: 20000 });
     await expect(box).not.toBeChecked();
     await openToday(page, today);
     await expect(chart(page)).toBeVisible({ timeout: 20000 });

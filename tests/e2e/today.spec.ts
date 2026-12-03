@@ -153,6 +153,7 @@ test.describe("T2 and T3: inline saves on Today keep keyboard focus; the score r
     await expect(page.getByRole("button", { name: "Log", exact: true })).toBeFocused();
     await expect(notice(page, "bloating")).toHaveText("Noted: no bloating so far today.");
     // Design v3 (D43): no number in this state; the day ribbon says it in words, and nothing shows "?".
+    await page.getByText("Day details", { exact: true }).click();
     await expect(page.getByRole("img", { name: /^Today: No bloating noted up to / })).toBeVisible();
     await expect(page.getByText("?", { exact: true })).toHaveCount(0);
     await expect(page.getByText("No bloating entry yet.")).toHaveCount(0);
@@ -169,6 +170,7 @@ test.describe("T2 and T3: inline saves on Today keep keyboard focus; the score r
     }
     expect((await c.api("POST", "/v1/experiments", { key: "eat_more_slowly" })).status).toBeLessThan(300);
     await c.page.goto("/today");
+    await c.page.getByText("Day details", { exact: true }).click();
     await tabTo(c.page, c.page.getByRole("button", { name: "Partly", exact: true }));
     await c.page.keyboard.press("Enter");
     await expect(c.page.getByText("Today's answer is saved.")).toBeVisible({ timeout: 20000 });
@@ -184,6 +186,7 @@ test.describe("T2 and T3: inline saves on Today keep keyboard focus; the score r
       expect((await c.api("PUT", `/v1/days/${d}/activities`, { taps: [{ activity_id: "ACT-03" }] }, new Date(`${d}T20:00:00-05:00`).toISOString())).status).toBeLessThan(300);
     }
     await c.page.goto("/today");
+    await c.page.getByText("Day details", { exact: true }).click();
     await expect(c.page.getByText("Next best log")).toBeVisible();
     await tabTo(c.page, c.page.getByRole("button", { name: "Not useful" }));
     await c.page.keyboard.press("Enter");
@@ -204,7 +207,7 @@ test.describe("T4: a typed time that is empty cannot be sent, and the field says
     await log.getByRole("radio", { name: "4", exact: true }).click();
     await log.getByRole("radio", { name: "Earlier" }).click();
     await log.locator('input[type="datetime-local"]').fill("");
-    await expect(log.getByText("Choose a date and time to save.")).toBeVisible();
+    await expect(log.getByText("Enter a date and time.")).toBeVisible();
     await expect(log.getByRole("button", { name: "Save" })).toBeDisabled();
     await log.getByRole("radio", { name: "Now" }).click();
     await expect(log.getByRole("button", { name: "Save" })).toBeEnabled();
@@ -217,7 +220,7 @@ test.describe("T4: a typed time that is empty cannot be sent, and the field says
     await meal.getByLabel("What did you have?").fill("soup");
     await meal.getByRole("radio", { name: "Choose time" }).click();
     await meal.locator('input[type="datetime-local"]').fill("");
-    await expect(meal.getByText("Choose a date and time to save.")).toBeVisible();
+    await expect(meal.getByText("Enter a date and time.")).toBeVisible();
     await expect(meal.getByRole("button", { name: "Save meal" })).toBeDisabled();
     await meal.getByRole("radio", { name: "Now", exact: true }).click();
     await meal.getByRole("button", { name: "Save meal" }).click();
@@ -228,7 +231,7 @@ test.describe("T4: a typed time that is empty cannot be sent, and the field says
     const edit = page.getByRole("dialog", { name: "Edit meal" });
     await edit.getByRole("radio", { name: "Choose time" }).click();
     await edit.locator('input[type="datetime-local"]').fill("");
-    await expect(edit.getByText("Choose a date and time to save.")).toBeVisible();
+    await expect(edit.getByText("Enter a date and time.")).toBeVisible();
     await expect(edit.getByRole("button", { name: "Save changes" })).toBeDisabled();
   });
 });
@@ -245,9 +248,11 @@ test.describe("Today ribbon access and pending-sheet safety", () => {
     const pro = await account(context, true);
     expect((await pro.api("POST", `/v1/days/${pro.today}/no-bloating-so-far`)).status).toBeLessThan(300);
     await pro.page.goto("/today");
+    await pro.page.getByText("Day details", { exact: true }).click();
     await expect(pro.page.getByRole("img", { name: /^Today: No bloating noted up to / })).toBeVisible();
     expect((await pro.api("PATCH", "/v1/me/profile", { hide_charts: true })).status).toBeLessThan(300);
     await pro.page.reload();
+    await pro.page.getByText("Day details", { exact: true }).click();
     await expect(pro.page.getByText(/^No bloating noted up to /)).toBeVisible();
     await expect(pro.page.getByRole("img", { name: /^Today:/ })).toHaveCount(0);
     await pro.page.getByRole("button", { name: "Show as a table" }).click();
@@ -275,7 +280,8 @@ test.describe("Today ribbon access and pending-sheet safety", () => {
     await expect(meal).toBeVisible();
     await expect(meal.getByRole("button", { name: "Close", exact: true })).toBeDisabled();
     release();
-    await expect(meal.getByText("Try again.", { exact: true })).toBeVisible();
+    await expect(meal.getByText("Couldn’t save. Try again.", { exact: true })).toBeVisible();
+    await expect(meal.getByRole("button", { name: "Retry" })).toBeEnabled();
     await expect(meal.getByLabel("What did you have?")).toHaveValue("Synthetic lunch");
     await expect(meal.getByRole("button", { name: "Close", exact: true })).toBeEnabled();
   });
@@ -349,8 +355,8 @@ test.describe("Redesign: log button, week strip, theme and Patterns progress", (
   test("Patterns before anything is compared: real progress, and the waiting list is folded", async ({ context }) => {
     const { page } = await account(context, true);
     await page.goto("/insights");
-    await expect(page.getByRole("heading", { name: "Not enough data yet" })).toBeVisible({ timeout: 20000 });
-    await expect(page.getByRole("img", { name: "0 of 14 confirmed days" })).toBeVisible();
+    await expect(page.getByText("Not enough records to compare yet")).toBeVisible({ timeout: 20000 });
+    await expect(page.getByText(/^0 confirmed days/)).toBeVisible();
     const fold = page.locator("details").filter({ has: page.locator("summary").filter({ hasText: /waits? for more days/ }) });
     await expect(fold).not.toHaveAttribute("open", "");
     await fold.locator("summary").click();
@@ -418,7 +424,7 @@ for (const reducedMotion of ["reduce", "no-preference"] as const) {
       await expect(page.getByRole("heading", { level: 1 })).toHaveText(/Nov 30/);
       await strip.getByRole("button", { name: "Previous day" }).click();
       await expect(page.getByRole("heading", { level: 1 })).toHaveText(/Nov 29/);
-      await expect(page.getByText("Nothing logged this day")).toBeVisible();
+      await expect(page.getByText("Nothing logged on this day")).toBeVisible();
       release();
       await expect(selected).toHaveAttribute("data-date", "2026-11-29");
       await expect(selected).toBeInViewport();

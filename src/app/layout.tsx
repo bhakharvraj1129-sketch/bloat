@@ -9,7 +9,7 @@ import { PwaRegister } from "@/components/pwa";
 import { LeaveGuard, NavTracker } from "@/components/nav";
 import { THEME_KEY } from "@/lib/client/theme";
 import { MOTION_KEY } from "@/lib/motion";
-import { MotionPrefs, OpeningDone } from "@/components/motion-prefs";
+import { MotionPrefs } from "@/components/motion-prefs";
 import { AppToaster } from "@/components/toaster";
 
 // Fonts are bundled with the app (no font service), so nothing is fetched from elsewhere.
@@ -35,10 +35,8 @@ export const viewport: Viewport = {
 // Stored on this device only (no health data). "system" (the default) follows the device setting.
 // It also marks that scripts run ("js"), so start-page sections are only hidden for their scroll reveal
 // when the reveal can actually play; without scripts everything is simply shown.
-// The same goes for Reduce motion chosen in You ("bb-motion"): set before the first paint, so nothing that
-// should stay still ever starts moving. Last, the first page of a visit in this tab gets data-opening for the
-// logo reveal (once per tab; if session storage is blocked there is simply no reveal).
-const THEME_SCRIPT = `document.documentElement.classList.add("js");try{var t=localStorage.getItem(${JSON.stringify(THEME_KEY)});if(t==="light"||t==="dark")document.documentElement.dataset.theme=t;if(localStorage.getItem(${JSON.stringify(MOTION_KEY)})==="reduce")document.documentElement.dataset.motion="reduce";}catch(e){}try{if(!sessionStorage.getItem("bb-opened")){sessionStorage.setItem("bb-opened","1");document.documentElement.dataset.opening="1";}}catch(e){}`;
+// Apply the Reduce Motion preference from You before first paint.
+const THEME_SCRIPT = `document.documentElement.classList.add("js");try{var t=localStorage.getItem(${JSON.stringify(THEME_KEY)});if(t==="light"||t==="dark")document.documentElement.dataset.theme=t;if(localStorage.getItem(${JSON.stringify(MOTION_KEY)})==="reduce")document.documentElement.dataset.motion="reduce";}catch(e){}`;
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
@@ -51,7 +49,6 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         <Suspense fallback={null}><NavTracker /></Suspense>
         <LeaveGuard />
         <PwaRegister />
-        <OpeningDone />
         <AppToaster />
       </body>
     </html>

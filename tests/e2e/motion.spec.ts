@@ -102,7 +102,7 @@ test.describe("motion spec", () => {
     await expect(page.getByRole("heading", { name: "History" })).toBeVisible();
     await expect(page.locator(".skeleton").first()).toBeVisible();
     await expect(page.getByRole("status").filter({ hasText: "Loading history" })).toHaveCount(1);
-    await expect(page.getByText("Your days", { exact: true })).toBeVisible({ timeout: 10000 });
+    await expect(page.getByRole("heading", { name: /day.?s diary|Today’s diary/i })).toBeVisible({ timeout: 10000 });
     await expect(page.locator(".skeleton")).toHaveCount(0);
   });
 
@@ -148,6 +148,7 @@ test.describe("motion spec", () => {
     const page = await account(context, { pro: true });
     await page.request.post("/v1/episodes", { headers: { "idempotency-key": crypto.randomUUID() }, data: { strength: 6, started: { mode: "now" } } });
     await page.goto("/history");
+    await page.getByRole("radio", { name: "Chart", exact: true }).click();
     await expect(page.getByRole("img", { name: /Daily Bloat Score for \d+ days/ })).toBeVisible({ timeout: 20000 });
     await expect(page.locator("[data-day-dot]")).toHaveCount(1);
     await expect(page.getByText("Solid: confirmed. Hollow: late review.")).toBeVisible();

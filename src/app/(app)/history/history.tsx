@@ -1,16 +1,17 @@
 "use client";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
-import { ChevronRight, Lock } from "lucide-react";
-import { Button, Caption, Empty, ErrorState, Field, Label, Loading, ProTag, ScoreBadge, Screen, StatTile, inputClass, useWide } from "@/components/ui";
+import dynamic from "next/dynamic";
+import { ChevronLeft, ChevronRight, Lock } from "lucide-react";
+import { Caption, Empty, ErrorState, IconButton, Label, Loading, ProTag, ScoreBadge, Screen, inputClass } from "@/components/ui";
 import { DoctorLineBox, type DoctorLineData } from "@/components/doctorline";
 import { ReportLinks, type ProHistoryData } from "@/components/history-pro";
 import { HistoryOverview } from "@/components/history-overview";
-import { HistoryDayPanel } from "@/components/history-day-panel";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useLoad } from "@/lib/client/hooks";
-import { formatDate, isDate } from "@/lib/time";
-import { SmoothList } from "@/components/glide";
+import { addDays, formatDate, isDate } from "@/lib/time";
+import type { DayData } from "../day/[date]/day";
+
+const DayDetailContent = dynamic(() => import("../day/[date]/day").then((module) => module.DayDetailContent), { loading: () => <Loading what="Loading diary entries" /> });
 
 export type DayRow = {
   date: string; status: "UNKNOWN" | "PROVISIONAL" | "CONFIRMED" | "LATE" | "CONFLICT"; score: number | null; highest_logged: number | null;
@@ -29,101 +30,90 @@ export function statusText(d: DayRow): string {
   return "Nothing logged";
 }
 
-const LOCKED = [
-  ["Chart and 7-day average", "Your daily scores as a chart."],
-  ["Possible triggers", "Foods and habits compared with your scores, with day counts."],
-  ["Weekly report and Your journey", "Your records summed up, and a report for your doctor."],
-];
+function HistoryDiary({ date }: { date: string }) {
+  const load = useLoad<DayData>(`/v1/days/${date}`);
+  const ready = load.data?.date === date;
+  useEffect(() => {
+    if (!ready) return;
+    const position = window.history.state?.diaryPosition as { date: string; top: number } | undefined;
+    if (position?.date !== date) return;
+    const frame = requestAnimationFrame(() => {
+      window.scrollTo({ top: position.top, behavior: "instant" });
+      window.history.replaceState({ ...window.history.state, diaryPosition: null }, "");
+    });
+    return () => cancelAnimationFrame(frame);
+  }, [date, ready]);
+  return <DayDetailContent date={date} load={load} embedded compact onView={() => {
+    window.history.replaceState({ ...window.history.state, diaryPosition: { date, top: window.scrollY } }, "");
+  }} />;
+}
 
-// Screen 26, laid out as design v3 (D43): figures first, the NHS note, then one card with the days as a chart,
-// a month calendar or a list. Free: the list and the figures it can have; Pro adds the chart, average and reports.
 export function History() {
   const { data, error, loading, reload } = useLoad<Data>("/v1/history");
-  const wide = useWide();
-  const router = useRouter();
   const [day, setDay] = useState(() => typeof window === "undefined" ? "" : new URLSearchParams(window.location.search).get("date") ?? "");
-  const [picked, setPicked] = useState<DayRow | null>(null);
   if (loading && !data) return <Screen title="History"><Loading what="Loading history" /></Screen>;
   if (error && !data) return <Screen title="History"><ErrorState error={error} onRetry={reload} /></Screen>;
   if (!data) return null;
-  const anything = data.days.some((d) => d.status !== "UNKNOWN" || d.meals > 0);
-  // Counted from the account's first day (the list itself shows the last 30 days).
-  const first = data.started ?? data.days[data.days.length - 1]?.date ?? data.today;
-  const total = Math.round((Date.parse(`${data.today}T12:00:00Z`) - Date.parse(`${first}T12:00:00Z`)) / 86_400_000) + 1;
-  const avg = data.pro?.seven_day_average;
-  const usual = data.pro?.your_usual;
+  const first = data.started ?? data.days.at(-1)?.date ?? data.today;
+  const selected = isDate(day) && day >= first && day <= data.today ? day : data.today;
+  const logged = data.days.filter((d) => d.status !== "UNKNOWN" || d.meals > 0 || d.episodes > 0);
   const rememberDay = (date: string) => {
     const url = new URL(window.location.href);
     url.searchParams.set("date", date);
     window.history.replaceState(null, "", url);
   };
-  const list = (
-    <section aria-labelledby="days" className="flex flex-col gap-2">
-      <Label id="days" heading>Your days</Label>
-      {!anything ? (
-        <Empty title="No days yet">Log bloating or a meal to start your history.</Empty>
-      ) : (
-        <div className="@container">
-          <SmoothList>
-            {data.days.map((d) => (
-              <li key={d.date} className="border-b border-line last:border-0">
-                <Link href={`/day/${d.date}`} onNavigate={() => rememberDay(d.date)} className="flex min-h-16 items-center gap-3 rounded-sm py-2 text-ink no-underline hover:bg-subtle @max-[22rem]:flex-wrap">
-                  <ScoreBadge value={d.score ?? d.highest_logged} unknown={d.score === null} size="md" label={d.score !== null ? `Bloat Score ${d.score}` : "No confirmed score"} />
-                  <span className="flex grow flex-col">
-                    <span className="font-semibold">{formatDate(d.date, data.date_format)}{d.date === data.today ? " · today" : ""}</span>
-                    <span className="t-caption">{statusText(d)}{d.baseline ? ` · ${d.baseline} your usual` : ""}</span>
-                  </span>
-                  <span className="t-caption text-right tabular @max-[22rem]:basis-full @max-[22rem]:pl-14 @max-[22rem]:text-left">{d.episodes} {d.episodes === 1 ? "episode" : "episodes"}<br />{d.meals} {d.meals === 1 ? "meal" : "meals"}</span>
-                  <ChevronRight size={17} aria-hidden className="text-ink-muted" />
-                </Link>
-              </li>
-            ))}
-          </SmoothList>
-        </div>
-      )}
-      <Caption>A morning review confirms the Bloat Score.</Caption>
+  const select = (date: string) => {
+    if (!isDate(date) || date < first || date > data.today) return;
+    rememberDay(date);
+    setDay(date);
+  };
+  const diary = <div className="workspace-history-grid">
+    <section aria-label="Select a diary day" className="workspace-date-desk">
+      <div className="workspace-date-controls">
+        <IconButton aria-label="Previous day" disabled={selected <= first} onClick={() => select(addDays(selected, -1))}><ChevronLeft size={19} aria-hidden /></IconButton>
+        <label className="min-w-0 grow">
+          <span className="sr-only">Find a day</span>
+          <input type="date" className={`${inputClass} workspace-date-input`} min={first} max={data.today} value={selected} onChange={(event) => select(event.target.value)} />
+        </label>
+        <IconButton aria-label="Next day" disabled={selected >= data.today} onClick={() => select(addDays(selected, 1))}><ChevronRight size={19} aria-hidden /></IconButton>
+      </div>
+      <div className="flex flex-wrap items-center justify-between gap-x-3">
+        <Link href="/today" className="workspace-link">Back to Today</Link>
+        {selected !== data.today && <button type="button" className="workspace-link" onClick={() => select(data.today)}>Go to today’s diary</button>}
+      </div>
+      {logged.length > 0 && <div>
+        <p className="t-label">Dates with entries</p>
+        <ul className="workspace-date-chips" aria-label="Dates with entries">
+          {logged.slice(0, 7).map((entry) => <li key={entry.date}><button type="button" aria-current={entry.date === selected ? "date" : undefined} className="workspace-date-chip" onClick={() => select(entry.date)}>{formatDate(entry.date, data.date_format, false)}</button></li>)}
+        </ul>
+      </div>}
     </section>
-  );
-  return (
-    <Screen title="History" width={wide && data.pro ? "wide" : "page"} subtitle={`${total} ${total === 1 ? "day" : "days"} since ${formatDate(first, data.date_format)}`}>
-      <div className={wide && data.pro && !data.pro.hide_charts ? "grid grid-cols-[minmax(0,1fr)_22rem] items-start gap-6" : "contents"}>
-      <div className="flex flex-col gap-5">
-      <HistoryOverview days={data.days} today={data.today} dateFormat={data.date_format} context={data.pro?.context ?? []} list={list} charts={!!data.pro && !data.pro.hide_charts} onSelect={setPicked} />
-      <form className="journal-section flex flex-wrap items-end gap-3" onSubmit={(event) => {
-        event.preventDefault();
-        if (isDate(day) && day >= first && day <= data.today) {
-          rememberDay(day);
-          router.push(`/day/${day}`);
-        }
-      }}>
-        <div className="min-w-0 flex-1">
-          <Field label="Find a day"><input type="date" className={inputClass} min={first} max={data.today} value={day} onChange={(event) => setDay(event.target.value)} /></Field>
-        </div>
-        <Button full={false} type="submit" disabled={!isDate(day) || day < first || day > data.today}>Open day</Button>
-      </form>
-      {/* Three across on a phone; one under another when the words need the room (200% zoom, larger text). */}
-      <div className="@container"><div className={`grid gap-3 ${data.pro ? "grid-cols-3 @max-[20rem]:grid-cols-1" : "grid-cols-2 @max-[20rem]:grid-cols-1"}`}>
-        {avg && <StatTile label="7-day average" value={avg.available ? avg.value.toFixed(1) : "–"} note={avg.available ? avg.label : `Needs 4 scored days of 7. You have ${avg.days}.`} />}
-        <StatTile label="Confirmed days" value={data.progress.confirmed_days} note={`of ${total}`} />
-        {usual && <StatTile label="Your usual" value={usual.available ? usual.value : "–"} note={usual.available ? "typical day" : `after ${usual.needed} more confirmed ${usual.needed === 1 ? "day" : "days"}`} />}
-      </div></div>
-      {data.doctor_line && <DoctorLineBox line={data.doctor_line} onChanged={reload} report={!!data.pro} />}
-      {data.pro && <ReportLinks />}
-      </div>
-      {wide && data.pro && !data.pro.hide_charts && picked && <div className="sticky top-6"><HistoryDayPanel key={picked.date} day={picked} dateFormat={data.date_format} /></div>}
-      </div>
-      {data.plan === "free" && (
-        <section aria-labelledby="pro" className="flex flex-col gap-2">
-          <Label id="pro">Part of Pro</Label>
-          {LOCKED.map(([title, text]) => (
-            <Link key={title} href="/upgrade" className="flex items-center gap-3 rounded-[16px] bg-surface p-4 text-ink no-underline shadow-card">
-              <Lock size={20} strokeWidth={1.75} className="shrink-0 text-ink-muted" aria-hidden />
-              <span className="flex grow flex-col"><span className="font-semibold">{title}<ProTag /></span><span className="t-caption">{text}</span></span>
-            </Link>
-          ))}
-          <Caption>You have {data.progress.confirmed_days} confirmed {data.progress.confirmed_days === 1 ? "day" : "days"}. Pro compares days once there are enough of them.</Caption>
-        </section>
-      )}
-    </Screen>
-  );
+    <HistoryDiary key={selected} date={selected} />
+  </div>;
+  const list = <section aria-labelledby="days" className="workspace-ledger">
+    <Label id="days" heading>Your days</Label>
+    {!logged.length ? <Empty title="No days yet">Log bloating or a meal to start your history.</Empty> : <ul>
+      {logged.map((d) => <li key={d.date} className="border-b border-line last:border-0">
+        <Link href={`/day/${d.date}`} onNavigate={() => rememberDay(d.date)} className="flex min-h-16 min-w-0 items-center gap-3 py-2 text-ink no-underline hover:bg-subtle">
+          <ScoreBadge value={d.score ?? d.highest_logged} unknown={d.score === null} size="md" label={d.score !== null ? `Bloat Score ${d.score}` : "No confirmed score"} />
+          <span className="min-w-0 grow [overflow-wrap:anywhere]"><span className="block font-semibold">{formatDate(d.date, data.date_format)}</span><span className="t-caption">{statusText(d)}</span></span>
+          <ChevronRight size={17} aria-hidden className="shrink-0 text-ink-muted" />
+        </Link>
+      </li>)}
+    </ul>}
+  </section>;
+  const avg = data.pro?.seven_day_average;
+  return <Screen title="History" width="wide">
+    <HistoryOverview diary={diary} days={data.days} today={data.today} dateFormat={data.date_format} context={data.pro?.context ?? []} list={list} charts={!!data.pro && !data.pro.hide_charts} />
+    {data.doctor_line && <DoctorLineBox line={data.doctor_line} onChanged={reload} report={!!data.pro} />}
+    {data.pro ? <>
+      <details className="journal-evidence">
+        <summary>History summary</summary>
+        {avg && <Caption>7-day average · {avg.available ? avg.value.toFixed(1) : `${avg.days} of 4 scored days needed`}</Caption>}
+        <Caption>{data.progress.confirmed_days} confirmed days</Caption>
+        {data.pro.your_usual?.available && <Caption>Your usual · {data.pro.your_usual.value}</Caption>}
+      </details>
+      <ReportLinks />
+    </> : <Link href="/upgrade" className="workspace-link self-start"><Lock aria-hidden size={16} />Chart and 7-day average<ProTag /></Link>}
+  </Screen>;
 }

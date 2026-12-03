@@ -186,6 +186,29 @@ export function Sheet({ open, onOpenChange, title, children, description, dirty 
   }, [open]);
   useUnsavedGuard(open && (dirty || busy));
   const wide = useWide();
+  const content = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (!open || wide || !window.visualViewport) return;
+    const viewport = window.visualViewport;
+    const fit = () => {
+      const drawer = content.current;
+      if (!drawer) return;
+      const inset = Math.max(0, window.innerHeight - viewport.height - viewport.offsetTop);
+      if (viewport.scale === 1 && inset > 80) {
+        drawer.style.setProperty("--sheet-keyboard-bottom", `${inset}px`);
+        drawer.style.setProperty("--sheet-keyboard-height", `${viewport.height * .94}px`);
+        drawer.dataset.keyboard = "open";
+      } else {
+        drawer.style.removeProperty("--sheet-keyboard-bottom");
+        drawer.style.removeProperty("--sheet-keyboard-height");
+        delete drawer.dataset.keyboard;
+      }
+    };
+    fit();
+    viewport.addEventListener("resize", fit);
+    viewport.addEventListener("scroll", fit);
+    return () => { viewport.removeEventListener("resize", fit); viewport.removeEventListener("scroll", fit); };
+  }, [open, wide]);
 
   return (
     // Vaul bottom sheet: slides and fades in over 250ms (globals.css), can be dragged down to close
@@ -194,10 +217,11 @@ export function Sheet({ open, onOpenChange, title, children, description, dirty 
       <Drawer.Portal>
         <Drawer.Overlay className="fixed inset-0 z-40 bg-ink/40" />
         <Drawer.Content
+          ref={content}
           onEscapeKeyDown={(e) => { if (dirty || busy) { e.preventDefault(); request(false); } }}
           // The content is the scroll container, so Vaul's swipe to close works on a scrolled page too.
           className={cx("fixed z-50 flex flex-col overflow-y-auto overscroll-contain scroll-pt-24 scroll-pb-6 bg-surface shadow-float outline-none",
-            wide ? "inset-y-0 right-0 h-full w-[460px] max-w-[92vw] rounded-l-[24px]" : "inset-x-0 bottom-0 mx-auto max-h-[92dvh] w-full max-w-lg rounded-t-[26px] pb-[env(safe-area-inset-bottom)] md:max-w-xl")}
+            wide ? "inset-y-0 right-0 h-full w-[460px] max-w-[92vw] rounded-l-[24px]" : "journal-mobile-sheet inset-x-0 mx-auto w-full max-w-lg rounded-t-[26px] pb-[env(safe-area-inset-bottom)] md:max-w-xl")}
         >
           <div className="journal-sheet-title sticky top-0 z-10 border-b border-line">
             {!wide && <Drawer.Handle preventCycle className="!mt-2 !h-[5px] !w-10 !bg-edge" />}
@@ -212,7 +236,6 @@ export function Sheet({ open, onOpenChange, title, children, description, dirty 
           {confirming && (
             <div role="alert" className="rise-in mx-5 mt-2 flex flex-col gap-3 rounded-[18px] bg-subtle p-4 md:mx-7">
               <p className="t-body-strong">Close without saving?</p>
-              <Caption>What you entered here hasn&apos;t been saved yet.</Caption>
               <div className="flex flex-col gap-2">
                 <Button variant="secondary" autoFocus onClick={() => setConfirming(false)}>Keep editing</Button>
                 <Button variant="danger" onClick={() => request(false)}>Close without saving</Button>
@@ -329,7 +352,7 @@ export function SaveStatus({ state, error, onCheck }: { state: SaveState; error:
     <div role={state === "error" ? "alert" : "status"} aria-live={state === "error" ? "assertive" : "polite"} className={cx("flex flex-col gap-2", state === "error" && "rounded-sm border border-alert-edge bg-alert-tint p-3")}>
       {state === "saving" && <p className="t-caption flex items-center gap-1.5"><LoaderCircle size={14} strokeWidth={2.4} className="animate-spin" aria-hidden />Saving…</p>}
       {state === "saved" && <p className="rise-in t-caption flex items-center gap-1.5 font-semibold text-brand-text"><Check size={15} strokeWidth={2.8} aria-hidden />Saved</p>}
-      {state === "error" && <p className="t-caption text-ink">{error?.message ?? "Nothing was saved. Try again."}</p>}
+      {state === "error" && <p className="t-caption text-ink">{error && error.status < 500 && error.status >= 400 ? error.message : "Couldn’t save. Try again."}</p>}
       {state === "unknown" && (
         <>
           <p className="t-caption text-ink">Connection lost. We can&apos;t tell yet whether this was saved.</p>

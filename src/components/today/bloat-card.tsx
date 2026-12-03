@@ -10,7 +10,7 @@ function latest(samples: Reading[]): Reading | undefined {
 
 export function BloatCard({ state }: { state: State }) {
   const { today, profile, open_episode: episode } = state;
-  const clock = (at: string) => formatClock(Date.parse(at), profile.time_zone, profile.units);
+  const clock = (at: string) => formatClock(Date.parse(at), profile.time_zone, profile.units).replace(/\b(am|pm)\b/g, (period) => period.toUpperCase());
   const lastEpisode = state.timeline.findLast((entry) => entry.kind === "episode");
   const reading = episode ? latest(episode.samples) : latest(lastEpisode?.samples ?? []);
   const mark = today.provisional_zero && !episode;
@@ -20,14 +20,14 @@ export function BloatCard({ state }: { state: State }) {
 
   return (
     <section aria-labelledby="feeling" className="min-w-0 grow">
-      <h2 id="feeling" className="journal-hero-label">Bloating now</h2>
-      <div role="status" className="journal-reading">
-        <strong className="journal-reading-value">{strength === undefined ? "—" : <>{strength}<span> / 10</span></>}</strong>
+      <h2 id="feeling" className="workspace-serif">Bloating now</h2>
+      <div role="status" className="workspace-rating">
+        {strength !== undefined && <strong className="workspace-rating-number">{strength}<span> / 10</span></strong>}
         <div>
           <p className="font-semibold">{label}</p>
-          {at && <p className="journal-hero-label">Last recorded at <time dateTime={at}>{clock(at)}</time></p>}
-          {strength === undefined && episode && <p className="journal-hero-label">Strength has not been recorded.</p>}
-          {!episode && !mark && lastEpisode?.ended_at && <p className="journal-hero-label">Ended at {clock(lastEpisode.ended_at)}</p>}
+          {at && <p className="t-caption">Logged at <time dateTime={at}>{clock(at)}</time></p>}
+          {strength === undefined && episode && <p className="t-caption">Strength has not been recorded.</p>}
+          {!episode && !mark && lastEpisode?.ended_at && <p className="t-caption">Ended at {clock(lastEpisode.ended_at)}</p>}
         </div>
       </div>
     </section>

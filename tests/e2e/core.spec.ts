@@ -33,18 +33,19 @@ async function setup(page: Page) {
   await expect(page.getByRole("heading", { name: "Bloating now" })).toBeVisible({ timeout: 20000 });
 }
 
-test("Q92, Q61: sign-up shows the help page first, then setup, then Today. Q129: no third-party requests at all", async ({ page }) => {
+test("Q92, Q61: sign-up shows the help page first, then setup, then Today. Q129: no third-party requests at all", async ({ page, baseURL }) => {
   test.setTimeout(120_000);
   const outside: string[] = [];
+  const appHost = new URL(baseURL ?? "http://127.0.0.1:3100").host;
   page.on("request", (r) => {
     const host = new URL(r.url()).host;
-    if (!["127.0.0.1:3100", "127.0.0.1:54321"].includes(host) && !r.url().startsWith("data:")) outside.push(r.url());
+    if (![appHost, "127.0.0.1:54321"].includes(host) && !r.url().startsWith("data:")) outside.push(r.url());
   });
   await signUp(page);
   await setup(page);
   await expect(page.getByRole("heading", { name: "Bloating now" })).toBeVisible();
   await expect(page.getByText("No bloating entry yet.")).toBeVisible();
-  await expect(page.getByText(/0 of 14 confirmed days/)).toBeVisible();
+  await expect(page.getByRole("button", { name: "Log bloating", exact: true })).toBeEnabled();
   await expect(page.getByRole("navigation", { name: "Main" }).getByRole("link")).toHaveText(["Today", "History", "Patterns", "You"]);
   expect(outside).toEqual([]);
 });
@@ -105,7 +106,7 @@ test("log bloating with a warning sign, update it, end it, add a meal, and see i
   // Pro fields are locked for Free, with a truthful label
   await expect(sheet.getByText("How it feels, other symptoms")).toBeVisible();
   await sheet.getByRole("button", { name: "Save" }).click();
-  await expect(page.getByRole("dialog", { name: "Saved" }).getByText("Nothing in Bloat Buddy has been paused.")).toBeVisible();
+  await expect(page.getByRole("dialog", { name: "Saved" }).getByText("Contact a doctor today or go to urgent care.")).toBeVisible();
   await page.getByRole("button", { name: "Done" }).click();
   await expect(page.getByRole("region", { name: "Bloating now" })).toContainText("Ongoing");
   await expect(page.getByRole("region", { name: "Today’s entries" }).getByText("Bloating, ongoing")).toBeVisible();
@@ -139,11 +140,13 @@ test("log bloating with a warning sign, update it, end it, add a meal, and see i
 
   await page.getByRole("link", { name: "History" }).click();
   await expect(page.getByRole("heading", { name: "History" })).toBeVisible();
+  await page.getByRole("radio", { name: "List", exact: true }).click();
   await expect(page.getByText("Highest logged 8 · review to confirm")).toBeVisible();
   await expect(page.getByText("Chart and 7-day average")).toBeVisible(); // locked Pro card, truthful text
+  await page.getByRole("radio", { name: "Diary", exact: true }).click();
   const datePicker = page.getByLabel("Find a day");
   await datePicker.fill((await datePicker.getAttribute("max"))!);
-  await page.getByRole("button", { name: "Open day" }).click();
+  await page.getByRole("link", { name: "Open full day" }).click();
   await expect(page.getByText("Masala dosa, coffee")).toBeVisible();
   await expect(page.getByText(/end not known/)).toBeVisible();
   await expect(page.getByText(/Also logged: Fever/)).toBeVisible();
@@ -270,7 +273,7 @@ test("a Pro user (mock purchase) sees the ingredient check, marks items, and Pos
   await expect(page.getByRole("heading", { name: "Possible triggers" })).toBeVisible();
   await page.getByText("How comparisons work", { exact: true }).click();
   await expect(page.getByText("These are patterns in your own records, not proof of a cause.")).toBeVisible();
-  await expect(page.getByText("Not enough data yet")).toBeVisible();
+  await expect(page.getByText("Not enough records to compare yet")).toBeVisible();
   await page.goto("/cards");
   await expect(page.getByText("Why you're seeing this")).toBeVisible();
   await expect(page.getByText(/General wellness information, not medical advice/)).toBeVisible();

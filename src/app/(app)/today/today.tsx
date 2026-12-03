@@ -3,7 +3,7 @@ import Link from "next/link";
 import dynamic from "next/dynamic";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
-import { CalendarDays, ChevronLeft, UserRound, Plus, ChevronRight, Droplets } from "lucide-react";
+import { ChevronDown, ChevronLeft, Plus, ChevronRight, Droplets } from "lucide-react";
 import { Button, Caption, Card, ErrorState, Loading, SaveStatus, ScoreBadge, Screen, Sheet, cx } from "@/components/ui";
 import { CatTile, type Cat } from "@/components/cat";
 import { BloatCard } from "@/components/today/bloat-card";
@@ -11,11 +11,9 @@ import { savedToast } from "@/lib/client/feedback";
 import { rememberOpener, returnFocus } from "@/lib/client/nav";
 import { useDateRail } from "@/lib/client/date-rail";
 import { useLoad, useNow, useSave } from "@/lib/client/hooks";
-import { addDays, diffDays, formatClock, formatDate, isDate, localParts, weekday } from "@/lib/time";
+import { addDays, diffDays, formatClock, formatDate, isDate, weekday } from "@/lib/time";
 import type { State } from "@/components/today/types";
-import { ProToday } from "@/components/today/pro";
 import { question, tagLabel } from "@/lib/registry";
-import { SmoothList } from "@/components/glide";
 import type { DayData } from "../day/[date]/day";
 
 const LogBloatingSheet = dynamic(() => import("@/components/today/bloating").then((module) => module.LogBloatingSheet));
@@ -27,12 +25,13 @@ const ActivitySheet = dynamic(() => import("@/components/today/activity").then((
 const BowelSheet = dynamic(() => import("@/components/today/activity").then((module) => module.BowelSheet));
 const ExerciseSheet = dynamic(() => import("@/components/today/activity").then((module) => module.ExerciseSheet));
 const DayRibbon = dynamic(() => import("@/components/today/ribbon").then((module) => module.DayRibbon), { loading: () => null });
+const ProToday = dynamic(() => import("@/components/today/pro").then((module) => module.ProToday));
 const DayDetailContent = dynamic(() => import("../day/[date]/day").then((module) => module.DayDetailContent), { loading: () => <Loading what="Loading diary entries" /> });
 
 function PastDay({ date }: { date: string }) {
   // Start the read as soon as a date is selected, alongside the editor bundle.
   const load = useLoad<DayData>(`/v1/days/${date}`);
-  return <DayDetailContent date={date} load={load} embedded />;
+  return <DayDetailContent date={date} load={load} embedded compact />;
 }
 
 function TodayRibbon({ state }: { state: State }) {
@@ -168,7 +167,6 @@ function WeekStrip({ state, selected, select, oldest }: { state: State; selected
   );
 }
 const WEEKDAY_SHORT = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
-const daypartOf = (zone: string) => { const h = localParts(Date.now(), zone).h; return h < 12 ? "morning" : h < 17 ? "afternoon" : "evening"; };
 
 export function Today() {
   const router = useRouter();
@@ -176,8 +174,12 @@ export function Today() {
   const { data: state, error, loading, reload } = useLoad<State>("/v1/me/state");
   const [sheet, setSheetState] = useState<SheetName>(null);
   const [stillDismissed, setStillDismissed] = useState(false);
+  const [detailsOpen, setDetailsOpen] = useState(false);
+  const [logDate, setLogDate] = useState<string | null>(null);
+  const [pastRefresh, setPastRefresh] = useState(0);
+  const entryContext = useLoad<{ date: string; entry_zone: string }>(logDate ? `/v1/days/${logDate}` : null);
   const setSheet = (s: SheetName) => setSheetState(s);
-  const savedThen = (text: string) => () => { savedToast(text); reload(); };
+  const savedThen = (text: string) => () => { savedToast(text); reload(); if (logDate) setPastRefresh((n) => n + 1); };
   const none = useSave();
   const wantLog = params.get("log");
 
@@ -185,12 +187,17 @@ export function Today() {
   // The log button opens /today?log=1 (Log bloating) or ?log=choose (the chooser). Tidy the address FIRST, then
   // open: the sheet's own history step then sits on /today, so the phone's Back closes it and the next Back
   // leaves Today (interface review of 28 Nov 2026).
-  const [logPending, setLogPending] = useState<string | null>(null);
-  if (wantLog && state?.onboarded && !logPending) setLogPending(wantLog);
-  useEffect(() => { if (wantLog && logPending) router.replace("/today", { scroll: false }); }, [wantLog, logPending, router]);
+  const [logPending, setLogPending] = useState<{ kind: string; date: string | null; href: string } | null>(null);
+  if (wantLog && state?.onboarded && !logPending) {
+    const requestedDate = params.get("date");
+    const date = wantLog === "day" && requestedDate && isDate(requestedDate) && requestedDate < state.today.date && requestedDate >= addDays(state.today.date, -3650) ? requestedDate : null;
+    setLogPending({ kind: wantLog, date, href: dateHref(date ?? state.today.date, state.today.date) });
+  }
+  useEffect(() => { if (wantLog && logPending) router.replace(logPending.href, { scroll: false }); }, [wantLog, logPending, router]);
   if (!wantLog && logPending && state) {
     setLogPending(null);
-    setSheetState(logPending === "choose" ? "choose" : state.open_episode ? "ongoing" : "log");
+    setLogDate(logPending.date);
+    setSheetState(logPending.kind === "choose" || logPending.kind === "day" ? "choose" : state.open_episode ? "ongoing" : "log");
   }
   if (loading && !state) return <Screen title="Today" width="wide"><Loading what="Loading today" /></Screen>;
   if (error && !state) return <Screen title="Today" width="wide"><ErrorState error={error} onRetry={reload} /></Screen>;
@@ -202,39 +209,27 @@ export function Today() {
   const selected = requested && isDate(requested) && requested >= oldest && requested <= today.date ? requested : today.date;
   const viewingToday = selected === today.date;
   const selectDate = (date: string) => window.history.pushState(null, "", dateHref(date, today.date));
-  const sheetProps = { state, onSaved: reload };
+  const entryDay = logDate && entryContext.data?.date === logDate ? { date: logDate, zone: entryContext.data.entry_zone } : undefined;
+  const sheetProps = { state, onSaved: reload, entryDay };
   const open: SheetName = sheet ?? (viewingToday && ep?.ask_still_happening && !stillDismissed ? "still" : null);
-  const close = (o: boolean) => { if (!o) { if (open === "still") setStillDismissed(true); setSheet(null); } };
+  const close = (o: boolean) => { if (!o) { if (open === "still") setStillDismissed(true); setSheet(null); setLogDate(null); } };
   const pro = state.plan === "pro";
   const off = new Set(state.unavailable ?? []);
-  const { progress } = state;
-  const confirmed = Math.min(progress.confirmed_days, progress.confirmed_needed);
   const name = profile.preferred_name?.trim() || null;
-  const part = daypartOf(profile.time_zone);
 
-  const head = (
-    <header className="journal-masthead">
-      <div className="greet flex min-w-0 items-center justify-between gap-3">
-        <div className="min-w-0">
-          {viewingToday && <p className="t-label">{formatDate(today.date, profile.date_format)}</p>}
-          <h1 className="t-headline [overflow-wrap:anywhere]">{viewingToday ? (name ? `Hey, ${name}` : "Hey there") : formatDate(selected, profile.date_format)}</h1>
-          {viewingToday && <p className="t-caption">Good {part}{state.pro?.phase ? ` · ${state.pro.phase.label}` : ""}</p>}
-        </div>
-        <div className="flex items-center gap-2">
-          <Link href="/history" aria-label="Calendar" data-press className="app-icon-control"><CalendarDays size={19} strokeWidth={1.9} aria-hidden /></Link>
-          <Link href="/me" aria-label="You: your profile" data-press className="app-icon-control font-display font-bold">{name ? name.slice(0, 1).toUpperCase() : <UserRound size={19} strokeWidth={2} aria-hidden />}</Link>
-        </div>
-      </div>
-    </header>
-  );
+  const head = <header className="workspace-topline">
+    <h1 className="min-w-0 font-semibold [overflow-wrap:anywhere]">{viewingToday ? (name ? `Hey, ${name}` : "Hey there") : formatDate(selected, profile.date_format)}</h1>
+    {viewingToday && <time className="t-caption text-right" dateTime={today.date}>{formatDate(today.date, profile.date_format)}</time>}
+  </header>;
 
   const timeline = (
-    <section aria-labelledby="so-far" className="journal-section">
-      <div className="flex flex-wrap items-center justify-between gap-x-2"><h2 id="so-far" className="t-title">Today’s entries</h2>{state.timeline.length > 0 && <Link href={`/day/${today.date}`} className="inline-flex min-h-11 items-center text-sm font-semibold text-brand-text">Edit today&apos;s entries</Link>}</div>
-      {state.timeline.length === 0 ? <Caption className="py-3">Your logs will appear here.</Caption> : <SmoothList className="@container journal-timeline">
+    <section aria-labelledby="so-far" className="workspace-ledger">
+      <div className="flex flex-wrap items-center justify-between gap-x-2"><h2 id="so-far" className="workspace-serif">Today’s entries</h2>{state.timeline.length > 0 && <Link href={`/day/${today.date}`} className="inline-flex min-h-11 items-center text-sm font-semibold text-brand-text">Edit today&apos;s entries</Link>}</div>
+      {state.timeline.length === 0 ? <Caption className="py-3">Nothing logged today.</Caption> : <ol className="@container journal-timeline">
           {state.timeline.map((t) => (
             // At 200% zoom or larger text the time goes above its card, so nothing runs off the screen.
-            <li key={`${t.kind}-${t.id}`} className="flex items-center justify-between gap-2 border-b border-line py-2.5 last:border-b-0 @max-[16rem]:flex-wrap">
+            <li key={`${t.kind}-${t.id}`} className="ledger-line">
+              <span className="ledger-time">{t.at ? formatClock(Date.parse(t.at), profile.time_zone, profile.units) : "Time not recorded"}</span>
               <div className="flex min-w-0 grow flex-wrap items-center gap-2 [overflow-wrap:anywhere]">
                 <CatTile cat={t.kind === "episode" ? "bloat" : t.kind === "meal" ? "meal" : t.kind === "bowel" ? "bowel" : "move"} />
                 <div className="min-w-0 grow">
@@ -243,10 +238,9 @@ export function Today() {
                 </div>
                 {t.kind === "episode" && <ScoreBadge size="sm" value={t.strongest ?? null} label={t.strongest ? `Strongest ${t.strongest}` : "No strength"} />}
               </div>
-              <span className="text-right text-[0.8125rem] font-semibold text-ink-muted tabular">{t.at ? formatClock(Date.parse(t.at), profile.time_zone, profile.units) : "Time not recorded"}</span>
             </li>
           ))}
-      </SmoothList>}
+      </ol>}
     </section>
   );
 
@@ -262,53 +256,64 @@ export function Today() {
     <Screen title="" width="wide" bare>
       {state.paused && <Card><p className="t-body-strong">Pro is paused</p><Caption>Your records are kept and free logging keeps working. <Link href="/me/plan">Resume in Plan</Link></Caption></Card>}
       {!!state.consents_due?.length && <Reconfirm due={state.consents_due} onDone={() => { savedToast("Confirmed. Thank you."); reload(); }} />}
-      <div className="flex min-w-0 flex-col gap-5">
+      <div className="workspace-canvas">
         {head}
         {viewingToday ? <>
-          <div className="journal-hero journal-today-hero">
+          <div className="today-reading-panel">
             <BloatCard state={state} />
-            <Button size="lg" full={false} className="journal-hero-action" data-focus-key="today-bloating" onClick={() => setSheet("choose")}><Plus size={20} aria-hidden /> Log</Button>
+            <div className="workspace-log-buttons">
+              <Button size="lg" onClick={() => setSheet(ep ? "ongoing" : "log")}><Plus size={19} aria-hidden />Log bloating</Button>
+              <Button size="lg" full={false} data-focus-key="today-bloating" aria-label="Log" title="Log another entry" onClick={() => setSheet("choose")}><ChevronDown size={20} aria-hidden /></Button>
+            </div>
           </div>
-          <WeekStrip state={state} selected={selected} select={selectDate} oldest={oldest} />
-          {timeline}
-          <Card as="section" aria-labelledby="day-summary" className="flex flex-col gap-2">
-            <h2 id="day-summary" className="t-section">Day summary</h2>
-            <p>Bloat Score <span className="t-caption">· Set in tomorrow’s review</span></p>
-            {today.highest_logged !== null && <Caption>Highest strength recorded: {today.highest_logged} / 10</Caption>}
-            {profile.logging_mode === "keep_an_eye" && <Caption>Watching {profile.watched_groups.map(tagLabel).join(", ")}. Meal logging is optional.</Caption>}
-            {state.pending_review && <Link href={`/review/${state.pending_review.date}`} className="inline-flex min-h-11 items-center font-semibold">Review yesterday</Link>}
-          </Card>
-          {pro && <TodayRibbon state={state} />}
-          {!pro && confirmed < progress.confirmed_needed && <Caption>{confirmed} of {progress.confirmed_needed} confirmed days toward your first patterns</Caption>}
-          {pro && <ProToday state={state} onChanged={reload} />}
+          <div className="workspace-today-grid">
+            <WeekStrip state={state} selected={selected} select={selectDate} oldest={oldest} />
+            {timeline}
+          </div>
+          {state.pending_review && <Link href={`/review/${state.pending_review.date}`} className="inline-flex min-h-11 items-center self-start font-semibold">Review yesterday</Link>}
+          <details className="journal-evidence" onToggle={(event) => setDetailsOpen(event.currentTarget.open)}>
+            <summary>Day details</summary>
+            <div className="flex flex-col gap-4 pb-4">
+              <section aria-labelledby="day-summary" className="flex flex-col gap-1">
+                <h2 id="day-summary" className="t-section">Day summary</h2>
+                <Caption>Bloat Score is set in the daily review.</Caption>
+                {today.highest_logged !== null && <Caption>Highest strength recorded: {today.highest_logged} / 10</Caption>}
+                {profile.logging_mode === "keep_an_eye" && <Caption>Watching {profile.watched_groups.map(tagLabel).join(", ")}.</Caption>}
+              </section>
+              {pro && detailsOpen && <TodayRibbon state={state} />}
+              {pro && detailsOpen && <ProToday state={state} onChanged={reload} />}
+            </div>
+          </details>
         </> : <>
           <WeekStrip state={state} selected={selected} select={selectDate} oldest={oldest} />
           <Button variant="secondary" full={false} className="self-start" onClick={() => setSheet("choose")}><Plus size={18} aria-hidden /> Log for today</Button>
-          <PastDay key={selected} date={selected} />
+          <PastDay key={`${selected}-${pastRefresh}`} date={selected} />
         </>}
       </div>
 
       {/* Sheets are mounted only while open, so each one starts with a clean form. */}
       {open === "choose" && (
         <Sheet open onOpenChange={close} title="What do you want to log?">
-          <Caption>Log for today · {formatDate(today.date, profile.date_format)}</Caption>
+          <Caption>{logDate ? "Add entry for" : "Log for today ·"} {formatDate(logDate ?? today.date, profile.date_format)}</Caption>
+          {logDate && !entryDay ? entryContext.error ? <ErrorState error={entryContext.error} onRetry={entryContext.reload} /> : <Loading /> : <>
           <div className="grid grid-cols-1 gap-2 min-[360px]:grid-cols-2">
             {([["bloat", ep ? "Bloating now" : today.episodes ? "I feel bloated again" : "Bloating", ep ? "ongoing" : "log"], ["meal", "Meal", "meal"], ["move", "Activity", "activity"], ...(pro ? [["bowel", "Bowel movement", "bowel"], ["exercise", "Exercise", "exercise"]] : [])] as Array<[Cat, string, SheetName]>)
-              .filter(([, , k]) => !(k === "exercise" && off.has("exercise_log")))
+              .filter(([, , k]) => !(k === "exercise" && off.has("exercise_log")) && !(logDate && k === "ongoing"))
               .map(([cat, label, k]) => (
                 <button key={label} type="button" onClick={() => setSheet(k)} className="flex min-h-16 min-w-0 items-center gap-2 rounded-md border border-line bg-subtle p-3 text-left font-semibold text-ink hover:border-control hover:bg-surface"><CatTile cat={cat} />{label}</button>
               ))}
-            {state.cycle_context && !off.has("cycle_logging") && (
+            {!logDate && state.cycle_context && !off.has("cycle_logging") && (
               <Link href="/periods" className="flex min-h-16 min-w-0 items-center gap-2 rounded-md border border-line bg-subtle p-3 font-semibold text-ink no-underline hover:border-control hover:bg-surface">
                 <span className="grid size-11 shrink-0 place-items-center rounded-sm bg-pattern-tint text-pattern"><Droplets size={20} aria-hidden /></span>Period
               </Link>
             )}
           </div>
-          {!ep && !today.provisional_zero && today.episodes === 0 && <>
+          {!logDate && !ep && !today.provisional_zero && today.episodes === 0 && <>
             <Button variant="secondary" disabled={none.saving || none.state === "unknown"} onClick={saveNoBloating}>No bloating so far today</Button>
             <SaveStatus state={none.state} error={none.error} onCheck={async () => {
               if ((await none.check()).ok) { savedToast("Noted: no bloating so far today."); setSheet(null); reload(); }
             }} />
+          </>}
           </>}
         </Sheet>
       )}
@@ -317,7 +322,7 @@ export function Today() {
       {(open === "end" || open === "end-earlier") && <EndSheet open earlier={open === "end-earlier"} onOpenChange={close} {...sheetProps} />}
       {open === "still" && <StillHappeningSheet open onOpenChange={close} {...sheetProps} onEnd={() => { setStillDismissed(true); setSheet("end-earlier"); }} />}
       {open === "meal" && <MealSheet open onOpenChange={close} {...sheetProps} onSaved={(t) => savedThen(t)()} />}
-      {open === "activity" && <ActivitySheet open onOpenChange={close} {...sheetProps} onSaved={savedThen("Activity saved.")} onExercise={() => setSheet("exercise")} />}
+      {open === "activity" && <ActivitySheet open onOpenChange={close} {...sheetProps} onSaved={savedThen("Activity saved.")} onExercise={() => { setLogDate(logDate); setSheet("exercise"); }} />}
       {open === "exercise" && <ExerciseSheet open onOpenChange={close} {...sheetProps} onSaved={savedThen("Exercise saved.")} />}
       {open === "bowel" && <BowelSheet open onOpenChange={close} {...sheetProps} onSaved={savedThen("Bowel movement saved.")} />}
     </Screen>

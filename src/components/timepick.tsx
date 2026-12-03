@@ -9,6 +9,11 @@ export type TimeValue =
   | { mode: "exact" | "approximate"; local: string; zone: string; offset_min?: number }
   | { mode: "unknown" };
 
+export type EntryDay = { date: string; zone: string };
+export const entryTime = (zone: string, day?: EntryDay): TimeValue => day
+  ? { mode: "exact", local: "", zone: day.zone }
+  : { mode: "now", zone };
+
 /** The current wall-clock time, in `zone` when given, otherwise in this device's zone. */
 function nowLocal(zone?: string): string {
   const p = (n: number) => String(n).padStart(2, "0");
@@ -32,10 +37,23 @@ type Props = {
   name: string;
   /** The time zone a typed time is in (and "now" for the latest allowed time). Defaults to this device's zone. */
   zone?: string;
+  day?: EntryDay;
 };
 
 /** Now / choose a time / roughly / I don't know. Times are never guessed for the user. */
-export function TimePick({ value, onChange, labels = {}, allowApproximate = true, allowUnknown = false, name, zone: inZone }: Props) {
+export function TimePick({ value, onChange, labels = {}, allowApproximate = true, allowUnknown = false, name, zone: inZone, day }: Props) {
+  if (day) {
+    const exact = value.mode !== "approximate";
+    const time = "local" in value ? value.local.split("T")[1] ?? "" : "";
+    const saveTime = (value: string, approximate: boolean) => onChange({ mode: approximate ? "approximate" : "exact", local: value ? `${day.date}T${value}` : "", zone: day.zone });
+    return <div className="flex min-w-0 flex-col gap-3">
+      <label className="flex min-w-0 flex-col gap-1 text-sm font-semibold">
+        Time on {day.date}
+        <input className={inputClass} type="time" required value={time} onChange={(event) => saveTime(event.target.value, !exact)} />
+      </label>
+      {allowApproximate && <label className="flex min-h-11 items-center gap-2"><input type="checkbox" checked={!exact} onChange={(event) => saveTime(time, event.target.checked)} />Approximate time</label>}
+    </div>;
+  }
   const zone = inZone ?? deviceZone();
   const pick = (mode: "exact" | "approximate") => onChange({ mode, local: "local" in value ? value.local : nowLocal(inZone), zone });
   return (
@@ -49,10 +67,10 @@ export function TimePick({ value, onChange, labels = {}, allowApproximate = true
       {(value.mode === "exact" || value.mode === "approximate") && (
         <div className="flex flex-col gap-2">
           <label className="flex flex-col gap-2">
-            <span className="t-caption">{value.mode === "approximate" ? "About when? Your best estimate is fine; it is saved as approximate." : "Date and time"}</span>
+            <span className="t-caption">{value.mode === "approximate" ? "Approximate date and time" : "Date and time"}</span>
             <input type="datetime-local" className={inputClass} value={value.local} max={nowLocal(inZone)} onChange={(e) => onChange({ mode: value.mode, local: e.target.value, zone })} />
           </label>
-          {!value.local && <Caption>Choose a date and time to save.</Caption>}
+          {!value.local && <Caption>Enter a date and time.</Caption>}
         </div>
       )}
     </div>

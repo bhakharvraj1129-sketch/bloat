@@ -309,8 +309,6 @@ html[data-motion-paused] .ticker-track, html[data-motion-paused] .hero-pattern, 
 :root[data-motion="reduce"] .steps-line { transform: none; }
 :root[data-motion="reduce"] :is(.bento-bars > span, .bento-sun, .bento-page, .bento-lock path.shackle, .bento-tick) { transform: none; opacity: 1; }
 /* A small first-visit reveal. The page is readable and ready throughout. */
-:root[data-opening] :is(.app-shell, .logo-tile, .logo-name) { animation: app-opening var(--dur-base) var(--ease-out) both; }
-@keyframes app-opening { from { opacity: .82; } to { opacity: 1; } }
 
 .app-icon-control {
   display: inline-grid;
@@ -375,11 +373,6 @@ details[open]::details-content { block-size: auto; }
 .journal-hero :focus-visible { outline-color: var(--journal-on-panel); }
 .journal-hero-label, .journal-hero .t-caption { color: var(--journal-panel-quiet); font-size: .8125rem; line-height: 1.25rem; }
 .journal-hero-label:is(h2) { font-size: 1rem; font-weight: 650; }
-.journal-today-hero { display: flex; flex-wrap: wrap; align-items: flex-end; gap: .75rem 1.25rem; }
-.journal-today-hero section { flex-basis: min(12rem, 100%); }
-.journal-reading { display: flex; flex-wrap: wrap; align-items: center; gap: .25rem 1rem; padding-top: .25rem; }
-.journal-reading-value { font: 750 clamp(2.75rem, 10vw, 4.5rem)/1 var(--font-display); letter-spacing: -.055em; font-variant-numeric: tabular-nums; white-space: nowrap; }
-.journal-reading-value span { font-size: .4em; letter-spacing: 0; color: var(--journal-panel-quiet); }
 .journal-hero-action, .journal-hero .journal-hero-action {
   background: var(--journal-panel-button); color: var(--journal-panel-button-ink); border-color: transparent;
 }
@@ -409,7 +402,56 @@ details[open]::details-content { block-size: auto; }
 @media (max-width: 280px) {
   .journal-account-icon { display: none; }
 }
-@media (min-width: 768px) {
-  .journal-today-hero { padding: 1.5rem 2rem; }
-  .journal-reading { gap: .5rem 1.5rem; }
+
+/* A quiet diary surface with typographic headings and ruled, chronological entries. */
+.workspace-serif { font-family: Georgia, serif; font-size: clamp(1.375rem, 4.4vw, 2rem); line-height: 1.18; font-weight: 500; letter-spacing: -.035em; overflow-wrap: anywhere; }
+.workspace-canvas { display: flex; min-width: 0; flex-direction: column; gap: 1.25rem; }
+.workspace-topline { display: flex; min-width: 0; align-items: baseline; justify-content: space-between; gap: .5rem 1rem; }
+.workspace-topline h1 { font-size: .875rem; color: var(--ink-muted); }
+.today-reading-panel { display: grid; gap: 1.125rem; min-width: 0; padding: clamp(1rem, 5vw, 2rem); background: var(--surface); border: 1px solid var(--edge); border-top: 3px solid var(--brand); border-radius: 0 0 var(--radius-md) var(--radius-md); }
+.workspace-rating { display: flex; align-items: center; flex-wrap: wrap; gap: .25rem 1.25rem; min-height: 5rem; margin-top: .625rem; }
+.workspace-rating-number { font: 500 clamp(3.75rem, 14vw, 6rem)/.94 Georgia, serif; letter-spacing: -.09em; white-space: nowrap; color: var(--brand-text); font-variant-numeric: lining-nums tabular-nums; }
+.workspace-rating-number span { font: 650 .28em/1 var(--font-body); letter-spacing: 0; color: var(--ink-muted); }
+.workspace-log-buttons { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 2px; }
+.workspace-log-buttons button { min-width: 0; border-radius: 0 var(--radius-sm) var(--radius-sm) 0; padding-inline: .875rem; }
+.workspace-log-buttons button:first-child { border-radius: var(--radius-sm) 0 0 var(--radius-sm); }
+.workspace-today-grid, .workspace-history-grid { min-width: 0; display: grid; gap: 1.25rem; }
+.workspace-ledger { min-width: 0; border-top: 1px solid var(--edge); padding-top: .75rem; }
+.ledger-line, .diary-rows > li { display: grid; grid-template-columns: minmax(2.5rem, 4.5rem) minmax(0, 1fr); align-items: start; gap: .625rem; padding-block: .875rem; border-bottom: 1px solid var(--line); }
+.ledger-time { padding-top: .125rem; color: var(--ink-muted); font-size: .8125rem; line-height: 1.25rem; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+.workspace-history-views { border-block: 1px solid var(--line); padding-block: .375rem; }
+.workspace-history-views [role=radiogroup] { border-radius: 0; background: transparent; }
+.workspace-history-views [role=radio] { min-height: 2.75rem; }
+.workspace-history-views [aria-checked="true"] { color: var(--brand-text); box-shadow: inset 0 -2px var(--brand); border-radius: 0; }
+.workspace-history-views [aria-checked="true"] > span:first-child:not(:only-child) { display: none; }
+.workspace-date-desk { min-width: 0; display: flex; flex-direction: column; gap: .625rem; }
+.workspace-date-controls { display: flex; min-width: 0; gap: .375rem; align-items: center; }
+.workspace-date-input { min-width: 0; padding-inline: .5rem; }
+.workspace-date-chips { display: flex; gap: .375rem; flex-wrap: wrap; margin-top: .25rem; }
+.workspace-date-chip { min-height: 2.75rem; padding-inline: .65rem; border: 1px solid var(--line); border-radius: var(--radius-sm); font-size: .8125rem; font-weight: 650; }
+.workspace-date-chip[aria-current="date"] { background: var(--brand-tint); border-color: var(--brand); color: var(--brand-text); }
+.workspace-link { display: inline-flex; align-items: center; min-height: 2.75rem; gap: .375rem; color: var(--brand-text); text-align: left; font-size: .875rem; font-weight: 650; overflow-wrap: anywhere; }
+.workspace-link:hover { text-decoration: underline; }
+.workspace-empty { display: flex; min-width: 0; flex-direction: column; align-items: flex-start; padding: 1rem 0; gap: .375rem; }
+.diary-record { display: grid; grid-template-columns: auto minmax(0,1fr); gap: .375rem .625rem; min-width: 0; }
+.diary-record-actions { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 0 .75rem; grid-column: 1 / -1; }
+.diary-record-actions details { min-width: 0; }
+.diary-record-actions summary { display: list-item; align-content: center; }
+.workspace-pattern-index { display: flex; min-width: 0; flex-wrap: wrap; gap: 0 1rem; border-bottom: 1px solid var(--line); }
+.workspace-pattern-question { margin-top: .25rem; padding-bottom: .875rem; border-bottom: 2px solid var(--brand); }
+.pattern-results { display: flex; flex-direction: column; gap: 1.125rem; }
+.pattern-observation { display: flex; min-width: 0; flex-direction: column; gap: .75rem; padding: .75rem 0; border-bottom: 1px solid var(--edge); }
+.pattern-observation .journal-compare { gap: 1rem; }
+.pattern-observation .journal-compare > li { padding: .25rem 0; background: transparent; }
+.pattern-observation .journal-compare strong { font-family: Georgia, serif; font-size: 1.75rem; font-weight: 500; }
+@media (max-width: 270px) {
+  .ledger-line, .diary-rows > li { grid-template-columns: minmax(0, 1fr); gap: .125rem; }
+  .workspace-date-controls { flex-wrap: wrap; }
 }
+@media (min-width: 1024px) {
+  .today-reading-panel { grid-template-columns: minmax(0, 1fr) minmax(13rem, auto); align-items: end; }
+  .workspace-today-grid, .workspace-history-grid { grid-template-columns: minmax(15rem, .75fr) minmax(0, 1.25fr); align-items: start; gap: 2rem; }
+}
+
+.journal-mobile-sheet { bottom: var(--sheet-keyboard-bottom, 0px); max-height: var(--sheet-keyboard-height, 92dvh); }
+.journal-mobile-sheet[data-keyboard="open"] :is(.journal-sheet-title, .journal-sheet-footer) { position: static; }

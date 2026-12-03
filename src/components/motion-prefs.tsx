@@ -1,5 +1,5 @@
 "use client";
-import { useEffect, type ReactNode } from "react";
+import type { ReactNode } from "react";
 import { MotionConfig } from "motion/react";
 import { useReduceMotion } from "@/lib/client/motion-pref";
 
@@ -11,13 +11,4 @@ import { useReduceMotion } from "@/lib/client/motion-pref";
 export function MotionPrefs({ children }: { children: ReactNode }) {
   const reduce = useReduceMotion();
   return <MotionConfig reducedMotion={reduce ? "always" : "user"}>{children}</MotionConfig>;
-}
-
-/** Ends the opening reveal once it has played, so screens opened later never replay it. */
-export function OpeningDone() {
-  useEffect(() => {
-    const t = window.setTimeout(() => { delete document.documentElement.dataset.opening; }, 220);
-    return () => window.clearTimeout(t);
-  }, []);
-  return null;
 }

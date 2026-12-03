@@ -323,7 +323,6 @@ export function Me({ section = "menu", testMode = false, passwordSignIn = false 
       <section className="flex flex-col gap-2" aria-label="Data and consent">
         <Card className="flex flex-col gap-3">
           <p className="t-body-strong">Download my data</p>
-          <Caption>Export your diary and settings.</Caption>
           <div className="grid grid-cols-2 gap-2">
             <Button variant="secondary" disabled={exporting} onClick={() => download("json")}>JSON</Button>
             <Button variant="secondary" disabled={exporting} onClick={() => download("csv")}>CSV</Button>
@@ -619,7 +618,6 @@ function ContextSheet({ context, onClose, onSaved }: { context: State["health_co
   const save = useSave();
   return (
     <Sheet open onOpenChange={(o) => { if (!o) onClose(); }} title="Optional context">
-      <Caption>Optional details for your health record.</Caption>
       <QuestionField id="ON-10" value={on10} onChange={(v) => { setOn10(v as string[] | null); setTouched((t) => ({ ...t, "ON-10": true })); }} hide={["skip"]} />
       <QuestionField id="ON-14" value={on14} onChange={(v) => { setOn14(v as string | null); setTouched((t) => ({ ...t, "ON-14": true })); }} />
       <QuestionField id="ON-15" value={on15} onChange={(v) => { setOn15(v as string | null); setTouched((t) => ({ ...t, "ON-15": true })); }} />
@@ -744,11 +742,10 @@ function NameField({ value, onSaved }: { value: string; onSaved: () => void }) {
       if ((await save.run("PATCH", "/v1/me/profile", { preferred_name: draft.trim() || null })) !== null) done();
     }}>
       <label className="t-body-strong" htmlFor="preferred-name">Preferred name (optional)</label>
-      <input id="preferred-name" aria-describedby="preferred-name-hint" className={inputClass} name="given-name" autoComplete="given-name" maxLength={40} value={draft}
+      <input id="preferred-name" className={inputClass} name="given-name" autoComplete="given-name" maxLength={40} value={draft}
         disabled={save.saving || save.state === "unknown"} onChange={(event) => setDraft(event.target.value)} />
-      <p id="preferred-name-hint" className="t-caption">Used to greet you on Today.</p>
       <div className="flex flex-wrap gap-2">
-        <Button type="submit" full={false} variant="secondary" disabled={!changed || save.saving || save.state === "unknown"}>{save.saving ? "Saving…" : "Save"}</Button>
+        <Button type="submit" full={false} variant="secondary" disabled={!changed || save.saving || save.state === "unknown"}>{save.saving ? "Saving…" : save.state === "error" ? "Retry" : "Save"}</Button>
         {draft && <Button type="button" full={false} variant="quiet" disabled={save.saving || save.state === "unknown"} onClick={() => setDraft("")}>Clear name</Button>}
       </div>
       <SaveStatus state={save.state === "saved" ? "idle" : save.state} error={save.error} onCheck={async () => { if ((await save.check()).ok) done(); }} />

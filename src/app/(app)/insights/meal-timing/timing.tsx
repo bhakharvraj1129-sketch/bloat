@@ -73,8 +73,8 @@ export function MealTiming() {
     {!results.loading && !results.error && data && <section className="journal-focus-area">
       <h2 className="t-title">{data.state === "ready" && data.difference !== null
         ? data.difference === 0 ? "No difference in the recorded averages" : `Average reading ${Math.abs(data.difference)} ${data.difference > 0 ? "higher" : "lower"} after meals marked Had`
-        : "Not enough comparable data"}</h2>
-      <Caption>{data.from} to {data.to} · {data.window[0]}–{data.window[1]} hours · {data.method}</Caption>
+        : "Not enough records to compare yet"}</h2>
+      <Caption>{data.window[0]}–{data.window[1]} hours after meals</Caption>
       <ComparisonValues label="Meal timing groups" scale={10} rows={([
         ["Marked Had", data.had], ["Marked Didn’t have", data.comparison],
       ] as const).map(([label, group]) => ({
@@ -85,6 +85,7 @@ export function MealTiming() {
       {data.state === "not_enough" && <p>Mark Had or Didn’t have and record symptoms at a known time. Each group needs at least seven observed occasions and readings on at least half its occasions.</p>}
       {data.state === "imbalanced" && <p>Other recorded factors differ substantially between groups. Try a narrower context or log more comparable meals.</p>}
       <Evidence>
+          <Caption>{data.from} to {data.to} · {data.method}</Caption>
           <Caption>{data.had.occasions - data.had.observed} marked Had and {data.comparison.occasions - data.comparison.observed} marked Didn’t have lack a recorded reading in this window.</Caption>
           <Caption>Excluded: {data.excluded.unknownExposure} unknown exposures, {data.excluded.uncertainTime} uncertain meal times, {data.excluded.incompleteWindow} ongoing windows, and {data.excluded.overlapping + data.excluded.repeatedDay} overlapping or repeated occasions.</Caption>
           {data.notHigher.withBaseline > 0 && <p>Among Had occasions with a recent recorded baseline, {data.notHigher.count} of {data.notHigher.withBaseline} had no higher reading in the window.</p>}

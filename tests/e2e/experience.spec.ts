@@ -119,32 +119,15 @@ test.describe("app experience", () => {
     await locked.close();
   });
 
-  test("opening: the short reveal plays on the first screen of a visit only", async ({ context }) => {
-    const page = await account(context); // its first page (the start page) used up this tab's reveal
-    expect(await page.evaluate(() => sessionStorage.getItem("bb-opened"))).toBe("1");
-    await page.goto("/today", { waitUntil: "domcontentloaded" });
-    expect(await page.evaluate(() => document.documentElement.dataset.opening)).toBeUndefined();
-
-    const fresh = await context.newPage(); // a new tab is a new visit
-    await fresh.addInitScript(() => {
-      document.addEventListener("animationstart", (event) => {
-        if (event.animationName === "app-opening" && (event.target as Element).matches(".app-shell")) {
-          document.documentElement.dataset.sawOpening = "1";
-        }
-      });
-    });
+  test("opening: Today is interactive without a dashboard reveal", async ({ context }) => {
+    await account(context);
+    const fresh = await context.newPage();
     await fresh.goto("/today", { waitUntil: "domcontentloaded" });
-    // Content is not held back: Today's own content appears while (or before) the reveal runs.
     await expect(fresh.getByRole("heading", { name: "Today", level: 1 })).toBeVisible();
-    await expect(fresh.locator("html")).toHaveAttribute("data-saw-opening", "1");
-    // It ends by itself and does not come back on the next screen.
-    await expect.poll(() => fresh.evaluate(() => document.documentElement.dataset.opening ?? null), { timeout: 3000 }).toBeNull();
+    await expect(fresh.locator(".app-shell")).toHaveCSS("animation-name", "none");
+    await expect(fresh.getByRole("button", { name: "Log bloating", exact: true })).toBeEnabled();
     await fresh.getByRole("link", { name: "History" }).first().click();
     await expect(fresh).toHaveURL(/\/history/);
-    expect(await fresh.evaluate(() => document.documentElement.dataset.opening ?? null)).toBeNull();
-    await fresh.reload({ waitUntil: "domcontentloaded" });
-    expect(await fresh.evaluate(() => document.documentElement.dataset.opening ?? null)).toBeNull();
-    await expect(fresh.locator("html")).not.toHaveAttribute("data-saw-opening", "1");
   });
 
   for (const mode of ["zoom", "text"] as const) {
@@ -422,7 +405,8 @@ test.describe("app experience", () => {
     expect((await page.request.post("/v1/onboarding/commit", { headers: { "idempotency-key": crypto.randomUUID() }, data: { age_18_or_older: "yes", country: "US", time_zone: "America/New_York", units: "us", help: { viewed_at: new Date().toISOString(), page_version: HELP_VERSION }, consents: ["terms_privacy", "health_data", "wellness_ack"], answers: [], medicines: [], followed: [] } })).status()).toBe(201);
     await page.goto("/today", { waitUntil: "networkidle" });
     await page.getByRole("navigation", { name: "Main" }).getByRole("link", { name: "History", exact: true }).click();
-    await expect(page.getByText("No days yet")).toBeVisible({ timeout: 20000 });
+    await page.getByRole("radio", { name: "Diary", exact: true }).click();
+    await expect(page.getByText("Nothing logged on this day")).toBeVisible({ timeout: 20000 });
     await expect(page.getByText("Highest logged 5 · review to confirm")).toHaveCount(0);
     await context.close();
   });

@@ -140,7 +140,7 @@ export function Periods() {
   return <Screen title="Periods" back="/health">
     {data.enabled ? <>
       <section className="journal-focus-area" aria-label="Choose a period date">
-        <div><h2 className="t-title">Recorded dates</h2><Caption>Only dates you entered are marked.</Caption></div>
+        <h2 className="t-title">Recorded dates</h2>
         <div className="flex flex-wrap items-center gap-2">
           <Button variant="quiet" full={false} disabled={previousMonth.slice(0, 7) < earliest.slice(0, 7)} onClick={() => choose(previousMonth < earliest ? earliest : previousMonth)}>Previous month</Button>
           <Button variant="quiet" full={false} disabled={nextMonth > data.today.slice(0, 7)} onClick={() => choose(nextMonth + "-01")}>Next month</Button>
@@ -170,7 +170,7 @@ export function Periods() {
       <section className="journal-focus-area">
         <h2 className="t-title">Period and digestion</h2>
         {!compare && <Button variant="secondary" onClick={() => setCompare(true)}>Compare recorded days</Button>}
-        {compare && !result && <Caption>Comparison needs Pro and cycle context with comparisons available.</Caption>}
+        {compare && !result && <Caption>This comparison needs Pro and recorded dates.</Caption>}
         {result && <>
           <p className="t-body-strong">{result.state === "ready" ? `Digestive scores across ${result.usableCycles} recorded periods` : "Not enough comparable periods yet"}</p>
           <Caption>{result.from} to {result.to} · {result.usableCycles} complete periods with scores in each window</Caption>

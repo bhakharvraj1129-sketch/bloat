@@ -169,7 +169,7 @@ test("health background: a failed part of the save is reported, never shown as s
   await expect(page.getByRole("heading", { name: "Health background" })).toBeVisible();
   await page.route("**/v1/health/family", (r) => r.fulfill({ status: 500, contentType: "application/json", body: JSON.stringify({ error: { code: "ERROR", message: "Something went wrong. Nothing was saved." } }) }));
   await page.getByRole("button", { name: "Save", exact: true }).click();
-  await expect(page.getByText("Something went wrong. Nothing was saved.")).toBeVisible(); // it used to stay silent
+  await expect(page.getByText("Couldn’t save. Try again.")).toBeVisible(); // it used to stay silent
   await expect(page.getByText("Saved", { exact: true })).toHaveCount(0);
 });
 

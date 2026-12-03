@@ -4,13 +4,13 @@ import { useState } from "react";
 import { Lock } from "lucide-react";
 import { Button, Caption, Chip, Field, Label, ProTag, SaveStatus, Segmented, Sheet, inputClass } from "@/components/ui";
 import { QuestionField } from "@/components/question";
-import { TimePick, timeMissing, type TimeValue } from "@/components/timepick";
+import { TimePick, entryTime, timeMissing, type EntryDay, type TimeValue } from "@/components/timepick";
 import { useSave } from "@/lib/client/hooks";
 import { deviceZone } from "@/lib/client/api";
 import { activities, ACTIVITY_GROUP_LABELS, PRO_ACTIVITY_IDS, question } from "@/lib/registry";
 import type { State } from "./types";
 
-type Props = { open: boolean; onOpenChange: (o: boolean) => void; state: State; onSaved: () => void };
+type Props = { open: boolean; onOpenChange: (o: boolean) => void; state: State; entryDay?: EntryDay; onSaved: () => void };
 
 const DETAILS: Record<string, { label: string; options: string[] }> = {
   "ACT-08": { label: "How long?", options: ["10 minutes", "20 minutes", "30+ minutes"] },
@@ -19,14 +19,14 @@ const DETAILS: Record<string, { label: string; options: string[] }> = {
 };
 
 // Screen 22. A tap means it happened. Anything you don't tap stays unknown, never "No".
-export function ActivitySheet({ open, onOpenChange, state, onSaved, onExercise }: Props & { onExercise: () => void }) {
+export function ActivitySheet({ open, onOpenChange, state, onSaved, onExercise, entryDay }: Props & { onExercise: () => void }) {
   const pro = state.plan === "pro";
   const [picked, setPicked] = useState<string[]>([]);
   const [detail, setDetail] = useState<Record<string, string>>({});
   const [cups, setCups] = useState("");
   const [more, setMore] = useState(false);
   const [cycle, setCycle] = useState<"start" | "end" | null>(null);
-  const [cycleDate, setCycleDate] = useState(state.today.date);
+  const [cycleDate, setCycleDate] = useState(entryDay?.date ?? state.today.date);
   const save = useSave();
   const hidden = new Set(state.adaptive?.more_activities ?? []);
 
@@ -50,7 +50,7 @@ export function ActivitySheet({ open, onOpenChange, state, onSaved, onExercise }
     });
     const body: Record<string, unknown> = { taps };
     if (cycle) body.cycle = [{ kind: cycle, date: cycleDate, precision: "exact" }];
-    const ok = await save.run("PUT", `/v1/days/${state.today.date}/activities`, body);
+    const ok = await save.run("PUT", `/v1/days/${entryDay?.date ?? state.today.date}/activities`, body);
     if (ok) { onSaved(); onOpenChange(false); }
   }
 
@@ -63,7 +63,6 @@ export function ActivitySheet({ open, onOpenChange, state, onSaved, onExercise }
         <Button onClick={submit} disabled={(picked.length === 0 && !cycle) || save.saving}>{save.saving ? "Saving…" : "Save"}</Button>
       </>}
     >
-      <Caption>Tap what happened today. Anything you don&apos;t tap stays unknown, not &quot;No&quot;.</Caption>
       {followed.length > 0 && (
         <div className="flex flex-col gap-2"><Label>Habits you follow</Label><div className="flex flex-wrap gap-2">{followed.map(chip)}</div></div>
       )}
@@ -103,10 +102,10 @@ export function ActivitySheet({ open, onOpenChange, state, onSaved, onExercise }
 }
 
 // Screen 23 (Pro): structured exercise. Minutes from the last meal are worked out by the server.
-export function ExerciseSheet({ open, onOpenChange, state, onSaved }: Props) {
+export function ExerciseSheet({ open, onOpenChange, state, onSaved, entryDay }: Props) {
   const zone = deviceZone();
   const [type, setType] = useState<string | null>(null);
-  const [when, setWhen] = useState<TimeValue>({ mode: "now", zone });
+  const [when, setWhen] = useState<TimeValue>(() => entryTime(zone, entryDay));
   const [length, setLength] = useState<string | null>(null);
   const [minutes, setMinutes] = useState("");
   const [intensity, setIntensity] = useState<string | null>(null);
@@ -127,7 +126,7 @@ export function ExerciseSheet({ open, onOpenChange, state, onSaved }: Props) {
       </>}
     >
       <QuestionField id="EX-01" value={type} onChange={(v) => setType(v as string | null)} />
-      <div className="flex flex-col gap-3"><p className="t-body-strong">{question("EX-02").prompt}</p><TimePick name="When did you start?" value={when} onChange={setWhen} /></div>
+      <div className="flex flex-col gap-3"><p className="t-body-strong">{question("EX-02").prompt}</p><TimePick name="When did you start?" value={when} onChange={setWhen} day={entryDay} /></div>
       <QuestionField id="EX-03" value={length} onChange={(v) => setLength(v as string | null)} />
       {length === "enter_minutes" && <Field label="Minutes"><input className={inputClass} inputMode="numeric" value={minutes} onChange={(e) => setMinutes(e.target.value.replace(/\D/g, ""))} /></Field>}
       <QuestionField id="EX-04" value={intensity} onChange={(v) => setIntensity(v as string | null)} />
@@ -138,9 +137,9 @@ export function ExerciseSheet({ open, onOpenChange, state, onSaved }: Props) {
 }
 
 // Screen 24 (Pro): bowel record. Plain descriptions; never a label and never an alert.
-export function BowelSheet({ open, onOpenChange, onSaved }: Props) {
+export function BowelSheet({ open, onOpenChange, onSaved, entryDay }: Props) {
   const zone = deviceZone();
-  const [when, setWhen] = useState<TimeValue>({ mode: "now", zone });
+  const [when, setWhen] = useState<TimeValue>(() => entryTime(zone, entryDay));
   const [look, setLook] = useState<string | null>(null);
   const [strain, setStrain] = useState<string | null>(null);
   const [complete, setComplete] = useState<string | null>(null);
@@ -158,7 +157,7 @@ export function BowelSheet({ open, onOpenChange, onSaved }: Props) {
         }}>{save.saving ? "Saving…" : "Save"}</Button>
       </>}
     >
-      <div className="flex flex-col gap-3"><p className="t-body-strong">When?</p><TimePick name="When?" value={when} onChange={setWhen} /></div>
+      <div className="flex flex-col gap-3"><p className="t-body-strong">When?</p><TimePick name="When?" value={when} onChange={setWhen} day={entryDay} /></div>
       <QuestionField id="BW-02" value={look} onChange={(v) => setLook(v as string | null)} hide={["skip"]} />
       <QuestionField id="BW-03" value={strain} onChange={(v) => setStrain(v as string | null)} hide={["skip"]} />
       <QuestionField id="BW-04" value={complete} onChange={(v) => setComplete(v as string | null)} hide={["skip"]} />

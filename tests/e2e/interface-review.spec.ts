@@ -258,6 +258,7 @@ test("chart controls by keyboard: range, month buttons and every table toggle wo
   const context = await browser.newContext({ viewport: { width: 412, height: 900 } });
   const page = await signedIn(context, full);
   await page.goto("/history", { waitUntil: "networkidle" });
+  await page.getByRole("radio", { name: "Chart", exact: true }).click();
   const range = page.getByRole("radiogroup", { name: "Range" });
   await range.getByRole("radio", { name: "Month" }).focus();
   await page.keyboard.press("ArrowLeft");

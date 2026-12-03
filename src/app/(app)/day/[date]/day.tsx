@@ -1,7 +1,8 @@
 "use client";
 import Link from "next/link";
+import dynamic from "next/dynamic";
 import { EpisodeActions } from "@/components/episode-actions";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Button, Caption, Card, Empty, ErrorState, Field, Label, Loading, SaveStatus, ScoreBadge, Screen, Sheet, inputClass } from "@/components/ui";
 import { TimePick, AmbiguousChoice, timeMissing, type TimeValue } from "@/components/timepick";
 import { useLoad, useSave, type Load } from "@/lib/client/hooks";
@@ -12,7 +13,9 @@ import { zoneLabel } from "@/lib/regions";
 import { ChartGate } from "@/components/chart-kit";
 import { NamedIngredients, type NamedIngredient } from "@/components/today/named-ingredients";
 import { QuestionField } from "@/components/question";
-import { DayTimeline } from "@/components/day-timeline";
+import { CatTile, type Cat } from "@/components/cat";
+
+const DayTimeline = dynamic(() => import("@/components/day-timeline").then((module) => module.DayTimeline));
 
 type Ep = {
   id: string; started_at: string; ended_at: string | null; state: string; start_precision: string; end_precision: string | null; revision: number;
@@ -22,8 +25,9 @@ type MealRow = { id: string; eaten_at: string; time_precision: string; source: s
 type BowelRow = { id: string; revision: number; occurred_at: string; stool_type: string | null; strain: string | null; complete: string | null };
 type ExerciseRow = { id: string; revision: number; started_at: string; type: string; minutes: number; intensity: string | null; meal_relation: string | null };
 type ActivityEdit = { kind: "bowel"; record: BowelRow } | { kind: "exercise"; record: ExerciseRow };
+type Deletion = { path: string; what: string; rev?: number; habit?: string; note?: string };
 export type DayData = {
-  date: string; today: string; plan: string; date_format: "MM/DD" | "DD/MM"; units: "us" | "metric"; zone: string; status: string; score: number | null;
+  date: string; today: string; plan: string; date_format: "MM/DD" | "DD/MM"; units: "us" | "metric"; zone: string; entry_zone?: string; status: string; score: number | null;
   highest_logged: number | null; provisional_zero: boolean; conflict_reason: string | null; duration_ms: number; duration_partial: boolean;
   review: null | { worst: number | null; cannot_remember: boolean; whole_day: string | null; food_coverage: string | null; late: boolean };
   episodes: Ep[]; meals: MealRow[]; activities: Array<{ id: string; activity_id: string; label: string; answer: string; source: string }>;
@@ -49,19 +53,28 @@ export function DayDetail({ date }: { date: string }) {
   return <DayDetailContent date={date} load={load} />;
 }
 
-export function DayDetailContent({ date, load, embedded = false }: { date: string; load: Load<DayData>; embedded?: boolean }) {
+export function DayDetailContent({ date, load, embedded = false, compact = false, onView }: { date: string; load: Load<DayData>; embedded?: boolean; compact?: boolean; onView?: () => void }) {
   const { data, error, loading, reload } = load;
   const [editEp, setEditEp] = useState<Ep | null>(null);
   const [editMeal, setEditMeal] = useState<MealRow | null>(null);
   const [editActivity, setEditActivity] = useState<ActivityEdit | null>(null);
   // What the Delete sheet removes: a record (DELETE path), or a habit answer (removed from the day, so it becomes unknown).
-  const [confirm, setConfirm] = useState<{ path: string; what: string; rev?: number; habit?: string; note?: string } | null>(null);
+  const [confirm, setConfirm] = useState<Deletion | null>(null);
   const del = useSave();
+  const loadedDate = data?.date;
+  useEffect(() => {
+    const anchor = window.location.hash.slice(1);
+    if (!embedded && loadedDate && anchor.startsWith("entry-")) {
+      const entry = document.getElementById(anchor);
+      entry?.focus({ preventScroll: true });
+      entry?.scrollIntoView({ block: "start", behavior: "instant" });
+    }
+  }, [embedded, loadedDate]);
 
   if (loading && !data && embedded) return <Loading what="Loading diary entries" />;
   if (error && !data && embedded) return <ErrorState error={error} onRetry={reload} />;
-  if (loading && !data) return <Screen title="Day" back="/history"><Loading /></Screen>;
-  if (error && !data) return <Screen title="Day" back="/history"><ErrorState error={error} onRetry={reload} /></Screen>;
+  if (loading && !data) return <Screen title="Day" back={`/history?date=${date}`}><Loading /></Screen>;
+  if (error && !data) return <Screen title="Day" back={`/history?date=${date}`}><ErrorState error={error} onRetry={reload} /></Screen>;
   if (!data) return null;
   const clock = (iso: string) => formatClock(Date.parse(iso), data.zone, data.units);
   // A record that started or ends on another day (it runs through this one) also says which day.
@@ -75,6 +88,7 @@ export function DayDetailContent({ date, load, embedded = false }: { date: strin
 
   const content = (
     <>
+      {compact ? <DiaryRows data={data} onEpisode={setEditEp} onMeal={setEditMeal} onActivity={setEditActivity} onDelete={setConfirm} onView={onView} /> : <>
       {(!embedded || !empty || data.review) && <Card className="flex flex-wrap items-center gap-4">
         <ScoreBadge size="lg" value={data.score ?? data.highest_logged ?? (data.provisional_zero ? 0 : null)} unknown={data.score === null && data.highest_logged === null && !data.provisional_zero} />
         <div className="flex flex-col gap-0.5">
@@ -95,7 +109,7 @@ export function DayDetailContent({ date, load, embedded = false }: { date: strin
         </Link>
       )}
 
-      {empty && <Empty title="Nothing logged this day">{embedded ? "Choose another date to see its entries." : "Entries you add on Today appear here."}</Empty>}
+      {empty && <Empty title="Nothing logged on this day">{embedded ? "Choose another date to see its entries." : "Entries you add on Today appear here."}</Empty>}
 
       {/* The day at a glance (Pro: charts are a Pro feature; hidden with Hide charts). */}
       {data.plan === "pro" && !empty && (data.episodes.length + data.meals.length + data.exercise.length + data.bowel.length > 0) && (
@@ -113,7 +127,7 @@ export function DayDetailContent({ date, load, embedded = false }: { date: strin
           {data.episodes.map((e) => {
             const strongest = e.samples.length ? Math.max(...e.samples.map((s) => s.strength)) : null;
             return (
-              <Card key={e.id} className="flex flex-col gap-3">
+              <div key={e.id} id={`entry-${e.id}`} tabIndex={-1} className="scroll-mt-5"><Card className="flex flex-col gap-3">
                 <div className="flex items-center gap-3">
                   <ScoreBadge value={strongest} size="md" />
                   <div className="grow">
@@ -129,7 +143,7 @@ export function DayDetailContent({ date, load, embedded = false }: { date: strin
                 </div>
                 <EpisodeActions episodeId={e.id} started={e.started_at} past={e.state !== "OPEN"} zone={data.zone} units={data.units} samples={e.samples} />
                 {e.state === "OPEN" && <Caption>This one is still open. End it on Today before editing its times.</Caption>}
-              </Card>
+              </Card></div>
             );
           })}
         </section>
@@ -139,7 +153,7 @@ export function DayDetailContent({ date, load, embedded = false }: { date: strin
         <section className="flex flex-col gap-2" aria-labelledby="meals">
           <Label id="meals" heading>Meals</Label>
           {data.meals.map((m) => (
-            <Card key={m.id} className="flex flex-col gap-3">
+            <div key={m.id} id={`entry-${m.id}`} tabIndex={-1} className="scroll-mt-5"><Card className="flex flex-col gap-3">
               <div>
                 <p className="t-body-strong">{m.dish_text}</p>
                 <Caption>{m.time_precision === "unknown" ? "Time unknown" : clock(m.eaten_at) + (m.time_precision === "approximate" ? " · Approximate" : "")}{m.portion ? ` · ${optionLabel("ML-04", m.portion)}` : ""}{MEAL_STATUS[m.ai_check_status] ? ` · ${MEAL_STATUS[m.ai_check_status]}` : ""}</Caption>
@@ -153,7 +167,7 @@ export function DayDetailContent({ date, load, embedded = false }: { date: strin
                 <Button variant="secondary" onClick={() => setEditMeal(m)}>Edit</Button>
                 <Button variant="danger" onClick={() => setConfirm({ path: `/v1/meals/${m.id}`, what: "this meal" })}>Delete</Button>
               </div>
-            </Card>
+            </Card></div>
           ))}
         </section>
       )}
@@ -163,7 +177,7 @@ export function DayDetailContent({ date, load, embedded = false }: { date: strin
           <Label id="acts" heading>Habits</Label>
           <Card className="px-4 py-1"><ul>
             {data.activities.map((a) => (
-              <li key={a.id} className="flex flex-wrap items-center justify-between gap-3 border-b border-line py-2 last:border-0">
+              <li key={a.id} id={`entry-${a.id}`} tabIndex={-1} className="flex scroll-mt-5 flex-wrap items-center justify-between gap-3 border-b border-line py-2 last:border-0">
                 <span className="grow">{a.label}</span><span className="t-caption">{a.answer === "yes" ? "Yes" : a.answer === "no" ? "No" : "Not sure"}{a.source === "review" ? " · review" : ""}</span>
                 <button type="button" className="min-h-11 px-2 font-semibold text-alert" aria-label={`Delete ${a.label}`}
                   onClick={() => setConfirm({ path: `/v1/days/${date}/activities`, what: `"${a.label}" for this day`, habit: a.activity_id, note: "It becomes unknown, not No." })}>Delete</button>
@@ -178,14 +192,14 @@ export function DayDetailContent({ date, load, embedded = false }: { date: strin
           <Label id="other" heading>Bowel and exercise</Label>
           <Card className="px-4 py-1"><ul>
             {data.bowel.map((b) => (
-              <li key={b.id} className="flex flex-wrap items-center justify-between gap-3 border-b border-line py-2 last:border-0">
+              <li key={b.id} id={`entry-${b.id}`} tabIndex={-1} className="flex scroll-mt-5 flex-wrap items-center justify-between gap-3 border-b border-line py-2 last:border-0">
                 <span>Bowel movement{b.stool_type ? `: ${optionLabel("BW-02", b.stool_type).toLowerCase()}` : ""} <span className="t-caption">· {clock(b.occurred_at)}</span></span>
                 {data.plan === "pro" && <button type="button" className="min-h-11 px-2 font-semibold" aria-label="Edit bowel record" onClick={() => setEditActivity({ kind: "bowel", record: b })}>Edit</button>}
                 <button type="button" className="min-h-11 px-2 font-semibold text-alert" onClick={() => setConfirm({ path: `/v1/bowel/${b.id}`, what: "this bowel record" })}>Delete</button>
               </li>
             ))}
             {data.exercise.map((x) => (
-              <li key={x.id} className="flex flex-wrap items-center justify-between gap-3 border-b border-line py-2 last:border-0">
+              <li key={x.id} id={`entry-${x.id}`} tabIndex={-1} className="flex scroll-mt-5 flex-wrap items-center justify-between gap-3 border-b border-line py-2 last:border-0">
                 <span>{optionLabel("EX-01", x.type)}, {x.minutes} min <span className="t-caption">· {clock(x.started_at)}</span></span>
                 {data.plan === "pro" && <button type="button" className="min-h-11 px-2 font-semibold" aria-label="Edit exercise record" onClick={() => setEditActivity({ kind: "exercise", record: x })}>Edit</button>}
                 <button type="button" className="min-h-11 px-2 font-semibold text-alert" onClick={() => setConfirm({ path: `/v1/exercise/${x.id}`, what: "this exercise record" })}>Delete</button>
@@ -205,6 +219,7 @@ export function DayDetailContent({ date, load, embedded = false }: { date: strin
           </Card>
         </section>
       )}
+      </>}
 
       {editEp && <EpisodeEdit ep={editEp} zone={data.zone} clock={clock} onClose={() => setEditEp(null)} onSaved={() => { setEditEp(null); reload(); }} />}
       {editMeal && <MealEdit meal={editMeal} pro={data.plan === "pro"} zone={data.zone} clock={clock} onClose={() => setEditMeal(null)} onSaved={() => { setEditMeal(null); reload(); }} />}
@@ -228,7 +243,78 @@ export function DayDetailContent({ date, load, embedded = false }: { date: strin
       </Sheet>
     </>
   );
-  return embedded ? <section aria-label="Diary entries" className="flex flex-col gap-4">{content}</section> : <Screen title={formatDate(date, data.date_format)} back="/history">{content}</Screen>;
+  return embedded ? <section aria-label="Diary entries" className="flex flex-col gap-4">{content}</section> : <Screen title={formatDate(date, data.date_format)} back={`/history?date=${date}`}>{content}</Screen>;
+}
+
+function DiaryRows({ data, onEpisode, onMeal, onActivity, onDelete, onView }: {
+  data: DayData;
+  onEpisode: (episode: Ep) => void;
+  onMeal: (meal: MealRow) => void;
+  onActivity: (edit: ActivityEdit) => void;
+  onDelete: (entry: Deletion) => void;
+  onView?: () => void;
+}) {
+  type Row = { id: string; at: string | null; approximate?: boolean; label: string; detail: string; cat: Cat; edit?: () => void; deletion: Deletion };
+  const rows: Row[] = [
+    ...data.meals.map((meal): Row => ({
+      id: meal.id, cat: "meal", label: "Meal", detail: meal.dish_text,
+      at: meal.time_precision === "unknown" ? null : meal.eaten_at, approximate: meal.time_precision === "approximate",
+      edit: () => onMeal(meal), deletion: { path: `/v1/meals/${meal.id}`, what: "this meal" },
+    })),
+    ...data.episodes.map((episode): Row => ({
+      id: episode.id, cat: "bloat", label: "Bloating", at: episode.started_at, approximate: episode.start_precision === "approximate",
+      detail: episode.samples.length ? `Strength ${Math.max(...episode.samples.map((sample) => sample.strength))} / 10` : "No strength recorded",
+      edit: episode.state === "OPEN" ? undefined : () => onEpisode(episode),
+      deletion: { path: `/v1/episodes/${episode.id}`, what: "this bloating record and its readings", rev: episode.revision },
+    })),
+    ...data.exercise.map((exercise): Row => ({
+      id: exercise.id, cat: "move", label: "Exercise", at: exercise.started_at,
+      detail: `${optionLabel("EX-01", exercise.type)} · ${exercise.minutes} min`,
+      edit: data.plan === "pro" ? () => onActivity({ kind: "exercise", record: exercise }) : undefined,
+      deletion: { path: `/v1/exercise/${exercise.id}`, what: "this exercise record" },
+    })),
+    ...data.bowel.map((bowel): Row => ({
+      id: bowel.id, cat: "bowel", label: "Bowel movement", at: bowel.occurred_at,
+      detail: bowel.stool_type ? optionLabel("BW-02", bowel.stool_type) : "Recorded",
+      edit: data.plan === "pro" ? () => onActivity({ kind: "bowel", record: bowel }) : undefined,
+      deletion: { path: `/v1/bowel/${bowel.id}`, what: "this bowel record" },
+    })),
+    ...data.activities.map((habit): Row => ({
+      id: habit.id, cat: "move", label: "Habit", at: null, detail: `${habit.label} · ${habit.answer === "yes" ? "Yes" : habit.answer === "no" ? "No" : "Not sure"}`,
+      deletion: { path: `/v1/days/${data.date}/activities`, what: `"${habit.label}" for this day`, habit: habit.activity_id, note: "It becomes unknown, not No." },
+    })),
+  ];
+  rows.sort((a, b) => (a.at ?? "\uffff").localeCompare(b.at ?? "\uffff"));
+  const addHref = data.date === data.today ? "/today?log=choose" : `/today?date=${data.date}&log=day`;
+  return <section className="workspace-ledger" aria-label="Selected day entries">
+    <div className="workspace-topline flex-wrap">
+      <h2 className="workspace-serif">{data.date === data.today ? "Today’s diary" : formatDate(data.date, data.date_format)}</h2>
+      {!!rows.length && <div className="flex flex-wrap gap-x-3">
+        {onView && <Link className="workspace-link" href={addHref}>Add entry</Link>}
+        <Link className="workspace-link" href={`/day/${data.date}`} onNavigate={onView}>Open full day</Link>
+      </div>}
+    </div>
+    {rows.length === 0 ? <div className="workspace-empty">
+      <p>Nothing logged on this day</p>
+      <Link className="workspace-link font-semibold" href={addHref}>Add entry</Link>
+    </div> : <ol className="diary-rows">
+      {rows.map((row) => <li key={`${row.label}-${row.id}`}>
+        <span className="ledger-time">{row.at ? <time dateTime={row.at}>{row.approximate ? "About " : ""}{formatClock(Date.parse(row.at), data.entry_zone ?? data.zone, data.units)}</time> : "No time"}</span>
+        <div className="diary-record">
+          <CatTile cat={row.cat} />
+          <div className="min-w-0"><p className="t-caption">{row.label}</p><p className="font-semibold [overflow-wrap:anywhere]">{row.detail}</p></div>
+          <div className="diary-record-actions">
+            <Link className="workspace-link" href={`/day/${data.date}#entry-${row.id}`} aria-label={`View ${row.detail}`} onNavigate={onView}>View</Link>
+            {row.edit && <button type="button" className="workspace-link" onClick={row.edit} aria-label={`Edit ${row.detail}`}>Edit</button>}
+            <details>
+              <summary className="workspace-link cursor-pointer">Actions</summary>
+              <Button full={false} variant="danger" onClick={() => onDelete(row.deletion)}>Delete</Button>
+            </details>
+          </div>
+        </div>
+      </li>)}
+    </ol>}
+  </section>;
 }
 
 /**

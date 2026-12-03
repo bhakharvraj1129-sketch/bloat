@@ -1,7 +1,7 @@
 import { ApiError, ok, route } from "@/server/http";
 import { loadUser } from "@/server/userdata";
 import { daysView, mealsOn } from "@/server/days";
-import { addDays, diffDays, isDate, analysisDate } from "@/lib/time";
+import { addDays, diffDays, isDate, analysisDate, zoneForDate } from "@/lib/time";
 import { activity, tagLabel } from "@/lib/registry";
 import { episodeDates } from "@/lib/domain/day";
 
@@ -33,7 +33,7 @@ export const GET = route({ feature: "history_list" }, async (ctx) => {
   ]);
   const meals = mealsOn(date, u, view.data);
   return ok({
-    date, today: u.today, plan: ctx.plan, date_format: u.profile.date_format, units: u.profile.units, zone: u.zone,
+    date, today: u.today, plan: ctx.plan, date_format: u.profile.date_format, units: u.profile.units, zone: u.zone, entry_zone: zoneForDate(date, u.periods),
     status: s.status, score: s.score, highest_logged: s.highestLogged, provisional_zero: s.provisionalZero,
     conflict_reason: s.conflictReason, duration_ms: s.durationMs, duration_partial: s.durationPartial,
     review: view.data.reviews[0] ?? null,

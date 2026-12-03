@@ -5,7 +5,7 @@ import { useChartsHidden } from "./chart-kit";
 
 export function Evidence({ children }: { children: ReactNode }) {
   return <details className="journal-evidence">
-    <summary>View evidence</summary>
+    <summary>View details</summary>
     <div className="flex flex-col gap-2 pb-3">{children}</div>
   </details>;
 }

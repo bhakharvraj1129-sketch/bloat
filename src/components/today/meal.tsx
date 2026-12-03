@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { Camera, Lock, Pencil, Plus, Type } from "lucide-react";
 import { Button, Caption, Card, Chip, Field, Label, ProTag, SaveStatus, Segmented, Sheet, inputClass } from "@/components/ui";
 import { QuestionField } from "@/components/question";
-import { AmbiguousChoice, TimePick, timeMissing, type TimeValue } from "@/components/timepick";
+import { AmbiguousChoice, TimePick, entryTime, timeMissing, type EntryDay, type TimeValue } from "@/components/timepick";
 import { useSave } from "@/lib/client/hooks";
 import { api, ApiFailure, deviceZone, newKey } from "@/lib/client/api";
 import { aiProtection, question, tagLabel } from "@/lib/registry";
@@ -29,7 +29,7 @@ type Dish = { name: string; state: "keep" | "edit" | "remove" };
 const UNITS = ["slices", "pieces", "cups", "bowls", "plates", "cans_or_bottles", "fl_oz", "ml"];
 const ANSWERS: Array<{ value: Answer; label: string }> = [{ value: "had", label: "Had" }, { value: "didnt_have", label: "Didn't have" }, { value: "not_sure", label: "Not sure" }];
 
-type Props = { open: boolean; onOpenChange: (o: boolean) => void; state: State; onSaved: (text: string) => void };
+type Props = { open: boolean; onOpenChange: (o: boolean) => void; state: State; entryDay?: EntryDay; onSaved: (text: string) => void };
 
 /**
  * Screens 20 and 21 in the approved design (D43): Type it, Photo or By hand. A meal always saves.
@@ -38,7 +38,7 @@ type Props = { open: boolean; onOpenChange: (o: boolean) => void; state: State; 
  * confirmed the dish (ML-07) and the list; it is never stored under a placeholder name.
  * By hand: food groups marked by the person (D30). Untouched stays unknown, never "Didn't have".
  */
-export function MealSheet({ open, onOpenChange, state, onSaved }: Props) {
+export function MealSheet({ open, onOpenChange, state, onSaved, entryDay }: Props) {
   const pro = state.plan === "pro";
   // Invited beta without AI: no ingredient check, no photo, and no advert for them. Manual logging is unchanged.
   const off = new Set(state.unavailable ?? []);
@@ -52,7 +52,7 @@ export function MealSheet({ open, onOpenChange, state, onSaved }: Props) {
   const [mode, setMode] = useState<Mode>(checkOn || !pro ? "typed" : "manual");
   const [stage, setStage] = useState<Stage>("compose");
   const [text, setText] = useState("");
-  const [when, setWhen] = useState<TimeValue>({ mode: "now", zone });
+  const [when, setWhen] = useState<TimeValue>(() => entryTime(zone, entryDay));
   const [portion, setPortion] = useState<string | null>(null);
   const [count, setCount] = useState("");
   const [unit, setUnit] = useState("pieces");
@@ -309,6 +309,7 @@ export function MealSheet({ open, onOpenChange, state, onSaved }: Props) {
 
   const busy = save.saving || after.saving || retaining;
   const title = stage === "compose" || stage === "checking" || stage === "after" ? "Add meal" : stage === "consent" ? "Before the first check" : stage === "dish" ? "Is this right?" : "Which of these did you have?";
+  const retrySave = save.state === "error" && save.error?.code !== "AMBIGUOUS_TIME";
   const dirty = stage === "compose" ? (!!text.trim() || !!photo || Object.keys(groups).length > 0) && !save.saving : stage === "dish" || stage === "review" ? !busy : stage === "after" ? Object.keys(groups).length > 0 && !busy : false;
   const observed = (check?.items ?? []).filter((i) => i.source_label === "seen_in_photo");
   const usual = (check?.items ?? []).filter((i) => i.source_label !== "seen_in_photo");
@@ -322,10 +323,8 @@ export function MealSheet({ open, onOpenChange, state, onSaved }: Props) {
   </> : stage === "compose" ? <>
     <SaveStatus state={save.state} error={save.error?.code === "AMBIGUOUS_TIME" ? null : save.error} onCheck={async () => { if ((await save.check()).ok) { onSaved("Meal saved."); close(); } }} />
     {reviewFirst && <Button size="lg" onClick={runCheck} disabled={!text.trim() || timeMissing(when) || save.saving}>Check ingredients</Button>}
-    <Button size="lg" variant={reviewFirst ? "secondary" : "primary"} onClick={() => saveMeal()} disabled={!text.trim() || timeMissing(when) || save.saving}>{save.saving ? "Saving…" : reviewFirst ? "Save without checking" : "Save meal"}</Button>
-    {!text.trim()
-      ? <Caption className="text-center">{mode === "photo" ? "Add a photo, or type what you had to save." : "Type what you had to save."}</Caption>
-      : isCheckingTyped && <Caption className="text-center">The meal saves first; the ingredient check comes after.</Caption>}
+    <Button size="lg" variant={reviewFirst ? "secondary" : "primary"} onClick={() => saveMeal()} disabled={!text.trim() || timeMissing(when) || save.saving}>{save.saving ? "Saving…" : retrySave ? "Retry" : reviewFirst ? "Save without checking" : "Save meal"}</Button>
+
   </> : stage === "dish" ? <Button size="lg" disabled={!kept.length} onClick={() => { setText(""); setMatch(null); setDishId(null); setStage("review"); }}>Continue</Button>
   : stage === "review" && check ? <>
     <SaveStatus state={meal ? after.state : save.state} error={meal ? after.error : save.error} onCheck={async () => {
@@ -369,7 +368,7 @@ export function MealSheet({ open, onOpenChange, state, onSaved }: Props) {
           )}
           {state.photo_coming_soon && <Caption className="flex items-center gap-2"><Camera size={15} aria-hidden />Photo capture · Coming soon</Caption>}
           {mode === "manual" && !checkOn && (
-            <div className="rounded-[16px] bg-subtle p-4"><p className="t-body-strong">Food groups by hand</p><Caption className="mt-1">Mark the food groups you had, so Possible triggers can compare them.</Caption></div>
+            <Label>Food groups by hand</Label>
           )}
           {mode === "photo" && (
             <div className="flex flex-col items-center gap-3 rounded-[18px] border border-dashed border-control bg-subtle px-4 py-6 text-center">
@@ -430,7 +429,7 @@ export function MealSheet({ open, onOpenChange, state, onSaved }: Props) {
           {notice && <p role="status" className="rounded-[14px] bg-subtle p-3 t-caption text-ink">{notice}</p>}
           <div className="journal-section flex flex-col gap-3">
             <p className="t-body-strong">{question("ML-02").prompt}</p>
-            <TimePick name="When did you have it?" value={when} onChange={setWhen} allowUnknown />
+            <TimePick name="When did you have it?" value={when} onChange={setWhen} allowUnknown day={entryDay} />
           </div>
           <div className="flex flex-col gap-3">
             <QuestionField id="ML-04" value={portion} onChange={(v) => setPortion(v as string | null)} />

@@ -149,7 +149,6 @@ export function Setup() {
               <span>{question(id).prompt} {type === "terms_privacy" && <><Link href="/terms" target="_blank">Terms</Link> · <Link href="/privacy" target="_blank">Privacy</Link></>}</span>
             </label>
           ))}
-          {!canContinue && <Caption>Tick all three to continue. You can see them again in You.</Caption>}
         </>
       )}
 
@@ -176,7 +175,6 @@ export function Setup() {
 
       {step === 2 && (
         <>
-          <Caption>Every question here is optional. Leave any of them blank.</Caption>
           {["ON-06", "ON-07", "ON-08", "ON-12"].map((id) => (
             <Card key={id}><QuestionField id={id} value={val(id)} onChange={set(id)} /></Card>
           ))}
@@ -202,13 +200,11 @@ export function Setup() {
             </div>
           )}
           <QuestionField id="ON-05" value={val("ON-05")} onChange={set("ON-05")} />
-          <Caption>This only orders suggestions. You can always log any food.</Caption>
         </>
       )}
 
       {step === 5 && (
         <>
-          <Caption>Everything here is optional and used only as context in your own record.</Caption>
           <Card className="flex flex-col gap-4">
             <QuestionField id="ON-09" value={val("ON-09")} onChange={set("ON-09")} hide={["skip"]} />
             {val("ON-09") === "yes_add_names" && (
@@ -235,7 +231,6 @@ export function Setup() {
       {step === 6 && (
         <>
           <QuestionField id="ON-16" value={val("ON-16")} onChange={set("ON-16")} optionFilter={(o) => o.value !== "whether_my_cycle_plays_a_part" || on10.includes("cycle_context")} />
-          <Caption>This only changes the order things appear in. It never changes a rule or a result.</Caption>
         </>
       )}
 
@@ -261,7 +256,6 @@ export function Setup() {
               </div>
             </div>
           ))}
-          <Caption>Habits marked Pro are part of Bloat Buddy Pro. You can change your habits in You.</Caption>
         </>
       )}
 
