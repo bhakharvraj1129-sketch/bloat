@@ -38,7 +38,11 @@ export class AnthropicProvider implements AiProvider {
     const response = await this.client.messages.parse({
       model: this.model,
       max_tokens: MAX_OUTPUT_TOKENS,
-      system: SYSTEM,
+      system: SYSTEM + (input.review === "full_list"
+        ? "\nFor this typed review, override the food group restriction. Also include ordinary likely ingredients using other when no group fits. Use at most 20 distinct likely ingredients."
+        : input.review === "single_ingredient"
+          ? "\nThe text is one ingredient name. Return only its single canonical ingredient name as the sole item with high confidence when the identity is clear. If ambiguous, or if this is a dish rather than one ingredient, abstain. Do not list components."
+          : ""),
       output_config: { effort: "low", format: zodOutputFormat(aiOutput) },
       messages: [{ role: "user", content }],
     });

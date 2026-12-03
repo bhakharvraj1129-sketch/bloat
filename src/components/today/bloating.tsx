@@ -1,5 +1,6 @@
 "use client";
 import Link from "next/link";
+import { EpisodeActions } from "@/components/episode-actions";
 import { useState } from "react";
 import { Lock } from "lucide-react";
 import { Advice, Button, Caption, Chip, ChipGroup, Label, ProTag, SaveStatus, Sheet, StrengthScale, ScoreBadge, cx } from "@/components/ui";
@@ -188,6 +189,7 @@ export function OngoingSheet({ open, onOpenChange, state, onSaved, onEnd }: Shee
           <Button variant="quiet" onClick={() => onEnd(true)}>It ended earlier</Button>
         </>
       )}
+      {!updating && <EpisodeActions episodeId={ep.id} started={ep.started_at} past={false} zone={zone} units={units} samples={ep.samples} />}
       <Link href="/help" className="font-semibold">When to get medical help</Link>
     </Sheet>
   );

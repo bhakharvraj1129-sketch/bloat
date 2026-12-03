@@ -13,12 +13,16 @@ import { AI_FIXED_TEXT } from "@/lib/wording";
 import type { State } from "./types";
 import { FoodGroupsField, groupsBody, type GroupAnswer } from "./food-groups";
 
+import { normalizeRecordedIngredient } from "@/lib/food-keywords";
+import { reviewedIngredient } from "@/lib/reviewed-ingredients";
 import { catalogueMatches } from "@/lib/dish-catalogue";
 import { NamedIngredients, type NamedIngredient } from "./named-ingredients";
 
 type Item = { name: string; food_group: string; source_label: "seen_in_photo" | "usually_in_recipe" };
 type Check = { status: string; dishes: string[]; items: Item[]; message: string | null; provider_label: string };
 type Answer = "had" | "didnt_have" | "not_sure";
+type Reviewed = NonNullable<ReturnType<typeof reviewedIngredient>>;
+type AddedReview = { name: string; answer: Answer; match?: Reviewed | null };
 type Mode = "typed" | "photo" | "manual";
 // compose → (typed) saved → checking → review | after;  (photo) checking → dish → review → saved
 type Stage = "compose" | "consent" | "checking" | "dish" | "review" | "after";
@@ -41,6 +45,7 @@ export function MealSheet({ open, onOpenChange, state, onSaved }: Props) {
   const off = new Set(state.unavailable ?? []);
   const checkOn = pro && !off.has("ai_ingredient_check");
   const photoOn = pro && !off.has("meal_photos");
+  const typedReview = checkOn && state.typed_meal_review === true;
   const dishesOn = pro && !off.has("saved_dishes");
   const modes: Mode[] = pro ? (["typed", ...(photoOn ? ["photo"] : []), "manual"] as Mode[]) : ["typed"];
   const zone = deviceZone();
@@ -70,6 +75,10 @@ export function MealSheet({ open, onOpenChange, state, onSaved }: Props) {
   const [retaining, setRetaining] = useState(false);
   const pendingPhoto = useRef<File | null>(null); // a photo waiting for the AI consent answer
   const run = useRef(0); // the latest check; an abandoned one is ignored when it answers
+  const request = useRef<AbortController | null>(null);
+  const checkedText = useRef("");
+  const [reviewAdded, setReviewAdded] = useState<AddedReview[]>([]);
+  const ingredientCache = useRef(new Map<string, Reviewed | null>());
   const [agreeing, setAgreeing] = useState(false);
   const consentKey = useRef(newKey());
   const [answers, setAnswers] = useState<Record<string, Answer>>({});
@@ -83,6 +92,7 @@ export function MealSheet({ open, onOpenChange, state, onSaved }: Props) {
   const cameraRef = useRef<HTMLInputElement>(null);
   const pickerRef = useRef<HTMLInputElement>(null);
   const [photo, setPhoto] = useState<{ file: File; url: string; readable: boolean } | null>(null);
+  useEffect(() => () => request.current?.abort(), []);
   const previewUrl = photo?.url;
   useEffect(() => () => { if (previewUrl) URL.revokeObjectURL(previewUrl); }, [previewUrl]);
 
@@ -104,7 +114,34 @@ export function MealSheet({ open, onOpenChange, state, onSaved }: Props) {
   const shortcuts = [...new Set([...(state.pro?.frequent_dishes ?? []), ...(state.recent_dishes ?? [])])]
     .filter((dish) => !chosenNames.has(dish.trim().toLowerCase())).slice(0, 6);
   const savedDish = savedDishes.find((entry) => dishId === entry.id);
-  const isCheckingTyped = checkOn && mode !== "manual" && !dishId && !named.length;
+  const qualifiesForCheck = checkOn && mode !== "manual" && !dishId && !named.length;
+  const isCheckingTyped = qualifiesForCheck && !typedReview;
+  const reviewFirst = typedReview && qualifiesForCheck && mode === "typed";
+  const beforeSaveReview = typedReview && !fromPhoto && !meal;
+
+  function cancelCheck() {
+    run.current++;
+    request.current?.abort();
+    setStage("compose");
+    setNotice("Ingredient check cancelled. Your meal draft is still here.");
+  }
+
+  function addReviewedIngredient() {
+    const name = normalizeRecordedIngredient(addText);
+    if (!name || check?.items.some((item) => normalizeRecordedIngredient(item.name) === name) ||
+      reviewAdded.some((item) => item.name === name) || (check?.items.length ?? 0) + reviewAdded.length >= 30) return;
+    const cached = ingredientCache.current.get(name);
+    setReviewAdded((rows) => [...rows, { name, answer: "not_sure", match: cached }]);
+    setAddText("");
+    if (cached !== undefined) return;
+    const checkId = run.current;
+    api<{ match: Reviewed | null }>("POST", "/v1/food-suggestions/ingredient", { name }, { signal: AbortSignal.timeout(12000) })
+      .then(({ match }) => { ingredientCache.current.set(name, match); return match; })
+      .catch(() => null)
+      .then((match) => {
+        if (checkId === run.current) setReviewAdded((rows) => rows.map((row) => row.name === name ? { ...row, match } : row));
+      });
+  }
 
   async function changeServing() {
     if (!savedDish || recipeLoading) return;
@@ -160,16 +197,36 @@ export function MealSheet({ open, onOpenChange, state, onSaved }: Props) {
 
   async function runCheck() {
     const id = ++run.current;
+    if (beforeSaveReview && checkedText.current && checkedText.current !== text.trim()) saveKey.current = newKey();
+    if (beforeSaveReview) checkedText.current = text.trim();
+    const controller = beforeSaveReview ? new AbortController() : null;
+    request.current?.abort();
+    request.current = controller;
+    const timer = controller ? setTimeout(() => controller.abort(), 12000) : undefined;
     setStage("checking"); setNotice(null);
     try {
-      // The same save key every time, so trying again never creates a second suggestion record.
-      const res = await api<Check>("POST", "/v1/food-suggestions", { save_key: saveKey.current, dish_text: text.trim() });
-      if (id !== run.current) return;
-      setCheck(res); setCheckFailed(false); setStage(res.status === "ok" && res.items.length ? "review" : "after");
+      const res = await api<Check>("POST", "/v1/food-suggestions", {
+        save_key: saveKey.current, dish_text: text.trim(), ...(beforeSaveReview ? { review: true } : {}),
+      }, { signal: controller?.signal });
+      if (id !== run.current || controller?.signal.aborted) return;
+      setCheck(res); setCheckFailed(false);
+      if (res.status === "ok" && res.items.length) {
+        setAnswers({}); setReviewAdded([]); setAddText(""); setStage("review");
+      } else if (beforeSaveReview) {
+        setStage("compose");
+        setNotice("Couldn’t find likely ingredients. Try again or add ingredients by hand.");
+      } else setStage("after");
     } catch (e) {
       if (id !== run.current) return;
       if (e instanceof ApiFailure && e.code === "CONSENT_REQUIRED") { setStage("consent"); return; }
-      setCheck(null); setCheckFailed(true); setStage("after");
+      setCheck(null); setCheckFailed(true);
+      if (beforeSaveReview) {
+        setStage("compose");
+        setNotice(controller?.signal.aborted ? "The check took too long. Try again or add ingredients by hand." : "Ingredient check unavailable. Try again or add ingredients by hand.");
+      } else setStage("after");
+    } finally {
+      clearTimeout(timer);
+      if (request.current === controller) request.current = null;
     }
   }
 
@@ -204,15 +261,18 @@ export function MealSheet({ open, onOpenChange, state, onSaved }: Props) {
     }
   }
 
+  const anyConfirmed = Object.values(answers).includes("had") || reviewAdded.some((row) => row.answer === "had");
   // The answers from the list (ML-03), plus any ingredient the person added (ML-09).
   function marked(): Record<string, unknown> {
     return {
       mode: "marked",
       ingredients: [
         ...(check?.items ?? []).map((i) => ({ name: i.name, answer: answers[i.name] ?? "not_sure", kind: "listed" })),
-        ...added.map((name) => ({ name, answer: "had", kind: "added" })),
+        ...(beforeSaveReview
+          ? reviewAdded.map(({ name, answer, match }) => ({ name: match?.name && !check?.items.some((item) => item.name === match.name) ? match.name : name, answer, kind: "added" }))
+          : added.map((name) => ({ name, answer: "had", kind: "added" }))),
       ],
-      ...(asDish ? { save_as_dish: place.trim() ? { place: place.trim() } : {} } : {}),
+      ...(asDish && (!beforeSaveReview || anyConfirmed) ? { save_as_dish: place.trim() ? { place: place.trim() } : {} } : {}),
     };
   }
   async function keepPhoto(id: string) {
@@ -262,7 +322,8 @@ export function MealSheet({ open, onOpenChange, state, onSaved }: Props) {
     <Button variant="secondary" disabled={retaining} onClick={close}>Done without photo</Button>
   </> : stage === "compose" ? <>
     <SaveStatus state={save.state} error={save.error?.code === "AMBIGUOUS_TIME" ? null : save.error} onCheck={async () => { if ((await save.check()).ok) { onSaved("Meal saved."); close(); } }} />
-    <Button size="lg" onClick={() => saveMeal()} disabled={!text.trim() || timeMissing(when) || save.saving}>{save.saving ? "Saving…" : "Save meal"}</Button>
+    {reviewFirst && <Button size="lg" onClick={runCheck} disabled={!text.trim() || timeMissing(when) || save.saving}>Check ingredients</Button>}
+    <Button size="lg" variant={reviewFirst ? "secondary" : "primary"} onClick={() => saveMeal()} disabled={!text.trim() || timeMissing(when) || save.saving}>{save.saving ? "Saving…" : reviewFirst ? "Save without checking" : "Save meal"}</Button>
     {!text.trim()
       ? <Caption className="text-center">{mode === "photo" ? "Add a photo, or type what you had to save." : "Type what you had to save."}</Caption>
       : isCheckingTyped && <Caption className="text-center">The meal saves first; the ingredient check comes after.</Caption>}
@@ -308,6 +369,7 @@ export function MealSheet({ open, onOpenChange, state, onSaved }: Props) {
               })}
             </div>
           )}
+          {state.photo_coming_soon && <Caption>Photo capture · Coming soon</Caption>}
           {mode === "manual" && !checkOn && (
             <div className="rounded-[16px] bg-subtle p-4"><p className="t-body-strong">Food groups by hand</p><Caption className="mt-1">Mark the food groups you had, so Possible triggers can compare them.</Caption></div>
           )}
@@ -339,11 +401,11 @@ export function MealSheet({ open, onOpenChange, state, onSaved }: Props) {
             </div>
           )}
           <Field label={mode === "photo" ? "Or type what you had" : question("ML-01").prompt} hint={`${text.length}/300`}>
-            <textarea className={`${inputClass} min-h-20 py-3`} maxLength={300} disabled={recipeLoading} value={text} onChange={(e) => { setText(e.target.value); setDishId(null); setVariant(null); setMatch(null); setSource("typed"); }} placeholder="For example: rajma chawal with salad" />
+            <textarea className={`${inputClass} min-h-20 py-3`} maxLength={300} disabled={recipeLoading} value={text} onChange={(e) => { if (beforeSaveReview) saveKey.current = newKey(); setText(e.target.value); setDishId(null); setVariant(null); setMatch(null); setSource("typed"); }} placeholder="For example: rajma chawal with salad" />
           </Field>
           {savedDishes.length > 0 && (
             <div className="flex flex-col gap-2">
-              <Label>Use the same ingredients</Label>
+              <Label>{typedReview ? "Same as last time" : "Use the same ingredients"}</Label>
               <div className="flex flex-wrap gap-2">
                 {savedDishes.map((dish) => <Chip key={dish.id} selected={dishId === dish.id} disabled={recipeLoading}
                   onClick={() => { setDishId(dish.id); setVariant(null); setMatch(null); setNamed([]); setGroups({}); setAsDish(false); setText(dish.name); setSource("saved_dish"); }}>
@@ -367,7 +429,7 @@ export function MealSheet({ open, onOpenChange, state, onSaved }: Props) {
           )}
           {!pro && !off.has("ai_ingredient_check") && (
             <div className="flex items-center justify-between gap-2 rounded-[16px] bg-subtle p-4 text-ink-muted">
-              <span className="inline-flex items-center gap-2"><Lock size={18} strokeWidth={1.75} aria-hidden />Photo and ingredient check</span>
+              <span className="inline-flex items-center gap-2"><Lock size={18} strokeWidth={1.75} aria-hidden />{state.photo_coming_soon ? "Ingredient check" : "Photo and ingredient check"}</span>
               <Link href="/upgrade" className="inline-flex min-h-11 items-center font-semibold">See Pro<ProTag /></Link>
             </div>
           )}
@@ -421,7 +483,9 @@ export function MealSheet({ open, onOpenChange, state, onSaved }: Props) {
           }} disabled={agreeing}>{agreeing ? "Saving…" : "I agree"}</Button>
           {meal
             ? <Button variant="secondary" onClick={() => { setCheck(null); setCheckFailed(false); setStage("after"); }}>Not now, add food groups by hand</Button>
-            : <Button variant="secondary" onClick={() => { pendingPhoto.current = null; setPhoto(null); setMode("typed"); setStage("compose"); setNotice("Type what you had instead. Your meal saves as usual."); }}>Not now, type it instead</Button>}
+            : beforeSaveReview
+              ? <Button variant="secondary" onClick={() => { setMode("manual"); setNamedOpen(true); setStage("compose"); }}>Not now, add ingredients by hand</Button>
+              : <Button variant="secondary" onClick={() => { pendingPhoto.current = null; setPhoto(null); setMode("typed"); setStage("compose"); setNotice("Type what you had instead. Your meal saves as usual."); }}>Not now, type it instead</Button>}
           {notice && <p role="alert" className="t-caption text-ink">{notice}</p>}
         </>
       )}
@@ -429,10 +493,11 @@ export function MealSheet({ open, onOpenChange, state, onSaved }: Props) {
       {stage === "checking" && (
         <div role="status" aria-live="polite" className="flex flex-col gap-4">
           {mode === "photo" && <div aria-hidden className="skeleton h-40 w-full rounded-[18px]" />}
-          <p className="t-body-strong">{mode === "photo" ? "Looking at the photo…" : "Checking ingredients…"}</p>
+          <p className="t-body-strong">{mode === "photo" ? "Looking at the photo…" : beforeSaveReview ? "Finding likely ingredients…" : "Checking ingredients…"}</p>
           <Caption>{meal ? "Your meal is already saved. This only suggests food groups for you to confirm." : "Nothing is saved yet. You confirm the dish and the list first."}</Caption>
           <div aria-hidden className="flex flex-col gap-2"><div className="skeleton h-12" /><div className="skeleton h-12" /><div className="skeleton h-12 w-3/4" /></div>
-          <Button variant="quiet" onClick={() => { run.current++; if (meal) { setCheck(null); setCheckFailed(false); setStage("after"); } else { setPhoto(null); saveKey.current = newKey(); setMode("manual"); setStage("compose"); } }}>Add by hand instead</Button>
+          {beforeSaveReview && <Button variant="secondary" onClick={cancelCheck}>Cancel</Button>}
+          <Button variant="quiet" onClick={() => { run.current++; request.current?.abort(); if (meal) { setCheck(null); setCheckFailed(false); setStage("after"); } else { setPhoto(null); saveKey.current = newKey(); setMode("manual"); setStage("compose"); } }}>Add by hand instead</Button>
         </div>
       )}
 
@@ -459,15 +524,28 @@ export function MealSheet({ open, onOpenChange, state, onSaved }: Props) {
       {stage === "review" && check && !retention && (
         <>
           <p className="t-body-strong">{dishText}</p>
-          <Caption>{AI_FIXED_TEXT}{check.provider_label && check.provider_label !== "AI suggestion" ? ` (${check.provider_label})` : ""}</Caption>
-          <div className="grid grid-cols-2 gap-2" role="group" aria-label={question("ML-08").prompt}>
+          <Caption>{beforeSaveReview ? "AI suggestions can be wrong. Mark what you actually had." : AI_FIXED_TEXT}{check.provider_label && check.provider_label !== "AI suggestion" ? ` (${check.provider_label})` : ""}</Caption>
+          {!beforeSaveReview && <div className="grid grid-cols-2 gap-2" role="group" aria-label={question("ML-08").prompt}>
             <Button variant="secondary" onClick={() => setAnswers(Object.fromEntries(check.items.map((i) => [i.name, "had"])))}>Had all of these</Button>
             <Button variant="secondary" onClick={() => setAnswers(Object.fromEntries(check.items.map((i) => [i.name, "didnt_have"])))}>None of these</Button>
-          </div>
+          </div>}
           {observed.length > 0 && <Suggestions title="Seen in the photo" note="Visible in your photo. Check it is right." list={observed} answers={answers} setAnswers={setAnswers} />}
-          <Suggestions title={observed.length ? "Usually in this recipe" : "Often in this dish"} note={fromPhoto ? "Not seen. Common in the usual recipe, so it may not be in yours." : "Common in the usual recipe, so it may not be in yours."} list={usual} answers={answers} setAnswers={setAnswers} />
+          <Suggestions reviewed={beforeSaveReview} title={beforeSaveReview ? "Likely ingredients" : observed.length ? "Usually in this recipe" : "Often in this dish"} note={fromPhoto ? "Not seen. Common in the usual recipe, so it may not be in yours." : "Common in the usual recipe, so it may not be in yours."} list={usual} answers={answers} setAnswers={setAnswers} />
           <Caption>Anything you leave untouched is saved as Not sure, never as Didn&apos;t have.</Caption>
-          <div className="flex flex-col gap-2">
+          {beforeSaveReview ? <div className="flex flex-col gap-2">
+            <Field label="Ingredient name"><input className={inputClass} maxLength={60} value={addText} onChange={(event) => setAddText(event.target.value)} /></Field>
+            <Button variant="secondary" disabled={!addText.trim() || reviewAdded.some((row) => row.name === normalizeRecordedIngredient(addText))
+              || check.items.some((row) => normalizeRecordedIngredient(row.name) === normalizeRecordedIngredient(addText))
+              || check.items.length + reviewAdded.length >= 30} onClick={addReviewedIngredient}>+ Add ingredient</Button>
+            {reviewAdded.map((row) => <div className={`rounded-lg border p-3 ${row.match ? "border-brand bg-subtle" : "border-line"}`} key={row.name}>
+              <p>{row.name}{row.match && row.name !== row.match.name ? ` · checked as ${row.match.name}` : ""}</p>
+              {row.match ? <ReviewedLabel item={row.match} /> : <p role="status" className="t-caption">{row.match === undefined ? "Checking…" : "Not sure about this ingredient’s identity or association."}</p>}
+              <Segmented label={`Did you have ${row.name}?`} value={row.answer} options={ANSWERS}
+                onChange={(answer) => setReviewAdded((rows) => rows.map((item) => item.name === row.name ? { ...item, answer } : item))} />
+              <Button variant="quiet" full={false} onClick={() => setReviewAdded((rows) => rows.filter((item) => item.name !== row.name))}>Remove {row.name}</Button>
+            </div>)}
+          </div> : (
+            <div className="flex flex-col gap-2">
             <Label>{question("ML-09").prompt}</Label>
             {added.length > 0 && <div className="flex flex-wrap gap-2">{added.map((a) => <Chip key={a} selected onClick={() => setAdded((x) => x.filter((y) => y !== a))}>{a}</Chip>)}</div>}
             <div className="flex gap-2">
@@ -475,20 +553,21 @@ export function MealSheet({ open, onOpenChange, state, onSaved }: Props) {
               <Button variant="secondary" full={false} disabled={!addText.trim()} onClick={() => { setAdded((x) => [...new Set([...x, addText.trim().toLowerCase()])]); setAddText(""); }}>Add</Button>
             </div>
           </div>
+          )}
           {dishesOn && (
             <>
               <label className="flex min-h-12 items-center justify-between gap-3 rounded-[14px] bg-subtle px-4 py-3">
                 <span className="t-body-strong">{question("ML-12").prompt}</span>
-                <input type="checkbox" className="h-6 w-6 shrink-0 accent-(--brand)" checked={asDish} onChange={(e) => setAsDish(e.target.checked)} />
+                <input type="checkbox" className="h-6 w-6 shrink-0 accent-(--brand)" checked={asDish && (!beforeSaveReview || anyConfirmed)} disabled={beforeSaveReview && !anyConfirmed} onChange={(e) => setAsDish(e.target.checked)} />
               </label>
               {asDish && <Field label="Place (optional)" hint="For example: Chipotle"><input className={inputClass} maxLength={80} value={place} onChange={(e) => setPlace(e.target.value)} /></Field>}
             </>
           )}
-          <div className="flex flex-col gap-1">
+          {beforeSaveReview ? <Button variant="quiet" onClick={() => { run.current++; setReviewAdded([]); setStage("compose"); }}>Back to meal</Button> : <div className="flex flex-col gap-1">
             <Button variant="quiet" disabled={busy} onClick={() => saveAnswers({ mode: "dont_know" })}>{question("ML-10").prompt}</Button>
             <Button variant="quiet" disabled={busy} onClick={() => saveAnswers({ mode: "assume_usual" })}>{question("ML-11").prompt}</Button>
             <Caption>&quot;Assume the usual recipe&quot; is saved as a guess. It shows in your history but is left out of comparisons.</Caption>
-          </div>
+          </div>}
         </>
       )}
 
@@ -515,18 +594,25 @@ export function MealSheet({ open, onOpenChange, state, onSaved }: Props) {
   );
 }
 
-function Suggestions({ title, note, list, answers, setAnswers }: { title: string; note: string; list: Item[]; answers: Record<string, Answer>; setAnswers: (f: (a: Record<string, Answer>) => Record<string, Answer>) => void }) {
+function ReviewedLabel({ item }: { item: Reviewed }) {
+  return <div className="t-caption"><p className="font-semibold text-ink">May be linked to bloating for some people.</p><p className="text-ink-muted">{item.note} Source: {item.source}.</p></div>;
+}
+
+function Suggestions({ title, note, list, answers, setAnswers, reviewed = false }: { reviewed?: boolean; title: string; note: string; list: Item[]; answers: Record<string, Answer>; setAnswers: (f: (a: Record<string, Answer>) => Record<string, Answer>) => void }) {
   if (!list.length) return null;
   return (
     <section className="flex flex-col gap-2" aria-label={title}>
       <div><h3 className="t-body-strong">{title}</h3><Caption>{note}</Caption></div>
       <ul className="flex flex-col gap-2">
-        {list.map((i) => (
-          <li key={i.name} className="flex flex-col gap-2 rounded-[16px] bg-surface p-3 shadow-card">
-            <div className="flex items-center justify-between gap-2"><span className="t-body-strong capitalize">{i.name}</span><span className="t-caption">{tagLabel(i.food_group)}</span></div>
+        {list.map((i) => {
+          const evidence = reviewed ? reviewedIngredient(i.name) : undefined;
+          return (
+          <li key={i.name} className={`flex flex-col gap-2 rounded-[16px] border p-3 ${evidence ? "border-brand bg-subtle" : "border-line bg-surface"}`}>
+            <div className="flex items-center justify-between gap-2"><span className={reviewed && !evidence ? "font-semibold capitalize text-ink-muted" : "t-body-strong capitalize"}>{i.name}</span><span className="t-caption">{tagLabel(i.food_group)}</span></div>
+            {evidence && <ReviewedLabel item={evidence} />}
             <Segmented label={`Did you have ${i.name}?`} value={answers[i.name] ?? "not_sure"} onChange={(v) => setAnswers((a) => ({ ...a, [i.name]: v }))} options={ANSWERS} />
           </li>
-        ))}
+        ); })}
       </ul>
     </section>
   );

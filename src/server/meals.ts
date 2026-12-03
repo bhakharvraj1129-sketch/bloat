@@ -48,14 +48,14 @@ export async function getMeal(db: Db, userId: string, id: string): Promise<Meal>
   return data as Meal;
 }
 
-export type Suggestion = { status: string; model: string | null; items: CheckItem[] } | null;
+export type Suggestion = { status: string; model: string | null; promptVersion?: string | null; items: CheckItem[] } | null;
 
 export async function loadSuggestion(db: Db, userId: string, saveKey: string): Promise<Suggestion> {
-  const { data } = await db.from("food_suggestions").select("status,model,output").eq("user_id", userId).eq("save_key", saveKey);
+  const { data } = await db.from("food_suggestions").select("status,model,prompt_version,output").eq("user_id", userId).eq("save_key", saveKey);
   if (!data || !data.length) return null;
   const items = data.flatMap((d) => ((d.output as { items?: CheckItem[] } | null)?.items ?? []));
   const okRow = data.find((d) => d.status === "ok") ?? data[0]!;
-  return { status: okRow.status as string, model: okRow.model as string | null, items };
+  return { status: okRow.status as string, model: okRow.model as string | null, promptVersion: okRow.prompt_version, items };
 }
 
 /**
@@ -82,7 +82,7 @@ export function ingredientOps(
       push({
         name: it.name, food_group: it.food_group, ai_listed: true, source_label: it.source_label,
         answer: mode === "dont_know" ? "unknown" : "had", source: mode === "dont_know" ? "dont_know" : "guess",
-        model_version: suggestion?.model ?? null, prompt_version: PROMPT_VERSION,
+        model_version: suggestion?.model ?? null, prompt_version: suggestion?.promptVersion ?? PROMPT_VERSION,
       });
     }
   }
@@ -95,11 +95,11 @@ export function ingredientOps(
       push({
         name: it.name, food_group: it.food_group, ai_listed: true, source_label: it.source_label,
         answer: input.answer, source: recalled ? "recalled" : "ai_confirmed",
-        model_version: suggestion?.model ?? null, prompt_version: PROMPT_VERSION,
+        model_version: suggestion?.model ?? null, prompt_version: suggestion?.promptVersion ?? PROMPT_VERSION,
       });
     } else {
-      // ML-09: an added ingredient is always "had"; its group comes from the fixed keyword list.
-      push({ name, food_group: deriveGroup(name), ai_listed: false, source_label: null, answer: "had", source: recalled ? "recalled" : "user_added" });
+      // ML-09: an added ingredient keeps the person’s explicit answer; the server maps its group.
+      push({ name, food_group: deriveGroup(name), ai_listed: false, source_label: null, answer: input.answer, source: recalled ? "recalled" : "user_added" });
     }
   }
   if (mode === "marked") {
@@ -108,7 +108,7 @@ export function ingredientOps(
       push({
         name: it.name, food_group: it.food_group, ai_listed: true, source_label: it.source_label,
         answer: "not_sure", source: recalled ? "recalled" : "ai_confirmed",
-        model_version: suggestion?.model ?? null, prompt_version: PROMPT_VERSION,
+        model_version: suggestion?.model ?? null, prompt_version: suggestion?.promptVersion ?? PROMPT_VERSION,
       });
     }
   }

@@ -1,5 +1,6 @@
 "use client";
 import Link from "next/link";
+import { EpisodeActions } from "@/components/episode-actions";
 import { useState } from "react";
 import { Button, Caption, Card, Empty, ErrorState, Field, Label, Loading, SaveStatus, ScoreBadge, Screen, Sheet, inputClass } from "@/components/ui";
 import { TimePick, AmbiguousChoice, timeMissing, type TimeValue } from "@/components/timepick";
@@ -126,6 +127,7 @@ export function DayDetailContent({ date, load, embedded = false }: { date: strin
                   <Button variant="secondary" onClick={() => setEditEp(e)} disabled={e.state === "OPEN"}>Edit times</Button>
                   <Button variant="danger" onClick={() => setConfirm({ path: `/v1/episodes/${e.id}`, what: "this bloating record and its readings", rev: e.revision })}>Delete</Button>
                 </div>
+                <EpisodeActions episodeId={e.id} started={e.started_at} past={e.state !== "OPEN"} zone={data.zone} units={data.units} samples={e.samples} />
                 {e.state === "OPEN" && <Caption>This one is still open. End it on Today before editing its times.</Caption>}
               </Card>
             );

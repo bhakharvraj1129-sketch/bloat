@@ -13,7 +13,7 @@ export function newKey(): string {
   return crypto.randomUUID();
 }
 
-type Opts = { key?: string; ifMatch?: number; form?: FormData };
+type Opts = { key?: string; ifMatch?: number; form?: FormData; signal?: AbortSignal };
 
 // Saves still on the network. A reload now would drop their answer (the save may still land, but the screen could
 // not say so), so the update notice's Reload waits until there are none.
@@ -33,7 +33,7 @@ export async function api<T = unknown>(method: string, path: string, body?: unkn
   let res: Response;
   if (mutation) inFlight++;
   try {
-    res = await fetch(path, { method, headers, body: payload, credentials: "same-origin", cache: "no-store" });
+    res = await fetch(path, { method, headers, body: payload, signal: opts.signal, credentials: "same-origin", cache: "no-store" });
   } catch {
     throw new ApiFailure(0, "NETWORK", "Connection lost. We can't tell yet whether this was saved.", null, key);
   } finally {

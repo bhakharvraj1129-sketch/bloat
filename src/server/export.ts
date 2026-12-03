@@ -4,7 +4,7 @@ import type { Db } from "./supabase";
 // Every owner-visible table (plan B04: export all owner-visible records, with schema versions).
 export const EXPORT_TABLES = [
   "profiles", "zone_periods", "consents", "entitlements", "question_responses", "help_page_views", "episodes",
-  "strength_samples", "episode_symptoms", "warning_signs", "episode_suspicions", "day_reviews", "day_marks",
+  "strength_samples", "episode_actions", "episode_action_followups", "episode_symptoms", "warning_signs", "episode_suspicions", "day_reviews", "day_marks",
   "weekly_impacts", "meals", "meal_ingredients", "meal_photos", "saved_dishes", "saved_dish_versions",
   "followed_activities", "activity_observations", "cycle_events", "exercise_records", "bowel_movements",
   "medicines", "medicine_changes", "health_conditions", "lactose_details", "health_tests", "reports",
@@ -31,7 +31,7 @@ const EXPORT_KEYS: Record<(typeof EXPORT_TABLES)[number], string[]> = {
   day_marks: ["date"], day_reviews: ["date"], focus_state: ["rule"], weekly_impacts: ["week_start"],
   episode_suspicions: ["episode_id"], episode_symptoms: ["episode_id", "code"], warning_signs: ["episode_id", "code"],
   saved_dish_versions: ["dish_id", "version"], experiment_days: ["experiment_id", "date"],
-  consents: ["id"], question_responses: ["id"], help_page_views: ["id"], episodes: ["id"], strength_samples: ["id"],
+  consents: ["id"], question_responses: ["id"], help_page_views: ["id"], episodes: ["id"], episode_actions: ["id"], episode_action_followups: ["id"], strength_samples: ["id"],
   meals: ["id"], meal_ingredients: ["id"], meal_photos: ["id"], saved_dishes: ["id"], activity_observations: ["id"],
   cycle_events: ["id"], exercise_records: ["id"], bowel_movements: ["id"], medicines: ["id"], medicine_changes: ["id"],
   health_tests: ["id"], reports: ["id"], experiments: ["id"], experiment_checks: ["id"], wellbeing_checks: ["id"],

@@ -8,7 +8,7 @@ import { isPaused } from "@/lib/domain/plan";
 import { thresholds, activity, label } from "@/lib/registry";
 import { ApiError } from "@/server/http";
 import { todayExtras } from "@/server/today";
-import { featuresOff } from "@/server/availability";
+import { featuresOff, featureOff, typedReviewOn, typedReviewRequested } from "@/server/availability";
 import { CONSENT_RECONFIRM } from "@/lib/wording";
 
 // Everything Today needs in one answer: open episode, pending review, plan, flags.
@@ -84,6 +84,8 @@ export const GET = route({}, async (ctx) => {
     plan: ctx.plan,
     // Features this deployment does not offer (invited beta): screens hide their buttons and links.
     unavailable: featuresOff(),
+    typed_meal_review: typedReviewOn(),
+    photo_coming_soon: typedReviewRequested() && featureOff("meal_photos"),
     paused: isPaused(ctx.entitlement, ctx.now),
     profile: {
       preferred_name: u.profile.preferred_name ?? null,

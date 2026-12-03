@@ -16,10 +16,11 @@ import { aiProtection, config } from "../src/lib/registry.ts";
 import { AnthropicProvider } from "../src/server/ai/anthropic.ts";
 import { MockProvider } from "../src/server/ai/mock.ts";
 import { runProvider } from "../src/server/ai/run.ts";
-import { configCheck, costMicros, PROMPT_VERSION, type AiProvider } from "../src/server/ai/types.ts";
+import { configCheck, costMicros, PROMPT_VERSION, TYPED_REVIEW_PROMPT, type AiProvider } from "../src/server/ai/types.ts";
 
 const args = process.argv.slice(2);
 const file = args.find((a) => !a.startsWith("--")) ?? "docs/eval/cases.json";
+const typedReview = args.includes("--typed-review");
 const confirmed = args.includes("--confirm-paid-calls");
 const say = (o: unknown) => console.log(JSON.stringify(o, null, 2));
 
@@ -62,16 +63,17 @@ for (const c of cases) {
   const image = c.photo_path ? await photo(path.resolve(path.dirname(file), c.photo_path)) : null;
   const r = await runProvider(provider, {
     purpose: c.photo_path ? "DISH_RECOGNITION_FROM_PHOTO" : "FOOD_GROUP_INGREDIENT_LIST", language: "en",
+    review: typedReview && !c.photo_path ? "full_list" : undefined,
     dish_text: c.photo_path ? undefined : (c.dish_text ?? "").slice(0, aiProtection.max_dish_text_chars),
     image: image ? { base64: image, media_type: "image/jpeg" } : undefined,
   });
   tokensIn += r.tokensIn; tokensOut += r.tokensOut;
   if (r.status === "failed") failed++;
   // A failed or abstained check gives the user no items, exactly as in the app.
-  rows.push({ case: c, output: { groups: [...new Set(r.items.map((i) => i.food_group))], abstain: r.status !== "ok", dishes: r.dishes, itemsSeen: r.items.filter((item) => item.source_label === "seen_in_photo").map((item) => item.name) } });
+  rows.push({ case: c, output: { groups: [...new Set(r.items.filter((i) => i.food_group !== "other").map((i) => i.food_group))], abstain: r.status !== "ok", dishes: r.dishes, itemsSeen: r.items.filter((item) => item.source_label === "seen_in_photo").map((item) => item.name) } });
 }
 const result = {
-  at: new Date().toISOString(), provider: provider.label, ...report(rows, provider.model, PROMPT_VERSION),
+  at: new Date().toISOString(), provider: provider.label, ...report(rows, provider.model, typedReview ? TYPED_REVIEW_PROMPT : PROMPT_VERSION),
   typed_recognition: recognitionReport(rows.filter((row) => row.case.set !== "photo")),
   photo_recognition: recognitionReport(rows.filter((row) => row.case.set === "photo")),
   failed_calls: failed, cost_usd: providerName === "mock" ? 0 : costMicros(provider.model, tokensIn, tokensOut) / 1_000_000,

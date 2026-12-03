@@ -2,11 +2,14 @@ import { z } from "zod";
 import { FOOD_TAG_IDS, config } from "@/lib/registry";
 
 export const PROMPT_VERSION = "ingredients-v1";
+export const TYPED_REVIEW_PROMPT = "ingredients-v2";
+export type ReviewMode = "full_list" | "single_ingredient";
 export type Purpose = "DISH_RECOGNITION_FROM_PHOTO" | "FOOD_GROUP_INGREDIENT_LIST";
 
 /** The fixed input: dish text or one photo, plus the interface language. Nothing else is ever sent. */
 export type AiInput = {
   purpose: Purpose;
+  review?: ReviewMode;
   dish_text?: string;
   image?: { base64: string; media_type: "image/jpeg" };
   language: "en";
@@ -17,7 +20,7 @@ export const aiOutput = z.strictObject({
   dishes: z.array(z.string().min(1).max(120)).max(8),
   items: z.array(z.strictObject({
     name: z.string().min(1).max(60),
-    food_group: z.enum(FOOD_TAG_IDS as [string, ...string[]]),
+    food_group: z.enum(["other", ...FOOD_TAG_IDS]),
     confidence: z.enum(["low", "med", "high"]),
     source_label: z.enum(["seen_in_photo", "usually_in_recipe"]),
   })).max(config.ai.output_max_ingredients),

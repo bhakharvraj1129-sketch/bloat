@@ -1,4 +1,6 @@
 export type State = {
+  typed_meal_review?: boolean;
+  photo_coming_soon?: boolean;
   onboarded: boolean;
   plan: "free" | "pro";
   /** Feature keys this deployment does not offer (invited beta): their buttons and links are hidden. */

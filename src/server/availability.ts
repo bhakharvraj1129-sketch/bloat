@@ -16,3 +16,8 @@ export const experimentsOn = () => experimentsOffered(featuresOff());
 export const swapExperimentsOn = () => swapExperimentsOffered(featuresOff());
 
 export const exploratoryPatternsOn = () => process.env.BLOAT_EXPLORATORY_PATTERNS === "1";
+
+export const typedReviewRequested = () => process.env.BLOAT_TYPED_MEAL_REVIEW === "1";
+export const typedReviewOn = () => typedReviewRequested() && !featureOff("ai_ingredient_check") &&
+  (env.aiProvider === "mock" || (env.aiProvider === "anthropic" &&
+    process.env.BLOAT_TYPED_AI_APPROVED === `ingredients-v2:${env.aiModel}`));

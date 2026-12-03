@@ -14,14 +14,14 @@ export type RunResult = {
 
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
-export function clean(output: AiOutput, typed: boolean): { dishes: string[]; items: CheckItem[] } {
+export function clean(output: AiOutput, typed: boolean, keepOrdinary = false): { dishes: string[]; items: CheckItem[] } {
   const seen = new Set<string>();
   const items: CheckItem[] = [];
   for (const it of output.items) {
     const name = it.name.trim().toLowerCase();
     // The server re-derives the group from its own keyword list; an item it cannot place is dropped.
     const group = deriveGroup(name, it.food_group);
-    if (group === "other" || seen.has(name)) continue;
+    if ((!keepOrdinary && group === "other") || !name || seen.has(name)) continue;
     seen.add(name);
     // Guesses never look like facts: every item of a typed dish is "Usually in this recipe".
     items.push({ name, food_group: group, confidence: it.confidence, source_label: typed ? "usually_in_recipe" : it.source_label });
@@ -41,7 +41,7 @@ export async function runProvider(p: AiProvider, input: AiInput, backoffMs = aiP
       tokensIn += res.input_tokens; tokensOut += res.output_tokens;
       const parsed = aiOutput.safeParse(res.output);
       if (!parsed.success) continue; // malformed or with extra fields: rejected, one retry, then unknown
-      cleaned = clean(parsed.data, !input.image);
+      cleaned = clean(parsed.data, !input.image, !!input.review);
       status = parsed.data.abstain || (cleaned.items.length === 0 && cleaned.dishes.length === 0) ? "abstained" : "ok";
       if (status === "abstained") cleaned = { dishes: [], items: [] };
       break;
