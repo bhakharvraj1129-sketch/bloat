@@ -5,6 +5,7 @@ import { useEffect, useRef, useState } from "react";
 import { PERIOD_FLOW, PERIOD_LEVELS, PERIOD_OBSERVATIONS, type PeriodRecord, type comparePeriods } from "@/lib/domain/periods";
 import { addDays, diffDays, formatDate } from "@/lib/time";
 import { api } from "@/lib/client/api";
+import { useDateRail } from "@/lib/client/date-rail";
 import { useLoad, useSave } from "@/lib/client/hooks";
 import { Button, Caption, Card, ErrorState, Field, inputClass, Loading, SaveStatus, Screen } from "@/components/ui";
 
@@ -29,6 +30,7 @@ function monthShift(month: string, step: number) {
 
 function Calendar({ month, day, today, records, choose }: { month: string; day: string; today: string; records: PeriodRecord[]; choose: (date: string) => void }) {
   const list = useRef<HTMLOListElement>(null);
+  const rail = useDateRail();
   const first = month + "-01";
   const next = monthShift(month, 1) + "-01";
   useEffect(() => {
@@ -36,14 +38,15 @@ function Calendar({ month, day, today, records, choose }: { month: string; day: 
     const selected = viewport?.querySelector<HTMLElement>('[aria-current="date"]');
     if (!viewport || !selected) return;
     const outer = viewport.getBoundingClientRect(), inner = selected.getBoundingClientRect();
-    if (inner.left < outer.left || inner.right > outer.right) viewport.scrollLeft += inner.left - outer.left;
+    if (inner.left < outer.left) viewport.scrollLeft += inner.left - outer.left;
+    else if (inner.right > outer.right) viewport.scrollLeft += inner.right - outer.right;
   }, [day]);
   let firstDay = first;
   const oldest = addDays(today, -3650);
   if (firstDay < oldest) firstDay = oldest;
   const dates = Array.from({ length: Math.max(0, diffDays(next, firstDay)) }, (_, index) => addDays(firstDay, index)).filter((date) => date <= today);
   return (
-    <ol ref={list} aria-label="Period calendar" className="flex min-w-0 gap-2 overflow-x-auto overscroll-x-contain p-1">
+    <ol ref={list} {...rail} aria-label="Period calendar" className="date-rail flex min-w-0 gap-2 overflow-x-auto overscroll-x-contain p-1">
       {dates.map((date, index) => {
         const marked = records.some((row) => row.date === date);
         return <li key={date} className="shrink-0">

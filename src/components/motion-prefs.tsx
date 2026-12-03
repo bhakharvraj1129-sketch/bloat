@@ -16,7 +16,7 @@ export function MotionPrefs({ children }: { children: ReactNode }) {
 /** Ends the opening reveal once it has played, so screens opened later never replay it. */
 export function OpeningDone() {
   useEffect(() => {
-    const t = window.setTimeout(() => { delete document.documentElement.dataset.opening; }, 1200);
+    const t = window.setTimeout(() => { delete document.documentElement.dataset.opening; }, 220);
     return () => window.clearTimeout(t);
   }, []);
   return null;

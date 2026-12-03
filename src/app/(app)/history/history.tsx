@@ -54,15 +54,15 @@ export function History() {
   const usual = data.pro?.your_usual;
   const list = (
     <section aria-labelledby="days" className="flex flex-col gap-2">
-      <Label id="days">Your days</Label>
+      <Label id="days" heading>Your days</Label>
       {!anything ? (
         <Empty title="No days yet">Log bloating or a meal to start your history.</Empty>
       ) : (
-        <div className="@container">
+        <div className="@container rounded-lg border border-line bg-surface px-4">
           <SmoothList>
             {data.days.map((d) => (
               <li key={d.date} className="border-b border-line last:border-0">
-                <Link href={`/day/${d.date}`} className="flex min-h-16 items-center gap-3 py-2 text-ink no-underline @max-[22rem]:flex-wrap">
+                <Link href={`/day/${d.date}`} className="flex min-h-16 items-center gap-3 rounded-sm py-2 text-ink no-underline hover:bg-subtle @max-[22rem]:flex-wrap">
                   <ScoreBadge value={d.score ?? d.highest_logged} unknown={d.score === null} size="md" label={d.score !== null ? `Bloat Score ${d.score}` : "No confirmed score"} />
                   <span className="flex grow flex-col">
                     <span className="font-semibold">{formatDate(d.date, data.date_format)}{d.date === data.today ? " · today" : ""}</span>
@@ -82,7 +82,7 @@ export function History() {
     <Screen title="History" width={wide && data.pro ? "wide" : "page"} subtitle={`${total} ${total === 1 ? "day" : "days"} since ${formatDate(first, data.date_format)}`}>
       <div className={wide && data.pro && !data.pro.hide_charts ? "grid grid-cols-[minmax(0,1fr)_22rem] items-start gap-6" : "contents"}>
       <div className="flex flex-col gap-5">
-      <form className="flex flex-wrap items-end gap-2" onSubmit={(event) => {
+      <form className="flex flex-wrap items-end gap-3 rounded-lg border border-line bg-surface p-4" onSubmit={(event) => {
         event.preventDefault();
         if (isDate(day) && day >= first && day <= data.today) router.push(`/day/${day}`);
       }}>

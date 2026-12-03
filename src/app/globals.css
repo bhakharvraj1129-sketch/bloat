@@ -8,9 +8,9 @@
    Silver tokens of 19 Nov. Tokens only: no other colours are used anywhere in the app. Light is the
    default; dark follows the device setting unless the person picks a theme in You (data-theme). */
 :root {
-  --ground: #f3f4f1; --surface: #ffffff; --line: #e4e6e2; --edge: #d9ddd8; --ink: #14191a; --ink-muted: #4c575a; --ink-faint: #66726f;
-  --subtle: #f1f2ef; --control: #7a8486;
-  --brand: #0b7a6e; --on-brand: #ffffff; --brand-tint: #e1f2ef; --brand-text: #0b7a6e;
+  --ground: #f2f5ee; --surface: #ffffff; --line: #dce6dc; --edge: #bdcfc1; --ink: #172921; --ink-muted: #45594f; --ink-faint: #516759;
+  --subtle: #edf3eb; --control: #617d6d;
+  --brand: #1b6251; --on-brand: #ffffff; --brand-tint: #e3f1e9; --brand-text: #1b6251; --brand-strong: #134c3e;
   /* Design v3 (D43): kinds of record. Identity only, never a judgement; text stays in text colours. */
   --meal: #c4600f; --meal-tint: #fcefe2; --move: #23864d; --move-tint: #e5f3ea; --bowel: #2f6cc8; --bowel-tint: #e8effa;
   --pattern: #5f4fc4; --pattern-tint: #eeebfb;
@@ -21,14 +21,14 @@
   --sh-float: 0 4px 10px rgb(20 30 30 / 0.07), 0 14px 34px rgb(20 30 30 / 0.13);
   /* Strength and Bloat Score marks, light to strong. The number is always printed beside them. */
   --score-mild: #ddf0ec; --score-moderate: #93d3c7; --score-strong: #16786c; --score-severe: #0a4a43;
-  --on-score: #14191a; --on-score-strong: #ffffff; --on-score-severe: #ffffff;
+  --on-score: #172921; --on-score-strong: #ffffff; --on-score-severe: #ffffff;
   /* The one warning colour: the NHS warning signs and their advice, and destructive actions. */
-  --alert: #a52a1f; --alert-tint: #fbe7e4;
+  --alert: #a52a1f; --alert-tint: #fbe7e4; --alert-edge: #d2867c;
   /* Toasts are inverse (ink on ground); their tick uses the other theme's brand so it stays readable. */
-  --inverse-accent: #2dd4bf;
+  --inverse-accent: #86daba;
   /* Motion (owner, 27 Nov 2026): fast and calm. A tap answers within 150ms; overlays take 250ms;
      nothing takes longer than 400ms; no bounce. src/lib/motion.ts mirrors these for Motion. */
-  --dur-press: 120ms; --dur-fast: 150ms; --dur-base: 250ms; --dur-slow: 400ms;
+  --dur-press: 100ms; --dur-fast: 140ms; --dur-base: 180ms; --dur-slow: 400ms;
   --ease-out: cubic-bezier(0.2, 0, 0, 1);
   /* The base radius shadcn/ui components work from (the 12px control radius). */
   --radius: 12px;
@@ -39,35 +39,35 @@
 }
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) {
-    --ground: #0e1213; --surface: #161b1c; --line: #263031; --edge: #33403f; --ink: #eef2f2; --ink-muted: #b5bfbf; --ink-faint: #95a1a1;
-    --subtle: #1d2324; --control: #6f7a7b;
-    --brand: #2dd4bf; --on-brand: #0e1213; --brand-tint: #12302c; --brand-text: #5eead4;
+    --ground: #101815; --surface: #17221d; --line: #293b32; --edge: #3a5144; --ink: #eef6ef; --ink-muted: #b7cbbd; --ink-faint: #a0b8a8;
+    --subtle: #1d2b23; --control: #749180;
+    --brand: #86daba; --on-brand: #101815; --brand-tint: #203c2e; --brand-text: #a0e7c5; --brand-strong: #a0e7c5;
     --meal: #f2a35e; --meal-tint: #3a2614; --move: #5fcf8f; --move-tint: #15301f; --bowel: #7fa9f0; --bowel-tint: #172742;
     --pattern: #a99bf5; --pattern-tint: #241f45;
     --sky-morning: #2a1f17; --sky-day: #10282a; --sky-evening: #1d1a33;
     --sh-card: 0 0 0 1px rgb(255 255 255 / 0.05); --sh-lift: 0 0 0 1px rgb(255 255 255 / 0.07), 0 10px 24px rgb(0 0 0 / 0.35);
     --sh-float: 0 0 0 1px rgb(255 255 255 / 0.08), 0 16px 36px rgb(0 0 0 / 0.5);
-    --score-mild: #12302c; --score-moderate: #1d5c53; --score-strong: #2db3a0; --score-severe: #8feadb;
-    --on-score: #eef2f2; --on-score-strong: #0e1213; --on-score-severe: #0e1213;
-    --alert: #f87171; --alert-tint: #3a1714;
-    --inverse-accent: #0b7a6e;
+    --score-mild: #203c2e; --score-moderate: #1d5c53; --score-strong: #2db3a0; --score-severe: #8feadb;
+    --on-score: #eef6ef; --on-score-strong: #101815; --on-score-severe: #101815;
+    --alert: #f87171; --alert-tint: #3a1714; --alert-edge: #8e5048;
+    --inverse-accent: #1b6251;
     --night: var(--ground); --on-night: var(--ink); --night-accent: var(--brand-text);
     color-scheme: dark;
   }
 }
 :root[data-theme="dark"] {
-  --ground: #0e1213; --surface: #161b1c; --line: #263031; --edge: #33403f; --ink: #eef2f2; --ink-muted: #b5bfbf; --ink-faint: #95a1a1;
-  --subtle: #1d2324; --control: #6f7a7b;
-  --brand: #2dd4bf; --on-brand: #0e1213; --brand-tint: #12302c; --brand-text: #5eead4;
+  --ground: #101815; --surface: #17221d; --line: #293b32; --edge: #3a5144; --ink: #eef6ef; --ink-muted: #b7cbbd; --ink-faint: #a0b8a8;
+  --subtle: #1d2b23; --control: #749180;
+  --brand: #86daba; --on-brand: #101815; --brand-tint: #203c2e; --brand-text: #a0e7c5; --brand-strong: #a0e7c5;
   --meal: #f2a35e; --meal-tint: #3a2614; --move: #5fcf8f; --move-tint: #15301f; --bowel: #7fa9f0; --bowel-tint: #172742;
   --pattern: #a99bf5; --pattern-tint: #241f45;
   --sky-morning: #2a1f17; --sky-day: #10282a; --sky-evening: #1d1a33;
   --sh-card: 0 0 0 1px rgb(255 255 255 / 0.05); --sh-lift: 0 0 0 1px rgb(255 255 255 / 0.07), 0 10px 24px rgb(0 0 0 / 0.35);
   --sh-float: 0 0 0 1px rgb(255 255 255 / 0.08), 0 16px 36px rgb(0 0 0 / 0.5);
-  --score-mild: #12302c; --score-moderate: #1d5c53; --score-strong: #2db3a0; --score-severe: #8feadb;
-  --on-score: #eef2f2; --on-score-strong: #0e1213; --on-score-severe: #0e1213;
-  --alert: #f87171; --alert-tint: #3a1714;
-  --inverse-accent: #0b7a6e;
+  --score-mild: #203c2e; --score-moderate: #1d5c53; --score-strong: #2db3a0; --score-severe: #8feadb;
+  --on-score: #eef6ef; --on-score-strong: #101815; --on-score-severe: #101815;
+  --alert: #f87171; --alert-tint: #3a1714; --alert-edge: #8e5048;
+  --inverse-accent: #1b6251;
   --night: var(--ground); --on-night: var(--ink); --night-accent: var(--brand-text);
   color-scheme: dark;
 }
@@ -80,6 +80,7 @@
   --color-sky-morning: var(--sky-morning); --color-sky-day: var(--sky-day); --color-sky-evening: var(--sky-evening);
   --shadow-card: var(--sh-card); --shadow-lift: var(--sh-lift); --shadow-float: var(--sh-float);
   --color-subtle: var(--subtle); --color-control: var(--control);
+  --color-brand-strong: var(--brand-strong); --color-alert-edge: var(--alert-edge);
   --color-brand: var(--brand); --color-on-brand: var(--on-brand); --color-brand-tint: var(--brand-tint); --color-brand-text: var(--brand-text);
   --color-score-mild: var(--score-mild); --color-score-moderate: var(--score-moderate);
   --color-score-strong: var(--score-strong); --color-score-severe: var(--score-severe);
@@ -295,16 +296,32 @@ html[data-motion-paused] .ticker-track, html[data-motion-paused] .hero-pattern, 
 :root[data-motion="reduce"] .promise-word { opacity: 1; }
 :root[data-motion="reduce"] .steps-line { transform: none; }
 :root[data-motion="reduce"] :is(.bento-bars > span, .bento-sun, .bento-page, .bento-lock path.shackle, .bento-tick) { transform: none; opacity: 1; }
-/* Opening (29 Nov 2026): the first screen of a visit (html[data-opening], set before the first paint once per
-   tab) reveals the logo: the tile settles in, the wave draws, the name follows; 400ms in all, nothing waits
-   for it, and it is never replayed on later screens. Reduce motion: the global rule below shows it at once. */
-:root[data-opening] .greet { animation: rise-in var(--dur-base) var(--ease-out) both; }
-:root[data-opening] .logo-tile { animation: logo-tile var(--dur-base) var(--ease-out) both; transform-origin: center; }
-:root[data-opening] .logo-wave { animation: logo-wave 320ms var(--ease-out) 80ms both; }
-:root[data-opening] .logo-name { animation: logo-name var(--dur-base) var(--ease-out) 150ms both; }
-@keyframes logo-tile { from { opacity: 0; transform: scale(0.88); } to { opacity: 1; transform: none; } }
-@keyframes logo-wave { from { stroke-dasharray: 0 1; } to { stroke-dasharray: 1 0; } }
-@keyframes logo-name { from { opacity: 0; transform: translateX(-4px); } to { opacity: 1; transform: none; } }
+/* A small first-visit reveal. The page is readable and ready throughout. */
+:root[data-opening] :is(.app-shell, .logo-tile, .logo-name) { animation: app-opening var(--dur-base) var(--ease-out) both; }
+@keyframes app-opening { from { opacity: .82; } to { opacity: 1; } }
+
+.app-icon-control {
+  display: inline-grid;
+  place-items: center;
+  inline-size: 2.75rem;
+  block-size: 2.75rem;
+  border: 1px solid var(--edge);
+  border-radius: var(--radius);
+  color: var(--ink);
+  background: var(--surface);
+  text-decoration: none;
+}
+.app-icon-control:not(:disabled):hover { background: var(--subtle); border-color: var(--control); }
+.app-button:disabled, .app-icon-control:disabled {
+  background: var(--subtle);
+  color: var(--ink-muted);
+  border-color: var(--line);
+  cursor: not-allowed;
+}
+.date-rail { scrollbar-width: thin; scrollbar-color: var(--edge) transparent; }
+@media (pointer: fine) { .date-rail { cursor: grab; } }
+.date-rail[data-dragging], .date-rail[data-dragging] * { cursor: grabbing; user-select: none; }
+
 /* ---------- In-app interactions (owner, 28 Nov 2026: every control answers deliberately). ---------- */
 /* Tab bar: the active tab's icon sits in a pill that grows in from the middle. */
 .tab-pill { animation: pill-in var(--dur-base) var(--ease-out); }
@@ -328,3 +345,8 @@ details[open]::details-content { block-size: auto; }
   *, *::before, *::after { animation: none !important; transition: none !important; }
 }
 :root[data-motion="reduce"] *, :root[data-motion="reduce"] *::before, :root[data-motion="reduce"] *::after { animation: none !important; transition: none !important; }
+
+@media (prefers-reduced-motion: reduce) {
+  :is(button,a,[data-press]):active { scale: 1; }
+}
+:root[data-motion="reduce"] :is(button,a,[data-press]):active { scale: 1; }

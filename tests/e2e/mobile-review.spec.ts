@@ -345,3 +345,35 @@ test("Mock photo review saves explicit corrections and reopens the fictional mea
   await page.getByRole("button", { name: "Open saved photo" }).click();
   await expect(page.getByText("This photo wasn’t kept.")).toBeVisible();
 });
+
+test("Desktop diary dates work with a mouse and keyboard without hiding Log", async ({ context }) => {
+  const { page } = await account(context);
+  await page.setViewportSize({ width: 1440, height: 960 });
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.goto("/today");
+  const rail = page.getByRole("navigation", { name: "This week" });
+  const current = rail.locator('[aria-current="date"]');
+  await expect(current).toBeVisible();
+  const selected = await current.getAttribute("data-date");
+  const list = rail.getByRole("list");
+  await expect.poll(() => list.evaluate((element) => element.scrollLeft)).toBeGreaterThan(0);
+  const initial = await list.evaluate((element) => element.scrollLeft);
+  const bounds = await list.boundingBox();
+  if (!bounds) throw new Error("Date strip was missing");
+  const x = bounds.x + bounds.width / 2;
+  const y = bounds.y + bounds.height / 2;
+  await page.mouse.move(x, y);
+  await page.mouse.down();
+  await page.mouse.move(x + 150, y, { steps: 8 });
+  await page.mouse.up();
+  await expect.poll(() => list.evaluate((element) => element.scrollLeft)).toBeLessThan(initial);
+  await expect(current).toHaveAttribute("data-date", selected!);
+  await current.focus();
+  await page.keyboard.press("ArrowLeft");
+  await page.keyboard.press("Enter");
+  await expect(current).not.toHaveAttribute("data-date", selected!);
+  await page.getByRole("button", { name: "Log for today", exact: true }).click();
+  await expect(page.getByRole("dialog", { name: "What do you want to log?" })).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(page.getByRole("button", { name: "Log for today", exact: true })).toBeFocused();
+});

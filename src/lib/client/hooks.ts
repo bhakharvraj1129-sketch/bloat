@@ -10,11 +10,12 @@ export function useLoad<T>(path: string | null): Load<T> {
   const key = path ? `${path}#${tick}` : null;
   useEffect(() => {
     if (!path || !key) return;
+    const request = new AbortController();
     let alive = true;
-    api<T>("GET", path)
+    api<T>("GET", path, undefined, { signal: request.signal })
       .then((data) => { if (alive) setState({ key, data, error: null }); })
       .catch((e) => { if (alive) setState((s) => ({ key, data: s.data, error: e instanceof ApiFailure ? e : new ApiFailure(0, "ERROR", "Something went wrong.", null, null) })); });
-    return () => { alive = false; };
+    return () => { alive = false; request.abort(); };
   }, [path, key]);
   const reload = useCallback(() => setTick((t) => t + 1), []);
   // Loading is worked out from what was asked for and what has arrived; earlier data stays on screen meanwhile.
@@ -34,8 +35,11 @@ export function useSave<T = unknown>() {
   const [error, setError] = useState<ApiFailure | null>(null);
   const keyRef = useRef<string>(newKey());
   const lastRef = useRef<(() => Promise<T>) | null>(null);
+  const active = useRef(false);
 
   const run = useCallback(async (method: string, path: string, body?: unknown, opts: { ifMatch?: number; form?: FormData } = {}): Promise<T | null> => {
+    if (active.current) return null;
+    active.current = true;
     const key = keyRef.current;
     const attempt = () => api<T>(method, path, body, { ...opts, key });
     lastRef.current = attempt;
@@ -51,7 +55,7 @@ export function useSave<T = unknown>() {
       setState(f.unknownOutcome ? "unknown" : "error");
       if (!f.unknownOutcome) keyRef.current = newKey();
       return null;
-    }
+    } finally { active.current = false; }
   }, []);
 
   /**
@@ -59,6 +63,8 @@ export function useSave<T = unknown>() {
    * `ok` is true only when the server has confirmed the save.
    */
   const check = useCallback(async (): Promise<{ ok: boolean; value: T | null }> => {
+    if (active.current) return { ok: false, value: null };
+    active.current = true;
     setState("saving");
     try {
       const status = await checkSaved(keyRef.current);
@@ -76,10 +82,10 @@ export function useSave<T = unknown>() {
       setState(f?.unknownOutcome ? "unknown" : "error");
       if (f && !f.unknownOutcome) keyRef.current = newKey();
       return { ok: false, value: null };
-    }
+    } finally { active.current = false; }
   }, []);
 
-  const reset = useCallback(() => { setState("idle"); setError(null); keyRef.current = newKey(); }, []);
+  const reset = useCallback(() => { setState("idle"); setError(null); keyRef.current = newKey(); lastRef.current = null; }, []);
   return { state, error, run, check, reset, saving: state === "saving" };
 }
 

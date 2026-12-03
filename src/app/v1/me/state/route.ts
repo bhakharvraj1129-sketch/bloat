@@ -23,9 +23,21 @@ export const GET = route({}, async (ctx) => {
     throw e;
   }
   const from = historyFrom(u);
-  const view = await daysView(ctx.db, ctx.userId, u, from, u.today, ctx.now);
-  const today = view.summaries[view.summaries.length - 1]!;
   const yesterday = addDays(u.today, -1);
+  const start = `${addDays(u.today, -1)}T00:00:00.000Z`;
+  const end = `${addDays(u.today, 2)}T00:00:00.000Z`;
+  const onToday = (at: string) => analysisDate(Date.parse(at), u.periods) === u.today;
+  const [view, { data: followed }, { data: reviewRow }, answers, { data: impact }, { data: consentRows }, { data: bowel }, { data: exercise }] = await Promise.all([
+    daysView(ctx.db, ctx.userId, u, from, u.today, ctx.now),
+    ctx.db.from("followed_activities").select("activity_id,position").eq("user_id", ctx.userId).order("position"),
+    ctx.db.from("day_reviews").select("date").eq("user_id", ctx.userId).eq("date", yesterday).maybeSingle(),
+    loadAnswers(ctx.db, ctx.userId),
+    ctx.db.from("weekly_impacts").select("week_start").eq("user_id", ctx.userId).eq("week_start", weekStart(addDays(weekStart(u.today), -1))).maybeSingle(),
+    ctx.db.from("consents").select("type,version,granted_at,created_at").eq("user_id", ctx.userId).in("type", Object.keys(CONSENT_RECONFIRM)).order("created_at"),
+    ctx.plan === "pro" ? ctx.db.from("bowel_movements").select("id,occurred_at").eq("user_id", ctx.userId).gte("occurred_at", start).lt("occurred_at", end) : Promise.resolve({ data: [] }),
+    ctx.plan === "pro" ? ctx.db.from("exercise_records").select("id,started_at,type,minutes").eq("user_id", ctx.userId).gte("started_at", start).lt("started_at", end) : Promise.resolve({ data: [] }),
+  ]);
+  const today = view.summaries[view.summaries.length - 1]!;
   const ySummary = view.summaries.find((s) => s.date === yesterday);
   const open = view.data.episodes.find((e) => e.state === "OPEN") ?? null;
   const { data: openRow } = open ? { data: open } : await ctx.db.from("episodes").select("*").eq("user_id", ctx.userId).eq("state", "OPEN").maybeSingle();
@@ -40,18 +52,6 @@ export const GET = route({}, async (ctx) => {
       ask_still_happening: openMs >= thresholds.still_happening_after_hours * 3600_000,
     };
   }
-  const start = `${addDays(u.today, -1)}T00:00:00.000Z`;
-  const end = `${addDays(u.today, 2)}T00:00:00.000Z`;
-  const onToday = (at: string) => analysisDate(Date.parse(at), u.periods) === u.today;
-  const [{ data: followed }, { data: reviewRow }, answers, { data: impact }, { data: consentRows }, { data: bowel }, { data: exercise }] = await Promise.all([
-    ctx.db.from("followed_activities").select("activity_id,position").eq("user_id", ctx.userId).order("position"),
-    ctx.db.from("day_reviews").select("date").eq("user_id", ctx.userId).eq("date", yesterday).maybeSingle(),
-    loadAnswers(ctx.db, ctx.userId),
-    ctx.db.from("weekly_impacts").select("week_start").eq("user_id", ctx.userId).eq("week_start", weekStart(addDays(weekStart(u.today), -1))).maybeSingle(),
-    ctx.db.from("consents").select("type,version,granted_at,created_at").eq("user_id", ctx.userId).in("type", Object.keys(CONSENT_RECONFIRM)).order("created_at"),
-    ctx.plan === "pro" ? ctx.db.from("bowel_movements").select("id,occurred_at").eq("user_id", ctx.userId).gte("occurred_at", start).lt("occurred_at", end) : Promise.resolve({ data: [] }),
-    ctx.plan === "pro" ? ctx.db.from("exercise_records").select("id,started_at,type,minutes").eq("user_id", ctx.userId).gte("started_at", start).lt("started_at", end) : Promise.resolve({ data: [] }),
-  ]);
   // A required consent given with wording that has since changed (D33) is asked again once.
   const latestConsent = new Map<string, { version: string; granted_at: string | null }>();
   for (const c of consentRows ?? []) latestConsent.set(c.type as string, { version: c.version as string, granted_at: c.granted_at as string | null });
@@ -78,7 +78,7 @@ export const GET = route({}, async (ctx) => {
   });
 
   const on10 = (answers["ON-10"] as string[] | undefined) ?? [];
-  const extras = await todayExtras(ctx, u, view, answers);
+  const extras = await todayExtras(ctx, u, view, answers, (followed ?? []).map((row) => row.activity_id as string));
   return ok({
     onboarded: true,
     plan: ctx.plan,

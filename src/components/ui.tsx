@@ -16,54 +16,38 @@ export { cx };
 
 export const ICON = { size: 20, strokeWidth: 1.75 } as const;
 
-type ButtonProps = ComponentProps<"button"> & { variant?: "primary" | "secondary" | "quiet" | "danger"; size?: "lg" | "md"; full?: boolean };
+type ButtonVariant = "primary" | "secondary" | "quiet" | "danger";
+type ButtonProps = ComponentProps<"button"> & { variant?: ButtonVariant; size?: "lg" | "md"; full?: boolean; busy?: boolean };
 
-/** A label ending in "…" ("Saving…", "Checking…") means the button is working: it shows a small loader. */
-const isWorking = (children: ReactNode) => typeof children === "string" && children.endsWith("…");
+const buttonBase = "inline-flex items-center justify-center gap-2 rounded-sm border px-5 font-semibold no-underline disabled:cursor-not-allowed";
+const buttonTone: Record<ButtonVariant, string> = {
+  primary: "border-brand bg-brand text-on-brand hover:bg-brand-strong active:bg-brand-strong",
+  secondary: "border-edge bg-surface text-ink hover:bg-subtle active:bg-line",
+  quiet: "border-transparent bg-transparent text-brand-text hover:bg-brand-tint active:bg-brand-tint",
+  danger: "border-alert-edge bg-alert-tint text-alert hover:border-alert active:border-alert",
+};
 
-export function Button({ variant = "primary", size = "md", full = true, className, children, ...rest }: ButtonProps) {
-  const working = isWorking(children);
+export function Button({ variant = "primary", size = "md", full = true, busy, className, children, type, ...rest }: ButtonProps) {
+  const working = busy ?? (rest["aria-busy"] === true || (typeof children === "string" && /^(Saving|Checking|Signing|Deleting|Sending|Loading|Creating|Opening|Keeping).*…$/.test(children)));
   return (
-    <button
-      {...rest}
-      aria-busy={working || rest["aria-busy"] || undefined}
-      className={cx(
-        "inline-flex items-center justify-center gap-2 rounded-pill border px-5 font-semibold transition-colors duration-150 disabled:cursor-not-allowed",
-        size === "lg" ? "min-h-14 text-[1.03rem]" : "min-h-12",
-        full && "w-full",
-        variant === "primary" && "border-brand bg-brand text-on-brand hover:brightness-110 disabled:opacity-45 disabled:hover:brightness-100",
-        variant === "secondary" && "border-edge bg-surface text-ink hover:bg-subtle disabled:text-ink-muted disabled:hover:bg-surface",
-        variant === "quiet" && "border-transparent font-semibold text-brand-text hover:bg-brand-tint disabled:text-ink-muted disabled:hover:bg-transparent",
-        variant === "danger" && "border-alert bg-alert text-surface hover:brightness-110 disabled:opacity-45",
-        className,
-      )}
-    >
-      {working && <LoaderCircle size={18} strokeWidth={2.2} className="shrink-0 animate-spin" aria-hidden />}
+    <button {...rest} type={type} aria-busy={working || rest["aria-busy"] || undefined}
+      className={cx(buttonBase, "app-button", size === "lg" ? "min-h-14 text-[1.03rem]" : "min-h-12", full && "w-full", buttonTone[variant], className)}>
+      {working && <LoaderCircle size={17} strokeWidth={2.2} className="shrink-0 animate-spin" aria-hidden />}
       {children}
     </button>
   );
 }
 
-export function LinkButton({ href, children, variant = "primary", className }: { href: string; children: ReactNode; variant?: "primary" | "secondary" | "quiet"; className?: string }) {
-  return (
-    <Link
-      href={href}
-      data-press
-      className={cx(
-        "inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-pill border px-5 font-semibold no-underline transition-colors duration-150",
-        variant === "primary" && "border-brand bg-brand text-on-brand hover:brightness-110",
-        variant === "secondary" && "border-edge bg-surface text-ink hover:bg-subtle",
-        variant === "quiet" && "border-transparent text-brand-text hover:bg-brand-tint",
-        className,
-      )}
-    >
-      {children}
-    </Link>
-  );
+export function LinkButton({ href, children, variant = "primary", className }: { href: string; children: ReactNode; variant?: Exclude<ButtonVariant, "danger">; className?: string }) {
+  return <Link href={href} data-press className={cx(buttonBase, "min-h-12 w-full", buttonTone[variant], className)}>{children}</Link>;
+}
+
+export function IconButton({ className, children, type = "button", ...rest }: ComponentProps<"button">) {
+  return <button {...rest} type={type} className={cx("app-icon-control shrink-0", className)}>{children}</button>;
 }
 
 export function Card({ children, className, as: Tag = "div", "aria-labelledby": labelledBy }: { children: ReactNode; className?: string; as?: "div" | "section" | "li"; "aria-labelledby"?: string }) {
-  return <Tag aria-labelledby={labelledBy} className={cx("rounded-lg bg-surface p-5 shadow-card md:p-6", className)}>{children}</Tag>;
+  return <Tag aria-labelledby={labelledBy} className={cx("min-w-0 rounded-lg border border-line bg-surface p-5 shadow-card md:p-6", className)}>{children}</Tag>;
 }
 
 export function Label({ children, className, id, heading = false }: { children: ReactNode; className?: string; id?: string; heading?: boolean }) {
@@ -206,7 +190,7 @@ export function Sheet({ open, onOpenChange, title, children, description, dirty 
   return (
     // Vaul bottom sheet: slides and fades in over 250ms (globals.css), can be dragged down to close
     // when nothing unsaved would be lost. Closing with unsaved input always asks first.
-    <Drawer.Root open={open} onOpenChange={request} dismissible={!dirty && !busy} repositionInputs={false} autoFocus direction={wide ? "right" : "bottom"}>
+    <Drawer.Root open={open} onOpenChange={request} dismissible={!dirty && !busy} handleOnly repositionInputs={false} autoFocus direction={wide ? "right" : "bottom"}>
       <Drawer.Portal>
         <Drawer.Overlay className="fixed inset-0 z-40 bg-ink/40" />
         <Drawer.Content
@@ -215,13 +199,13 @@ export function Sheet({ open, onOpenChange, title, children, description, dirty 
           className={cx("fixed z-50 flex flex-col overflow-y-auto overscroll-contain scroll-pt-24 scroll-pb-6 bg-surface shadow-float outline-none",
             wide ? "inset-y-0 right-0 h-full w-[460px] max-w-[92vw] rounded-l-[24px]" : "inset-x-0 bottom-0 mx-auto max-h-[92dvh] w-full max-w-lg rounded-t-[26px] pb-[env(safe-area-inset-bottom)] md:max-w-xl")}
         >
-          <div className="sticky top-0 z-10 bg-surface">
-            {!wide && <div aria-hidden className="mx-auto mt-2 h-[5px] w-10 shrink-0 rounded-pill bg-edge" />}
+          <div className="sticky top-0 z-10 border-b border-line bg-surface">
+            {!wide && <Drawer.Handle preventCycle className="!mt-2 !h-[5px] !w-10 !bg-edge" />}
             <div className="flex items-start justify-between gap-3 px-5 pb-2 pt-3 md:px-7 md:pt-4">
               <Drawer.Title className="t-title pt-1">{title}</Drawer.Title>
-              <button type="button" disabled={busy} onClick={() => request(false)} className="mt-0.5 inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-pill bg-subtle text-ink-muted hover:text-ink" aria-label="Close">
+              <IconButton disabled={busy} onClick={() => request(false)} aria-label="Close">
                 <X size={18} strokeWidth={2} aria-hidden />
-              </button>
+              </IconButton>
             </div>
           </div>
           {description ? <Drawer.Description className="px-5 t-caption md:px-7">{description}</Drawer.Description> : <Drawer.Description className="sr-only">{title}</Drawer.Description>}
@@ -235,7 +219,7 @@ export function Sheet({ open, onOpenChange, title, children, description, dirty 
               </div>
             </div>
           )}
-          <div hidden={confirming} className={cx("flex flex-col gap-6 px-5 pt-2 md:px-7", footer ? "pb-6" : "pb-8")}>{children}</div>
+          <div hidden={confirming} className={cx("flex flex-col gap-5 px-5 pt-4 md:px-7", footer ? "pb-6" : "pb-8")}>{children}</div>
           {/* Design v3: the main action stays in reach at the bottom while the sheet scrolls. */}
           {footer && !confirming && <div className="sticky bottom-0 z-10 mt-auto flex flex-col gap-2 border-t border-line bg-surface px-5 pb-[max(env(safe-area-inset-bottom),1rem)] pt-3 md:px-7">{footer}</div>}
         </Drawer.Content>
@@ -342,7 +326,7 @@ export function Empty({ title, children }: { title: string; children?: ReactNode
 export function SaveStatus({ state, error, onCheck }: { state: SaveState; error: ApiFailure | null; onCheck?: () => void }) {
   if (state === "idle") return null;
   return (
-    <div role="status" aria-live="polite" className="flex flex-col gap-2">
+    <div role={state === "error" ? "alert" : "status"} aria-live={state === "error" ? "assertive" : "polite"} className={cx("flex flex-col gap-2", state === "error" && "rounded-sm border border-alert-edge bg-alert-tint p-3")}>
       {state === "saving" && <p className="t-caption flex items-center gap-1.5"><LoaderCircle size={14} strokeWidth={2.4} className="animate-spin" aria-hidden />Saving…</p>}
       {state === "saved" && <p className="rise-in t-caption flex items-center gap-1.5 font-semibold text-brand-text"><Check size={15} strokeWidth={2.8} aria-hidden />Saved</p>}
       {state === "error" && <p className="t-caption text-ink">{error?.message ?? "Nothing was saved. Try again."}</p>}

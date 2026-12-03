@@ -3,12 +3,13 @@ import Link from "next/link";
 import dynamic from "next/dynamic";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
-import { CalendarDays, ChevronLeft, UserRound, Plus, ChevronRight } from "lucide-react";
+import { CalendarDays, ChevronLeft, UserRound, Plus, ChevronRight, Droplets } from "lucide-react";
 import { Button, Caption, Card, ErrorState, Loading, SaveStatus, ScoreBadge, Screen, Sheet, cx } from "@/components/ui";
 import { CatTile, type Cat } from "@/components/cat";
 import { BloatCard } from "@/components/today/bloat-card";
 import { savedToast } from "@/lib/client/feedback";
 import { rememberOpener, returnFocus } from "@/lib/client/nav";
+import { useDateRail } from "@/lib/client/date-rail";
 import { useLoad, useNow, useSave } from "@/lib/client/hooks";
 import { addDays, diffDays, formatClock, formatDate, isDate, localParts, weekday } from "@/lib/time";
 import type { State } from "@/components/today/types";
@@ -100,6 +101,7 @@ const dateHref = (date: string, today: string) => date === today ? "/today" : `/
 function WeekStrip({ state, selected, select, oldest }: { state: State; selected: string; select: (date: string) => void; oldest: string }) {
   const { today, profile } = state;
   const strip = useRef<HTMLOListElement>(null);
+  const rail = useDateRail();
   // Overlapping windows leave room to scroll on either side of the selected date.
   const pagesBack = Math.floor(diffDays(today.date, selected) / 14);
   const end = addDays(today.date, -Math.max(0, pagesBack - 1) * 14);
@@ -125,10 +127,10 @@ function WeekStrip({ state, selected, select, oldest }: { state: State; selected
   }, [selected, start, end]);
 
   return (
-    <nav aria-label="This week" className="min-w-0 rounded-lg border border-line/80 bg-surface/40 px-2 py-1.5">
+    <nav aria-label="This week" className="min-w-0 rounded-lg border border-line bg-surface px-2 py-1.5">
       <div className="flex min-w-0 items-center gap-1">
         <button type="button" className="grid size-11 shrink-0 place-items-center rounded-full disabled:opacity-40" aria-label="Previous day" disabled={selected <= oldest} onClick={() => select(addDays(selected, -1))}><ChevronLeft aria-hidden size={20} /></button>
-        <ol ref={strip} className="flex min-w-0 grow gap-1 overflow-x-auto overscroll-x-contain py-1" onKeyDown={(event) => {
+        <ol ref={strip} {...rail} className="date-rail flex min-w-0 grow gap-1 overflow-x-auto overscroll-x-contain py-1" onKeyDown={(event) => {
           if (!["ArrowLeft", "ArrowRight", "Home", "End"].includes(event.key) || event.altKey || event.metaKey || event.ctrlKey) return;
           event.preventDefault();
           const focused = (event.target as HTMLElement).closest<HTMLElement>("[data-date]")?.dataset.date ?? selected;
@@ -209,17 +211,19 @@ export function Today() {
   const confirmed = Math.min(progress.confirmed_days, progress.confirmed_needed);
   const name = profile.preferred_name?.trim() || null;
   const part = daypartOf(profile.time_zone);
-  const sky = part === "morning" ? "var(--sky-morning)" : part === "afternoon" ? "var(--sky-day)" : "var(--sky-evening)";
 
   const head = (
-    <header className="-mx-4 -mt-5 flex flex-col gap-3 px-4 pb-1 pt-5 md:mx-0 md:mt-0 md:rounded-lg md:px-6 md:pt-6" style={{ background: `linear-gradient(180deg, ${sky} 0%, var(--ground) 100%)` }}>
-      <div className="flex items-center justify-between gap-3">
-        <Link href="/me" aria-label="You: your profile" data-press className="inline-flex h-11 w-11 items-center justify-center rounded-full bg-brand text-[1.0625rem] font-bold text-on-brand no-underline shadow-card">{name ? name.slice(0, 1).toUpperCase() : <UserRound size={20} strokeWidth={2} aria-hidden />}</Link>
-        <Link href="/history" aria-label="Calendar" data-press className="inline-flex h-10 w-10 items-center justify-center rounded-full bg-surface text-ink-muted no-underline shadow-card"><CalendarDays size={20} strokeWidth={1.9} aria-hidden /></Link>
-      </div>
-      <div className="greet">
-        <h1 className="t-greeting">{viewingToday ? (name ? `Hey, ${name}` : "Hey there") : formatDate(selected, profile.date_format)}</h1>
-        {viewingToday && <p className="text-[0.9375rem] text-ink-muted">Good {part}. {formatDate(today.date, profile.date_format)}{state.pro?.phase ? ` · ${state.pro.phase.label}` : ""}</p>}
+    <header className="flex min-w-0 flex-col gap-4">
+      <div className="greet flex flex-wrap items-center justify-between gap-x-4 gap-y-3">
+        <div className="min-w-0">
+          {viewingToday && <p className="t-label">{formatDate(today.date, profile.date_format)}</p>}
+          <h1 className="t-greeting [overflow-wrap:anywhere]">{viewingToday ? (name ? `Hey, ${name}` : "Hey there") : formatDate(selected, profile.date_format)}</h1>
+          {viewingToday && <p className="t-caption mt-1">Good {part}{state.pro?.phase ? ` · ${state.pro.phase.label}` : ""}</p>}
+        </div>
+        <div className="flex items-center gap-2">
+          <Link href="/history" aria-label="Calendar" data-press className="app-icon-control"><CalendarDays size={19} strokeWidth={1.9} aria-hidden /></Link>
+          <Link href="/me" aria-label="You: your profile" data-press className="app-icon-control font-display font-bold">{name ? name.slice(0, 1).toUpperCase() : <UserRound size={19} strokeWidth={2} aria-hidden />}</Link>
+        </div>
       </div>
       <WeekStrip state={state} selected={selected} select={selectDate} oldest={oldest} />
     </header>
@@ -262,9 +266,13 @@ export function Today() {
       <div className="flex min-w-0 flex-col gap-4">
         {head}
         {viewingToday ? <>
-          <BloatCard state={state} />
-          <Button size="lg" data-focus-key="today-bloating" onClick={() => setSheet("choose")}><Plus size={20} aria-hidden /> Log</Button>
-          {timeline}
+          <div className="grid min-w-0 items-start gap-5 xl:grid-cols-[minmax(17rem,0.8fr)_minmax(0,1.2fr)]">
+            <div className="flex min-w-0 flex-col gap-3">
+              <BloatCard state={state} />
+              <Button size="lg" data-focus-key="today-bloating" onClick={() => setSheet("choose")}><Plus size={20} aria-hidden /> Log</Button>
+            </div>
+            {timeline}
+          </div>
           <Card as="section" aria-labelledby="day-summary" className="flex flex-col gap-2">
             <h2 id="day-summary" className="t-section">Day summary</h2>
             <p>Bloat Score <span className="t-caption">· Set in tomorrow’s review</span></p>
@@ -275,18 +283,26 @@ export function Today() {
           {pro && <TodayRibbon state={state} />}
           {!pro && confirmed < progress.confirmed_needed && <Caption>{confirmed} of {progress.confirmed_needed} confirmed days toward your first patterns</Caption>}
           {pro && <ProToday state={state} onChanged={reload} />}
-        </> : <PastDay key={selected} date={selected} />}
+        </> : <>
+          <Button variant="secondary" full={false} className="self-start" onClick={() => setSheet("choose")}><Plus size={18} aria-hidden /> Log for today</Button>
+          <PastDay key={selected} date={selected} />
+        </>}
       </div>
 
       {/* Sheets are mounted only while open, so each one starts with a clean form. */}
       {open === "choose" && (
         <Sheet open onOpenChange={close} title="What do you want to log?">
-          <div className="grid grid-cols-2 gap-2">
+          <div className="grid grid-cols-1 gap-2 min-[360px]:grid-cols-2">
             {([["bloat", ep ? "Bloating now" : today.episodes ? "I feel bloated again" : "Bloating", ep ? "ongoing" : "log"], ["meal", "Meal", "meal"], ["move", "Activity", "activity"], ...(pro ? [["bowel", "Bowel movement", "bowel"], ["exercise", "Exercise", "exercise"]] : [])] as Array<[Cat, string, SheetName]>)
               .filter(([, , k]) => !(k === "exercise" && off.has("exercise_log")))
               .map(([cat, label, k]) => (
-                <button key={label} type="button" onClick={() => setSheet(k)} className="flex items-center gap-3 rounded-[18px] bg-subtle p-3 text-left font-semibold text-ink hover:bg-line"><CatTile cat={cat} />{label}</button>
+                <button key={label} type="button" onClick={() => setSheet(k)} className="flex min-h-16 min-w-0 items-center gap-2 rounded-md border border-line bg-subtle p-3 text-left font-semibold text-ink hover:border-control hover:bg-surface"><CatTile cat={cat} />{label}</button>
               ))}
+            {state.cycle_context && !off.has("cycle_logging") && (
+              <Link href="/periods" className="flex min-h-16 min-w-0 items-center gap-2 rounded-md border border-line bg-subtle p-3 font-semibold text-ink no-underline hover:border-control hover:bg-surface">
+                <span className="grid size-11 shrink-0 place-items-center rounded-sm bg-pattern-tint text-pattern"><Droplets size={20} aria-hidden /></span>Period
+              </Link>
+            )}
           </div>
           {!ep && !today.provisional_zero && today.episodes === 0 && <>
             <Button variant="secondary" disabled={none.saving || none.state === "unknown"} onClick={saveNoBloating}>No bloating so far today</Button>

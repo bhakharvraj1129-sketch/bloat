@@ -63,7 +63,7 @@ const REQUIRED = ["terms_privacy", "health_data", "wellness_ack"];
 
 function Row({ href, title, text, locked }: { href: string; title: string; text?: string; locked?: boolean }) {
   return (
-    <Link href={href} data-press className="group flex min-h-14 items-center gap-3 border-b border-line py-3 text-ink no-underline last:border-0">
+    <Link href={href} data-press className="group flex min-h-14 items-center gap-3 border-b border-line px-2 py-3 text-ink no-underline last:border-0 hover:bg-subtle">
       {locked && <Lock size={18} strokeWidth={1.75} className="shrink-0 text-ink-muted" aria-hidden />}
       <span className="flex grow flex-col"><span className="font-semibold">{title}{locked && <ProTag />}</span>{text && <span className="t-caption">{text}</span>}</span>
       <ChevronRight size={20} strokeWidth={1.75} className="shrink-0 text-ink-muted transition-transform duration-150 group-hover:translate-x-0.5 group-hover:text-ink" aria-hidden />
@@ -176,25 +176,33 @@ export function Me({ section = "menu", testMode = false, passwordSignIn = false 
     <Screen {...frame}>
 
       {section === "menu" && <>
-        <Card className="flex flex-wrap items-center gap-3">
+        <Card className="flex flex-wrap items-center gap-4 border-edge bg-brand-tint">
           <span aria-hidden className="grid h-12 w-12 shrink-0 place-items-center rounded-full bg-brand font-display text-2xl font-bold text-on-brand">
             {s.profile.preferred_name ? s.profile.preferred_name.slice(0, 1).toUpperCase() : <UserRound size={24} />}
           </span>
           <div className="min-w-0 grow">
-            <p className="t-body-strong [overflow-wrap:anywhere]">{s.profile.preferred_name || "Your account"}</p>
+            <p className="t-title [overflow-wrap:anywhere]">{s.profile.preferred_name || "Your account"}</p>
             <AccountEmail account={account} />
           </div>
-          <Link href="/me/profile" className="inline-flex min-h-11 shrink-0 items-center font-semibold">Edit profile</Link>
+          <Link href="/me/profile" className="inline-flex min-h-11 shrink-0 items-center rounded-sm border border-edge bg-surface px-4 font-semibold no-underline hover:bg-subtle">Edit profile</Link>
         </Card>
-        <Card className="px-4 py-1">
-          <Row href="/me/plan" title="Plan & billing" text={ent.error ? "Access unavailable" : !ent.data ? "Checking access…" : ent.data.plan === "pro" ? "Bloat Buddy Pro" : ent.data.paused ? "Pro paused" : "Bloat Buddy Free"} />
-          <Row href="/me/preferences" title="Preferences" />
-          <Row href="/me/tracking" title="Tracking setup" />
-          <Row href="/health" title="Health background" />
-          <Row href="/me/privacy" title="Privacy & data" />
-          {!(s.unavailable ?? []).includes("learn_library") && <Row href={pro ? "/learn" : "/upgrade"} title="Learn" locked={!pro} />}
-          <Row href="/me/help" title="Help" />
-        </Card>
+        <section aria-labelledby="you-diary" className="flex flex-col gap-2">
+          <Label id="you-diary" heading>Your diary</Label>
+          <Card className="px-4 py-1">
+            <Row href="/me/preferences" title="Preferences" text="Appearance, units, time zone and charts" />
+            <Row href="/me/tracking" title="Tracking setup" text="Goals, habits and food preferences" />
+            <Row href="/health" title="Health background" />
+            {!(s.unavailable ?? []).includes("learn_library") && <Row href={pro ? "/learn" : "/upgrade"} title="Learn" locked={!pro} />}
+          </Card>
+        </section>
+        <section aria-labelledby="you-account" className="flex flex-col gap-2">
+          <Label id="you-account" heading>Account and support</Label>
+          <Card className="px-4 py-1">
+            <Row href="/me/plan" title="Plan & billing" text={ent.error ? "Access unavailable" : !ent.data ? "Checking access…" : ent.data.plan === "pro" ? "Bloat Buddy Pro" : ent.data.paused ? "Pro paused" : "Bloat Buddy Free"} />
+            <Row href="/me/privacy" title="Privacy & data" text="Consent, downloads and deletion" />
+            <Row href="/me/help" title="Help" />
+          </Card>
+        </section>
       </>}
       {section === "profile" && <>
       <section className="flex flex-col gap-2" aria-label="Profile">

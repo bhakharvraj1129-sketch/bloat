@@ -29,10 +29,10 @@ export const LOG_HREF = "/today?log=choose";
 function TabLink({ id, href, label, icon: Icon, on }: (typeof TABS)[number] & { on: boolean }) {
   return (
     <Link href={href} data-press aria-current={on ? "page" : undefined}
-      className={cx("relative flex min-h-12 min-w-6 flex-col items-center justify-center gap-[3px] text-[0.6875rem] no-underline", on ? "font-semibold text-brand-text" : "font-semibold text-ink-faint")}
+      className={cx("relative flex min-h-12 min-w-11 flex-col items-center justify-center gap-[3px] rounded-sm px-1 text-[0.75rem] no-underline", on ? "bg-brand-tint font-semibold text-brand-text" : "font-medium text-ink-muted hover:bg-subtle")}
       data-tab={id}>
       {/* Design v3: the current tab gets a short bar above its icon, which grows in from the middle (250ms). */}
-      {on && <span aria-hidden className="tab-pill absolute -top-1 h-1 w-6 rounded-pill bg-brand" />}
+      {on && <span aria-hidden className="tab-pill absolute top-0 h-0.5 w-5 rounded-pill bg-brand" />}
       <Icon size={22} strokeWidth={on ? 2.4 : 1.9} aria-hidden />
       <span className="whitespace-nowrap">{label}</span>
     </Link>
@@ -47,7 +47,7 @@ export function TabBar() {
   const today = usePathname() === "/today";
   const [left, right] = [TABS.slice(0, 2), TABS.slice(2)];
   return (
-    <nav aria-label="Main" className="@container fixed inset-x-3 bottom-[max(env(safe-area-inset-bottom),0.75rem)] max-[20rem]:inset-x-1.5 z-30 rounded-[24px] bg-surface/95 px-1 py-1.5 shadow-float ring-1 ring-black/[0.03] backdrop-blur md:hidden">
+    <nav aria-label="Main" className="@container fixed inset-x-3 bottom-[max(env(safe-area-inset-bottom),0.75rem)] max-[20rem]:inset-x-1.5 z-30 rounded-lg border border-line bg-surface px-1 py-1.5 shadow-float md:hidden">
       <ul className={cx("relative mx-auto grid max-w-lg items-center px-1 @max-[19rem]:grid-cols-[repeat(4,auto)] @max-[19rem]:justify-between @max-[19rem]:px-3", today ? "grid-cols-4" : "grid-cols-5")}>
         {left.map((t) => <li key={t.id}><TabLink {...t} on={owner === t.id} /></li>)}
         {!today && <li className="flex justify-center @max-[19rem]:absolute @max-[19rem]:bottom-full @max-[19rem]:right-3 @max-[19rem]:mb-5">
@@ -67,7 +67,7 @@ export function SideNav() {
   const owner = useOwner();
   const today = usePathname() === "/today";
   return (
-    <aside className="sticky top-0 hidden h-dvh flex-col gap-6 border-r border-line bg-surface px-3 py-6 md:flex lg:px-4">
+    <aside className="sticky top-0 hidden h-dvh flex-col gap-6 border-r border-line bg-surface px-4 py-7 md:flex lg:px-4">
       <div className="flex flex-col gap-1 px-2">
         <Link href="/today" className="no-underline" aria-label="Bloat Buddy, Today"><Logo size={28} /></Link>
       </div>
@@ -75,7 +75,7 @@ export function SideNav() {
         <Plus size={20} strokeWidth={2.2} className="transition-transform duration-150 group-hover:rotate-90" aria-hidden />
         Log something
       </Link>}
-      <nav aria-label="Main" className="-mt-4">
+      <nav aria-label="Main" className="mt-1">
         <ul className="flex flex-col gap-1">
           {TABS.map(({ id, href, label, icon: Icon }) => {
             const on = owner === id;

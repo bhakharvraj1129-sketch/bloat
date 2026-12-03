@@ -1,6 +1,6 @@
 import "server-only";
 import type { Ctx } from "./http";
-import type { UserCtx } from "./userdata";
+import type { UserCtx, loadAnswers } from "./userdata";
 import type { DaysView } from "./days";
 import { adaptiveOf, focusOf, loadBundle, triggersOf } from "./insights";
 import { activeExperiment } from "./experiments";
@@ -21,9 +21,9 @@ function recents(u: UserCtx, view: DaysView) {
   return { frequent, latest };
 }
 
-export async function todayExtras(ctx: Ctx<unknown>, u: UserCtx, view: DaysView, _answers: Record<string, unknown> = {}) {
+export async function todayExtras(ctx: Ctx<unknown>, u: UserCtx, view: DaysView, answers: Awaited<ReturnType<typeof loadAnswers>>, followed: string[]) {
   const r = recents(u, view);
-  const b = await loadBundle(ctx.db, ctx.userId, u, ctx.now, ctx.plan);
+  const b = await loadBundle(ctx.db, ctx.userId, u, ctx.now, ctx.plan, undefined, { view, answers, followed });
   const adaptiveLists = adaptiveOf(u, b);
   if (ctx.plan !== "pro") {
     // Free: recent dishes and adaptive logging only. No Pro value of any kind.
