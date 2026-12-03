@@ -406,6 +406,9 @@ details[open]::details-content { block-size: auto; }
 .journal-account-access > a { color: var(--journal-on-panel); padding-inline: 0; }
 .journal-account-access > a:hover { background: transparent; text-decoration: underline; }
 .journal-account-access svg { color: var(--journal-on-panel); }
+@media (max-width: 280px) {
+  .journal-account-icon { display: none; }
+}
 @media (min-width: 768px) {
   .journal-today-hero { padding: 1.5rem 2rem; }
   .journal-reading { gap: .5rem 1.5rem; }

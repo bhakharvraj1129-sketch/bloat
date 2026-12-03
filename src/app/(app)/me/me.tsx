@@ -64,10 +64,10 @@ const REQUIRED = ["terms_privacy", "health_data", "wellness_ack"];
 function Row({ href, title, text, locked, icon: Icon }: { href: string; title: string; text?: string; locked?: boolean; icon?: LucideIcon }) {
   const id = useId();
   return (
-    <Link href={href} data-press aria-labelledby={`${id}-title`} aria-describedby={text ? `${id}-description` : undefined} className="group flex min-h-14 items-center gap-3 border-b border-line px-2 py-3 text-ink no-underline last:border-0 hover:bg-subtle">
+    <Link href={href} data-press aria-labelledby={`${id}-title`} aria-describedby={text ? `${id}-description` : undefined} className="group flex min-h-14 items-center gap-3 border-b border-line px-2 py-3 text-ink no-underline last:border-0 hover:bg-subtle max-[280px]:gap-1.5 max-[280px]:px-0">
       {locked && <Lock size={18} strokeWidth={1.75} className="shrink-0 text-ink-muted" aria-hidden />}
       {Icon && !locked && <span className="journal-account-icon"><Icon size={18} aria-hidden /></span>}
-      <span className="flex grow flex-col">
+      <span className="flex min-w-0 grow flex-col [overflow-wrap:anywhere]">
         <span id={`${id}-title`} className="font-semibold">{title}{locked && <ProTag />}</span>
         {text && <span id={`${id}-description`} className="t-caption">{text}</span>}
       </span>

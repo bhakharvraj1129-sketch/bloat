@@ -53,10 +53,14 @@ test.describe("charts", () => {
     const c = await account(context);
     for (let k = 14; k >= 1; k--) await logDay(c, addDays(c.today, -k), k % 2 ? 7 : 2, k % 2 === 1);
 
-    // Balloons (owner's choice, 29 Nov 2026) replace the with/without bars and the halves box.
+    // The observation has both groups. The original balloons and halves are available under evidence.
     await c.page.goto("/insights");
-    const card = c.page.locator('article[aria-label="Ate quickly"]').first();
+    const card = c.page.locator('[aria-roledescription="slide"]:not([aria-hidden="true"])').getByRole("article", { name: "Ate quickly", exact: true });
     await expect(card).toBeVisible({ timeout: 20000 });
+    const groups = card.getByRole("list", { name: "Score by comparison group" });
+    await expect(groups.getByText("7.0", { exact: true })).toBeVisible();
+    await expect(groups.getByText("2.0", { exact: true })).toBeVisible();
+    await card.getByText("View evidence", { exact: true }).click();
     await expect(card.getByRole("img", { name: /^Average Bloat Score 7\.0 on 7 days with it, 2\.0 on 7 days without\. Difference \+5\.0\.$/ })).toBeVisible();
     await expect(card.locator('[data-balloon="With it"]')).toContainText("7.0");
     await expect(card.locator('[data-balloon="Without"]')).toContainText("2.0");
