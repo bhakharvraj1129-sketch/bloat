@@ -1,5 +1,5 @@
 import { chooseLog } from "./log-chooser";
-import { expect, test, type BrowserContext, type Locator, type Page, type Request } from "@playwright/test";
+import { expect, test, type BrowserContext, type Locator, type Page, type Request, type Response } from "@playwright/test";
 import { execFileSync } from "node:child_process";
 
 // Save and edit actions, checked for their real outcome (not just "something happened"):
@@ -24,6 +24,7 @@ type Action = {
   open: (c: Ctx) => Promise<void>; // go to the screen, open the form, fill it in
   submit: (c: Ctx) => Locator; // the control that saves
   write: { method: string; path: RegExp; notBody?: RegExp }; // notBody: same address, but not this write (a preview)
+  onSaved?: (c: Ctx, response: Response) => Promise<void>;
   changed: (c: Ctx) => Promise<boolean>; // read back: did the intended change happen?
   failText?: string; // the screen's own failure wording, when it does not show the server's message
   after: (c: Ctx) => Promise<void>; // after a refresh, the screen shows it
@@ -735,6 +736,7 @@ const ACTIONS: Action[] = [
         ingredients: [{ name: "lentils", answer: "had", kind: "added" }, { name: "garlic", answer: "had", kind: "added" }], save_as_dish: { place: "Home" },
       });
       expect(r.status, JSON.stringify(r.body)).toBe(201);
+      c.seed.matchingMealCount = (await day(c)).meals.filter((m: any) => m.dish_text === "Matrix home soup").length;
     },
     open: async (c) => {
       await c.page.goto("/today"); await chooseLog(c.page, "Meal");
@@ -742,9 +744,27 @@ const ACTIONS: Action[] = [
     },
     submit: (c) => dialog(c, "Add meal").getByRole("button", { name: "Save meal" }),
     write: { method: "POST", path: /\/v1\/meals$/ },
-    changed: async (c) => (await day(c)).meals.some((m: any) => m.source === "saved_dish" && m.dish_text === "Matrix home soup"
-      && m.ingredients.length === 2 && m.ingredients.every((i: any) => i.source === "saved_dish" && i.answer === "had")),
-    after: async (c) => { await c.page.goto(`/day/${c.today}`); await expect(c.page.getByText("Matrix home soup", { exact: true })).toBeVisible(); },
+    onSaved: async (c, response) => {
+      const { meal } = await response.json();
+      expect(meal.id).toEqual(expect.any(String));
+      c.seed.newMealId = meal.id;
+    },
+    changed: async (c) => {
+      const matches = (await day(c)).meals.filter((m: any) => m.dish_text === "Matrix home soup");
+      if (!c.seed.newMealId) {
+        expect(matches).toHaveLength(c.seed.matchingMealCount);
+        return false;
+      }
+      return matches.length === c.seed.matchingMealCount + 1 && matches.some((m: any) => m.id === c.seed.newMealId
+        && m.source === "saved_dish" && m.ingredients.length === 2
+        && m.ingredients.every((i: any) => i.source === "saved_dish" && i.answer === "had")
+        && m.ingredients.map((i: any) => i.name).sort().join(",") === "garlic,lentils");
+    },
+    after: async (c) => {
+      await c.page.goto(`/day/${c.today}`);
+      await expect(c.page.getByRole("region", { name: "Meals" }).getByText("Matrix home soup", { exact: true }))
+        .toHaveCount(c.seed.matchingMealCount + 1);
+    },
   },
   {
     name: "Photo ingredient check: items marked one by one and saved (Pro, provider result is a fixture)", role: "pro",
@@ -894,6 +914,7 @@ for (const a of ACTIONS) {
       await a.submit(c).click();
       const reply = await res;
       expect(reply.status(), `write status: ${reply.status() >= 300 ? await reply.text() : ""}`).toBeLessThan(300);
+      await a.onSaved?.(c, reply);
       await expect.poll(() => a.changed(c), { message: "intended data change" }).toBe(true);
       await a.settle?.(c);
       await c.page.reload();
@@ -920,7 +941,9 @@ for (const a of ACTIONS) {
       await c.page.unroute("**/v1/**");
       const res = c.page.waitForResponse((r) => isWrite(a)(r.request()));
       await a.submit(c).click(); // what was entered is still in place: one tap saves it
-      expect((await res).status()).toBeLessThan(300);
+      const reply = await res;
+      expect(reply.status()).toBeLessThan(300);
+      await a.onSaved?.(c, reply);
       await expect.poll(() => a.changed(c)).toBe(true);
     });
 
@@ -930,7 +953,13 @@ for (const a of ACTIONS) {
       await a.open(c);
       let writes = 0;
       c.page.on("request", (r) => { if (isWrite(a)(r)) writes++; });
+      const res = a.onSaved && c.page.waitForResponse((r) => isWrite(a)(r.request()));
       await a.submit(c).dblclick();
+      if (res) {
+        const reply = await res;
+        expect(reply.status()).toBeLessThan(300);
+        await a.onSaved?.(c, reply);
+      }
       await c.page.waitForTimeout(1500);
       expect(writes, "write requests").toBe(1);
       await expect.poll(() => a.changed(c)).toBe(true);
