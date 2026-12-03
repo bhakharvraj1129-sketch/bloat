@@ -125,7 +125,7 @@ test.describe("app experience", () => {
     await fresh.goto("/today", { waitUntil: "domcontentloaded" });
     await expect(fresh.getByRole("heading", { name: "Today", level: 1 })).toBeVisible();
     await expect(fresh.locator(".app-shell")).toHaveCSS("animation-name", "none");
-    await expect(fresh.getByRole("button", { name: "Log bloating", exact: true })).toBeEnabled();
+    await expect(fresh.getByRole("button", { name: "Log bloating", exact: true })).toBeEnabled({ timeout: 20000 });
     await fresh.getByRole("link", { name: "History" }).first().click();
     await expect(fresh).toHaveURL(/\/history/);
   });

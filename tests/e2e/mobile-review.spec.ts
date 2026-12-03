@@ -57,6 +57,7 @@ test("Today shows missing, recorded and ended bloating without an animated contr
   await end.getByRole("button", { name: "Done" }).click();
   await expect(card).toContainText("Ended at");
   await expect(card.getByRole("button")).toHaveCount(0);
+  await page.getByText("Day details", { exact: true }).click();
   await expect(page.getByRole("region", { name: "Day summary" })).toContainText("Bloat Score");
 });
 

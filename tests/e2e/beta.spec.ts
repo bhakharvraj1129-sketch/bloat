@@ -110,11 +110,13 @@ test.describe("invited beta: switched-off features are not offered", () => {
     await expect(meal.getByRole("button", { name: /Take a photo/ })).toBeVisible();
     await meal.getByRole("radio", { name: "Type it" }).click();
     await meal.getByLabel("What did you have?").fill("control soup");
-    await expect(meal.getByText("The meal saves first; the ingredient check comes after.")).toBeVisible();
-    await page.keyboard.press("Escape");
-    await page.getByRole("button", { name: "Close without saving" }).click();
+    await meal.getByRole("button", { name: "Save meal", exact: true }).click();
+    const consent = page.getByRole("dialog", { name: "Before the first check" });
+    await expect(consent.getByRole("button", { name: "I agree", exact: true })).toBeVisible();
+    await consent.getByRole("button", { name: "Not now, add food groups by hand" }).click();
+    await meal.getByRole("button", { name: "Close", exact: true }).click();
     await expect(meal).toBeHidden();
-    await page.waitForTimeout(300); // the sheet's history entry is undone as it closes
+    await sheetHistorySettled(page);
     await page.goto("/me/tracking");
     await expect(page.getByText("Keep an eye on it mode")).toBeVisible();
     await page.goto("/me");

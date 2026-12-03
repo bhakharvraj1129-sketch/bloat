@@ -3,7 +3,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Lock } from "lucide-react";
-import { Button, Caption, Card, Chip, Field, Label, Loading, ProTag, SaveStatus, Segmented, inputClass } from "@/components/ui";
+import { Button, Caption, Card, Chip, Field, Label, Loading, ProTag, SaveStatus, saveActionLabel, Segmented, inputClass } from "@/components/ui";
 import { QuestionField } from "@/components/question";
 import { Logo } from "@/components/logo";
 import { Glide } from "@/components/glide";
@@ -276,7 +276,7 @@ export function Setup() {
         {step < 8 ? (
           <Button disabled={!canContinue} onClick={next}>Continue</Button>
         ) : (
-          <Button onClick={finish} disabled={save.saving}>{save.saving ? "Saving…" : "Go to Today"}</Button>
+          <Button onClick={finish} disabled={save.saving}>{saveActionLabel(save, "Go to Today")}</Button>
         )}
         {step > 0 && <Button variant="quiet" onClick={previous}>Back</Button>}
         {step === 8 && <SaveStatus state={save.state} error={save.error} onCheck={async () => { const ok = await save.check(); if (ok.ok) { clearPre(); router.replace("/today"); } }} />}

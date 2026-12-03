@@ -11,7 +11,7 @@ import { needText } from "@/lib/wording";
 import type { CoOccurrence } from "@/lib/balloons";
 
 type Item = {
-  target: { label: string; kind: string; id: string }; state: string; with_days: number; without_days: number; mean_with: number | null; mean_without: number | null;
+  section?: string; target: { label: string; kind: string; id: string }; state: string; with_days: number; without_days: number; mean_with: number | null; mean_without: number | null;
   difference: number | null; first_half: number | null; second_half: number | null; needed_with: number; needed_without: number; mostly_days: number;
   recalled_days: number; confounding_note: string | null; your_suspicion: boolean; experiment: { key: string; name: string } | null; message?: string;
 };

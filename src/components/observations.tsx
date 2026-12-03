@@ -9,6 +9,7 @@ import { halvesState, usuallyWith, type BalloonSource, type CoOccurrence } from 
 import { HALVES_SENTENCE, daysWord } from "@/lib/wording";
 
 type Observation = BalloonSource & {
+  section?: string;
   confounding_note: string | null;
   your_suspicion: boolean;
   experiment: { key: string; name: string } | null;
@@ -39,6 +40,7 @@ export function Observations({ results, pairs, line, coverage }: {
         ]} />
         <Evidence>
           <Caption>{coverage}</Caption>
+          {item.section === "no_clear_difference" && <Caption>The difference was small or varied across the date range.</Caption>}
           <Caption>{daysWord(item.with_days)} with it and {daysWord(item.without_days)} without it. Days without usable records are excluded.</Caption>
           {!!item.mostly_days && <Caption>{daysWord(item.mostly_days)} with mostly complete food records.</Caption>}
           {!!item.recalled_days && <Caption>{daysWord(item.recalled_days)} with ingredients added afterwards.</Caption>}

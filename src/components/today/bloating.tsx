@@ -3,7 +3,7 @@ import Link from "next/link";
 import { EpisodeActions } from "@/components/episode-actions";
 import { useState } from "react";
 import { Lock } from "lucide-react";
-import { Advice, Button, Caption, Chip, ChipGroup, Label, ProTag, SaveStatus, Sheet, StrengthScale, ScoreBadge, cx } from "@/components/ui";
+import { Advice, Button, Caption, Chip, ChipGroup, Label, ProTag, SaveStatus, saveActionLabel, Sheet, StrengthScale, ScoreBadge, cx } from "@/components/ui";
 import { QuestionField } from "@/components/question";
 import { AmbiguousChoice, TimePick, entryTime, timeMissing, type EntryDay, type TimeValue } from "@/components/timepick";
 import { useNow, useSave } from "@/lib/client/hooks";
@@ -98,7 +98,7 @@ export function LogBloatingSheet({ open, onOpenChange, state, onSaved, entryDay 
   return (
     <Sheet open={open} onOpenChange={onOpenChange} title="Log bloating" dirty={(strength !== null || warnings.length > 0) && !save.saving} footer={<>
       <SaveStatus state={save.state} error={save.error?.code === "AMBIGUOUS_TIME" ? null : save.error} onCheck={async () => { if ((await save.check()).ok) { onSaved(); onOpenChange(false); } }} />
-      <Button size="lg" onClick={() => submit()} disabled={strength === null || timeMissing(when) || save.saving}>{save.saving ? "Saving…" : "Save"}</Button>
+      <Button size="lg" onClick={() => submit()} disabled={strength === null || timeMissing(when) || save.saving}>{saveActionLabel(save, "Save")}</Button>
     </>}>
       <div className="flex flex-col gap-3">
         <p className="t-body-strong">{question("EP-01").prompt}</p>
@@ -160,7 +160,7 @@ export function OngoingSheet({ open, onOpenChange, state, onSaved, onEnd }: Shee
       description={`Started ${ep.start_precision === "approximate" ? "about " : ""}${formatClock(startedMs, zone, units)} · strength ${readings || ep.current_strength} · open ${formatDuration(Math.max(0, now - startedMs))}`}
       footer={updating ? <>
         <SaveStatus state={save.state} error={save.error} onCheck={async () => { if ((await save.check()).ok) { setUpdating(false); setStrength(null); onSaved(); } }} />
-        <Button size="lg" disabled={strength === null || save.saving} onClick={async () => { const ok = await save.run("POST", `/v1/episodes/${ep.id}/samples`, { strength }); if (ok) { setUpdating(false); setStrength(null); onSaved(); } }}>{save.saving ? "Saving…" : "Save strength"}</Button>
+        <Button size="lg" disabled={strength === null || save.saving} onClick={async () => { const ok = await save.run("POST", `/v1/episodes/${ep.id}/samples`, { strength }); if (ok) { setUpdating(false); setStrength(null); onSaved(); } }}>{saveActionLabel(save, "Save strength")}</Button>
       </> : undefined}>
       <div className="grid grid-cols-2 gap-2">
         <button type="button" data-press aria-pressed={updating} onClick={() => setUpdating(true)}
@@ -238,7 +238,7 @@ export function EndSheet({ open, onOpenChange, state, onSaved, earlier }: SheetP
       {state.plan === "pro" && <QuestionField id="EP-09" value={eased} onChange={(v) => setEased(v as string | null)} />}
       <AmbiguousChoice error={save.error} onChoose={(o) => submit(o)} />
       <SaveStatus state={save.state} error={save.error?.code === "AMBIGUOUS_TIME" ? null : save.error} onCheck={async () => { if ((await save.check()).ok) { onSaved(); onOpenChange(false); } }} />
-      <Button onClick={() => submit()} disabled={save.saving || timeMissing(when)}>{save.saving ? "Saving…" : "Save"}</Button>
+      <Button onClick={() => submit()} disabled={save.saving || timeMissing(when)}>{saveActionLabel(save, "Save")}</Button>
     </Sheet>
   );
 }

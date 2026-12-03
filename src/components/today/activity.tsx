@@ -2,7 +2,7 @@
 import Link from "next/link";
 import { useState } from "react";
 import { Lock } from "lucide-react";
-import { Button, Caption, Chip, Field, Label, ProTag, SaveStatus, Segmented, Sheet, inputClass } from "@/components/ui";
+import { Button, Caption, Chip, Field, Label, ProTag, SaveStatus, saveActionLabel, Segmented, Sheet, inputClass } from "@/components/ui";
 import { QuestionField } from "@/components/question";
 import { TimePick, entryTime, timeMissing, type EntryDay, type TimeValue } from "@/components/timepick";
 import { useSave } from "@/lib/client/hooks";
@@ -60,7 +60,7 @@ export function ActivitySheet({ open, onOpenChange, state, onSaved, onExercise, 
       busy={save.saving}
       footer={<>
         <SaveStatus state={save.state} error={save.error} onCheck={async () => { if ((await save.check()).ok) { onSaved(); onOpenChange(false); } }} />
-        <Button onClick={submit} disabled={(picked.length === 0 && !cycle) || save.saving}>{save.saving ? "Saving…" : "Save"}</Button>
+        <Button onClick={submit} disabled={(picked.length === 0 && !cycle) || save.saving}>{saveActionLabel(save, "Save")}</Button>
       </>}
     >
       {followed.length > 0 && (
@@ -122,7 +122,7 @@ export function ExerciseSheet({ open, onOpenChange, state, onSaved, entryDay }: 
           const started = when.mode === "now" || when.mode === "unknown" ? { mode: "now", zone } : when;
           const ok = await save.run("POST", "/v1/exercise", { type, started, minutes: mins, ...(intensity ? { intensity } : {}), ...(near ? { meal_relation: near } : {}) });
           if (ok) { onSaved(); onOpenChange(false); }
-        }}>{save.saving ? "Saving…" : "Save"}</Button>
+        }}>{saveActionLabel(save, "Save")}</Button>
       </>}
     >
       <QuestionField id="EX-01" value={type} onChange={(v) => setType(v as string | null)} />
@@ -154,7 +154,7 @@ export function BowelSheet({ open, onOpenChange, onSaved, entryDay }: Props) {
           const occurred = when.mode === "now" || when.mode === "unknown" ? { mode: "now", zone } : when;
           const ok = await save.run("POST", "/v1/bowel", { occurred, ...(look ? { stool_type: look } : {}), ...(strain ? { strain } : {}), ...(complete ? { complete } : {}) });
           if (ok) { onSaved(); onOpenChange(false); }
-        }}>{save.saving ? "Saving…" : "Save"}</Button>
+        }}>{saveActionLabel(save, "Save")}</Button>
       </>}
     >
       <div className="flex flex-col gap-3"><p className="t-body-strong">When?</p><TimePick name="When?" value={when} onChange={setWhen} day={entryDay} /></div>

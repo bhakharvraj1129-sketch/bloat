@@ -345,6 +345,12 @@ export function Empty({ title, children }: { title: string; children?: ReactNode
   );
 }
 
+export function saveActionLabel(save: { state: SaveState; error: ApiFailure | null }, label: string): string {
+  if (save.state === "saving") return "Saving…";
+  if (save.state === "error" && save.error?.code !== "AMBIGUOUS_TIME" && save.error?.code !== "REVISION_CONFLICT") return "Retry";
+  return label;
+}
+
 /** Honest save feedback: Saving… → Saved, an error with retry, or "Check save status" when the reply was lost. */
 export function SaveStatus({ state, error, onCheck }: { state: SaveState; error: ApiFailure | null; onCheck?: () => void }) {
   if (state === "idle") return null;

@@ -152,7 +152,8 @@ test.describe("T2 and T3: inline saves on Today keep keyboard focus; the score r
     await expect(page.getByRole("region", { name: "Bloating now" }).getByText(/^No bloating so far/)).toBeVisible({ timeout: 20000 });
     await expect(page.getByRole("button", { name: "Log", exact: true })).toBeFocused();
     await expect(notice(page, "bloating")).toHaveText("Noted: no bloating so far today.");
-    // Design v3 (D43): no number in this state; the day ribbon says it in words, and nothing shows "?".
+    // A recorded zero is different from the empty state. The ribbon also explains it in words.
+    await expect(page.getByRole("region", { name: "Bloating now" })).toContainText("0 / 10");
     await page.getByText("Day details", { exact: true }).click();
     await expect(page.getByRole("img", { name: /^Today: No bloating noted up to / })).toBeVisible();
     await expect(page.getByText("?", { exact: true })).toHaveCount(0);

@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useId, useState } from "react";
 import { BookOpen, Check, ChevronRight, CircleHelp, HeartPulse, Lock, ShieldCheck, SlidersHorizontal, Target, UserRound, type LucideIcon } from "lucide-react";
-import { Button, Caption, Card, Chip, ErrorState, Field, Label, Loading, ProTag, SaveStatus, Screen, Segmented, Sheet, inputClass } from "@/components/ui";
+import { Button, Caption, Card, Chip, ErrorState, Field, Label, Loading, ProTag, SaveStatus, saveActionLabel, Screen, Segmented, Sheet, inputClass } from "@/components/ui";
 import { HealthConditions } from "../health/health";
 import { QuestionField } from "@/components/question";
 import { MotionSwitch, ThemeSwitch } from "@/components/theme-switch";
@@ -745,7 +745,7 @@ function NameField({ value, onSaved }: { value: string; onSaved: () => void }) {
       <input id="preferred-name" className={inputClass} name="given-name" autoComplete="given-name" maxLength={40} value={draft}
         disabled={save.saving || save.state === "unknown"} onChange={(event) => setDraft(event.target.value)} />
       <div className="flex flex-wrap gap-2">
-        <Button type="submit" full={false} variant="secondary" disabled={!changed || save.saving || save.state === "unknown"}>{save.saving ? "Saving…" : save.state === "error" ? "Retry" : "Save"}</Button>
+        <Button type="submit" full={false} variant="secondary" disabled={!changed || save.saving || save.state === "unknown"}>{saveActionLabel(save, "Save")}</Button>
         {draft && <Button type="button" full={false} variant="quiet" disabled={save.saving || save.state === "unknown"} onClick={() => setDraft("")}>Clear name</Button>}
       </div>
       <SaveStatus state={save.state === "saved" ? "idle" : save.state} error={save.error} onCheck={async () => { if ((await save.check()).ok) done(); }} />

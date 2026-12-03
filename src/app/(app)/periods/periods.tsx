@@ -7,7 +7,7 @@ import { addDays, diffDays, formatDate } from "@/lib/time";
 import { api } from "@/lib/client/api";
 import { useDateRail } from "@/lib/client/date-rail";
 import { useLoad, useSave } from "@/lib/client/hooks";
-import { Button, Caption, Card, ErrorState, Field, inputClass, Loading, SaveStatus, Screen } from "@/components/ui";
+import { Button, Caption, Card, ErrorState, Field, inputClass, Loading, SaveStatus, saveActionLabel, Screen } from "@/components/ui";
 import { ComparisonValues, Evidence } from "@/components/evidence";
 
 type Data = {
@@ -101,7 +101,7 @@ function RecordForm({ date, today, kind, record, done }: {
         </Field>)}
       </>}
       <SaveStatus state={save.state} error={save.error} onCheck={async () => { if ((await save.check()).ok) done(); }} />
-      <Button type="submit" disabled={save.saving || remove.saving || save.state === "unknown" || (kind === "daily" && !flow && !Object.values(observations).some(Boolean))}>Save period record</Button>
+      <Button type="submit" disabled={save.saving || remove.saving || save.state === "unknown" || (kind === "daily" && !flow && !Object.values(observations).some(Boolean))}>{saveActionLabel(save, "Save period record")}</Button>
     </form>
     {record && (confirm ? <>
       <Caption>Delete this record? It will be removed from future comparisons.</Caption>

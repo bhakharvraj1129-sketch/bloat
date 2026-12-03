@@ -162,7 +162,7 @@ const ACTIONS: Action[] = [
   {
     name: "Log bloating", role: "free",
     open: async (c) => { await c.page.goto("/today"); await chooseLog(c.page, /^(Bloating|I feel bloated again)$/); await dialog(c, "Log bloating").getByRole("radio", { name: "5", exact: true }).click(); },
-    submit: (c) => dialog(c, "Log bloating").getByRole("button", { name: "Save" }),
+    submit: (c) => dialog(c, "Log bloating").getByRole("button", { name: /^(Save|Retry)$/ }),
     write: { method: "POST", path: /\/v1\/episodes$/ },
     changed: async (c) => (await st(c)).open_episode?.current_strength === 5,
     after: async (c) => { await expect(c.page.getByRole("region", { name: "Bloating now" })).toContainText("5 / 10"); },
@@ -171,7 +171,7 @@ const ACTIONS: Action[] = [
     name: "Update the strength of ongoing bloating", role: "free",
     setup: async (c) => { expect((await c.api("POST", "/v1/episodes", { strength: 3, started: { mode: "now" } })).status).toBe(201); },
     open: async (c) => { await c.page.goto("/today"); await chooseLog(c.page, "Bloating now"); const d = dialog(c, "Bloating ongoing"); await d.getByRole("button", { name: "Change strength" }).click(); await d.getByRole("radio", { name: "7", exact: true }).click(); },
-    submit: (c) => dialog(c, "Bloating ongoing").getByRole("button", { name: "Save strength" }),
+    submit: (c) => dialog(c, "Bloating ongoing").getByRole("button", { name: /^(Save strength|Retry)$/ }),
     write: { method: "POST", path: /\/v1\/episodes\/[^/]+\/samples$/ },
     changed: async (c) => (await st(c)).open_episode?.current_strength === 7,
     after: async (c) => { await expect(c.page.getByRole("region", { name: "Bloating now" })).toContainText("7 / 10"); },
@@ -180,7 +180,7 @@ const ACTIONS: Action[] = [
     name: "End bloating", role: "free",
     setup: async (c) => { expect((await c.api("POST", "/v1/episodes", { strength: 4, started: { mode: "now" } })).status).toBe(201); },
     open: async (c) => { await c.page.goto("/today"); await chooseLog(c.page, "Bloating now"); await dialog(c, "Bloating ongoing").getByRole("button", { name: "It's gone" }).click(); },
-    submit: (c) => dialog(c, "Bloating ended").getByRole("button", { name: "Save" }),
+    submit: (c) => dialog(c, "Bloating ended").getByRole("button", { name: /^(Save|Retry)$/ }),
     write: { method: "POST", path: /\/v1\/episodes\/[^/]+\/end$/ },
     changed: async (c) => (await st(c)).open_episode === null,
     after: async (c) => { await expect(c.page.getByRole("button", { name: /Bloating ongoing/ })).toHaveCount(0); await expect(c.page.getByRole("region", { name: "Today’s entries" }).getByLabel("Strongest 4")).toBeVisible(); },
@@ -204,7 +204,7 @@ const ACTIONS: Action[] = [
   {
     name: "Add an activity", role: "free",
     open: async (c) => { await c.page.goto("/today"); await chooseLog(c.page, "Activity"); await dialog(c, "Add activity").getByRole("checkbox", { name: "Ate quickly" }).click(); },
-    submit: (c) => dialog(c, "Add activity").getByRole("button", { name: "Save", exact: true }),
+    submit: (c) => dialog(c, "Add activity").getByRole("button", { name: /^(Save|Retry)$/ }),
     write: { method: "PUT", path: /\/v1\/days\/[^/]+\/activities$/ },
     changed: async (c) => (await day(c)).activities.some((a: any) => a.activity_id === "ACT-01"),
     after: async (c) => { await expect(c.page.getByRole("region", { name: "Today’s entries" }).or(c.page.locator("section", { hasText: "Today’s entries" })).getByText("Ate quickly")).toBeVisible(); },
@@ -216,7 +216,7 @@ const ACTIONS: Action[] = [
       await dialog(c, "Add activity").getByRole("button", { name: "Log a walk or exercise in detail" }).click();
       const d = dialog(c, "Log exercise"); await d.getByRole("radio", { name: "Walking" }).click(); await d.getByRole("radio", { name: "20 min" }).click();
     },
-    submit: (c) => dialog(c, "Log exercise").getByRole("button", { name: "Save", exact: true }),
+    submit: (c) => dialog(c, "Log exercise").getByRole("button", { name: /^(Save|Retry)$/ }),
     write: { method: "POST", path: /\/v1\/exercise$/ },
     changed: async (c) => (await day(c)).exercise.length === 1,
     after: async (c) => { await c.page.goto(`/day/${c.today}`); await expect(c.page.getByText(/walking/i).first()).toBeVisible(); },
@@ -224,7 +224,7 @@ const ACTIONS: Action[] = [
   {
     name: "Log a bowel movement (Pro)", role: "pro",
     open: async (c) => { await c.page.goto("/today"); await chooseLog(c.page, "Bowel movement"); await dialog(c, "Log bowel movement").getByRole("radio", { name: "Smooth and soft, like a sausage" }).click(); },
-    submit: (c) => dialog(c, "Log bowel movement").getByRole("button", { name: "Save", exact: true }),
+    submit: (c) => dialog(c, "Log bowel movement").getByRole("button", { name: /^(Save|Retry)$/ }),
     write: { method: "POST", path: /\/v1\/bowel$/ },
     changed: async (c) => (await day(c)).bowel.length === 1,
     after: async (c) => { await c.page.goto(`/day/${c.today}`); await expect(c.page.getByText("Bowel and exercise", { exact: false }).first()).toBeVisible(); },
@@ -233,7 +233,7 @@ const ACTIONS: Action[] = [
     name: "Edit a meal", role: "free",
     setup: async (c) => { expect((await c.api("POST", "/v1/meals", { save_key: crypto.randomUUID(), dish_text: "Matrix toast", eaten: { mode: "now" } })).status).toBe(201); },
     open: async (c) => { await c.page.goto(`/day/${c.today}`); await c.page.getByRole("button", { name: "Edit", exact: true }).click(); await dialog(c, "Edit meal").getByRole("textbox").first().fill("Matrix toast with jam"); },
-    submit: (c) => dialog(c, "Edit meal").getByRole("button", { name: "Save changes" }),
+    submit: (c) => dialog(c, "Edit meal").getByRole("button", { name: /^(Save changes|Retry)$/ }),
     write: { method: "PATCH", path: /\/v1\/meals\/[^/]+$/ },
     changed: async (c) => (await day(c)).meals.some((m: any) => m.dish_text === "Matrix toast with jam"),
     after: async (c) => { await expect(c.page.getByText("Matrix toast with jam")).toBeVisible(); },
@@ -358,7 +358,7 @@ const ACTIONS: Action[] = [
       c.today = local(50).slice(0, 10);
     },
     open: async (c) => { await c.page.goto(`/day/${c.today}`); await c.page.getByRole("button", { name: "Edit times" }).click(); await dialog(c, "Edit times").getByRole("radiogroup", { name: "Start" }).getByRole("radio", { name: "Roughly" }).click(); },
-    submit: (c) => dialog(c, "Edit times").getByRole("button", { name: "Save changes" }),
+    submit: (c) => dialog(c, "Edit times").getByRole("button", { name: /^(Save changes|Retry)$/ }),
     write: { method: "PATCH", path: /\/v1\/episodes\/[^/]+$/ },
     changed: async (c) => (await day(c)).episodes[0]?.start_precision === "approximate",
     // Reopened after a refresh: Keep is chosen (since 23 Nov) and the kept start time is shown as approximate.
@@ -492,7 +492,7 @@ const ACTIONS: Action[] = [
       await dialog(c, "Add meal").getByRole("button", { name: "Save meal" }).click(); // the meal saves first
       await dialog(c, REVIEW).getByRole("button", { name: "Had all of these" }).click();
     },
-    submit: (c) => dialog(c, REVIEW).getByRole("button", { name: "Save food groups" }),
+    submit: (c) => dialog(c, REVIEW).getByRole("button", { name: /^(Save food groups|Retry)$/ }),
     write: { method: "PUT", path: /\/v1\/meals\/[^/]+\/ingredients$/ },
     changed: async (c) => (await day(c)).meals.some((m: any) => m.dish_text === "Matrix dal tadka" && m.ingredients.length > 0 && m.ingredients.every((i: any) => i.answer === "had")),
     after: async (c) => { await expect(c.page.getByText("Matrix dal tadka")).toBeVisible(); },
@@ -661,7 +661,7 @@ const ACTIONS: Action[] = [
       await c.page.getByRole("checkbox", { name: "This is right" }).click();
       for (let i = 0; i < 7; i++) await c.page.getByRole("button", { name: "Continue" }).click();
     },
-    submit: (c) => c.page.getByRole("button", { name: "Go to Today" }),
+    submit: (c) => c.page.getByRole("button", { name: /^(Go to Today|Retry)$/ }),
     write: { method: "POST", path: /\/v1\/onboarding\/commit$/ },
     changed: async (c) => (await st(c)).onboarded === true,
     after: async (c) => { await expect(c.page.getByRole("heading", { name: "Bloating now" })).toBeVisible(); },
@@ -676,7 +676,7 @@ const ACTIONS: Action[] = [
       await d.getByRole("group", { name: "What does it feel like?" }).getByRole("checkbox", { name: "Visible swelling" }).click();
       await d.getByRole("group", { name: "Anything else with it?" }).getByRole("checkbox", { name: "Nausea" }).click();
     },
-    submit: (c) => dialog(c, "Log bloating").getByRole("button", { name: "Save" }),
+    submit: (c) => dialog(c, "Log bloating").getByRole("button", { name: /^(Save|Retry)$/ }),
     write: { method: "POST", path: /\/v1\/episodes$/ },
     changed: async (c) => (await day(c)).episodes.some((e: any) => e.warning_signs.includes("vomiting") && e.feel?.includes("visible_swelling") && e.symptoms.includes("nausea") && e.samples.some((s: any) => s.strength === 6)),
     after: async (c) => { await expect(c.page.getByRole("region", { name: "Bloating now" })).toContainText("6 / 10"); },
@@ -696,7 +696,7 @@ const ACTIONS: Action[] = [
       await d.getByRole("radiogroup", { name: `Did you have ${c.seed.items[0]}?` }).getByRole("radio", { name: "Had", exact: true }).click();
       await d.getByRole("radiogroup", { name: `Did you have ${c.seed.items[1]}?` }).getByRole("radio", { name: "Didn't have" }).click();
     },
-    submit: (c) => dialog(c, REVIEW).getByRole("button", { name: "Save food groups" }),
+    submit: (c) => dialog(c, REVIEW).getByRole("button", { name: /^(Save food groups|Retry)$/ }),
     write: { method: "PUT", path: /\/v1\/meals\/[^/]+\/ingredients$/ },
     changed: async (c) => {
       const m = (await day(c)).meals.find((x: any) => x.dish_text === "Matrix chana masala");
@@ -720,7 +720,7 @@ const ACTIONS: Action[] = [
       await d.getByRole("checkbox", { name: "Save as one of my dishes" }).check();
       await d.getByLabel("Place (optional)").fill("Matrix Cafe");
     },
-    submit: (c) => dialog(c, REVIEW).getByRole("button", { name: "Save food groups" }),
+    submit: (c) => dialog(c, REVIEW).getByRole("button", { name: /^(Save food groups|Retry)$/ }),
     write: { method: "PUT", path: /\/v1\/meals\/[^/]+\/ingredients$/ },
     changed: async (c) => ((await st(c)).pro?.saved_dishes ?? []).some((d: any) => d.name === "Matrix bean burrito" && d.place === "Matrix Cafe"),
     after: async (c) => {
@@ -800,7 +800,7 @@ const ACTIONS: Action[] = [
       await d.getByRole("radiogroup", { name: `Did you have ${items[0]!.name}?` }).getByRole("radio", { name: "Had", exact: true }).click();
       await d.getByRole("radiogroup", { name: `Did you have ${items[1]!.name}?` }).getByRole("radio", { name: "Didn't have" }).click();
     },
-    submit: (c) => dialog(c, REVIEW).getByRole("button", { name: "Save meal" }),
+    submit: (c) => dialog(c, REVIEW).getByRole("button", { name: /^(Save meal|Retry)$/ }),
     write: { method: "POST", path: /\/v1\/meals$/ },
     changed: async (c) => {
       const m = (await day(c)).meals.find((x: any) => x.dish_text === "Matrix photo burrito");
@@ -886,7 +886,10 @@ const ACTIONS: Action[] = [
     submit: (c) => todayExperiment(c).getByRole("button", { name: "Partly", exact: true }),
     write: { method: "POST", path: /\/v1\/experiments\/[^/]+\/days$/ },
     changed: async (c) => { const r = await xpResult(c); return r.answered_today && r.days.some((d: any) => d.date === r.today && d.answer === "partly"); },
-    after: async (c) => { await expect(c.page.getByText("Today's answer is saved.")).toBeVisible(); },
+    after: async (c) => {
+      await c.page.getByText("Day details", { exact: true }).click();
+      await expect(c.page.getByText("Today's answer is saved.")).toBeVisible();
+    },
   },
   {
     name: "Dismiss the next best log on Today: Not useful (Pro)", role: "pro",
@@ -895,7 +898,10 @@ const ACTIONS: Action[] = [
     submit: (c) => c.page.getByRole("button", { name: "Not useful" }),
     write: { method: "POST", path: /\/v1\/insights\/suggestions\/dismiss$/ },
     changed: async (c) => (await st(c)).pro?.next_best_log?.id !== c.seed.nbl,
-    after: async (c) => { await expect(c.page.getByText("Next best log")).toHaveCount(0); },
+    after: async (c) => {
+      await c.page.getByText("Day details", { exact: true }).click();
+      await expect(c.page.getByText("Next best log")).toHaveCount(0);
+    },
   },
 ];
 
