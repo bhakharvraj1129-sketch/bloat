@@ -724,7 +724,7 @@ const ACTIONS: Action[] = [
     changed: async (c) => ((await st(c)).pro?.saved_dishes ?? []).some((d: any) => d.name === "Matrix bean burrito" && d.place === "Matrix Cafe"),
     after: async (c) => {
       await chooseLog(c.page, "Meal");
-      await expect(dialog(c, "Add meal").getByRole("radio", { name: "Matrix bean burrito – Matrix Cafe" })).toBeVisible();
+      await expect(dialog(c, "Add meal").getByRole("checkbox", { name: "Matrix bean burrito – Matrix Cafe", exact: true })).toBeVisible();
     },
   },
   {
@@ -738,13 +738,13 @@ const ACTIONS: Action[] = [
     },
     open: async (c) => {
       await c.page.goto("/today"); await chooseLog(c.page, "Meal");
-      await dialog(c, "Add meal").getByRole("radio", { name: "Matrix home soup – Home" }).click();
+      await dialog(c, "Add meal").getByRole("checkbox", { name: "Matrix home soup – Home", exact: true }).click();
     },
     submit: (c) => dialog(c, "Add meal").getByRole("button", { name: "Save meal" }),
     write: { method: "POST", path: /\/v1\/meals$/ },
-    changed: async (c) => (await day(c)).meals.some((m: any) => m.source === "saved_dish" && m.dish_text === "Matrix home soup – Home"
+    changed: async (c) => (await day(c)).meals.some((m: any) => m.source === "saved_dish" && m.dish_text === "Matrix home soup"
       && m.ingredients.length === 2 && m.ingredients.every((i: any) => i.source === "saved_dish" && i.answer === "had")),
-    after: async (c) => { await c.page.goto(`/day/${c.today}`); await expect(c.page.getByText("Matrix home soup – Home")).toBeVisible(); },
+    after: async (c) => { await c.page.goto(`/day/${c.today}`); await expect(c.page.getByText("Matrix home soup", { exact: true })).toBeVisible(); },
   },
   {
     name: "Photo ingredient check: items marked one by one and saved (Pro, provider result is a fixture)", role: "pro",

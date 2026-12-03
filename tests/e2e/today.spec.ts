@@ -219,7 +219,7 @@ test.describe("T4: a typed time that is empty cannot be sent, and the field says
     await meal.locator('input[type="datetime-local"]').fill("");
     await expect(meal.getByText("Choose a date and time to save.")).toBeVisible();
     await expect(meal.getByRole("button", { name: "Save meal" })).toBeDisabled();
-    await meal.getByRole("radio", { name: "Now" }).click();
+    await meal.getByRole("radio", { name: "Now", exact: true }).click();
     await meal.getByRole("button", { name: "Save meal" }).click();
     await expect(meal).toBeHidden({ timeout: 20000 });
 
