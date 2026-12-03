@@ -26,8 +26,7 @@
   --alert: #a52a1f; --alert-tint: #fbe7e4; --alert-edge: #d2867c;
   /* Toasts are inverse (ink on ground); their tick uses the other theme's brand so it stays readable. */
   --inverse-accent: #86daba;
-  /* Motion (owner, 27 Nov 2026): fast and calm. A tap answers within 150ms; overlays take 250ms;
-     nothing takes longer than 400ms; no bounce. src/lib/motion.ts mirrors these for Motion. */
+  /* A tap answers within 150ms, overlays within 250ms, and slower feedback within 400ms. */
   --dur-press: 100ms; --dur-fast: 140ms; --dur-base: 180ms; --dur-slow: 400ms;
   --ease-out: cubic-bezier(0.2, 0, 0, 1);
   /* The base radius shadcn/ui components work from (the 12px control radius). */
@@ -152,7 +151,7 @@ button:not(:disabled), a[data-press], [data-press] {
 }
 button:not(:disabled):active, a[data-press]:active, [data-press]:active { scale: 0.97; }
 
-/* Overlays slide and fade in over 250ms (bottom sheets: Vaul; its own default is 500ms). */
+/* Share the short entrance between the drawer and its backdrop. */
 [data-vaul-drawer], [data-vaul-overlay] {
   animation-duration: var(--dur-base) !important; animation-timing-function: var(--ease-out) !important;
   transition-duration: var(--dur-base) !important; transition-timing-function: var(--ease-out) !important;

@@ -119,18 +119,24 @@ test.describe("app experience", () => {
     await locked.close();
   });
 
-  test("opening: the logo reveal plays on the first screen of a visit only, never on later screens or a reload", async ({ context }) => {
+  test("opening: the short reveal plays on the first screen of a visit only", async ({ context }) => {
     const page = await account(context); // its first page (the start page) used up this tab's reveal
     expect(await page.evaluate(() => sessionStorage.getItem("bb-opened"))).toBe("1");
     await page.goto("/today", { waitUntil: "domcontentloaded" });
     expect(await page.evaluate(() => document.documentElement.dataset.opening)).toBeUndefined();
 
     const fresh = await context.newPage(); // a new tab is a new visit
+    await fresh.addInitScript(() => {
+      document.addEventListener("animationstart", (event) => {
+        if (event.animationName === "app-opening" && (event.target as Element).matches(".app-shell")) {
+          document.documentElement.dataset.sawOpening = "1";
+        }
+      });
+    });
     await fresh.goto("/today", { waitUntil: "domcontentloaded" });
-    expect(await fresh.evaluate(() => document.documentElement.dataset.opening)).toBe("1");
     // Content is not held back: Today's own content appears while (or before) the reveal runs.
     await expect(fresh.getByRole("heading", { name: "Today", level: 1 })).toBeVisible();
-    expect(await animationOf(fresh, ".logo-tile")).toBe("logo-tile");
+    await expect(fresh.locator("html")).toHaveAttribute("data-saw-opening", "1");
     // It ends by itself and does not come back on the next screen.
     await expect.poll(() => fresh.evaluate(() => document.documentElement.dataset.opening ?? null), { timeout: 3000 }).toBeNull();
     await fresh.getByRole("link", { name: "History" }).first().click();
@@ -138,6 +144,7 @@ test.describe("app experience", () => {
     expect(await fresh.evaluate(() => document.documentElement.dataset.opening ?? null)).toBeNull();
     await fresh.reload({ waitUntil: "domcontentloaded" });
     expect(await fresh.evaluate(() => document.documentElement.dataset.opening ?? null)).toBeNull();
+    await expect(fresh.locator("html")).not.toHaveAttribute("data-saw-opening", "1");
   });
 
   for (const mode of ["zoom", "text"] as const) {

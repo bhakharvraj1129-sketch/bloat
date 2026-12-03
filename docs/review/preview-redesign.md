@@ -21,4 +21,13 @@ A fictional Pro account visited 44 routes on the local production baseline. Its 
 | You | Account, preference, plan, privacy and support routes already existed. Their overview listed them together. | Group diary preferences and account/support destinations separately and make Edit profile visible. Keep all existing fields and API behavior. |
 | Performance | Today loaded the same diary range twice and waited for unrelated reads in sequence. | Reuse the same request-local diary results in Today and its insight bundle. Run independent reads in parallel. Abort superseded browser reads. No cross-user cache was added. |
 
-See the final verification for browser, workflow and timing results.
+## Local production timing
+
+Measured `314f252` and `1d69607` against the same local Supabase stack and Preview feature settings, using equally populated fictional diaries. The benchmarks alternated builds in Chromium at each viewport, with seven measured trials per build after a warm-up. Median times are milliseconds. Log time runs from tapping Log to seeing the chooser. Save time runs from clicking Save meal to the successful POST response.
+
+| Viewport | Today ready | Today state request | Log chooser | Meal save |
+|---|---:|---:|---:|---:|
+| Pixel 7 emulation | 823 → 686 | 423 → 310 | 222 → 242 | 134 → 133 |
+| 1440 × 960 desktop | 746 → 669 | 357 → 298 | 305 → 336 | 121 → 121 |
+
+The measurements use local networking and Chromium emulation for mobile. They do not measure hosted or real-device latency.
