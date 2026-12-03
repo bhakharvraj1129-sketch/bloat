@@ -208,11 +208,11 @@ test("phone layout: no sideways scrolling, readable text on every filled button 
     const box = await b.boundingBox();
     if (box) expect(box.height, await b.textContent() ?? "").toBeGreaterThanOrEqual(44);
   }
-  // Design v2 (owner, 27 Nov 2026): light and dark themes. The device setting picks one unless You sets it.
+  // The device setting picks the redesigned light or dark ground unless You overrides it.
   await page.emulateMedia({ colorScheme: "dark" });
-  expect(await page.evaluate(() => getComputedStyle(document.body).backgroundColor)).toBe("rgb(14, 18, 19)");
+  expect(await page.evaluate(() => getComputedStyle(document.body).backgroundColor)).toBe("rgb(16, 24, 21)");
   await page.emulateMedia({ colorScheme: "light" });
-  expect(await page.evaluate(() => getComputedStyle(document.body).backgroundColor)).toBe("rgb(243, 244, 241)"); // design v3 ground, #f3f4f1
+  expect(await page.evaluate(() => getComputedStyle(document.body).backgroundColor)).toBe("rgb(242, 245, 238)");
 });
 
 test("Q91 another country gets the honest waitlist; Q203 a Free user who opens Your journey lands on Upgrade with no preview; Q39 sign-out; delete account", async ({ page }) => {
