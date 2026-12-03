@@ -7,6 +7,7 @@ import { useLoad, useSave } from "@/lib/client/hooks";
 import { formatClock, localParts } from "@/lib/time";
 import { Button, Caption, ErrorState, Field, Loading, SaveStatus, inputClass } from "@/components/ui";
 import { AmbiguousChoice, TimePick, timeMissing, type TimeValue } from "@/components/timepick";
+import { ComparisonValues, Evidence } from "@/components/evidence";
 
 type Rows = { actions: EpisodeAction[]; followups: ActionFollowup[] };
 type History = Rows & { earlier: Array<{ id: string; started_at: string }>; matched_feelings: boolean; summary: ReturnType<typeof actionSummary> };
@@ -34,7 +35,8 @@ export function EpisodeActions({ episodeId, started, past, zone, units, samples 
   const clock = (iso: string) => formatClock(Date.parse(iso), zone, units);
   const done = () => { setEdit(null); setRemove(null); load.reload(); };
 
-  return <section aria-label="What I tried" className="flex flex-col gap-2">
+  return <section aria-label="What I tried" className="journal-section flex flex-col gap-2">
+    <h3 className="t-section">What I tried</h3>
     {!shown && <Button variant="quiet" onClick={() => { setShown(true); setEdit({ type: "action" }); }}>Log what I tried</Button>}
     {!shown && <Button variant="quiet" onClick={() => setShown(true)}>View actions and follow-ups</Button>}
     {shown && <>
@@ -63,7 +65,7 @@ export function EpisodeActions({ episodeId, started, past, zone, units, samples 
                 <Button variant="quiet" full={false} onClick={() => setRemove({ type: "followup", id: row.id, revision: row.revision })}>Delete follow-up</Button>
               </div>
             </>, precision: row.precision })),
-          ].sort((a, b) => a.time.localeCompare(b.time)).map((row) => <li key={row.key} className="rounded-lg bg-subtle p-3">
+          ].sort((a, b) => a.time.localeCompare(b.time)).map((row) => <li key={row.key} className="border-b border-line py-2 last:border-0">
             <Caption>{"precision" in row && row.precision === "approximate" ? "About " : ""}{clock(row.time)}</Caption>{row.text}
           </li>)}
         </ol>}
@@ -83,10 +85,15 @@ export function EpisodeActions({ episodeId, started, past, zone, units, samples 
       {earlier.error && <ErrorState error={earlier.error} onRetry={earlier.reload} />}
       {!earlier.loading && !earlier.error && earlier.data && <>
         <Caption>{earlier.data.matched_feelings ? "Earlier episodes with a similar recorded feeling." : "Earlier episodes from your diary."}</Caption>
-        {earlier.data.summary.filter((row) => row.answered >= 3).map((row) => <div key={row.kind} className="rounded-lg bg-subtle p-3">
-          <p>{ACTIONS[row.kind]} · You reported feeling better after {row.better} of {row.answered} actions with a clear follow-up.</p>
-          <Caption>{row.records} actions · {row.followupCount} check-ins · {row.missing} actions without a follow-up · {row.uncertain} uncertain · {row.overlap} with overlapping actions</Caption>
+        {earlier.data.summary.filter((row) => row.answered >= 3).map((row) => <div key={row.kind} className="journal-focus-area">
+          <p className="t-body-strong">{ACTIONS[row.kind]} · Better in {row.better} of {row.answered} clear follow-ups</p>
+          <ComparisonValues label={`${ACTIONS[row.kind]} follow-up counts`} scale={row.answered + row.uncertain} rows={([
+            [FEELINGS.better, row.better], [FEELINGS.same, row.same], [FEELINGS.worse, row.worse], [FEELINGS.not_sure, row.uncertain],
+          ] as const).map(([label, value]) => ({ label, value, display: String(value) }))} />
+          <Caption>{row.missing} pending · {row.overlap} with overlapping actions</Caption>
+          <Evidence><Caption>{row.records} actions · {row.followupCount} check-ins. Counts use the latest follow-up per action. Pending and uncertain outcomes are left out of the clear-outcome total.</Caption></Evidence>
         </div>)}
+        {!!earlier.data.actions.length && !earlier.data.summary.some((row) => row.answered >= 3) && <Caption>At least three clear follow-ups for the same action are needed for a summary.</Caption>}
         {!earlier.data.actions.length && <Caption>No actions recorded in those episodes.</Caption>}
         {earlier.data.earlier.map((episode) => {
           const items = earlier.data!.actions.filter((row) => row.episode_id === episode.id);

@@ -2,7 +2,6 @@
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { Camera, Lock, Pencil, Plus, Type } from "lucide-react";
-import { motion } from "motion/react";
 import { Button, Caption, Card, Chip, Field, Label, ProTag, SaveStatus, Segmented, Sheet, inputClass } from "@/components/ui";
 import { QuestionField } from "@/components/question";
 import { AmbiguousChoice, TimePick, timeMissing, type TimeValue } from "@/components/timepick";
@@ -355,28 +354,23 @@ export function MealSheet({ open, onOpenChange, state, onSaved }: Props) {
       {stage === "compose" && (
         <>
           {modes.length > 1 && (
-            <div role="radiogroup" aria-label="How do you want to add it?" className="flex flex-wrap gap-1 rounded-[1.5rem] bg-subtle p-1">
+            <div role="radiogroup" aria-label="How do you want to add it?" className="journal-meal-modes">
               {modes.map((m) => {
                 const Icon = m === "typed" ? Type : m === "photo" ? Camera : Pencil;
                 const on = mode === m;
                 return (
                   <button key={m} type="button" role="radio" aria-checked={on} onClick={() => { setMode(m); setPhoto(null); setNotice(null); }}
-                    className={`relative inline-flex min-h-11 flex-1 items-center justify-center gap-1.5 whitespace-nowrap rounded-pill px-3 text-[0.875rem] font-semibold ${on ? "text-ink" : "text-ink-muted hover:text-ink"}`}>
-                    {on && <motion.span layoutId="meal-mode" transition={{ duration: 0.25, ease: [0.2, 0, 0, 1] }} className="absolute inset-0 rounded-pill bg-surface shadow-card" />}
-                    <span className="relative inline-flex items-center gap-1.5"><Icon size={16} strokeWidth={1.9} aria-hidden />{m === "typed" ? "Type it" : m === "photo" ? "Photo" : "By hand"}</span>
+                    className="inline-flex min-h-12 flex-1 items-center justify-center gap-2 whitespace-nowrap rounded-t-sm px-3 text-sm font-semibold text-ink-muted hover:bg-subtle">
+                    <Icon size={17} strokeWidth={1.9} aria-hidden />{m === "typed" ? "Type it" : m === "photo" ? "Photo" : "By hand"}
                   </button>
                 );
               })}
             </div>
           )}
-          {state.photo_coming_soon && <Caption>Photo capture · Coming soon</Caption>}
+          {state.photo_coming_soon && <Caption className="flex items-center gap-2"><Camera size={15} aria-hidden />Photo capture · Coming soon</Caption>}
           {mode === "manual" && !checkOn && (
             <div className="rounded-[16px] bg-subtle p-4"><p className="t-body-strong">Food groups by hand</p><Caption className="mt-1">Mark the food groups you had, so Possible triggers can compare them.</Caption></div>
           )}
-          <div className="flex flex-col gap-3">
-            <p className="t-body-strong">{question("ML-02").prompt}</p>
-            <TimePick name="When did you have it?" value={when} onChange={setWhen} allowUnknown />
-          </div>
           {mode === "photo" && (
             <div className="flex flex-col items-center gap-3 rounded-[18px] border border-dashed border-control bg-subtle px-4 py-6 text-center">
               <span className="inline-flex h-12 w-12 items-center justify-center rounded-pill bg-surface text-ink shadow-card"><Camera size={22} strokeWidth={1.75} aria-hidden /></span>
@@ -401,7 +395,7 @@ export function MealSheet({ open, onOpenChange, state, onSaved }: Props) {
             </div>
           )}
           <Field label={mode === "photo" ? "Or type what you had" : question("ML-01").prompt} hint={`${text.length}/300`}>
-            <textarea className={`${inputClass} min-h-20 py-3`} maxLength={300} disabled={recipeLoading} value={text} onChange={(e) => { if (beforeSaveReview) saveKey.current = newKey(); setText(e.target.value); setDishId(null); setVariant(null); setMatch(null); setSource("typed"); }} placeholder="For example: rajma chawal with salad" />
+            <textarea className={`${inputClass} min-h-24 py-3`} maxLength={300} disabled={recipeLoading} value={text} onChange={(e) => { if (beforeSaveReview) saveKey.current = newKey(); setText(e.target.value); setDishId(null); setVariant(null); setMatch(null); setSource("typed"); }} placeholder="For example: rajma chawal with salad" />
           </Field>
           {savedDishes.length > 0 && (
             <div className="flex flex-col gap-2">
@@ -434,6 +428,10 @@ export function MealSheet({ open, onOpenChange, state, onSaved }: Props) {
             </div>
           )}
           {notice && <p role="status" className="rounded-[14px] bg-subtle p-3 t-caption text-ink">{notice}</p>}
+          <div className="journal-section flex flex-col gap-3">
+            <p className="t-body-strong">{question("ML-02").prompt}</p>
+            <TimePick name="When did you have it?" value={when} onChange={setWhen} allowUnknown />
+          </div>
           <div className="flex flex-col gap-3">
             <QuestionField id="ML-04" value={portion} onChange={(v) => setPortion(v as string | null)} />
             <div className="flex gap-2">

@@ -1,7 +1,7 @@
 "use client";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { Lock } from "lucide-react";
+import { ChevronRight, Lock } from "lucide-react";
 import { Button, Caption, Empty, ErrorState, Field, Label, Loading, ProTag, ScoreBadge, Screen, StatTile, inputClass, useWide } from "@/components/ui";
 import { DoctorLineBox, type DoctorLineData } from "@/components/doctorline";
 import { ReportLinks, type ProHistoryData } from "@/components/history-pro";
@@ -41,7 +41,7 @@ export function History() {
   const { data, error, loading, reload } = useLoad<Data>("/v1/history");
   const wide = useWide();
   const router = useRouter();
-  const [day, setDay] = useState("");
+  const [day, setDay] = useState(() => typeof window === "undefined" ? "" : new URLSearchParams(window.location.search).get("date") ?? "");
   const [picked, setPicked] = useState<DayRow | null>(null);
   if (loading && !data) return <Screen title="History"><Loading what="Loading history" /></Screen>;
   if (error && !data) return <Screen title="History"><ErrorState error={error} onRetry={reload} /></Screen>;
@@ -52,23 +52,29 @@ export function History() {
   const total = Math.round((Date.parse(`${data.today}T12:00:00Z`) - Date.parse(`${first}T12:00:00Z`)) / 86_400_000) + 1;
   const avg = data.pro?.seven_day_average;
   const usual = data.pro?.your_usual;
+  const rememberDay = (date: string) => {
+    const url = new URL(window.location.href);
+    url.searchParams.set("date", date);
+    window.history.replaceState(null, "", url);
+  };
   const list = (
     <section aria-labelledby="days" className="flex flex-col gap-2">
       <Label id="days" heading>Your days</Label>
       {!anything ? (
         <Empty title="No days yet">Log bloating or a meal to start your history.</Empty>
       ) : (
-        <div className="@container rounded-lg border border-line bg-surface px-4">
+        <div className="@container">
           <SmoothList>
             {data.days.map((d) => (
               <li key={d.date} className="border-b border-line last:border-0">
-                <Link href={`/day/${d.date}`} className="flex min-h-16 items-center gap-3 rounded-sm py-2 text-ink no-underline hover:bg-subtle @max-[22rem]:flex-wrap">
+                <Link href={`/day/${d.date}`} onNavigate={() => rememberDay(d.date)} className="flex min-h-16 items-center gap-3 rounded-sm py-2 text-ink no-underline hover:bg-subtle @max-[22rem]:flex-wrap">
                   <ScoreBadge value={d.score ?? d.highest_logged} unknown={d.score === null} size="md" label={d.score !== null ? `Bloat Score ${d.score}` : "No confirmed score"} />
                   <span className="flex grow flex-col">
                     <span className="font-semibold">{formatDate(d.date, data.date_format)}{d.date === data.today ? " · today" : ""}</span>
                     <span className="t-caption">{statusText(d)}{d.baseline ? ` · ${d.baseline} your usual` : ""}</span>
                   </span>
                   <span className="t-caption text-right tabular @max-[22rem]:basis-full @max-[22rem]:pl-14 @max-[22rem]:text-left">{d.episodes} {d.episodes === 1 ? "episode" : "episodes"}<br />{d.meals} {d.meals === 1 ? "meal" : "meals"}</span>
+                  <ChevronRight size={17} aria-hidden className="text-ink-muted" />
                 </Link>
               </li>
             ))}
@@ -82,9 +88,13 @@ export function History() {
     <Screen title="History" width={wide && data.pro ? "wide" : "page"} subtitle={`${total} ${total === 1 ? "day" : "days"} since ${formatDate(first, data.date_format)}`}>
       <div className={wide && data.pro && !data.pro.hide_charts ? "grid grid-cols-[minmax(0,1fr)_22rem] items-start gap-6" : "contents"}>
       <div className="flex flex-col gap-5">
-      <form className="flex flex-wrap items-end gap-3 rounded-lg border border-line bg-surface p-4" onSubmit={(event) => {
+      <HistoryOverview days={data.days} today={data.today} dateFormat={data.date_format} context={data.pro?.context ?? []} list={list} charts={!!data.pro && !data.pro.hide_charts} onSelect={setPicked} />
+      <form className="journal-section flex flex-wrap items-end gap-3" onSubmit={(event) => {
         event.preventDefault();
-        if (isDate(day) && day >= first && day <= data.today) router.push(`/day/${day}`);
+        if (isDate(day) && day >= first && day <= data.today) {
+          rememberDay(day);
+          router.push(`/day/${day}`);
+        }
       }}>
         <div className="min-w-0 flex-1">
           <Field label="Find a day"><input type="date" className={inputClass} min={first} max={data.today} value={day} onChange={(event) => setDay(event.target.value)} /></Field>
@@ -98,7 +108,6 @@ export function History() {
         {usual && <StatTile label="Your usual" value={usual.available ? usual.value : "–"} note={usual.available ? "typical day" : `after ${usual.needed} more confirmed ${usual.needed === 1 ? "day" : "days"}`} />}
       </div></div>
       {data.doctor_line && <DoctorLineBox line={data.doctor_line} onChanged={reload} report={!!data.pro} />}
-      <HistoryOverview days={data.days} today={data.today} dateFormat={data.date_format} context={data.pro?.context ?? []} list={list} charts={!!data.pro && !data.pro.hide_charts} onSelect={setPicked} />
       {data.pro && <ReportLinks />}
       </div>
       {wide && data.pro && !data.pro.hide_charts && picked && <div className="sticky top-6"><HistoryDayPanel key={picked.date} day={picked} dateFormat={data.date_format} /></div>}

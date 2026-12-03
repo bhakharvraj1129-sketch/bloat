@@ -6,6 +6,7 @@ import { CONTEXT_LABELS, LAG_WINDOWS, type mealLag } from "@/lib/domain/meal-lag
 import { foodTags } from "@/lib/registry";
 import { Button, Caption, Card, ErrorState, Field, inputClass, Loading, Screen } from "@/components/ui";
 import { useLoad } from "@/lib/client/hooks";
+import { ComparisonValues, Evidence } from "@/components/evidence";
 
 type Result = ReturnType<typeof mealLag>;
 export function MealTiming() {
@@ -69,25 +70,29 @@ export function MealTiming() {
     </Card>
     {results.loading && <Loading />}
     {results.error && <ErrorState error={results.error} onRetry={results.reload} />}
-    {!results.loading && !results.error && data && <Card className="flex flex-col gap-3">
-      <h2 className="t-section">{data.state === "ready" ? "Difference in your recorded symptoms" : "Not enough comparable data"}</h2>
+    {!results.loading && !results.error && data && <section className="journal-focus-area">
+      <h2 className="t-title">{data.state === "ready" && data.difference !== null
+        ? data.difference === 0 ? "No difference in the recorded averages" : `Average reading ${Math.abs(data.difference)} ${data.difference > 0 ? "higher" : "lower"} after meals marked Had`
+        : "Not enough comparable data"}</h2>
       <Caption>{data.from} to {data.to} · {data.window[0]}–{data.window[1]} hours · {data.method}</Caption>
-      {data.difference !== null && <p>Observed difference: {data.difference > 0 ? "+" : ""}{data.difference} points.</p>}
+      <ComparisonValues label="Meal timing groups" scale={10} rows={([
+        ["Marked Had", data.had], ["Marked Didn’t have", data.comparison],
+      ] as const).map(([label, group]) => ({
+        label, value: data.state === "ready" ? group.mean : null,
+        display: data.state === "ready" && group.mean !== null ? `${group.mean} / 10` : "No comparison",
+        coverage: `${group.observed} of ${group.occasions} with a reading`,
+      }))} />
       {data.state === "not_enough" && <p>Mark Had or Didn’t have and record symptoms at a known time. Each group needs at least seven observed occasions and readings on at least half its occasions.</p>}
       {data.state === "imbalanced" && <p>Other recorded factors differ substantially between groups. Try a narrower context or log more comparable meals.</p>}
-      <details className="rounded-sm border border-line bg-subtle px-4">
-        <summary className="flex min-h-11 cursor-pointer items-center font-semibold">Sample counts and limitations</summary>
-        <div className="flex flex-col gap-3 pb-4">
-          <p>Marked Had: {data.had.observed} of {data.had.occasions} occasions with a recorded reading{data.had.mean === null ? "" : ` · average ${data.had.mean}/10`}.</p>
-          <p>Marked Didn’t have: {data.comparison.observed} of {data.comparison.occasions} with a reading{data.comparison.mean === null ? "" : ` · average ${data.comparison.mean}/10`}.</p>
+      <Evidence>
+          <Caption>{data.had.occasions - data.had.observed} marked Had and {data.comparison.occasions - data.comparison.observed} marked Didn’t have lack a recorded reading in this window.</Caption>
           <Caption>Excluded: {data.excluded.unknownExposure} unknown exposures, {data.excluded.uncertainTime} uncertain meal times, {data.excluded.incompleteWindow} ongoing windows, and {data.excluded.overlapping + data.excluded.repeatedDay} overlapping or repeated occasions.</Caption>
           {data.notHigher.withBaseline > 0 && <p>Among Had occasions with a recent recorded baseline, {data.notHigher.count} of {data.notHigher.withBaseline} had no higher reading in the window.</p>}
           <h3 className="t-body-strong">Other things recorded</h3>
           {data.competing.length ? <ul>{data.competing.map((factor) => <li key={factor.key}>{CONTEXT_LABELS[factor.key]}: {factor.had} Had occasions, {factor.comparison} comparison occasions</li>)}</ul> : <Caption>No overlapping factors were logged in the selected records.</Caption>}
           <Caption>These are exploratory windows. Each uses the highest recorded reading. Missing symptoms stay unknown. Other meals and events may contribute, and the comparison cannot establish a cause.</Caption>
-        </div>
-      </details>
-      {!!data.examples.length && <details><summary className="min-h-11 cursor-pointer font-semibold">Open contributing diary days</summary><ul>{data.examples.map((entry) => <li key={entry.meal}><Link href={`/day/${entry.date}`}>{entry.date} · {entry.exposure === "had" ? "Had" : "Didn’t have"}</Link></li>)}</ul></details>}
-    </Card>}
+          {!!data.examples.length && <><h3 className="t-body-strong">Contributing diary days</h3><ul>{data.examples.map((entry) => <li key={entry.meal}><Link className="inline-flex min-h-11 items-center" href={`/day/${entry.date}`}>{entry.date} · {entry.exposure === "had" ? "Had" : "Didn’t have"}</Link></li>)}</ul></>}
+      </Evidence>
+    </section>}
   </Screen>;
 }

@@ -29,17 +29,17 @@ export function Triggers({ mealTiming = false }: { mealTiming?: boolean }) {
     <ProScreen title="Patterns" section="Possible triggers" tabs={<PatternsNav current="triggers" />} load={load}>
       {(d) => {
         const waiting = !!d.progress && d.worth_watching.length === 0 && d.no_clear_difference.length === 0;
+        const range = formatRange(d.from, d.to, d.date_format) ?? "No finished days yet";
+        const coverage = `${range}${d.examined ? ` · ${d.examined} days examined` : ""}`;
         return (
         <>
-          <Card className="flex flex-col gap-1">
-            <p className="t-body-strong">{waiting ? "Collecting more data" : d.worth_watching.length ? `${d.worth_watching.length} worth watching` : d.no_clear_difference.length ? "No clear difference found" : "Nothing compared yet"}</p>
-            <Caption>{formatRange(d.from, d.to, d.date_format) ?? "No finished days yet"}{d.examined ? ` · ${d.examined} days examined` : ""}</Caption>
-          </Card>
-
-          {mealTiming && <Link href="/insights/meal-timing" className="inline-flex min-h-12 items-center font-semibold">Compare meal timing</Link>}
+          {!waiting && <section className="journal-hero flex flex-col gap-2">
+            <h2 className="t-title">{d.worth_watching.length ? `${d.worth_watching.length} ${d.worth_watching.length === 1 ? "difference" : "differences"} worth watching` : d.no_clear_difference.length ? "No clear difference found" : "Nothing compared yet"}</h2>
+            <Caption>{coverage}</Caption>
+          </section>}
 
           {/* Before anything is compared, one progress card replaces the two empty result sections. */}
-          {waiting && <WaitingBalloon confirmed={d.progress!.confirmed_days} needed={d.progress!.confirmed_needed} />}
+          {waiting && <WaitingBalloon confirmed={d.progress!.confirmed_days} needed={d.progress!.confirmed_needed} coverage={coverage} />}
 
           {d.needs_correction.length > 0 && (
             <Card className="flex flex-col gap-2">
@@ -51,7 +51,7 @@ export function Triggers({ mealTiming = false }: { mealTiming?: boolean }) {
 
           {/* Balloons (owner's choice, 29 Nov 2026): Worth watching, then No clear difference, each alphabetical. */}
           {!waiting && (d.worth_watching.length + d.no_clear_difference.length > 0
-            ? <Balloons worth={d.worth_watching} noClear={d.no_clear_difference} pairs={d.co_occurrence} line={d.comparison_line} />
+            ? <Balloons worth={d.worth_watching} noClear={d.no_clear_difference} pairs={d.co_occurrence} line={d.comparison_line} coverage={coverage} />
             : null)}
 
           {d.daily_food.length > 0 && (
@@ -71,7 +71,7 @@ export function Triggers({ mealTiming = false }: { mealTiming?: boolean }) {
           )}
 
           {d.not_enough_data.length > 0 && <section aria-labelledby="ned" className="flex flex-col gap-2">
-            <Label id="ned">Not enough data yet</Label>
+            <Label id="ned">{waiting ? "Items needing more days" : "Not enough data yet"}</Label>
             {/* Folded, so a long list of items waiting for days does not fill the screen. */}
             <details className="group rounded-lg border border-line bg-surface">
               <summary className="flex min-h-14 cursor-pointer list-none items-center justify-between gap-3 px-5 font-semibold [&::-webkit-details-marker]:hidden">
@@ -89,11 +89,12 @@ export function Triggers({ mealTiming = false }: { mealTiming?: boolean }) {
             </details>
           </section>}
 
-          {d.co_occurrence.map((c) => <Card key={c.note}><Caption>{c.note}</Caption></Card>)}
+          {mealTiming && <Link href="/insights/meal-timing" className="journal-section inline-flex min-h-12 items-center font-semibold">Compare meal timing</Link>}
           <details className="rounded-lg border border-line bg-surface px-4">
             <summary className="flex min-h-12 cursor-pointer items-center font-semibold">How comparisons work</summary>
             <div className="flex flex-col gap-2 pb-4">
               <Caption>{d.header}{d.recalled_days ? ` Includes ${d.recalled_days} days with ingredients added afterwards.` : ""}{d.mostly_days ? ` Includes ${d.mostly_days} "mostly" days.` : ""}</Caption>
+              {d.co_occurrence.map((c) => <Caption key={c.note}>{c.note}</Caption>)}
               <p className="t-caption">{d.footer}</p>
               <Caption>{d.followed_note} <Link href="/me/tracking">Change habits</Link></Caption>
             </div>

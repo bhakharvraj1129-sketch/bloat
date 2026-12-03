@@ -122,21 +122,24 @@ test.describe("charts", () => {
     await view.getByRole("radio", { name: "Chart" }).click();
     // The daily chart: pointing at a day shows its details card.
     const plot = c.page.getByRole("img", { name: /^Daily Bloat Score for/ });
-    // The bars themselves (the chosen day also gets an outline path with no fill, which is not a bar).
-    const marks = plot.locator('.recharts-bar-rectangle path:not([fill="none"])');
-    await expect(marks).toHaveCount(2); // the two finished days; days without a score are a "?", not a bar
-    await expect(plot.locator('.recharts-bar-rectangle path[fill="none"]')).toHaveCount(1); // one chosen day
+    const marks = plot.locator("[data-day-dot]");
+    await expect(marks).toHaveCount(2); // the two finished days; missing days draw no point
+    await expect(plot.locator("[data-selected-dot]")).toHaveCount(1);
     await marks.first().hover();
     await expect(c.page.locator(".recharts-tooltip-wrapper")).toContainText("Confirmed");
-    // The chosen day is always shown under the chart (no hovering needed): the latest day with a record first.
-    const chosen = c.page.getByRole("status").filter({ hasText: /Bloat Score 3/ });
-    await expect(chosen).toContainText("late review");
-    // Previous day moves the choice; tapping a bar chooses that day; the link opens it.
-    await c.page.getByRole("button", { name: "Previous day" }).click();
+    // The selected calendar day remains selected after visiting its diary and switching to Chart.
     await expect(c.page.getByRole("status").filter({ hasText: "Bloat Score 6" })).toBeVisible();
+    // Next day moves the choice; tapping a point selects its recorded day.
+    await c.page.getByRole("button", { name: "Next day" }).click();
+    await expect(c.page.getByRole("status").filter({ hasText: "Bloat Score 3" })).toContainText("late review");
+    await c.page.getByRole("button", { name: "Previous day" }).click();
     await marks.last().click();
     await expect(c.page.getByRole("status").filter({ hasText: "Bloat Score 3" })).toBeVisible();
     await expect(c.page.getByRole("link", { name: /^Open / })).toBeVisible();
+    expect((await c.api("POST", `/v1/days/${c.today}/no-bloating-so-far`)).status).toBeLessThan(300);
+    await c.page.reload();
+    await expect(plot.locator(`[data-day-dot="${c.today}"][data-value="0"]`)).toHaveCount(1);
+    await expect(plot.locator(`[data-day-dot="${addDays(c.today, -1)}"]`)).toHaveCount(0);
   });
 
   test("Day: the day at a glance draws the day's entries for Pro, and is not offered on Free", async ({ context, browser }) => {

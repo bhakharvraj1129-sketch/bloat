@@ -92,11 +92,11 @@ export function AuthPage({ title, eyebrow, back, children, foot }: { title: stri
       <main className="mx-auto grid min-h-[70dvh] w-full max-w-[68rem] items-center gap-8 px-5 py-8 md:py-14 lg:grid-cols-2 lg:gap-12">
         <div className="mx-auto flex w-full max-w-[26rem] flex-col gap-5 rise-in">
           {back && <BackLink fallback={back} />}
-          <div className="flex flex-col gap-1.5">
-            {eyebrow && <p className="text-[0.9375rem] font-semibold text-brand-text">{eyebrow}</p>}
+          <div className="journal-hero flex flex-col gap-1.5">
+            {eyebrow && <p className="journal-hero-label font-semibold">{eyebrow}</p>}
             <h1 className="t-headline">{title}</h1>
           </div>
-          <section className="flex flex-col gap-5 rounded-[24px] bg-surface p-5 shadow-card md:p-6">{children}</section>
+          <section className="journal-focus-area">{children}</section>
           {foot && <div className="text-center text-[0.875rem] text-ink-muted">{foot}</div>}
         </div>
         <aside aria-hidden className="hidden min-h-[30rem] flex-col justify-end gap-4 self-stretch rounded-[28px] p-10 lg:flex" style={{ background: "linear-gradient(160deg, var(--sky-day), var(--brand-tint) 60%, var(--surface))" }}>

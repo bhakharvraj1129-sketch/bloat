@@ -1,6 +1,6 @@
 "use client";
 import type { ReactNode } from "react";
-import { Card, Segmented } from "./ui";
+import { Segmented } from "./ui";
 import { DayChart, MonthCalendar } from "./charts";
 import type { DayRow } from "@/app/(app)/history/history";
 import { useSessionChoice } from "@/lib/client/session-choice";
@@ -15,15 +15,16 @@ export function HistoryOverview({ days, today, dateFormat, context, list, charts
   // "Hide charts" leaves the numbers: the list of days stays.
   const view = charts ? chosen : "list";
   return (
-    <Card className="flex flex-col gap-4">
+    <section className="journal-focus-area" aria-label="Diary views">
       {charts && (
-        <div className="w-full max-w-[22rem]">
+        <div className="flex flex-col gap-2 border-b border-line pb-3">
+          <h2 className="t-title">{view === "chart" ? "Bloat Score over time" : view === "calendar" ? "Month at a glance" : "Diary entries"}</h2>
           <Segmented label="Show your days as" value={view} onChange={setView} options={[{ value: "chart", label: "Chart" }, { value: "calendar", label: "Calendar" }, { value: "list", label: "List" }]} />
         </div>
       )}
       {view === "chart" ? <DayChart bare days={[...days].reverse()} dateFormat={dateFormat} context={context} onSelect={onSelect} />
         : view === "calendar" ? <MonthCalendar bare days={days} today={today} dateFormat={dateFormat} context={context} />
         : list}
-    </Card>
+    </section>
   );
 }

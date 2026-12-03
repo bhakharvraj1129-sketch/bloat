@@ -199,7 +199,7 @@ export function Sheet({ open, onOpenChange, title, children, description, dirty 
           className={cx("fixed z-50 flex flex-col overflow-y-auto overscroll-contain scroll-pt-24 scroll-pb-6 bg-surface shadow-float outline-none",
             wide ? "inset-y-0 right-0 h-full w-[460px] max-w-[92vw] rounded-l-[24px]" : "inset-x-0 bottom-0 mx-auto max-h-[92dvh] w-full max-w-lg rounded-t-[26px] pb-[env(safe-area-inset-bottom)] md:max-w-xl")}
         >
-          <div className="sticky top-0 z-10 border-b border-line bg-surface">
+          <div className="journal-sheet-title sticky top-0 z-10 border-b border-line">
             {!wide && <Drawer.Handle preventCycle className="!mt-2 !h-[5px] !w-10 !bg-edge" />}
             <div className="flex items-start justify-between gap-3 px-5 pb-2 pt-3 md:px-7 md:pt-4">
               <Drawer.Title className="t-title pt-1">{title}</Drawer.Title>
@@ -221,7 +221,7 @@ export function Sheet({ open, onOpenChange, title, children, description, dirty 
           )}
           <div hidden={confirming} className={cx("flex flex-col gap-5 px-5 pt-4 md:px-7", footer ? "pb-6" : "pb-8")}>{children}</div>
           {/* Design v3: the main action stays in reach at the bottom while the sheet scrolls. */}
-          {footer && !confirming && <div className="sticky bottom-0 z-10 mt-auto flex flex-col gap-2 border-t border-line bg-surface px-5 pb-[max(env(safe-area-inset-bottom),1rem)] pt-3 md:px-7">{footer}</div>}
+          {footer && !confirming && <div className="journal-sheet-footer sticky bottom-0 z-10 mt-auto flex flex-col gap-2 border-t border-line bg-surface px-5 pb-[max(env(safe-area-inset-bottom),1rem)] pt-3 md:px-7">{footer}</div>}
         </Drawer.Content>
       </Drawer.Portal>
     </Drawer.Root>

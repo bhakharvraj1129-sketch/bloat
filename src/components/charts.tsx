@@ -24,10 +24,12 @@ function useChartMotion() {
 }
 
 const STATUS: Record<DayRow["status"], string> = { CONFIRMED: "Confirmed", LATE: "Late review", PROVISIONAL: "Not yet confirmed", CONFLICT: "Check this day", UNKNOWN: "No score" };
-const dayValue = (d: Pick<DayRow, "score" | "highest_logged">) => d.score ?? d.highest_logged;
-const dayText = (d: Pick<DayRow, "score" | "highest_logged">) => {
+type DayReading = Pick<DayRow, "score" | "highest_logged"> & { provisional_zero?: boolean };
+const dayValue = (d: DayReading) => d.score ?? d.highest_logged ?? (d.provisional_zero ? 0 : null);
+const dayText = (d: DayReading) => {
   const v = dayValue(d);
   if (d.score !== null) return `Bloat Score ${d.score}`;
+  if (d.provisional_zero && v === 0) return "No bloating recorded so far, not confirmed";
   if (v !== null) return `Highest logged ${v}, not confirmed`;
   return "No score";
 };
@@ -50,26 +52,18 @@ function barPath(x: number, y: number, w: number, h: number) {
 
 // ===================================================================================== Daily Bloat Score
 
-type DayPoint = { date: string; value: number; status: DayRow["status"]; unknown: boolean; row: DayRow };
+type DayPoint = { date: string; value: number | null; row: DayRow };
 
 /** One day's mark. Solid = confirmed, hollow = late, dashed = not yet confirmed (highest logged), "?" = no score. */
-function DayMark(props: { x?: number; y?: number; width?: number; height?: number; payload?: DayPoint; picked?: string | null }) {
-  const { x = 0, y = 0, width = 0, height = 0, payload, picked } = props;
-  if (!payload) return null;
-  const on = picked === payload.date;
-  if (payload.unknown) {
-    return <text x={x + width / 2} y={y + height - 4} textAnchor="middle" fontSize={12} fontWeight={on ? 800 : 400} fill="var(--ink-muted)">?</text>;
-  }
-  const h = Math.max(3, height);
-  const top = y + height - h;
-  const solid = payload.status === "CONFIRMED";
-  const v = payload.value;
+function DayDot({ cx: x, cy: y, payload, picked, choose }: { cx?: number; cy?: number; payload?: DayPoint; picked?: string | null; choose: (day: DayRow) => void }) {
+  if (x === undefined || y === undefined || payload?.value == null) return null;
+  const solid = payload.row.status === "CONFIRMED";
   return (
-    <g>
-      <path d={barPath(x, top, width, h)} fill={solid ? scoreFill(v) : "var(--surface)"}
-        stroke={solid ? scoreOutline(v) : scoreFill(v) === "var(--score-mild)" ? "var(--control)" : scoreFill(v)}
-        strokeWidth={solid ? 1 : 2} strokeDasharray={payload.status === "PROVISIONAL" || payload.status === "CONFLICT" ? "3 3" : undefined} style={{ cursor: "pointer" }} />
-      {on && <path d={barPath(x - 3, top - 3, width + 6, h + 3)} fill="none" stroke="var(--ink)" strokeWidth={2} />}
+    <g data-day-dot={payload.date} data-value={payload.value} onClick={() => choose(payload.row)} style={{ cursor: "pointer" }}>
+      <circle cx={x} cy={y} r={11} fill="transparent" />
+      <circle cx={x} cy={y} r={4.5} fill={solid ? "var(--brand)" : "var(--surface)"} stroke="var(--brand)" strokeWidth={1.5}
+        strokeDasharray={payload.row.status === "PROVISIONAL" || payload.row.status === "CONFLICT" ? "2 2" : undefined} />
+      {picked === payload.date && <circle data-selected-dot cx={x} cy={y} r={8} fill="none" stroke="var(--ink)" strokeWidth={1.25} />}
     </g>
   );
 }
@@ -78,7 +72,14 @@ function DayTip({ active, payload, dateFormat }: { active?: boolean; payload?: A
   const p = active ? payload?.[0]?.payload : undefined;
   if (!p) return null;
   const v = dayValue(p.row);
-  return <TipCard title={formatDate(p.date, dateFormat)} rows={[{ value: v === null ? "?" : String(v), label: p.row.score !== null ? `${STATUS[p.status]}` : v !== null ? "highest logged, not confirmed" : "no score" }]} />;
+  return <TipCard title={formatDate(p.date, dateFormat)} rows={[{ value: v === null ? "?" : String(v), label: p.row.score !== null ? STATUS[p.row.status] : dayText(p.row) }]} />;
+}
+
+function keepHistoryChoice(key: "date" | "month", value: string) {
+  if (window.location.pathname !== "/history") return;
+  const url = new URL(window.location.href);
+  url.searchParams.set(key, value);
+  window.history.replaceState(null, "", url);
 }
 
 /** A card, or (inside a card that already frames it) a plain block. */
@@ -89,17 +90,16 @@ function Frame({ bare, className, children }: { bare: boolean; className?: strin
 /** Daily Bloat Score for a week, a month or everything, with context shading. Tap or point at a day for its details. */
 export function DayChart({ days, dateFormat, context, bare = false, onSelect }: { days: DayRow[]; dateFormat: "MM/DD" | "DD/MM"; context: Array<{ from: string; to: string; kind: string }>; bare?: boolean; onSelect?: (d: DayRow | null) => void }) {
   const [range, setRange] = useSessionChoice("bb-history-range", "month", ["week", "month", "all"] as const);
-  const [picked, setPicked] = useState<DayRow | null>(null);
-  const motion = useChartMotion();
+  const [picked, setPicked] = useState(() => typeof window === "undefined" ? null : new URLSearchParams(window.location.search).get("date"));
+  const choose = (d: DayRow | null) => {
+    setPicked(d?.date ?? null);
+    if (d) keepHistoryChoice("date", d.date);
+  };
   const shown = range === "week" ? days.slice(-7) : range === "month" ? days.slice(-30) : days;
-  const data: DayPoint[] = shown.map((d) => {
-    const v = dayValue(d);
-    const unknown = d.status === "UNKNOWN" || v === null;
-    return { date: d.date, value: unknown ? 0 : v!, status: d.status, unknown, row: d };
-  });
+  const data: DayPoint[] = shown.map((d) => ({ date: d.date, value: d.status === "UNKNOWN" ? null : dayValue(d), row: d }));
   const labelEvery = Math.max(1, Math.ceil(shown.length / 6));
   // The chosen day: the one tapped, else the latest day with a record. Details never depend on hovering.
-  const sel = (picked && shown.some((d) => d.date === picked.date) ? picked : null) ?? [...shown].reverse().find((d) => d.status !== "UNKNOWN") ?? shown[shown.length - 1] ?? null;
+  const sel = shown.find((d) => d.date === picked) ?? shown.findLast((d) => d.status !== "UNKNOWN") ?? shown[shown.length - 1] ?? null;
   const selAt = sel ? shown.findIndex((d) => d.date === sel.date) : -1;
   // The chosen day is also shown beside the chart on a computer (History's day panel).
   const selDate = sel?.date ?? null;
@@ -119,18 +119,17 @@ export function DayChart({ days, dateFormat, context, bare = false, onSelect }: 
       </div>
       <div role="img" aria-label={`Daily Bloat Score for ${shown.length} days. Details are in the table and in the list of days below.`} className="h-[180px] w-full">
         <ResponsiveContainer width="100%" height="100%">
-          <BarChart data={data} margin={{ top: 10, right: 4, left: 0, bottom: 0 }} accessibilityLayer={false} barCategoryGap="18%">
+          <LineChart data={data} margin={{ top: 12, right: 6, left: 0, bottom: 0 }} accessibilityLayer={false}>
             <CartesianGrid vertical={false} stroke="var(--line)" />
             {areas.map((c, i) => <ReferenceArea key={i} x1={c.a} x2={c.b} fill="var(--brand-tint)" fillOpacity={0.7} ifOverflow="extendDomain" />)}
-            <XAxis dataKey="date" tickLine={false} axisLine={{ stroke: "var(--line)" }} ticks={shown.filter((_, i) => (shown.length - 1 - i) % labelEvery === 0).map((d) => d.date)} interval="preserveStartEnd" minTickGap={10} tick={AXIS_TICK} tickFormatter={(d: string) => formatDate(d, dateFormat, false)} />
+            <XAxis dataKey="date" padding={{ left: 12, right: 12 }} tickLine={false} axisLine={{ stroke: "var(--line)" }} ticks={shown.filter((_, i) => (shown.length - 1 - i) % labelEvery === 0).map((d) => d.date)} interval="preserveStartEnd" minTickGap={10} tick={AXIS_TICK} tickFormatter={(d: string) => formatDate(d, dateFormat, false)} />
             <YAxis domain={[0, 10]} ticks={[0, 5, 10]} tickLine={false} axisLine={false} width={26} tick={AXIS_TICK} />
-            <Tooltip cursor={{ fill: "var(--subtle)" }} content={<DayTip dateFormat={dateFormat} />} isAnimationActive={false} />
-            <Bar dataKey="value" maxBarSize={22} shape={<DayMark picked={sel?.date ?? null} />} onClick={(_, i) => setPicked(shown[i] ?? null)} {...motion} />
-          </BarChart>
+            <Tooltip cursor={{ stroke: "var(--edge)" }} content={<DayTip dateFormat={dateFormat} />} isAnimationActive={false} />
+            <Line dataKey="value" stroke="none" isAnimationActive={false} activeDot={false} dot={<DayDot picked={sel?.date ?? null} choose={choose} />} />
+          </LineChart>
         </ResponsiveContainer>
       </div>
-      <ScoreLegend />
-      <Caption>Solid: confirmed. Hollow: late review. Dashed: highest logged, not yet confirmed. ?: no score.{context.length ? " Shaded: context you logged, such as a period or a medicine change." : ""}</Caption>
+      <Caption>Solid: confirmed. Hollow: late review. Dashed: highest logged, not yet confirmed. Gaps: no score.{context.length ? " Shaded: context you logged, such as a period or a medicine change." : ""}</Caption>
       {sel && (
         <div className="flex flex-wrap items-center gap-x-3 gap-y-1 rounded-sm bg-subtle px-3 py-2">
           <SelectedMark d={sel} />
@@ -140,8 +139,8 @@ export function DayChart({ days, dateFormat, context, bare = false, onSelect }: 
             {(sel.episodes > 0 || sel.meals > 0) && <span className="text-ink-muted">{sel.episodes} bloating, {sel.meals} {sel.meals === 1 ? "meal" : "meals"}</span>}
           </p>
           <div className="ml-auto flex shrink-0 items-center gap-1">
-            <button type="button" aria-label="Previous day" disabled={selAt <= 0} onClick={() => setPicked(shown[selAt - 1] ?? null)} className="inline-flex h-11 w-11 items-center justify-center rounded-sm text-ink hover:bg-surface disabled:opacity-35"><ChevronLeft size={20} aria-hidden /></button>
-            <button type="button" aria-label="Next day" disabled={selAt >= shown.length - 1} onClick={() => setPicked(shown[selAt + 1] ?? null)} className="inline-flex h-11 w-11 items-center justify-center rounded-sm text-ink hover:bg-surface disabled:opacity-35"><ChevronRight size={20} aria-hidden /></button>
+            <button type="button" aria-label="Previous day" disabled={selAt <= 0} onClick={() => choose(shown[selAt - 1] ?? null)} className="inline-flex h-11 w-11 items-center justify-center rounded-sm text-ink hover:bg-surface disabled:opacity-35"><ChevronLeft size={20} aria-hidden /></button>
+            <button type="button" aria-label="Next day" disabled={selAt >= shown.length - 1} onClick={() => choose(shown[selAt + 1] ?? null)} className="inline-flex h-11 w-11 items-center justify-center rounded-sm text-ink hover:bg-surface disabled:opacity-35"><ChevronRight size={20} aria-hidden /></button>
           </div>
         </div>
       )}
@@ -172,7 +171,16 @@ export function MonthCalendar({ days, today, dateFormat, context, bare = false }
   const byDate = new Map(days.map((d) => [d.date, d]));
   const months = [...new Set(days.map((d) => d.date.slice(0, 7)))].sort();
   if (!months.includes(today.slice(0, 7))) months.push(today.slice(0, 7));
-  const [at, setAt] = useState(months.length - 1);
+  const [at, setAt] = useState(() => {
+    const month = typeof window === "undefined" ? null : new URLSearchParams(window.location.search).get("month");
+    return month && months.includes(month) ? months.indexOf(month) : months.length - 1;
+  });
+  const [selectedDate, setSelectedDate] = useState(() => typeof window === "undefined" ? null : new URLSearchParams(window.location.search).get("date"));
+  const openDay = (date: string) => { setSelectedDate(date); keepHistoryChoice("date", date); };
+  const selectMonth = (index: number) => {
+    setAt(index);
+    keepHistoryChoice("month", months[index]!);
+  };
   const ym = months[Math.min(at, months.length - 1)]!;
   const [y, mo] = ym.split("-").map(Number) as [number, number];
   const first = new Date(Date.UTC(y, mo - 1, 1));
@@ -189,10 +197,10 @@ export function MonthCalendar({ days, today, dateFormat, context, bare = false }
       <div className="flex flex-wrap items-center justify-between gap-2">
         {bare ? <h3 className="sr-only">Month at a glance</h3> : <Label>Month at a glance</Label>}
         <div className="flex min-w-0 items-center gap-1 @max-[14rem]:w-full @max-[14rem]:justify-between">
-          <button type="button" aria-label="Previous month" disabled={at === 0} onClick={() => setAt((a) => Math.max(0, a - 1))}
+          <button type="button" aria-label="Previous month" disabled={at === 0} onClick={() => selectMonth(at - 1)}
             className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-sm text-ink hover:bg-subtle disabled:opacity-40"><ChevronLeft size={20} aria-hidden /></button>
           <span className="min-w-0 text-center font-semibold @min-[14rem]:min-w-32" aria-live="polite">{title}</span>
-          <button type="button" aria-label="Next month" disabled={at >= months.length - 1} onClick={() => setAt((a) => Math.min(months.length - 1, a + 1))}
+          <button type="button" aria-label="Next month" disabled={at >= months.length - 1} onClick={() => selectMonth(at + 1)}
             className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-sm text-ink hover:bg-subtle disabled:opacity-40"><ChevronRight size={20} aria-hidden /></button>
         </div>
       </div>
@@ -215,11 +223,11 @@ export function MonthCalendar({ days, today, dateFormat, context, bare = false }
             : { background: "var(--surface)", borderColor: scoreFill(v) === "var(--score-mild)" ? "var(--control)" : scoreFill(v), borderStyle: d.status === "LATE" ? "solid" as const : "dashed" as const, color: "var(--ink)" };
           return (
             <li key={date}>
-              <Link href={`/day/${date}`} data-press title={`${formatDate(date, dateFormat)}: ${dayText(d)}`} aria-label={`${formatDate(date, dateFormat)}: ${dayText(d)}${d.status !== "CONFIRMED" && d.status !== "PROVISIONAL" && !unknown ? `, ${STATUS[d.status].toLowerCase()}` : ""}${inContext(date) ? ", context logged" : ""}`}
-                className={cx("relative flex aspect-square flex-col items-center justify-center rounded-sm border-2 no-underline transition-[outline-color] hover:outline-2 hover:outline-offset-1 hover:outline-ink", date === today && "outline-2 outline-offset-1 outline-brand")}
+              <Link href={`/day/${date}`} onNavigate={() => openDay(date)} data-press title={`${formatDate(date, dateFormat)}: ${dayText(d)}`} aria-label={`${formatDate(date, dateFormat)}: ${dayText(d)}${d.status !== "CONFIRMED" && d.status !== "PROVISIONAL" && !unknown ? `, ${STATUS[d.status].toLowerCase()}` : ""}${inContext(date) ? ", context logged" : ""}`}
+                className={cx("relative flex aspect-square flex-col items-center justify-center rounded-sm border-2 no-underline transition-[outline-color] hover:outline-2 hover:outline-offset-1 hover:outline-ink", (date === today || date === selectedDate) && "outline-2 outline-offset-1 outline-brand")}
                 style={style}>
                 <span className="absolute left-1 top-0.5 text-[0.625rem] leading-none opacity-80">{n}</span>
-                <span className="font-display text-sm font-bold tabular leading-none">{unknown ? "?" : v}</span>
+                <span className="font-display text-sm font-bold tabular leading-none">{unknown ? d.meals || d.episodes ? "•" : "?" : v}</span>
                 {d.status === "LATE" && <Clock aria-hidden size={10} strokeWidth={2.4} className="absolute right-1 top-1 opacity-80" />}
                 {inContext(date) && <span aria-hidden className="absolute bottom-1 h-1 w-3 rounded-pill bg-ink-muted/70" />}
               </Link>
@@ -235,7 +243,7 @@ export function MonthCalendar({ days, today, dateFormat, context, bare = false }
           const unknown = d.status === "UNKNOWN" || v === null;
           return (
             <li key={date} className="border-b border-line last:border-0">
-              <Link href={`/day/${date}`} className="flex min-h-11 flex-wrap items-center gap-x-2 gap-y-0.5 py-1.5 text-ink no-underline">
+              <Link href={`/day/${date}`} onNavigate={() => openDay(date)} className="flex min-h-11 flex-wrap items-center gap-x-2 gap-y-0.5 py-1.5 text-ink no-underline">
                 <span className="font-semibold">{formatDate(date, dateFormat)}{date === today ? " · today" : ""}</span>
                 <span className="text-sm">{unknown ? "No score" : `${d.score !== null ? "Score" : "Highest"} ${v}`}{d.status !== "CONFIRMED" ? ` · ${STATUS[d.status].toLowerCase()}` : ""}{inContext(date) ? " · context logged" : ""}</span>
               </Link>
@@ -244,7 +252,7 @@ export function MonthCalendar({ days, today, dateFormat, context, bare = false }
         })}
       </ol>
       <ScoreLegend />
-      <Caption>Filled: confirmed. Outlined with a small clock: late review. Dashed: not confirmed yet, or no score (?).{context.length ? " A short bar: context you logged that day." : ""} Today has a teal ring.</Caption>
+      <Caption>Filled: confirmed. Clock: late review. Dot: entries without a score. ?: no score or entries.{context.length ? " A short bar: context you logged that day." : ""} A teal ring marks today or the selected date.</Caption>
       <TableView caption={`Bloat Scores in ${title}`} head={["Day", "Score", "Status"]} rows={logged.map((date) => { const d = byDate.get(date)!; return [formatDate(date, dateFormat), dayValue(d) ?? "?", STATUS[d.status]]; })} />
     </Frame>
   );

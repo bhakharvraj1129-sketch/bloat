@@ -121,14 +121,14 @@ export function Setup() {
   return (
     <main className="mx-auto flex min-h-dvh max-w-[38rem] flex-col gap-6 px-5 pb-12 pt-8 md:pt-14">
       <Logo />
-      <div>
+      <header className="journal-hero flex flex-col gap-3">
         {/* Design v3 (D43): one segment per step, filled up to this one, with the step named in words. */}
         <div className="flex gap-1.5" aria-hidden>
-          {STEPS.map((_, i) => <span key={i} className={`h-1.5 flex-1 rounded-pill transition-colors duration-200 ${i <= step ? "bg-brand" : "bg-edge"}`} />)}
+          {STEPS.map((_, i) => <span key={i} className={`h-1.5 flex-1 rounded-pill transition-colors duration-150 ${i <= step ? "bg-white" : "bg-white/25"}`} />)}
         </div>
-        <p className="mt-2 text-[0.875rem] font-semibold text-ink-muted">Step {step + 1} of {STEPS.length} · {STEPS[step]}</p>
-      </div>
-      <h1 ref={top} tabIndex={-1} className="t-headline outline-none">{STEPS[step]}</h1>
+        <p className="journal-hero-label font-semibold">Step {step + 1} of {STEPS.length}</p>
+        <h1 ref={top} tabIndex={-1} className="t-headline outline-none">{STEPS[step]}</h1>
+      </header>
 
       {/* Each step glides in instead of snapping (250ms; nothing moves with reduce motion). */}
       <Glide key={step}>

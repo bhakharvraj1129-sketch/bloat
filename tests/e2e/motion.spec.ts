@@ -144,12 +144,12 @@ test.describe("motion spec", () => {
     await expect(second).toHaveAttribute("aria-invalid", "true");
   });
 
-  test("History's chart draws its bars (Recharts) and keeps its text alternative", async ({ context }) => {
+  test("History's chart draws recorded dots and keeps its text alternative", async ({ context }) => {
     const page = await account(context, { pro: true });
     await page.request.post("/v1/episodes", { headers: { "idempotency-key": crypto.randomUUID() }, data: { strength: 6, started: { mode: "now" } } });
     await page.goto("/history");
     await expect(page.getByRole("img", { name: /Daily Bloat Score for \d+ days/ })).toBeVisible({ timeout: 20000 });
-    await expect(page.locator(".recharts-bar-rectangle")).not.toHaveCount(0);
+    await expect(page.locator("[data-day-dot]")).toHaveCount(1);
     await expect(page.getByText("Solid: confirmed. Hollow: late review.")).toBeVisible();
   });
 

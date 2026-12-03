@@ -3,6 +3,19 @@
 @import "tw-animate-css";
 @import "shadcn/tailwind.css";
 
+/* Diary surfaces. The dark green panel is the same accent in both themes. */
+:root {
+  --journal-panel: #123d35;
+  --journal-on-panel: #f8fdf9;
+  --journal-panel-quiet: #c7e5d8;
+  --journal-panel-line: #46756a;
+  --journal-panel-button: #e6f2b2;
+  --journal-panel-button-hover: #d7ea94;
+  --journal-panel-button-ink: #203522;
+  --journal-space: clamp(1rem, 4vw, 1.5rem);
+  --journal-radius: 1.25rem;
+}
+
 /* Design tokens: Bloat Buddy v2 (owner's decision, 27 Nov 2026: logo A "Calm wave", colour "Sea glass",
    light and dark themes; design canvas https://claude.ai/artifact/QYeFHzB4QqFT9RvEAQ8XnB). Replaces the
    Silver tokens of 19 Nov. Tokens only: no other colours are used anywhere in the app. Light is the
@@ -349,3 +362,51 @@ details[open]::details-content { block-size: auto; }
   :is(button,a,[data-press]):active { scale: 1; }
 }
 :root[data-motion="reduce"] :is(button,a,[data-press]):active { scale: 1; }
+
+/* The diary, analysis and account pages share a surfaced workspace with quiet, divided rows. */
+.journal-masthead { padding-block: .25rem; }
+.journal-hero {
+  min-width: 0;
+  border-radius: var(--journal-radius);
+  padding: var(--journal-space);
+  background: var(--journal-panel);
+  color: var(--journal-on-panel);
+}
+.journal-hero :focus-visible { outline-color: var(--journal-on-panel); }
+.journal-hero-label, .journal-hero .t-caption { color: var(--journal-panel-quiet); font-size: .8125rem; line-height: 1.25rem; }
+.journal-hero-label:is(h2) { font-size: 1rem; font-weight: 650; }
+.journal-today-hero { display: flex; flex-wrap: wrap; align-items: flex-end; gap: .75rem 1.25rem; }
+.journal-today-hero section { flex-basis: min(12rem, 100%); }
+.journal-reading { display: flex; flex-wrap: wrap; align-items: center; gap: .25rem 1rem; padding-top: .25rem; }
+.journal-reading-value { font: 750 clamp(2.75rem, 10vw, 4.5rem)/1 var(--font-display); letter-spacing: -.055em; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.journal-reading-value span { font-size: .4em; letter-spacing: 0; color: var(--journal-panel-quiet); }
+.journal-hero-action, .journal-hero .journal-hero-action {
+  background: var(--journal-panel-button); color: var(--journal-panel-button-ink); border-color: transparent;
+}
+.journal-hero .journal-hero-action:hover { background: var(--journal-panel-button-hover); }
+.journal-date-strip { border-block: 1px solid var(--line); }
+.journal-section { min-width: 0; border-top: 1px solid var(--edge); padding-top: .75rem; }
+.journal-timeline { display: flex; flex-direction: column; }
+.journal-timeline li > div > :first-child { width: 2.25rem; height: 2.25rem; }
+.journal-sheet-title { background: var(--subtle); }
+.journal-sheet-title h2 { font-family: var(--font-display); letter-spacing: -.025em; }
+.journal-sheet-footer { box-shadow: 0 -8px 18px -14px var(--ink); }
+.journal-meal-modes { display: flex; flex-wrap: wrap; gap: .375rem; padding-block: .25rem; border-bottom: 1px solid var(--line); }
+.journal-meal-modes button[aria-checked="true"] { box-shadow: inset 0 -3px var(--brand); color: var(--brand-text); background: var(--brand-tint); }
+.journal-focus-area { display: flex; min-width: 0; flex-direction: column; gap: 1rem; padding: var(--journal-space); border-radius: var(--journal-radius); background: var(--surface); border: 1px solid var(--line); }
+.journal-compare { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .625rem; }
+.journal-compare > * { border-radius: var(--radius-sm); background: var(--subtle); padding: .75rem; overflow-wrap: anywhere; }
+.journal-meter { height: .375rem; background: var(--line); border-radius: var(--radius-pill); overflow: hidden; }
+.journal-meter > span { display: block; height: 100%; background: var(--brand); border-radius: inherit; }
+.journal-evidence { border-top: 1px solid var(--line); }
+.journal-evidence > summary { min-height: 2.75rem; align-content: center; cursor: pointer; font-weight: 650; color: var(--brand-text); }
+.journal-account-icon { display: grid; place-items: center; flex-shrink: 0; width: 2.375rem; height: 2.375rem; border-radius: var(--radius-sm); color: var(--brand-text); background: var(--brand-tint); }
+.journal-profile-list { min-width: 0; display: flex; flex-direction: column; border-top: 1px solid var(--line); }
+.journal-account-access { border-top: 1px solid var(--journal-panel-line); }
+.journal-account-access > a { color: var(--journal-on-panel); padding-inline: 0; }
+.journal-account-access > a:hover { background: transparent; text-decoration: underline; }
+.journal-account-access svg { color: var(--journal-on-panel); }
+@media (min-width: 768px) {
+  .journal-today-hero { padding: 1.5rem 2rem; }
+  .journal-reading { gap: .5rem 1.5rem; }
+}

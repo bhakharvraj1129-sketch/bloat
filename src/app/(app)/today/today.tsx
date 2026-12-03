@@ -127,7 +127,7 @@ function WeekStrip({ state, selected, select, oldest }: { state: State; selected
   }, [selected, start, end]);
 
   return (
-    <nav aria-label="This week" className="min-w-0 rounded-lg border border-line bg-surface px-2 py-1.5">
+    <nav aria-label="This week" className="journal-date-strip min-w-0 px-1 py-1.5">
       <div className="flex min-w-0 items-center gap-1">
         <button type="button" className="grid size-11 shrink-0 place-items-center rounded-full disabled:opacity-40" aria-label="Previous day" disabled={selected <= oldest} onClick={() => select(addDays(selected, -1))}><ChevronLeft aria-hidden size={20} /></button>
         <ol ref={strip} {...rail} className="date-rail flex min-w-0 grow gap-1 overflow-x-auto overscroll-x-contain py-1" onKeyDown={(event) => {
@@ -152,7 +152,7 @@ function WeekStrip({ state, selected, select, oldest }: { state: State; selected
               <li key={date} className="shrink-0">
                 <Link href={dateHref(date, today.date)} prefetch={false} scroll={false} onNavigate={(event) => { event.preventDefault(); if (date !== selected) select(date); }} data-date={date} aria-label={spoken} aria-current={date === selected ? "date" : undefined} data-press
                   tabIndex={date === selected ? 0 : -1}
-                  className={cx("flex w-11 flex-col items-center gap-1 rounded-[22px] py-1.5 text-ink no-underline focus-visible:outline-offset-[-2px]", date === selected && "bg-surface shadow-lift ring-1 ring-inset ring-brand")}>
+                  className={cx("flex w-11 flex-col items-center gap-1 rounded-sm py-1.5 text-ink no-underline focus-visible:outline-offset-[-2px]", date === selected && "bg-brand-tint ring-1 ring-inset ring-brand")}>
                   <span aria-hidden className="text-[0.6875rem] font-semibold text-ink-faint">{WEEKDAY_SHORT[weekday(date)]}</span>
                   <span aria-hidden className={cx("text-[0.875rem] font-semibold tabular", date === selected && "text-brand-text")}>{Number(date.slice(8))}</span>
                   <DayMark d={d} today={isToday} />
@@ -213,31 +213,29 @@ export function Today() {
   const part = daypartOf(profile.time_zone);
 
   const head = (
-    <header className="flex min-w-0 flex-col gap-4">
-      <div className="greet flex flex-wrap items-center justify-between gap-x-4 gap-y-3">
+    <header className="journal-masthead">
+      <div className="greet flex min-w-0 items-center justify-between gap-3">
         <div className="min-w-0">
           {viewingToday && <p className="t-label">{formatDate(today.date, profile.date_format)}</p>}
-          <h1 className="t-greeting [overflow-wrap:anywhere]">{viewingToday ? (name ? `Hey, ${name}` : "Hey there") : formatDate(selected, profile.date_format)}</h1>
-          {viewingToday && <p className="t-caption mt-1">Good {part}{state.pro?.phase ? ` · ${state.pro.phase.label}` : ""}</p>}
+          <h1 className="t-headline [overflow-wrap:anywhere]">{viewingToday ? (name ? `Hey, ${name}` : "Hey there") : formatDate(selected, profile.date_format)}</h1>
+          {viewingToday && <p className="t-caption">Good {part}{state.pro?.phase ? ` · ${state.pro.phase.label}` : ""}</p>}
         </div>
         <div className="flex items-center gap-2">
           <Link href="/history" aria-label="Calendar" data-press className="app-icon-control"><CalendarDays size={19} strokeWidth={1.9} aria-hidden /></Link>
           <Link href="/me" aria-label="You: your profile" data-press className="app-icon-control font-display font-bold">{name ? name.slice(0, 1).toUpperCase() : <UserRound size={19} strokeWidth={2} aria-hidden />}</Link>
         </div>
       </div>
-      <WeekStrip state={state} selected={selected} select={selectDate} oldest={oldest} />
     </header>
   );
 
   const timeline = (
-    <section aria-labelledby="so-far" className="flex flex-col gap-2">
-      <div className="flex items-baseline justify-between px-1"><h2 id="so-far" className="t-section">Today’s entries</h2>{state.timeline.length > 0 && <Link href={`/day/${today.date}`} className="text-[0.9375rem] font-semibold text-brand-text no-underline">Edit today&apos;s entries</Link>}</div>
-      {state.timeline.length === 0 ? <Card><Caption>Your logs will appear here.</Caption></Card> : <SmoothList className="@container relative flex flex-col gap-2">
+    <section aria-labelledby="so-far" className="journal-section">
+      <div className="flex flex-wrap items-center justify-between gap-x-2"><h2 id="so-far" className="t-title">Today’s entries</h2>{state.timeline.length > 0 && <Link href={`/day/${today.date}`} className="inline-flex min-h-11 items-center text-sm font-semibold text-brand-text">Edit today&apos;s entries</Link>}</div>
+      {state.timeline.length === 0 ? <Caption className="py-3">Your logs will appear here.</Caption> : <SmoothList className="@container journal-timeline">
           {state.timeline.map((t) => (
             // At 200% zoom or larger text the time goes above its card, so nothing runs off the screen.
-            <li key={`${t.kind}-${t.id}`} className="flex items-center gap-3 @max-[20rem]:flex-col @max-[20rem]:items-stretch @max-[20rem]:gap-1">
-              <span className="w-[3.25rem] shrink-0 text-right text-[0.8125rem] font-semibold text-ink-muted tabular @max-[20rem]:w-auto @max-[20rem]:text-left">{t.at ? formatClock(Date.parse(t.at), profile.time_zone, profile.units) : "Time not recorded"}</span>
-              <div className="flex min-h-[3.5rem] min-w-0 grow flex-wrap items-center gap-3 rounded-[16px] bg-surface px-3.5 py-2.5 shadow-card [overflow-wrap:anywhere]">
+            <li key={`${t.kind}-${t.id}`} className="flex items-center justify-between gap-2 border-b border-line py-2.5 last:border-b-0 @max-[16rem]:flex-wrap">
+              <div className="flex min-w-0 grow flex-wrap items-center gap-2 [overflow-wrap:anywhere]">
                 <CatTile cat={t.kind === "episode" ? "bloat" : t.kind === "meal" ? "meal" : t.kind === "bowel" ? "bowel" : "move"} />
                 <div className="min-w-0 grow">
                   <p className="font-semibold leading-5">{t.kind === "episode" ? `Bloating${t.open ? ", ongoing" : ""}` : t.text}</p>
@@ -245,6 +243,7 @@ export function Today() {
                 </div>
                 {t.kind === "episode" && <ScoreBadge size="sm" value={t.strongest ?? null} label={t.strongest ? `Strongest ${t.strongest}` : "No strength"} />}
               </div>
+              <span className="text-right text-[0.8125rem] font-semibold text-ink-muted tabular">{t.at ? formatClock(Date.parse(t.at), profile.time_zone, profile.units) : "Time not recorded"}</span>
             </li>
           ))}
       </SmoothList>}
@@ -263,16 +262,15 @@ export function Today() {
     <Screen title="" width="wide" bare>
       {state.paused && <Card><p className="t-body-strong">Pro is paused</p><Caption>Your records are kept and free logging keeps working. <Link href="/me/plan">Resume in Plan</Link></Caption></Card>}
       {!!state.consents_due?.length && <Reconfirm due={state.consents_due} onDone={() => { savedToast("Confirmed. Thank you."); reload(); }} />}
-      <div className="flex min-w-0 flex-col gap-4">
+      <div className="flex min-w-0 flex-col gap-5">
         {head}
         {viewingToday ? <>
-          <div className="grid min-w-0 items-start gap-5 xl:grid-cols-[minmax(17rem,0.8fr)_minmax(0,1.2fr)]">
-            <div className="flex min-w-0 flex-col gap-3">
-              <BloatCard state={state} />
-              <Button size="lg" data-focus-key="today-bloating" onClick={() => setSheet("choose")}><Plus size={20} aria-hidden /> Log</Button>
-            </div>
-            {timeline}
+          <div className="journal-hero journal-today-hero">
+            <BloatCard state={state} />
+            <Button size="lg" full={false} className="journal-hero-action" data-focus-key="today-bloating" onClick={() => setSheet("choose")}><Plus size={20} aria-hidden /> Log</Button>
           </div>
+          <WeekStrip state={state} selected={selected} select={selectDate} oldest={oldest} />
+          {timeline}
           <Card as="section" aria-labelledby="day-summary" className="flex flex-col gap-2">
             <h2 id="day-summary" className="t-section">Day summary</h2>
             <p>Bloat Score <span className="t-caption">· Set in tomorrow’s review</span></p>
@@ -284,6 +282,7 @@ export function Today() {
           {!pro && confirmed < progress.confirmed_needed && <Caption>{confirmed} of {progress.confirmed_needed} confirmed days toward your first patterns</Caption>}
           {pro && <ProToday state={state} onChanged={reload} />}
         </> : <>
+          <WeekStrip state={state} selected={selected} select={selectDate} oldest={oldest} />
           <Button variant="secondary" full={false} className="self-start" onClick={() => setSheet("choose")}><Plus size={18} aria-hidden /> Log for today</Button>
           <PastDay key={selected} date={selected} />
         </>}
@@ -292,6 +291,7 @@ export function Today() {
       {/* Sheets are mounted only while open, so each one starts with a clean form. */}
       {open === "choose" && (
         <Sheet open onOpenChange={close} title="What do you want to log?">
+          <Caption>Log for today · {formatDate(today.date, profile.date_format)}</Caption>
           <div className="grid grid-cols-1 gap-2 min-[360px]:grid-cols-2">
             {([["bloat", ep ? "Bloating now" : today.episodes ? "I feel bloated again" : "Bloating", ep ? "ongoing" : "log"], ["meal", "Meal", "meal"], ["move", "Activity", "activity"], ...(pro ? [["bowel", "Bowel movement", "bowel"], ["exercise", "Exercise", "exercise"]] : [])] as Array<[Cat, string, SheetName]>)
               .filter(([, , k]) => !(k === "exercise" && off.has("exercise_log")))

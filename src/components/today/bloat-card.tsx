@@ -1,4 +1,3 @@
-import { Card } from "@/components/ui";
 import { formatClock } from "@/lib/time";
 import type { State } from "./types";
 
@@ -20,18 +19,17 @@ export function BloatCard({ state }: { state: State }) {
   const label = episode ? "Ongoing" : mark ? "No bloating so far" : lastEpisode?.ended_at ? "Ended" : today.episodes > 0 ? "Episode recorded" : "No bloating entry yet.";
 
   return (
-    <Card as="section" aria-labelledby="feeling" className="flex flex-col gap-4 border-edge bg-brand-tint">
-      <h2 id="feeling" className="t-section">Bloating now</h2>
-      <div role="status" className="flex flex-col gap-1.5">
-        <p className="t-body-strong">{label}</p>
-        {strength !== undefined ? <>
-          <p className="flex items-baseline gap-2">
-            <strong className="t-score">{strength} / 10</strong>
-          </p>
-          {at && <p className="t-caption">Last recorded at <time dateTime={at}>{clock(at)}</time></p>}
-        </> : episode ? <p className="t-caption">Strength has not been recorded.</p> : null}
-        {!episode && !mark && lastEpisode?.ended_at && <p className="t-caption">Ended at {clock(lastEpisode.ended_at)}</p>}
+    <section aria-labelledby="feeling" className="min-w-0 grow">
+      <h2 id="feeling" className="journal-hero-label">Bloating now</h2>
+      <div role="status" className="journal-reading">
+        <strong className="journal-reading-value">{strength === undefined ? "—" : <>{strength}<span> / 10</span></>}</strong>
+        <div>
+          <p className="font-semibold">{label}</p>
+          {at && <p className="journal-hero-label">Last recorded at <time dateTime={at}>{clock(at)}</time></p>}
+          {strength === undefined && episode && <p className="journal-hero-label">Strength has not been recorded.</p>}
+          {!episode && !mark && lastEpisode?.ended_at && <p className="journal-hero-label">Ended at {clock(lastEpisode.ended_at)}</p>}
+        </div>
       </div>
-    </Card>
+    </section>
   );
 }

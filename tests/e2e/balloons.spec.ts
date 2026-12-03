@@ -86,9 +86,12 @@ test.describe("Balloons on Possible triggers", () => {
     await expect(slide(page)).toHaveAttribute("aria-label", `1 of ${deck.length}: ${deck[0]}`);
     // The first card shows both exact averages and the day counts from the server.
     const first = [...t.worth_watching, ...t.no_clear_difference][0];
-    await expect(slide(page).getByText(first.mean_with.toFixed(1), { exact: true }).first()).toBeVisible();
-    await expect(slide(page).getByText(`${first.with_days} days`, { exact: true })).toBeVisible();
+    const scores = slide(page).getByRole("list", { name: "Score by comparison group" });
+    await expect(scores.getByText(first.mean_with.toFixed(1), { exact: true })).toBeVisible();
+    await expect(scores.getByText(`${first.with_days} days`, { exact: true })).toBeVisible();
+    await slide(page).getByText("View evidence", { exact: true }).click();
     await expect(slide(page).getByRole("img", { name: new RegExp(`^Average Bloat Score ${first.mean_with.toFixed(1)} on ${first.with_days} days with it`) })).toBeVisible();
+    await slide(page).getByText("View evidence", { exact: true }).click();
     await balloonsMatchTheirAverages(page);
 
     // "Usually with" appears only for the pair the server lists.
@@ -153,7 +156,7 @@ test.describe("Balloons on Possible triggers", () => {
     // A computer: every card at once, no deck.
     await page.setViewportSize({ width: 1280, height: 900 });
     await expect(carousel).toHaveCount(0);
-    await expect(page.getByRole("heading", { name: "Worth watching" })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Worth watching", exact: true })).toBeVisible();
     for (const label of worth) await expect(page.locator(`article[aria-label="${label}"]`)).toBeVisible();
     await balloonsMatchTheirAverages(page);
     await page.setViewportSize({ width: 412, height: 915 });
@@ -196,6 +199,8 @@ test.describe("Balloons on Possible triggers", () => {
     expect(widthOf("10")[0]).toBeCloseTo(MAX, 1); // the widest balloon
     expect(widthOf("0")[0]).toBe(0); // zero has no area...
     const ten = c.page.locator('article[aria-label="Ate quickly"]');
+    await expect(ten.getByRole("list", { name: "Score by comparison group" }).getByText("0.0", { exact: true })).toBeVisible();
+    await ten.getByText("View evidence", { exact: true }).click();
     await expect(ten.locator('[data-average="0"]').getByText("0.0", { exact: true })).toBeVisible(); // ...and is labelled
     // Equal averages are equal balloons, on the same card and across cards.
     expect(new Set(widthOf("4.3")).size).toBe(1);

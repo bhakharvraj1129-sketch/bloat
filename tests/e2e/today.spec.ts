@@ -349,9 +349,8 @@ test.describe("Redesign: log button, week strip, theme and Patterns progress", (
   test("Patterns before anything is compared: real progress, and the waiting list is folded", async ({ context }) => {
     const { page } = await account(context, true);
     await page.goto("/insights");
-    await expect(page.getByRole("heading", { name: "Your patterns are on their way" })).toBeVisible({ timeout: 20000 });
+    await expect(page.getByRole("heading", { name: "Not enough data yet" })).toBeVisible({ timeout: 20000 });
     await expect(page.getByRole("img", { name: "0 of 14 confirmed days" })).toBeVisible();
-    await expect(page.getByText("Not enough data yet")).toBeVisible();
     const fold = page.locator("details").filter({ has: page.locator("summary").filter({ hasText: /waits? for more days/ }) });
     await expect(fold).not.toHaveAttribute("open", "");
     await fold.locator("summary").click();

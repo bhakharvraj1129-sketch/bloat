@@ -8,6 +8,7 @@ import { api } from "@/lib/client/api";
 import { useDateRail } from "@/lib/client/date-rail";
 import { useLoad, useSave } from "@/lib/client/hooks";
 import { Button, Caption, Card, ErrorState, Field, inputClass, Loading, SaveStatus, Screen } from "@/components/ui";
+import { ComparisonValues, Evidence } from "@/components/evidence";
 
 type Data = {
   month?: string;
@@ -138,8 +139,8 @@ export function Periods() {
 
   return <Screen title="Periods" back="/health">
     {data.enabled ? <>
-      <Card className="flex min-w-0 flex-col gap-3">
-        <Caption>Private period records. This calendar shows dates you entered.</Caption>
+      <section className="journal-focus-area" aria-label="Choose a period date">
+        <div><h2 className="t-title">Recorded dates</h2><Caption>Only dates you entered are marked.</Caption></div>
         <div className="flex flex-wrap items-center gap-2">
           <Button variant="quiet" full={false} disabled={previousMonth.slice(0, 7) < earliest.slice(0, 7)} onClick={() => choose(previousMonth < earliest ? earliest : previousMonth)}>Previous month</Button>
           <Button variant="quiet" full={false} disabled={nextMonth > data.today.slice(0, 7)} onClick={() => choose(nextMonth + "-01")}>Next month</Button>
@@ -147,7 +148,9 @@ export function Periods() {
         </div>
         <Field label="Choose a date"><input type="date" className={inputClass} min={earliest} max={data.today} value={day} onChange={(event) => { if (event.target.value >= earliest && event.target.value <= data.today) choose(event.target.value); }} /></Field>
         <Calendar month={month} day={day} today={data.today} records={data.records} choose={choose} />
-        <h2 className="t-section">{formatDate(day, "MM/DD")}</h2>
+      </section>
+      <section className="journal-section flex flex-col gap-2" aria-label="Selected period day">
+        <h2 className="t-title">{formatDate(day, "MM/DD")}</h2>
         {!monthReady && <p role="status">Loading period records…</p>}
         <Link href={`/day/${day}`} className="inline-flex min-h-11 items-center font-semibold text-brand-text">View diary for this day</Link>
         {monthReady && !current.length && <Caption>No period entry for this day.</Caption>}
@@ -155,28 +158,35 @@ export function Periods() {
           const existing = current.find((r) => r.kind === kind);
           return <Button key={kind} variant="secondary" disabled={!monthReady || load.loading} onClick={() => setEdit({ kind: kind as PeriodRecord["kind"], record: existing })}>
             {existing ? `Edit ${label.toLowerCase()}${existing.date_precision === "approximate" ? " · approximate" : ""}` : label}
+            {existing?.flow && <span className="t-caption">· {display(existing.flow)}</span>}
           </Button>;
         })}
-      </Card>
+      </section>
       {edit && <RecordForm key={edit.record?.id ?? edit.kind + day} date={day} today={data.today} kind={edit.kind} record={edit.record} done={done} />}
       {data.unmatched.length > 0 && <Card className="flex flex-col gap-2">
         <h2 className="t-section">Dates to check</h2>
         {data.unmatched.map((row) => <Button key={row.id} variant="quiet" onClick={() => choose(row.date)}>{formatDate(row.date, "MM/DD")} · {row.kind === "start" ? "End not recorded" : "Start not recorded"}</Button>)}
       </Card>}
-      <Card className="flex flex-col gap-2">
-        <h2 className="t-section">Period and digestion</h2>
+      <section className="journal-focus-area">
+        <h2 className="t-title">Period and digestion</h2>
         {!compare && <Button variant="secondary" onClick={() => setCompare(true)}>Compare recorded days</Button>}
         {compare && !result && <Caption>Comparison needs Pro and cycle context with comparisons available.</Caption>}
         {result && <>
-          <Caption>{result.from} to {result.to} · {result.method}</Caption>
-          <p>{result.usableCycles} complete periods with digestive scores in each window. {result.uncertainPeriods} uncertain and {result.missingBoundaries} unpaired marks were excluded.</p>
-          <ul className="flex flex-col gap-2">{result.windows.map((row) => <li key={row.key}>
-            <strong>{labels[row.key]}</strong> · {row.recorded} recorded scores, {row.missing} missing{row.mean === null ? "" : ` · average ${row.mean}/10`}
-          </li>)}</ul>
+          <p className="t-body-strong">{result.state === "ready" ? `Digestive scores across ${result.usableCycles} recorded periods` : "Not enough comparable periods yet"}</p>
+          <Caption>{result.from} to {result.to} · {result.usableCycles} complete periods with scores in each window</Caption>
+          <ComparisonValues label="Recorded period windows" scale={10} rows={result.windows.map((row) => ({
+            label: labels[row.key], value: result.state === "ready" ? row.mean : null,
+            display: result.state === "ready" && row.mean !== null ? `${row.mean} / 10` : "No comparison",
+            coverage: `${row.recorded} recorded · ${row.missing} missing`,
+          }))} />
           {result.state === "not_enough" && <p>Not enough data. Record both period dates and finish the morning review. A comparison needs scores in each window across at least three periods.</p>}
-          <Caption>Sleep, stress, medicine changes and other events can coincide. Dates outside the recorded period are timing windows. Missing scores stay unknown.</Caption>
+          <Evidence>
+            <Caption>{result.from} to {result.to} · {result.method}</Caption>
+            <Caption>{result.uncertainPeriods} uncertain periods and {result.missingBoundaries} unpaired marks were excluded.</Caption>
+            <Caption>Sleep, stress, medicine changes and other events can coincide. Dates outside the recorded period are timing windows. Missing scores stay unknown.</Caption>
+          </Evidence>
         </>}
-      </Card>
+      </section>
       <Button variant="secondary" onClick={async () => {
         try {
           const data = await api<{ cycle_events: PeriodRecord[] }>("GET", "/v1/periods?export=1");

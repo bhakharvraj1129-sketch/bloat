@@ -11,6 +11,6 @@ it("uses the latest follow-up per action and separates missing, uncertain and ov
   const actions = [action("a", "one", 0), action("b", "two", 0), action("c", "three", 0), action("d", "one", 2, "rest")];
   const replies = [follow("x", "a", "one", 1, "worse"), follow("y", "a", "one", 8, "better"), follow("z", "b", "two", 9, "not_sure")];
   expect(actionSummary(actions, replies).find((row) => row.kind === "walk")).toEqual({
-    kind: "walk", records: 3, better: 1, answered: 1, missing: 1, uncertain: 1, overlap: 1, followupCount: 3,
+    kind: "walk", records: 3, better: 1, same: 0, worse: 0, answered: 1, missing: 1, uncertain: 1, overlap: 1, followupCount: 3,
   });
 });

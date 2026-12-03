@@ -4,13 +4,14 @@ import Link from "next/link";
 import { ArrowLeftRight, Check, ChevronLeft, ChevronRight, FlaskConical, Info, Link2, Minus } from "lucide-react";
 import { LazyMotion, animate, m, useMotionValue, type PanInfo } from "motion/react";
 import { useReduceMotion } from "@/lib/client/motion-pref";
-import { Card, cx } from "./ui";
+import { Caption, Card, cx } from "./ui";
+import { ComparisonValues, Evidence } from "./evidence";
 import { TableView, scoreFill, scoreInk, scoreOutline, useChartsHidden } from "./chart-kit";
 import { ItemIcon } from "./item-icon";
 import { signed } from "./pro";
 import { BALLOON_LABEL_INSIDE, BALLOON_MAX, balloonDeck, balloonSummary, balloonWidth, halvesState, usuallyWith, type BalloonSource, type CoOccurrence, type HalvesState } from "@/lib/balloons";
 import { BALLOON, HALVES_SENTENCE, HALVES_SHORT, balloonPosition, daysWord, usuallyWithLabel, waitingText } from "@/lib/wording";
-import { DUR, EASE_OUT } from "@/lib/motion";
+import { EASE_OUT } from "@/lib/motion";
 
 // Balloons on Possible triggers (owner's choice from the design canvas, 29 Nov 2026). Each card shows two
 // balloons, days with the item and days without it. A balloon's AREA follows its average Bloat Score on one
@@ -24,7 +25,7 @@ export type BalloonItem = BalloonSource & {
   confounding_note: string | null; your_suspicion: boolean; experiment: { key: string; name: string } | null;
 };
 type Section = "worth_watching" | "no_clear_difference";
-type Props = { worth: BalloonItem[]; noClear: BalloonItem[]; pairs: CoOccurrence[] | undefined; line: string };
+type Props = { worth: BalloonItem[]; noClear: BalloonItem[]; pairs: CoOccurrence[] | undefined; line: string; coverage: string };
 
 /** Drag (swiping) arrives a moment after the cards draw; everything else, including the buttons, works at once. */
 const loadMotionMax = () => import("./motion-max").then((mod) => mod.default);
@@ -95,11 +96,10 @@ function Tag({ section }: { section: Section }) {
 }
 
 /** One item: two balloons, the difference, the halves check and its context. */
-export function BalloonCard({ item, section, pairs, line }: { item: BalloonItem; section: Section; pairs: CoOccurrence[] | undefined; line: string }) {
+export function BalloonCard({ item, section, pairs, line, coverage }: { item: BalloonItem; section: Section; pairs: CoOccurrence[] | undefined; line: string; coverage: string }) {
   const together = usuallyWith(item.target.label, pairs);
-  const quiet = section === "no_clear_difference";
   return (
-    <article aria-label={item.target.label} className="flex h-full flex-col gap-4 rounded-lg border border-line bg-surface p-5 shadow-card">
+    <article aria-label={item.target.label} className="journal-focus-area h-full">
       <div className="flex flex-wrap items-start justify-between gap-2">
         <div className="flex min-w-0 items-center gap-2.5">
           <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-subtle text-ink"><ItemIcon id={item.target.id} /></span>
@@ -107,17 +107,13 @@ export function BalloonCard({ item, section, pairs, line }: { item: BalloonItem;
         </div>
         <Tag section={section} />
       </div>
-      <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2 border-t border-line pt-3.5">
-        <span className="flex items-baseline gap-1.5">
-          <span className={cx("font-display text-[1.625rem] font-extrabold tabular leading-none", quiet ? "text-ink-muted" : "text-ink")}>{signed(item.difference)}</span>
-          <span className="text-[0.8125rem] text-ink-muted">{BALLOON.withIt}</span>
-        </span>
-        <HalvesChip state={halvesState(item.first_half, item.second_half)} />
+      <div className="flex flex-col gap-1 border-t border-line pt-3">
+        <p className="t-title">{!item.difference ? "No observed difference" : `Average score ${Math.abs(item.difference).toFixed(1)} ${item.difference > 0 ? "higher" : "lower"} on days with it`}</p>
+        <Caption>{coverage}</Caption>
       </div>
-      <div role="img" aria-label={balloonSummary(item)} className="flex flex-wrap items-end justify-around gap-x-2 gap-y-4 rounded-[18px] px-2 pb-3 pt-4" style={{ minHeight: PAIR_H, background: quiet ? "var(--subtle)" : "linear-gradient(180deg, var(--brand-tint) 0%, var(--surface) 100%)" }}>
-        <Balloon value={item.mean_with} label={BALLOON.with} days={item.with_days} />
-        <Balloon value={item.mean_without} label={BALLOON.without} days={item.without_days} flip />
-      </div>
+      <ComparisonValues label="Score by comparison group" scale={10} rows={([
+        [BALLOON.with, item.mean_with, item.with_days], [BALLOON.without, item.mean_without, item.without_days],
+      ] as const).map(([label, value, days]) => ({ label, value, display: value?.toFixed(1) ?? BALLOON.noAverage, coverage: daysWord(days) }))} />
       {(together.length > 0 || item.your_suspicion) && (
         <ul className="-mt-1 flex list-none flex-wrap gap-2 p-0">
           {together.map((t) => (
@@ -134,11 +130,18 @@ export function BalloonCard({ item, section, pairs, line }: { item: BalloonItem;
           <FlaskConical size={18} strokeWidth={1.9} aria-hidden className="shrink-0" />Try an experiment: {item.experiment.name}
         </Link>
       )}
-      <details className="mt-auto border-t border-line">
-        <summary className="flex min-h-11 cursor-pointer items-center font-semibold text-brand-text">What this comparison means</summary>
-        {item.confounding_note && <p className="t-caption mb-2">{item.confounding_note}</p>}
-        <p className="t-caption">{line}</p>
-      </details>
+      <Evidence>
+        <Caption>{coverage}</Caption>
+        <Caption>{daysWord(item.with_days)} with it · {daysWord(item.without_days)} without it. Days without usable records are excluded.</Caption>
+        <div role="img" aria-label={balloonSummary(item)} className="flex flex-wrap items-end justify-around gap-x-2 gap-y-4 rounded-sm border border-line px-2 pb-3 pt-4" style={{ minHeight: PAIR_H, background: "var(--subtle)" }}>
+          <Balloon value={item.mean_with} label={BALLOON.with} days={item.with_days} />
+          <Balloon value={item.mean_without} label={BALLOON.without} days={item.without_days} flip />
+        </div>
+        <HalvesChip state={halvesState(item.first_half, item.second_half)} />
+        <Caption>First half {signed(item.first_half)} · second half {signed(item.second_half)}</Caption>
+        {item.confounding_note && <Caption>{item.confounding_note}</Caption>}
+        <Caption>{line}</Caption>
+      </Evidence>
     </article>
   );
 }
@@ -160,7 +163,7 @@ function rowLabel(i: BalloonItem) {
 }
 
 /** Phones: one card at a time. Swipe sideways (vertical scrolling still works), use the arrows, or pick from the list. */
-function BalloonDeck({ worth, noClear, pairs, line }: Props) {
+function BalloonDeck({ worth, noClear, pairs, line, coverage }: Props) {
   const entries = balloonDeck(worth, noClear);
   const n = entries.length;
   const [chosen, setIndex] = useState(0);
@@ -226,7 +229,7 @@ function BalloonDeck({ worth, noClear, pairs, line }: Props) {
             {entries.map((e, k) => (
               <div key={e.item.target.id} role="group" aria-roledescription="slide" aria-label={balloonPosition(k + 1, n, e.item.target.label)}
                 aria-hidden={k !== index} inert={k !== index} className="shrink-0" style={{ width: width || "100%" }}>
-                <BalloonCard item={e.item} section={e.section} pairs={pairs} line={line} />
+                <BalloonCard item={e.item} section={e.section} pairs={pairs} line={line} coverage={coverage} />
               </div>
             ))}
           </m.div>
@@ -253,14 +256,14 @@ function BalloonDeck({ worth, noClear, pairs, line }: Props) {
 }
 
 /** Computers: every card at once. Worth watching as full balloon cards, No clear difference as quiet rows. */
-function BalloonGrid({ worth, noClear, pairs, line }: Props) {
+function BalloonGrid({ worth, noClear, pairs, line, coverage }: Props) {
   return (
     <div className="flex flex-col gap-6">
       <section aria-labelledby="bw" className="flex flex-col gap-3">
         <h2 id="bw" className="text-sm font-semibold text-brand-text">{BALLOON.worth}</h2>
         {worth.length ? (
           <ul className="m-0 grid list-none grid-cols-[repeat(auto-fill,minmax(18rem,1fr))] gap-4 p-0">
-            {worth.map((i) => <li key={i.target.id}><BalloonCard item={i} section="worth_watching" pairs={pairs} line={line} /></li>)}
+            {worth.map((i) => <li key={i.target.id}><BalloonCard item={i} section="worth_watching" pairs={pairs} line={line} coverage={coverage} /></li>)}
           </ul>
         ) : <Card><p className="t-caption">{BALLOON.worthEmpty}</p></Card>}
       </section>
@@ -268,17 +271,7 @@ function BalloonGrid({ worth, noClear, pairs, line }: Props) {
         <section aria-labelledby="bn" className="flex flex-col gap-3">
           <h2 id="bn" className="text-sm font-semibold text-ink-muted">{BALLOON.noClear}</h2>
           <ul className="m-0 grid list-none grid-cols-[repeat(auto-fill,minmax(18rem,1fr))] gap-4 p-0">
-            {noClear.map((i) => (
-              <li key={i.target.id} className="flex flex-col gap-1.5 rounded-lg border border-line px-5 py-4" aria-label={i.target.label}>
-                <span className="grid grid-cols-[1.5rem_minmax(0,1fr)_auto_3.25rem] items-center gap-2.5">
-                  <ItemIcon id={i.target.id} className="text-ink-muted" />
-                  <span className="text-[0.9375rem] text-ink-muted">{i.target.label}</span>
-                  <span role="img" aria-label={balloonSummary(i)}><MiniPair item={i} /></span>
-                  <span className="text-right font-display font-extrabold tabular text-ink-muted">{signed(i.difference)}</span>
-                </span>
-                <span className="pl-9 text-[0.8125rem] tabular text-ink-muted">{i.mean_with?.toFixed(1)} {BALLOON.withIt} on {daysWord(i.with_days)}, {i.mean_without?.toFixed(1)} without on {daysWord(i.without_days)} · {HALVES_SHORT[halvesState(i.first_half, i.second_half)]}</span>
-              </li>
-            ))}
+            {noClear.map((i) => <li key={i.target.id}><BalloonCard item={i} section="no_clear_difference" pairs={pairs} line={line} coverage={coverage} /></li>)}
           </ul>
           <p className="t-caption">{line}</p>
         </section>
@@ -288,7 +281,7 @@ function BalloonGrid({ worth, noClear, pairs, line }: Props) {
 }
 
 /** Hide charts: the same results as text, every number kept. */
-function BalloonText({ worth, noClear, pairs, line }: Props) {
+function BalloonText({ worth, noClear, pairs, line, coverage }: Props) {
   const card = (i: BalloonItem, section: Section) => {
     const together = usuallyWith(i.target.label, pairs);
     return (
@@ -299,7 +292,7 @@ function BalloonText({ worth, noClear, pairs, line }: Props) {
         {together.map((t) => <p key={t.label} className="t-caption">{usuallyWithLabel(t.label)}: together on {daysWord(t.both)}.</p>)}
         {i.your_suspicion && <p className="t-caption">{BALLOON.suspected}</p>}
         {i.confounding_note && <p className="t-caption">{i.confounding_note}</p>}
-        <p className="t-caption">{line}</p>
+        <Evidence><Caption>{coverage}</Caption><Caption>{line}</Caption></Evidence>
       </Card>
     );
   };
@@ -342,26 +335,15 @@ export function Balloons(props: Props) {
   );
 }
 
-/** Before anything is compared: one balloon that fills with confirmed days. Reaching the fewest is not a promise. */
-export function WaitingBalloon({ confirmed, needed }: { confirmed: number; needed: number }) {
-  const reduce = useReduceMotion();
-  const share = Math.min(1, Math.max(0, confirmed / needed));
+/** Show what is still needed before attempting comparisons. */
+export function WaitingBalloon({ confirmed, needed, coverage }: { confirmed: number; needed: number; coverage: string }) {
+  const share = needed > 0 ? Math.min(1, Math.max(0, confirmed / needed)) : 0;
   const label = confirmed >= needed ? `${confirmed} confirmed days` : `${confirmed} of ${needed} confirmed days`;
-  return (
-    <Card className="flex flex-col items-center gap-4 text-center">
-      <LazyMotion features={loadMotionMax} strict>
-        <div role="img" aria-label={label} className="flex flex-col items-center pt-2">
-          <span className="relative block h-32 w-32 overflow-hidden rounded-full border-2 border-brand bg-brand-tint">
-            <m.span className="absolute inset-x-0 bottom-0 origin-bottom bg-brand" style={{ height: `${share * 100}%` }}
-              initial={reduce ? false : { scaleY: 0 }} animate={{ scaleY: 1 }} transition={{ duration: reduce ? 0 : DUR.fast + 0.03, ease: EASE_OUT }} />
-          </span>
-          <span aria-hidden className="h-0 w-0 border-x-[7px] border-t-[9px] border-x-transparent border-t-brand" style={{ marginTop: -1 }} />
-          <svg width="24" height="30" viewBox="0 0 24 30" aria-hidden className="block"><path d="M12 0 C 5 9, 19 18, 12 30" fill="none" stroke="var(--control)" strokeWidth={1.25} /></svg>
-        </div>
-      </LazyMotion>
-      <h2 className="t-title">Your patterns are on their way</h2>
-      <p className="flex items-baseline gap-2"><span className="font-display text-[2.5rem] font-extrabold leading-none tabular">{confirmed}</span><span className="text-ink-muted">{confirmed >= needed ? "confirmed days" : `of ${needed} confirmed days`}</span></p>
-      <p className="max-w-[34ch] text-[0.9375rem] leading-6 text-ink-muted">{waitingText(confirmed, needed)}</p>
-    </Card>
-  );
+  return <section className="journal-hero flex flex-col gap-3">
+    <h2 className="t-title">Not enough data yet</h2>
+    <Caption>{coverage}</Caption>
+    <p className="font-display text-2xl font-bold tabular">{label}</p>
+    <div role="img" aria-label={label} className="h-2 overflow-hidden rounded-pill bg-white/20"><span className="block h-full rounded-pill bg-white" style={{ width: `${share * 100}%` }} /></div>
+    <Caption>{waitingText(confirmed, needed)}</Caption>
+  </section>;
 }

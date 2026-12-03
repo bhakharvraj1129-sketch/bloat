@@ -10,7 +10,7 @@ export type ActionFollowup = Timed & { action_id: string; checked_at: string; fe
 export function actionSummary(actions: EpisodeAction[], followups: ActionFollowup[]) {
   return Object.keys(ACTIONS).flatMap((kind) => {
     const records = actions.filter((action) => action.kind === kind);
-    let better = 0, answered = 0, uncertain = 0, missing = 0, overlap = 0, followupCount = 0;
+    let better = 0, same = 0, worse = 0, answered = 0, uncertain = 0, missing = 0, overlap = 0, followupCount = 0;
     for (const action of records) {
       const started = Date.parse(action.tried_at);
       const replies = followups.filter((row) => row.action_id === action.id && Date.parse(row.checked_at) >= started)
@@ -25,7 +25,9 @@ export function actionSummary(actions: EpisodeAction[], followups: ActionFollowu
       if (latest.feeling === "not_sure") { uncertain++; continue; }
       answered++;
       if (latest.feeling === "better") better++;
+      if (latest.feeling === "same") same++;
+      if (latest.feeling === "worse") worse++;
     }
-    return records.length ? [{ kind: kind as keyof typeof ACTIONS, records: records.length, better, answered, uncertain, missing, overlap, followupCount }] : [];
+    return records.length ? [{ kind: kind as keyof typeof ACTIONS, records: records.length, better, same, worse, answered, uncertain, missing, overlap, followupCount }] : [];
   });
 }

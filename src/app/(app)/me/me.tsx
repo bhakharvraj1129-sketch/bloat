@@ -3,7 +3,7 @@ import { savedToast } from "@/lib/client/feedback";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useId, useState } from "react";
-import { Check, ChevronRight, Lock, UserRound } from "lucide-react";
+import { BookOpen, Check, ChevronRight, CircleHelp, HeartPulse, Lock, ShieldCheck, SlidersHorizontal, Target, UserRound, type LucideIcon } from "lucide-react";
 import { Button, Caption, Card, Chip, ErrorState, Field, Label, Loading, ProTag, SaveStatus, Screen, Segmented, Sheet, inputClass } from "@/components/ui";
 import { HealthConditions } from "../health/health";
 import { QuestionField } from "@/components/question";
@@ -61,11 +61,12 @@ const CONSENT_NAMES: Record<string, string> = {
 };
 const REQUIRED = ["terms_privacy", "health_data", "wellness_ack"];
 
-function Row({ href, title, text, locked }: { href: string; title: string; text?: string; locked?: boolean }) {
+function Row({ href, title, text, locked, icon: Icon }: { href: string; title: string; text?: string; locked?: boolean; icon?: LucideIcon }) {
   const id = useId();
   return (
     <Link href={href} data-press aria-labelledby={`${id}-title`} aria-describedby={text ? `${id}-description` : undefined} className="group flex min-h-14 items-center gap-3 border-b border-line px-2 py-3 text-ink no-underline last:border-0 hover:bg-subtle">
       {locked && <Lock size={18} strokeWidth={1.75} className="shrink-0 text-ink-muted" aria-hidden />}
+      {Icon && !locked && <span className="journal-account-icon"><Icon size={18} aria-hidden /></span>}
       <span className="flex grow flex-col">
         <span id={`${id}-title`} className="font-semibold">{title}{locked && <ProTag />}</span>
         {text && <span id={`${id}-description`} className="t-caption">{text}</span>}
@@ -180,48 +181,55 @@ export function Me({ section = "menu", testMode = false, passwordSignIn = false 
     <Screen {...frame}>
 
       {section === "menu" && <>
-        <Card className="flex flex-wrap items-center gap-4 border-edge bg-brand-tint">
-          <span aria-hidden className="grid h-12 w-12 shrink-0 place-items-center rounded-full bg-brand font-display text-2xl font-bold text-on-brand">
-            {s.profile.preferred_name ? s.profile.preferred_name.slice(0, 1).toUpperCase() : <UserRound size={24} />}
-          </span>
-          <div className="min-w-0 grow">
-            <p className="t-title [overflow-wrap:anywhere]">{s.profile.preferred_name || "Your account"}</p>
-            <AccountEmail account={account} />
+        <div className="journal-hero flex flex-col gap-3">
+          <div className="flex flex-wrap items-start gap-3">
+            <span aria-hidden className="grid size-12 shrink-0 place-items-center rounded-sm bg-white/10 font-display text-2xl font-bold">
+              {s.profile.preferred_name ? s.profile.preferred_name.slice(0, 1).toUpperCase() : <UserRound size={24} />}
+            </span>
+            <div className="min-w-0 grow">
+              <p className="t-title [overflow-wrap:anywhere]">{s.profile.preferred_name || "Your account"}</p>
+              <AccountEmail account={account} />
+            </div>
           </div>
-          <Link href="/me/profile" className="inline-flex min-h-11 shrink-0 items-center rounded-sm border border-edge bg-surface px-4 font-semibold no-underline hover:bg-subtle">Edit profile</Link>
-        </Card>
+          <Link href="/me/profile" className="journal-hero-action inline-flex min-h-11 items-center self-start rounded-sm px-4 font-semibold no-underline">Edit profile</Link>
+          <div className="journal-account-access">
+            <Row href="/me/plan" title="Plan & billing" text={ent.error ? "Access unavailable" : !ent.data ? "Checking access…" : ent.data.plan === "pro" ? "Bloat Buddy Pro" : ent.data.paused ? "Pro paused" : "Bloat Buddy Free"} />
+          </div>
+        </div>
         <section aria-labelledby="you-diary" className="flex flex-col gap-2">
           <Label id="you-diary" heading>Your diary</Label>
-          <Card className="px-4 py-1">
-            <Row href="/me/preferences" title="Preferences" text="Appearance, units, time zone and charts" />
-            <Row href="/me/tracking" title="Tracking setup" text="Goals, habits and food preferences" />
-            <Row href="/health" title="Health background" />
-            {!(s.unavailable ?? []).includes("learn_library") && <Row href={pro ? "/learn" : "/upgrade"} title="Learn" locked={!pro} />}
-          </Card>
+          <div className="journal-profile-list">
+            <Row href="/me/preferences" title="Preferences" text="Appearance, units, time zone and charts" icon={SlidersHorizontal} />
+            <Row href="/me/tracking" title="Tracking setup" text="Goals, habits and foods" icon={Target} />
+            <Row href="/health" title="Health background" icon={HeartPulse} />
+            {!(s.unavailable ?? []).includes("learn_library") && <Row href={pro ? "/learn" : "/upgrade"} title="Learn" locked={!pro} icon={BookOpen} />}
+          </div>
         </section>
         <section aria-labelledby="you-account" className="flex flex-col gap-2">
-          <Label id="you-account" heading>Account and support</Label>
-          <Card className="px-4 py-1">
-            <Row href="/me/plan" title="Plan & billing" text={ent.error ? "Access unavailable" : !ent.data ? "Checking access…" : ent.data.plan === "pro" ? "Bloat Buddy Pro" : ent.data.paused ? "Pro paused" : "Bloat Buddy Free"} />
-            <Row href="/me/privacy" title="Privacy & data" text="Consent, downloads and deletion" />
-            <Row href="/me/help" title="Help" />
-          </Card>
+          <Label id="you-account" heading>Privacy and support</Label>
+          <div className="journal-profile-list">
+            <Row href="/me/privacy" title="Privacy & data" text="Consent, downloads and deletion" icon={ShieldCheck} />
+            <Row href="/me/help" title="Help" icon={CircleHelp} />
+          </div>
         </section>
       </>}
       {section === "profile" && <>
-      <section className="flex flex-col gap-2" aria-label="Profile">
-        <Card className="flex flex-col gap-4">
+      <section className="journal-focus-area" aria-labelledby="personal-info">
+          <h2 id="personal-info" className="t-title">Personal information</h2>
           {s.profile.name_available !== false ? <NameField value={s.profile.preferred_name ?? ""} onSaved={st.reload} /> : <div><p className="t-body-strong">Preferred name</p><Caption>Name editing is unavailable in this preview.</Caption></div>}
-          <div><p className="t-body-strong">Sign-in email</p><AccountEmail account={account} /></div>
-          <p>Country: <strong>{countryCfg(s.profile.country)?.name}</strong></p>
+          <div className="journal-section flex flex-wrap gap-x-6 gap-y-3">
+            <div><p className="t-body-strong">Sign-in email</p><AccountEmail account={account} /></div>
+            <div><p className="t-body-strong">Country</p><Caption>{countryCfg(s.profile.country)?.name ?? "Not recorded"}</Caption></div>
+          </div>
           {s.profile.country === "IN" && <PinField region={shown("region") ?? null} onPlace={(place) => { if (!profile.saving && profile.state !== "unknown") patch({ region: place.state }); }} />}
           <RegionSelect country={s.profile.country as Country} value={shown("region") ?? ""} onChange={(v) => { if (!profile.saving && profile.state !== "unknown") patch({ region: v || null }); }} />
           {switchStatus(["region"])}
-        </Card>
       </section>
-
+      <section className="journal-section flex flex-col gap-3" aria-labelledby="sign-in-management">
+        <h2 id="sign-in-management" className="t-section">Sign-in management</h2>
         {passwordSignIn && <Button variant="secondary" onClick={() => setSheet("password")}>Change password</Button>}
         <Button variant="secondary" disabled={signingOut} onClick={async () => { setSigningOut(true); await signOutEverywhere(); router.replace("/"); router.refresh(); }}>{signingOut ? "Signing out…" : "Sign out"}</Button>
+      </section>
       </>}
       {section === "preferences" && <>
       <section className="flex flex-col gap-2" aria-labelledby="preferences">
