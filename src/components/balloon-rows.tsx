@@ -1,5 +1,5 @@
 "use client";
-import { scoreFill, scoreOutline, useChartsHidden } from "./chart-kit";
+import { scoreFill, scoreOutline } from "./chart-kit";
 import { signed } from "./pro";
 import { balloonWidth, halvesState } from "@/lib/balloons";
 import { BALLOON, HALVES_SHORT, daysWord } from "@/lib/wording";
@@ -26,10 +26,9 @@ function MiniBalloon({ value }: { value: number | null }) {
 /**
  * Worth-watching items as short rows: the exact averages and day counts in words, the server's difference,
  * the halves result, and two small balloons on the fixed scale (left: with it, right: without). The balloons
- * are hidden with Hide charts and on very narrow screens; the words never are. Static, so it prints.
+ * are hidden on very narrow screens; the words never are. Static, so it prints.
  */
 export function BalloonPairList({ rows, label }: { rows: BalloonPairRow[]; label: string }) {
-  const hidden = useChartsHidden();
   return (
     <div className="@container flex flex-col gap-2">
     <ul className="m-0 flex list-none flex-col p-0" aria-label={label}>
@@ -42,7 +41,7 @@ export function BalloonPairList({ rows, label }: { rows: BalloonPairRow[]; label
             </span>
             <span className="t-caption">{HALVES_SHORT[halvesState(r.first_half, r.second_half)]}</span>
           </span>
-          {hidden === false && (
+          {(
             <span aria-hidden className="hidden h-11 w-[5.5rem] shrink-0 items-end justify-center gap-2 @min-[20rem]:flex">
               <MiniBalloon value={r.mean_with} /><MiniBalloon value={r.mean_without} />
             </span>
@@ -51,7 +50,7 @@ export function BalloonPairList({ rows, label }: { rows: BalloonPairRow[]; label
         </li>
       ))}
     </ul>
-    {hidden === false && <p className="t-caption hidden @min-[20rem]:block">Small balloons: with it on the left, without on the right, on the same scale as Possible triggers.</p>}
+    {<p className="t-caption hidden @min-[20rem]:block">Small balloons: with it on the left, without on the right, on the same scale as Possible triggers.</p>}
     </div>
   );
 }

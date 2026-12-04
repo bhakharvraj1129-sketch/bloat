@@ -62,6 +62,7 @@ export function comparePeriods(records: readonly Boundary[], scores: readonly { 
     }
   }
   const counts = { before: { possible: 0, recorded: 0, total: 0 }, during: { possible: 0, recorded: 0, total: 0 }, after: { possible: 0, recorded: 0, total: 0 } };
+  const sources: Record<Window, string[]> = { before: [], during: [], after: [] };
   const coveredCycles = new Map<string, Set<Window>>();
   let excludedOverlap = 0;
   for (const [date, items] of assignments) {
@@ -73,6 +74,7 @@ export function comparePeriods(records: readonly Boundary[], scores: readonly { 
     const score = observed.get(date);
     if (score === undefined) continue;
     counts[window].recorded++;
+    sources[window].push(date);
     counts[window].total += score;
     const covered = coveredCycles.get(cycle) ?? new Set<Window>();
     covered.add(window);
@@ -86,6 +88,7 @@ export function comparePeriods(records: readonly Boundary[], scores: readonly { 
     usableCycles, excludedOverlap,
     windows: windows.map((key) => ({
       key, recorded: counts[key].recorded, missing: counts[key].possible - counts[key].recorded,
+      dates: ready ? sources[key].sort().reverse().slice(0, 12) : [],
       mean: ready ? Math.round(10 * counts[key].total / counts[key].recorded) / 10 : null,
     })),
   };

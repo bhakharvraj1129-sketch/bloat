@@ -29,7 +29,7 @@ type Dish = { name: string; state: "keep" | "edit" | "remove" };
 const UNITS = ["slices", "pieces", "cups", "bowls", "plates", "cans_or_bottles", "fl_oz", "ml"];
 const ANSWERS: Array<{ value: Answer; label: string }> = [{ value: "had", label: "Had" }, { value: "didnt_have", label: "Didn't have" }, { value: "not_sure", label: "Not sure" }];
 
-type Props = { open: boolean; onOpenChange: (o: boolean) => void; state: State; entryDay?: EntryDay; onSaved: (text: string) => void };
+type Props = { open: boolean; onOpenChange: (o: boolean) => void; state: State; entryDay?: EntryDay; onSaved: (text: string, mealId?: string) => void };
 
 /**
  * Screens 20 and 21 in the approved design (D43): Type it, Photo or By hand. A meal always saves.
@@ -189,7 +189,7 @@ export function MealSheet({ open, onOpenChange, state, onSaved, entryDay }: Prop
     } else if (mode === "manual" && Object.keys(groups).length) body.food_groups = groupsBody(groups);
     const out = await save.run("POST", "/v1/meals", body);
     if (!out) return;
-    onSaved("Meal saved.");
+    onSaved("Meal saved.", out.meal.id);
     if (isCheckingTyped) { setMeal({ id: out.meal.id, revision: out.meal.revision }); setGroups({}); await runCheck(); }
     else close();
   }
@@ -298,7 +298,7 @@ export function MealSheet({ open, onOpenChange, state, onSaved, entryDay }: Prop
       if (out) { onSaved("Food groups saved."); close(); }
     } else {
       const out = await save.run("POST", "/v1/meals", { ...base(offset), ...extra });
-      if (out) { onSaved("Meal saved."); await keepPhoto(out.meal.id); }
+      if (out) { onSaved("Meal saved.", out.meal.id); await keepPhoto(out.meal.id); }
     }
   }
   async function saveGroupsByHand() {
@@ -320,7 +320,7 @@ export function MealSheet({ open, onOpenChange, state, onSaved, entryDay }: Prop
     <Button disabled={retaining} onClick={() => keepPhoto(retention)}>{retaining ? "Keeping photo…" : "Try keeping photo again"}</Button>
     <Button variant="secondary" disabled={retaining} onClick={close}>Done without photo</Button>
   </> : stage === "compose" ? <>
-    <SaveStatus state={save.state} error={save.error?.code === "AMBIGUOUS_TIME" ? null : save.error} onCheck={async () => { if ((await save.check()).ok) { onSaved("Meal saved."); close(); } }} />
+    <SaveStatus state={save.state} error={save.error?.code === "AMBIGUOUS_TIME" ? null : save.error} onCheck={async () => { const result = await save.check(); if (result.ok) { onSaved("Meal saved.", result.value?.meal.id); close(); } }} />
     {reviewFirst && <Button size="lg" onClick={runCheck} disabled={!text.trim() || timeMissing(when) || save.saving}>Check ingredients</Button>}
     <Button size="lg" variant={reviewFirst ? "secondary" : "primary"} onClick={() => saveMeal()} disabled={!text.trim() || timeMissing(when) || save.saving}>{saveActionLabel(save, reviewFirst ? "Save without checking" : "Save meal")}</Button>
 
@@ -332,7 +332,7 @@ export function MealSheet({ open, onOpenChange, state, onSaved, entryDay }: Prop
       } else {
         const result = await save.check();
         if (result.ok) {
-          onSaved("Meal saved.");
+          onSaved("Meal saved.", result.value?.meal.id);
           if (result.value?.meal.id) await keepPhoto(result.value.meal.id);
           else close();
         }

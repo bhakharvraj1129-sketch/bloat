@@ -31,6 +31,7 @@ export type DayData = {
   highest_logged: number | null; provisional_zero: boolean; conflict_reason: string | null; duration_ms: number; duration_partial: boolean;
   review: null | { worst: number | null; cannot_remember: boolean; whole_day: string | null; food_coverage: string | null; late: boolean };
   episodes: Ep[]; meals: MealRow[]; activities: Array<{ id: string; activity_id: string; label: string; answer: string; source: string }>;
+  actions?: Array<{ id: string; episodeId: string; episodeDate: string; at: string; text: string; approximate: boolean; followup: boolean }>;
   bowel: BowelRow[]; exercise: ExerciseRow[];
 };
 
@@ -71,11 +72,11 @@ export function DayDetailContent({ date, load, embedded = false, compact = false
     }
   }, [embedded, loadedDate]);
 
-  if (loading && !data && embedded) return <Loading what="Loading diary entries" />;
-  if (error && !data && embedded) return <ErrorState error={error} onRetry={reload} />;
+  if (loading && embedded && data?.date !== date) return <Loading what="Loading diary entries" />;
+  if (error && embedded && data?.date !== date) return <ErrorState error={error} onRetry={reload} />;
   if (loading && !data) return <Screen title="Day" back={`/history?date=${date}`}><Loading /></Screen>;
   if (error && !data) return <Screen title="Day" back={`/history?date=${date}`}><ErrorState error={error} onRetry={reload} /></Screen>;
-  if (!data) return null;
+  if (!data || data.date !== date) return null;
   const clock = (iso: string) => formatClock(Date.parse(iso), data.zone, data.units);
   // A record that started or ends on another day (it runs through this one) also says which day.
   const stamp = (iso: string) => {
@@ -111,8 +112,8 @@ export function DayDetailContent({ date, load, embedded = false, compact = false
 
       {empty && <Empty title="Nothing logged on this day">{embedded ? "Choose another date to see its entries." : "Entries you add on Today appear here."}</Empty>}
 
-      {/* The day at a glance (Pro: charts are a Pro feature; hidden with Hide charts). */}
-      {data.plan === "pro" && !empty && (data.episodes.length + data.meals.length + data.exercise.length + data.bowel.length > 0) && (
+      {/* The chart uses only the signed-in user’s records. */}
+      {!empty && (data.episodes.length + data.meals.length + data.exercise.length + data.bowel.length > 0) && (
         <ChartGate>
           <section className="flex flex-col gap-2" aria-labelledby="glance">
             <Label id="glance" heading>The day at a glance</Label>
@@ -254,8 +255,9 @@ function DiaryRows({ data, onEpisode, onMeal, onActivity, onDelete, onView }: {
   onDelete: (entry: Deletion) => void;
   onView?: () => void;
 }) {
-  type Row = { id: string; at: string | null; approximate?: boolean; label: string; detail: string; cat: Cat; edit?: () => void; deletion: Deletion };
+  type Row = { id: string; at: string | null; approximate?: boolean; label: string; detail: string; cat: Cat; edit?: () => void; deletion?: Deletion; episodeId?: string; episodeDate?: string };
   const rows: Row[] = [
+    ...(data.actions ?? []).map((row): Row => ({ ...row, cat: "move", label: row.followup ? "Follow-up" : "What I tried", detail: row.text })),
     ...data.meals.map((meal): Row => ({
       id: meal.id, cat: "meal", label: "Meal", detail: meal.dish_text,
       at: meal.time_precision === "unknown" ? null : meal.eaten_at, approximate: meal.time_precision === "approximate",
@@ -288,7 +290,7 @@ function DiaryRows({ data, onEpisode, onMeal, onActivity, onDelete, onView }: {
   const addHref = data.date === data.today ? "/today?log=choose" : `/today?date=${data.date}&log=day`;
   return <section className="workspace-ledger" aria-label="Selected day entries">
     <div className="workspace-topline flex-wrap">
-      <h2 className="workspace-serif">{data.date === data.today ? "Today’s diary" : formatDate(data.date, data.date_format)}</h2>
+      <h3 className="sr-only">Entries</h3>
       {!!rows.length && <div className="flex flex-wrap gap-x-3">
         {onView && <Link className="workspace-link" href={addHref}>Add entry</Link>}
         <Link className="workspace-link" href={`/day/${data.date}`} onNavigate={onView}>Open full day</Link>
@@ -298,18 +300,18 @@ function DiaryRows({ data, onEpisode, onMeal, onActivity, onDelete, onView }: {
       <p>Nothing logged on this day</p>
       <Link className="workspace-link font-semibold" href={addHref}>Add entry</Link>
     </div> : <ol className="diary-rows">
-      {rows.map((row) => <li key={`${row.label}-${row.id}`}>
+      {rows.map((row) => <li data-diary-entry={row.id} key={`${row.label}-${row.id}`}>
         <span className="ledger-time">{row.at ? <time dateTime={row.at}>{row.approximate ? "About " : ""}{formatClock(Date.parse(row.at), data.entry_zone ?? data.zone, data.units)}</time> : "No time"}</span>
         <div className="diary-record">
           <CatTile cat={row.cat} />
           <div className="min-w-0"><p className="t-caption">{row.label}</p><p className="font-semibold [overflow-wrap:anywhere]">{row.detail}</p></div>
           <div className="diary-record-actions">
-            <Link className="workspace-link" href={`/day/${data.date}#entry-${row.id}`} aria-label={`View ${row.detail}`} onNavigate={onView}>View</Link>
+            <Link className="workspace-link" href={`/day/${row.episodeDate ?? data.date}#entry-${row.episodeId ?? row.id}`} aria-label={`View ${row.detail}`} onNavigate={onView}>View</Link>
             {row.edit && <button type="button" className="workspace-link" onClick={row.edit} aria-label={`Edit ${row.detail}`}>Edit</button>}
-            <details>
+            {row.deletion && <details>
               <summary className="workspace-link cursor-pointer">Actions</summary>
-              <Button full={false} variant="danger" onClick={() => onDelete(row.deletion)}>Delete</Button>
-            </details>
+              <Button full={false} variant="danger" onClick={() => { if (row.deletion) onDelete(row.deletion); }}>Delete</Button>
+            </details>}
           </div>
         </div>
       </li>)}

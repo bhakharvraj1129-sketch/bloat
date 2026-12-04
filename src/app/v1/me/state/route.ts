@@ -7,6 +7,7 @@ import { sevenDayAverage } from "@/lib/domain/day";
 import { isPaused } from "@/lib/domain/plan";
 import { thresholds, activity, label } from "@/lib/registry";
 import { ApiError } from "@/server/http";
+import { diaryActions } from "@/server/diary-actions";
 import { todayExtras } from "@/server/today";
 import { featuresOff, featureOff, typedReviewOn, typedReviewRequested } from "@/server/availability";
 import { CONSENT_RECONFIRM } from "@/lib/wording";
@@ -27,7 +28,7 @@ export const GET = route({}, async (ctx) => {
   const start = `${addDays(u.today, -1)}T00:00:00.000Z`;
   const end = `${addDays(u.today, 2)}T00:00:00.000Z`;
   const onToday = (at: string) => analysisDate(Date.parse(at), u.periods) === u.today;
-  const [view, { data: followed }, { data: reviewRow }, answers, { data: impact }, { data: consentRows }, { data: bowel }, { data: exercise }] = await Promise.all([
+  const [view, { data: followed }, { data: reviewRow }, answers, { data: impact }, { data: consentRows }, { data: bowel }, { data: exercise }, actionRows] = await Promise.all([
     daysView(ctx.db, ctx.userId, u, from, u.today, ctx.now),
     ctx.db.from("followed_activities").select("activity_id,position").eq("user_id", ctx.userId).order("position"),
     ctx.db.from("day_reviews").select("date").eq("user_id", ctx.userId).eq("date", yesterday).maybeSingle(),
@@ -36,6 +37,7 @@ export const GET = route({}, async (ctx) => {
     ctx.db.from("consents").select("type,version,granted_at,created_at").eq("user_id", ctx.userId).in("type", Object.keys(CONSENT_RECONFIRM)).order("created_at"),
     ctx.plan === "pro" ? ctx.db.from("bowel_movements").select("id,occurred_at").eq("user_id", ctx.userId).gte("occurred_at", start).lt("occurred_at", end) : Promise.resolve({ data: [] }),
     ctx.plan === "pro" ? ctx.db.from("exercise_records").select("id,started_at,type,minutes").eq("user_id", ctx.userId).gte("started_at", start).lt("started_at", end) : Promise.resolve({ data: [] }),
+    diaryActions(ctx, u, u.today),
   ]);
   const today = view.summaries[view.summaries.length - 1]!;
   const ySummary = view.summaries.find((s) => s.date === yesterday);
@@ -60,6 +62,7 @@ export const GET = route({}, async (ctx) => {
     .map(([type]) => type);
 
   const timeline = [
+    ...actionRows.map(row => ({ kind: "action" as const, id: row.id, at: row.at, text: row.text, followup: row.followup, episodeId: row.episodeId })),
     ...mealsOn(u.today, u, view.data).map((m) => ({ kind: "meal" as const, id: m.id, at: m.time_precision === "unknown" ? null : m.eaten_at, text: m.dish_text })),
     ...view.data.episodes.filter((e) => analysisDate(Date.parse(e.started_at), u.periods) === u.today).map((e) => {
       const strengths = view.data.samples.filter((s) => s.episode_id === e.id).map((s) => s.strength);

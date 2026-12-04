@@ -2,14 +2,14 @@ import { ApiError, ok, route } from "@/server/http";
 import { loadUser } from "@/server/userdata";
 import { loadBundle, triggersOf } from "@/server/insights";
 import { experimentOffers } from "@/server/experiments";
-import { experimentsOn, swapExperimentsOn } from "@/server/availability";
+import { experimentsOn, featureOff, swapExperimentsOn } from "@/server/availability";
 import { experimentDef } from "@/lib/domain/experiments";
 import { COMPARISON_LINE, FOLLOWED_ONLY_NOTE, TRIGGERS_FOOTER } from "@/lib/wording";
 import { addDays, diffDays, isDate } from "@/lib/time";
 import { thresholds } from "@/lib/registry";
 
-// Possible triggers (Pro). Free accounts get 403 with no Pro values in the answer.
-export const GET = route({ feature: "possible_triggers" }, async (ctx) => {
+export const GET = route({}, async (ctx) => {
+  if (featureOff("possible_triggers")) throw new ApiError(403, "CAPABILITY_OFF", "These comparisons are unavailable.");
   const u = await loadUser(ctx.db, ctx.userId, ctx.now);
   const q = new URL(ctx.req.url).searchParams;
   const from = q.get("from"), to = q.get("to");
@@ -20,16 +20,16 @@ export const GET = route({ feature: "possible_triggers" }, async (ctx) => {
   }
   const b = await loadBundle(ctx.db, ctx.userId, u, ctx.now, ctx.plan, range);
   const t = triggersOf(b);
-  const offers = await experimentOffers(ctx.db, ctx.userId, u, b);
+  const offers = ctx.plan === "pro" ? await experimentOffers(ctx.db, ctx.userId, u, b) : null;
   // "Try an experiment" only for experiments this deployment offers.
-  const xOn = experimentsOn(), swapOn = swapExperimentsOn();
+  const xOn = ctx.plan === "pro" && experimentsOn(), swapOn = swapExperimentsOn();
   const offerFor = (target: (typeof t.worth_watching)[number]["target"]) => {
     if (!xOn) return null;
-    const hit = offers.forTarget(target);
+    const hit = offers?.forTarget(target);
     return hit && (swapOn || experimentDef(hit.key)?.type !== "swap") ? hit : null;
   };
   const decorate = (c: (typeof t.worth_watching)[number]) => ({
-    ...c, with_dates: undefined, without_dates: undefined,
+    ...c, with_dates: c.with_dates.slice(-12).reverse(), without_dates: c.without_dates.slice(-12).reverse(),
     experiment: offerFor(c.target), fixed_line: COMPARISON_LINE,
   });
   return ok({

@@ -52,7 +52,7 @@ test("real diary comparisons show the actual averages, counts and review details
     await logDay(c, addDays(c.today, -days), withHabit ? 7 : 2, { "ACT-01": withHabit, "ACT-02": withHabit, "ACT-08": !withHabit });
   }
   const { page } = c;
-  await page.goto("/insights");
+  await page.goto("/insights/observations");
   const finding = page.getByRole("article", { name: "Ate quickly", exact: true });
   await expect(finding.getByText(/5.0 points higher/)).toBeVisible();
   const groups = finding.getByRole("list", { name: "Score by comparison group" });
@@ -69,12 +69,11 @@ test("real diary comparisons show the actual averages, counts and review details
   await expect(finding).toBeVisible();
 });
 
-test("a Free account cannot read the comparisons", async ({ context }) => {
+test("a Free account can open Patterns and sees an honest empty state", async ({ context }) => {
   const c = await account(context, false);
   await c.page.goto("/insights");
-  await expect(c.page.getByRole("status").filter({ hasText: "This is part of Bloat Buddy Pro." })).toBeVisible();
-  await expect(c.page.getByRole("region", { name: "Diary comparisons" })).toHaveCount(0);
-  expect((await c.api("GET", "/v1/insights/triggers")).status).toBe(403);
+  await expect(c.page.getByText("Not enough records yet", { exact: true })).toBeVisible();
+  expect((await c.api("GET", "/v1/insights/triggers")).status).toBe(200);
 });
 
 test("a recorded zero, a missing average and a long label stay distinct on a narrow phone", async ({ context }) => {
@@ -93,7 +92,7 @@ test("a recorded zero, a missing average and a long label stay distinct on a nar
   } }));
   await page.setViewportSize({ width: 320, height: 690 });
   await page.emulateMedia({ reducedMotion: "reduce" });
-  await page.goto("/insights");
+  await page.goto("/insights/observations");
   const full = page.getByRole("article", { name: long });
   await expect(full.getByText("0.0", { exact: true })).toBeVisible();
   await expect.poll(() => full.locator(".journal-meter > span").evaluateAll((bars) => bars.map((bar) => (bar as HTMLElement).style.width))).toEqual(["100%", "0%"]);
@@ -109,7 +108,7 @@ test("a record count does not imply there is enough data for a comparison", asyn
   await c.page.route("**/v1/insights/triggers", (route) => route.fulfill({ json: {
     ...base, progress: { confirmed_days: 16, confirmed_needed: 14 }, worth_watching: [], no_clear_difference: [],
   } }));
-  await c.page.goto("/insights");
+  await c.page.goto("/insights/observations");
   await expect(c.page.getByText("Not enough records to compare yet")).toBeVisible();
   await expect(c.page.getByText(/^16 confirmed days/)).toBeVisible();
   await expect(c.page.getByRole("region", { name: "Diary comparisons" })).toHaveCount(0);

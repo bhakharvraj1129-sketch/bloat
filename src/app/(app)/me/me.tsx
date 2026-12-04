@@ -23,7 +23,6 @@ import { activities, ACTIVITY_GROUP_LABELS, country as countryCfg, foodTags, lab
 import type { State } from "@/components/today/types";
 import { SmoothList } from "@/components/glide";
 import { PinField } from "@/components/pin-field";
-import { resetChartsHidden, setChartsHidden } from "@/components/chart-kit";
 import { FieldMessage } from "@/components/field-message";
 import { useForm, useWatch } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
@@ -81,7 +80,6 @@ export async function signOutEverywhere() {
   const { auth } = browserSupabase();
   const { error } = await auth.signOut().catch(() => ({ error: true }));
   if (error) await auth.signOut({ scope: "local" }).catch(() => {});
-  resetChartsHidden(); // the next account starts with its own Hide charts choice
   clearPre();
   try { sessionStorage.clear(); } catch { /* storage off */ }
   if ("caches" in window) { const keys = await caches.keys().catch(() => []); await Promise.allSettled(keys.map((k) => caches.delete(k))); }
@@ -199,7 +197,7 @@ export function Me({ section = "menu", testMode = false, passwordSignIn = false 
         <section aria-labelledby="you-diary" className="flex flex-col gap-2">
           <Label id="you-diary" heading>Your diary</Label>
           <div className="journal-profile-list">
-            <Row href="/me/preferences" title="Preferences" text="Appearance, units, time zone and charts" icon={SlidersHorizontal} />
+            <Row href="/me/preferences" title="Preferences" text="Appearance, units and time zone" icon={SlidersHorizontal} />
             <Row href="/me/tracking" title="Tracking setup" text="Goals, habits and foods" icon={Target} />
             <Row href="/health" title="Health background" icon={HeartPulse} />
             {!(s.unavailable ?? []).includes("learn_library") && <Row href={pro ? "/learn" : "/upgrade"} title="Learn" locked={!pro} icon={BookOpen} />}
@@ -241,11 +239,7 @@ export function Me({ section = "menu", testMode = false, passwordSignIn = false 
           </div>
           <ThemeSwitch />
           <MotionSwitch />
-        <label className="flex min-h-11 items-center gap-3 px-1">
-          <input type="checkbox" className="h-6 w-6 shrink-0 accent-(--brand)" checked={shown("hide_charts")} disabled={profile.saving || profile.state === "unknown"} onChange={(e) => { const v = e.target.checked; setChartsHidden(v); void patch({ hide_charts: v }).then((ok) => { if (ok === null) setChartsHidden(!v); }); }} />
-          <span>Hide charts</span>
-        </label>
-        {switchStatus(["hide_charts"])}
+
 
           <div className="flex flex-wrap items-center justify-between gap-3">
             <p>Analysis time zone: <strong>{zoneLabel(s.profile.analysis_time_zone)}</strong></p>

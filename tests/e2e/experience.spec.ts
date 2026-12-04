@@ -294,7 +294,7 @@ test.describe("app experience", () => {
     await page.evaluate(() => document.dispatchEvent(new Event("visibilitychange")));
     await expect(page.getByText(NOTICE)).toBeVisible({ timeout: 10000 });
     const stay2 = await page.evaluate(() => { (window as unknown as { __stay: number }).__stay = 2; return 2; });
-    await page.getByRole("checkbox", { name: "Hide charts" }).click(); // its save is held on the network
+    await page.getByRole("radio", { name: "Metric" }).click(); // its save is held on the network
     await page.getByRole("button", { name: "Reload" }).dispatchEvent("click");
     await expect(page.getByText("Save or close what you're working on first, then tap Reload.")).toBeVisible();
     expect(await page.evaluate(() => (window as unknown as { __stay?: number }).__stay)).toBe(stay2);
@@ -390,8 +390,7 @@ test.describe("app experience", () => {
     const PUBLIC = ["/", "/help", "/icons/icon-192.png", "/manifest.webmanifest", "/offline"];
     for (const p of await cached()) expect(PUBLIC, `cached: ${p}`).toContain(p);
     await page.goto("/history", { waitUntil: "networkidle" });
-    await page.getByRole("radiogroup", { name: "Show your days as" }).getByRole("radio", { name: "List" }).click(); // design v3: the days are one of three views
-    await expect(page.getByText("Highest logged 5 · review to confirm").first()).toBeVisible({ timeout: 20000 });
+    await expect(page.getByRole("region", { name: "Selected day entries" }).getByText("Strength 5 / 10")).toBeVisible({ timeout: 20000 });
     await page.goto("/me/profile");
     await page.getByRole("button", { name: "Sign out" }).click();
     await expect(page).toHaveURL(/\/$/, { timeout: 20000 });
@@ -405,9 +404,8 @@ test.describe("app experience", () => {
     expect((await page.request.post("/v1/onboarding/commit", { headers: { "idempotency-key": crypto.randomUUID() }, data: { age_18_or_older: "yes", country: "US", time_zone: "America/New_York", units: "us", help: { viewed_at: new Date().toISOString(), page_version: HELP_VERSION }, consents: ["terms_privacy", "health_data", "wellness_ack"], answers: [], medicines: [], followed: [] } })).status()).toBe(201);
     await page.goto("/today", { waitUntil: "networkidle" });
     await page.getByRole("navigation", { name: "Main" }).getByRole("link", { name: "History", exact: true }).click();
-    await page.getByRole("radio", { name: "Diary", exact: true }).click();
     await expect(page.getByText("Nothing logged on this day")).toBeVisible({ timeout: 20000 });
-    await expect(page.getByText("Highest logged 5 · review to confirm")).toHaveCount(0);
+    await expect(page.getByText("Strength 5 / 10")).toHaveCount(0);
     await context.close();
   });
 

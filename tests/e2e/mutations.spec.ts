@@ -590,14 +590,6 @@ const ACTIONS: Action[] = [
     after: async (c) => { await expect(c.page.getByText(/Pro ends on/)).toBeVisible(); },
   },
   {
-    name: "Hide charts", role: "free",
-    open: async (c) => { await c.page.goto("/me/preferences"); },
-    submit: (c) => c.page.getByRole("checkbox", { name: "Hide charts" }),
-    write: { method: "PATCH", path: /\/v1\/me\/profile$/ },
-    changed: async (c) => (await st(c)).profile.hide_charts === true,
-    after: async (c) => { await expect(c.page.getByRole("checkbox", { name: "Hide charts" })).toBeChecked(); },
-  },
-  {
     name: "Back to full logging (Pro)", role: "pro",
     setup: async (c) => { expect((await c.api("PUT", "/v1/me/logging-mode", { mode: "keep_an_eye", watched_groups: ["TAG-01"] })).status).toBeLessThan(300); },
     open: async (c) => { await c.page.goto("/me/tracking"); },

@@ -10,8 +10,8 @@ import { Key, TableView, scoreFill, scoreOutline } from "./chart-kit";
 // record never runs backwards (review of 28 Nov 2026, finding 4). A clock time in the hour that
 // happened twice says whether it was before or after the change; a time on another day says the day.
 // Bloating is a bar coloured by its strongest reading, with each reading as a dot; an end that isn't
-// known fades out instead of being made up. Pro only (charts are a Pro feature), and hidden with the
-// "Hide charts" setting. The table twin lists every entry with its time. Saved times are not changed.
+// known fades out instead of being made up.
+// The table twin lists every entry with its time. Saved times are not changed.
 
 type Ep = { started_at: string; ended_at: string | null; samples: Array<{ strength: number; observed_at: string }> };
 type Props = {

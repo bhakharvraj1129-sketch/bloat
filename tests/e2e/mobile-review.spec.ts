@@ -92,7 +92,7 @@ test("Profile confirms writes, preserves a failed draft, and isolates two accoun
     expect((await request(page, "GET", "/v1/me/profile")).status()).toBe(401);
     expect((await request(page, "POST", "/v1/auth/test-login", { email: first.email, password })).ok()).toBe(true);
     await page.goto("/today");
-    await expect(page.getByRole("heading", { name: "Hey, Alex" })).toBeVisible();
+    await expect(page.getByText("Hi, Alex", { exact: true })).toBeVisible();
     await page.goto("/me/profile");
     await expect(field).toHaveValue("Alex");
     const otherState = await (await request(second.page, "GET", "/v1/me/state")).json();
@@ -393,7 +393,9 @@ test("the diary preserves the selected day through a historical meal save, detai
   await expect(page.getByText("Nothing logged on this day")).toBeVisible();
 
   // A past diary entry is entered with an explicit wall-clock time.
-  await page.getByRole("button", { name: "Previous day" }).click();
+  const plot = page.getByRole("slider", { name: "History chart date" });
+  await plot.press("ArrowLeft");
+  await expect(page).toHaveURL(new RegExp(`date=${date}$`));
   await page.getByRole("link", { name: "Add entry" }).click();
   await page.getByRole("button", { name: "Meal", exact: true }).click();
   const meal = page.getByRole("dialog", { name: "Add meal" });
@@ -427,7 +429,7 @@ test("the diary preserves the selected day through a historical meal save, detai
   await page.goBack();
   await expect(diary.getByText("Fictional soup")).toBeVisible();
   await expect.poll(async () => Math.abs(await page.evaluate(() => window.scrollY) - position)).toBeLessThan(12);
-  await expect(page.getByLabel("Find a day")).toHaveValue(date);
+  await expect(page).toHaveURL(new RegExp(`date=${date}$`));
   await diary.getByRole("button", { name: "Edit Fictional soup" }).click();
   const edit = page.getByRole("dialog", { name: "Edit meal" });
   await edit.getByLabel("What did you have?").fill("Fictional tomato soup");
@@ -435,5 +437,5 @@ test("the diary preserves the selected day through a historical meal save, detai
   await expect(diary.getByText("Fictional tomato soup")).toBeVisible();
   await page.reload();
   await expect(diary.getByText("Fictional tomato soup")).toBeVisible();
-  await expect(page.getByLabel("Find a day")).toHaveValue(date);
+  await expect(page).toHaveURL(new RegExp(`date=${date}$`));
 });

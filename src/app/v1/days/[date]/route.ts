@@ -1,5 +1,6 @@
 import { ApiError, ok, route } from "@/server/http";
 import { loadUser } from "@/server/userdata";
+import { diaryActions } from "@/server/diary-actions";
 import { daysView, mealsOn } from "@/server/days";
 import { addDays, diffDays, isDate, analysisDate, zoneForDate } from "@/lib/time";
 import { activity, tagLabel } from "@/lib/registry";
@@ -15,10 +16,11 @@ export const GET = route({ feature: "history_list" }, async (ctx) => {
   // side covers every supported zone. The analysis periods still decide the exact date.
   const start = `${addDays(date, -1)}T00:00:00.000Z`;
   const end = `${addDays(date, 2)}T00:00:00.000Z`;
-  const [view, { data: bowel }, { data: exercise }] = await Promise.all([
+  const [view, { data: bowel }, { data: exercise }, actions] = await Promise.all([
     daysView(ctx.db, ctx.userId, u, date, date, ctx.now),
     ctx.db.from("bowel_movements").select("*").eq("user_id", ctx.userId).gte("occurred_at", start).lt("occurred_at", end).order("occurred_at"),
     ctx.db.from("exercise_records").select("*").eq("user_id", ctx.userId).gte("started_at", start).lt("started_at", end).order("started_at"),
+    diaryActions(ctx, u, date),
   ]);
   const s = view.summaries[0]!;
   const on = (iso: string) => analysisDate(Date.parse(iso), u.periods) === date;
@@ -34,7 +36,7 @@ export const GET = route({ feature: "history_list" }, async (ctx) => {
   const meals = mealsOn(date, u, view.data);
   return ok({
     date, today: u.today, plan: ctx.plan, date_format: u.profile.date_format, units: u.profile.units, zone: u.zone, entry_zone: zoneForDate(date, u.periods),
-    status: s.status, score: s.score, highest_logged: s.highestLogged, provisional_zero: s.provisionalZero,
+    actions, status: s.status, score: s.score, highest_logged: s.highestLogged, provisional_zero: s.provisionalZero,
     conflict_reason: s.conflictReason, duration_ms: s.durationMs, duration_partial: s.durationPartial,
     review: view.data.reviews[0] ?? null,
     episodes: episodes.map((e) => ({

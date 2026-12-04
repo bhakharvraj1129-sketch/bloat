@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { Caption } from "./ui";
 import { ComparisonValues, Evidence } from "./evidence";
-import { TableView, useChartsHidden } from "./chart-kit";
+import { TableView } from "./chart-kit";
 import { signed } from "./pro";
 import { halvesState, usuallyWith, type BalloonSource, type CoOccurrence } from "@/lib/balloons";
 import { HALVES_SENTENCE, daysWord } from "@/lib/wording";
@@ -20,9 +20,7 @@ type Observation = BalloonSource & {
 export function Observations({ results, pairs, line, coverage }: {
   results: Observation[]; pairs: CoOccurrence[]; line: string; coverage: string;
 }) {
-  const hidden = useChartsHidden();
   return <section className="pattern-results" aria-label="Diary comparisons">
-    {hidden === true && <Caption>Charts hidden. All figures are shown in text.</Caption>}
     {results.map((item) => {
       const related = usuallyWith(item.target.label, pairs);
       const subject = item.target.label;

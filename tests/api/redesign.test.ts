@@ -57,7 +57,7 @@ describe("Design v2: Today's week strip and the Patterns progress counts", () =>
     expect(week.filter((d) => d.logged).map((d) => d.date)).toEqual([today]);
   });
 
-  it("Possible triggers sends real confirmed-day counts for the 'on their way' card; a Free account still gets 403 with nothing in it", async () => {
+  it("Patterns sends the same confirmed-day counts for Free and Pro", async () => {
     const pro = await proUser();
     const t = await call(pro, "GET", "/v1/insights/triggers");
     expect(t.status).toBe(200);
@@ -65,8 +65,9 @@ describe("Design v2: Today's week strip and the Patterns progress counts", () =>
 
     const free = await onboarded();
     const f = await call(free, "GET", "/v1/insights/triggers");
-    expect(f.status).toBe(403);
-    expect(JSON.stringify(f.body)).not.toContain("confirmed_days");
+    expect(f.status).toBe(200);
+    expect(f.body.progress).toEqual(t.body.progress);
+    expect(f.body.experiments_offered).toBe(false);
   });
 });
 

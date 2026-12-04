@@ -144,14 +144,15 @@ test.describe("motion spec", () => {
     await expect(second).toHaveAttribute("aria-invalid", "true");
   });
 
-  test("History's chart draws recorded dots and keeps its text alternative", async ({ context }) => {
+  test("History's chart leaves provisional readings out of the score trend and has a table", async ({ context }) => {
     const page = await account(context, { pro: true });
     await page.request.post("/v1/episodes", { headers: { "idempotency-key": crypto.randomUUID() }, data: { strength: 6, started: { mode: "now" } } });
     await page.goto("/history");
-    await page.getByRole("radio", { name: "Chart", exact: true }).click();
-    await expect(page.getByRole("img", { name: /Daily Bloat Score for \d+ days/ })).toBeVisible({ timeout: 20000 });
-    await expect(page.locator("[data-day-dot]")).toHaveCount(1);
-    await expect(page.getByText("Solid: confirmed. Hollow: late review.")).toBeVisible();
+    const chart = page.getByRole("slider", { name: "History chart date" });
+    await expect(chart).toHaveAttribute("aria-valuetext", /No recorded score/, { timeout: 20000 });
+    await expect(page.locator("[data-day-dot]")).toHaveCount(0);
+    await page.getByText("Show as a table", { exact: true }).click();
+    await expect(page.getByRole("table", { name: "Daily Bloat Scores" })).toBeVisible();
   });
 
   test("start page: sections reveal as they scroll into view, and end fully visible", async ({ page }) => {

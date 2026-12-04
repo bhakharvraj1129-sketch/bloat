@@ -23,7 +23,7 @@ export const GET = route({ feature: "cycle_logging" }, async (ctx) => {
   const to = addDays(next.toISOString().slice(0, 10), -1);
   const end = addDays(u.today, -1);
   const beginning = addDays(end, -179);
-  const includeComparison = params.get("compare") === "1" && ctx.plan === "pro" && !trackingOnly && !featureOff("cycle_comparison");
+  const includeComparison = params.get("compare") === "1" && !trackingOnly && !featureOff("cycle_comparison");
   const [records, boundaries, scores] = await Promise.all([
     periodRecords(ctx, { from, to }),
     periodRecords(ctx, { boundaries: true }),

@@ -3,10 +3,13 @@ import Link from "next/link";
 import dynamic from "next/dynamic";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
-import { ChevronDown, ChevronLeft, Plus, ChevronRight, Droplets } from "lucide-react";
+import { ChevronLeft, Plus, ChevronRight, Droplets } from "lucide-react";
 import { Button, Caption, Card, ErrorState, Loading, SaveStatus, ScoreBadge, Screen, Sheet, cx } from "@/components/ui";
 import { CatTile, type Cat } from "@/components/cat";
 import { BloatCard } from "@/components/today/bloat-card";
+import { LayoutGroup, animate } from "motion/react";
+import * as m from "motion/react-m";
+import { useReduceMotion } from "@/lib/client/motion-pref";
 import { savedToast } from "@/lib/client/feedback";
 import { rememberOpener, returnFocus } from "@/lib/client/nav";
 import { useDateRail } from "@/lib/client/date-rail";
@@ -38,7 +41,7 @@ function TodayRibbon({ state }: { state: State }) {
   const { today, profile, timeline } = state;
   const now = useNow();
   return (
-    <DayRibbon date={today.date} hide={profile.hide_charts !== false} label="Today" zone={profile.time_zone} units={profile.units}
+    <DayRibbon date={today.date} hide={false} label="Today" zone={profile.time_zone} units={profile.units}
       now={now} noBloatingAt={today.provisional_zero && today.no_bloating_at ? Date.parse(today.no_bloating_at) : null}
       episodes={timeline.flatMap((entry) => entry.kind === "episode" && entry.at ? [{
         start: Date.parse(entry.at), end: entry.ended_at ? Date.parse(entry.ended_at) : null, open: entry.open === true,
@@ -100,6 +103,7 @@ const dateHref = (date: string, today: string) => date === today ? "/today" : `/
 function WeekStrip({ state, selected, select, oldest }: { state: State; selected: string; select: (date: string) => void; oldest: string }) {
   const { today, profile } = state;
   const strip = useRef<HTMLOListElement>(null);
+  const reduced = useReduceMotion();
   const rail = useDateRail();
   // Overlapping windows leave room to scroll on either side of the selected date.
   const pagesBack = Math.floor(diffDays(today.date, selected) / 14);
@@ -126,9 +130,10 @@ function WeekStrip({ state, selected, select, oldest }: { state: State; selected
   }, [selected, start, end]);
 
   return (
-    <nav aria-label="This week" className="journal-date-strip min-w-0 px-1 py-1.5">
-      <div className="flex min-w-0 items-center gap-1">
+    <LayoutGroup><nav aria-label="This week" className="journal-date-strip min-w-0 px-1 py-1.5">
+      <div className="diary-week-nav">
         <button type="button" className="grid size-11 shrink-0 place-items-center rounded-full disabled:opacity-40" aria-label="Previous day" disabled={selected <= oldest} onClick={() => select(addDays(selected, -1))}><ChevronLeft aria-hidden size={20} /></button>
+        <time dateTime={selected}>{formatDate(selected, profile.date_format)}</time>
         <ol ref={strip} {...rail} className="date-rail flex min-w-0 grow gap-1 overflow-x-auto overscroll-x-contain py-1" onKeyDown={(event) => {
           if (!["ArrowLeft", "ArrowRight", "Home", "End"].includes(event.key) || event.altKey || event.metaKey || event.ctrlKey) return;
           event.preventDefault();
@@ -137,6 +142,7 @@ function WeekStrip({ state, selected, select, oldest }: { state: State; selected
           const viewport = strip.current;
           const link = viewport?.querySelector<HTMLElement>(`[data-date="${target}"]`);
           if (!viewport || !link) return;
+          select(target);
           link.focus({ preventScroll: true });
           const outer = viewport.getBoundingClientRect();
           const inner = link.getBoundingClientRect();
@@ -151,7 +157,8 @@ function WeekStrip({ state, selected, select, oldest }: { state: State; selected
               <li key={date} className="shrink-0">
                 <Link href={dateHref(date, today.date)} prefetch={false} scroll={false} onNavigate={(event) => { event.preventDefault(); if (date !== selected) select(date); }} data-date={date} aria-label={spoken} aria-current={date === selected ? "date" : undefined} data-press
                   tabIndex={date === selected ? 0 : -1}
-                  className={cx("flex w-11 flex-col items-center gap-1 rounded-sm py-1.5 text-ink no-underline focus-visible:outline-offset-[-2px]", date === selected && "bg-brand-tint ring-1 ring-inset ring-brand")}>
+                  className="diary-week-date flex w-11 flex-col items-center gap-1 py-1.5 text-ink no-underline focus-visible:outline-offset-[-2px]">
+                  {date === selected && <m.span className="diary-week-marker" layoutId="diary-week-marker" transition={{duration:reduced?0:.2}} aria-hidden/>}
                   <span aria-hidden className="text-[0.6875rem] font-semibold text-ink-faint">{WEEKDAY_SHORT[weekday(date)]}</span>
                   <span aria-hidden className={cx("text-[0.875rem] font-semibold tabular", date === selected && "text-brand-text")}>{Number(date.slice(8))}</span>
                   <DayMark d={d} today={isToday} />
@@ -163,7 +170,7 @@ function WeekStrip({ state, selected, select, oldest }: { state: State; selected
         <button type="button" className="grid size-11 shrink-0 place-items-center rounded-full disabled:opacity-40" aria-label="Next day" disabled={selected >= today.date} onClick={() => select(addDays(selected, 1))}><ChevronRight aria-hidden size={20} /></button>
       </div>
       {selected !== today.date && <Link href="/today" scroll={false} onNavigate={(event) => { event.preventDefault(); select(today.date); }} className="inline-flex min-h-11 items-center px-2 text-sm font-semibold">Back to Today</Link>}
-    </nav>
+    </nav></LayoutGroup>
   );
 }
 const WEEKDAY_SHORT = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
@@ -172,6 +179,8 @@ export function Today() {
   const router = useRouter();
   const params = useSearchParams();
   const { data: state, error, loading, reload } = useLoad<State>("/v1/me/state");
+  const reduced = useReduceMotion();
+  const [arrival,setArrival] = useState<string | null>(null);
   const [sheet, setSheetState] = useState<SheetName>(null);
   const [stillDismissed, setStillDismissed] = useState(false);
   const [detailsOpen, setDetailsOpen] = useState(false);
@@ -199,6 +208,20 @@ export function Today() {
     setLogDate(logPending.date);
     setSheetState(logPending.kind === "choose" || logPending.kind === "day" ? "choose" : state.open_episode ? "ongoing" : "log");
   }
+  useEffect(() => {
+    if (!arrival) return;
+    let tries = 0, frame = 0;
+    const reveal = () => {
+      const row = document.querySelector<HTMLElement>("[data-diary-entry='" + CSS.escape(arrival) + "']");
+      if (row) {
+        if (!reduced) animate(row, { opacity: [.38, 1], transform: ["translateY(7px)", "translateY(0px)"] }, { duration: .26 });
+        setArrival(null);
+      }
+      else if (++tries < 150) frame = requestAnimationFrame(reveal);
+    };
+    frame = requestAnimationFrame(reveal);
+    return () => cancelAnimationFrame(frame);
+  }, [arrival, reduced]);
   if (loading && !state) return <Screen title="Today" width="wide"><Loading what="Loading today" /></Screen>;
   if (error && !state) return <Screen title="Today" width="wide"><ErrorState error={error} onRetry={reload} /></Screen>;
   if (!state || !state.onboarded) return null;
@@ -217,26 +240,21 @@ export function Today() {
   const off = new Set(state.unavailable ?? []);
   const name = profile.preferred_name?.trim() || null;
 
-  const head = <header className="workspace-topline">
-    <h1 className="min-w-0 font-semibold [overflow-wrap:anywhere]">{viewingToday ? (name ? `Hey, ${name}` : "Hey there") : formatDate(selected, profile.date_format)}</h1>
-    {viewingToday && <time className="t-caption text-right" dateTime={today.date}>{formatDate(today.date, profile.date_format)}</time>}
-  </header>;
-
   const timeline = (
     <section aria-labelledby="so-far" className="workspace-ledger">
       <div className="flex flex-wrap items-center justify-between gap-x-2"><h2 id="so-far" className="workspace-serif">Today’s entries</h2>{state.timeline.length > 0 && <Link href={`/day/${today.date}`} className="inline-flex min-h-11 items-center text-sm font-semibold text-brand-text">Edit today&apos;s entries</Link>}</div>
       {state.timeline.length === 0 ? <Caption className="py-3">Nothing logged today.</Caption> : <ol className="@container journal-timeline">
-          {state.timeline.map((t) => (
+          {[...state.timeline].sort((a,b)=>(a.at ?? "\uffff").localeCompare(b.at ?? "\uffff")).map((t) => (
             // At 200% zoom or larger text the time goes above its card, so nothing runs off the screen.
-            <li key={`${t.kind}-${t.id}`} className="ledger-line">
+            <li key={`${t.kind}-${t.id}`} className="ledger-line" data-diary-entry={t.id}>
               <span className="ledger-time">{t.at ? formatClock(Date.parse(t.at), profile.time_zone, profile.units) : "Time not recorded"}</span>
               <div className="flex min-w-0 grow flex-wrap items-center gap-2 [overflow-wrap:anywhere]">
                 <CatTile cat={t.kind === "episode" ? "bloat" : t.kind === "meal" ? "meal" : t.kind === "bowel" ? "bowel" : "move"} />
                 <div className="min-w-0 grow">
                   <p className="font-semibold leading-5">{t.kind === "episode" ? `Bloating${t.open ? ", ongoing" : ""}` : t.text}</p>
-                  <p className="t-caption">{t.kind === "episode" ? `Strength ${(t.samples ?? []).map((x) => x.strength).join(" → ") || t.strongest || "–"}${t.ended_at ? ` · until ${formatClock(Date.parse(t.ended_at), profile.time_zone, profile.units)}` : ""}` : t.kind === "meal" ? "Meal" : t.kind === "exercise" ? `Exercise · ${t.minutes} min` : t.kind === "bowel" ? null : "Activity"}</p>
+                  <p className="t-caption">{t.kind === "episode" ? `Strength ${(t.samples ?? []).map((x) => x.strength).join(" → ") || (t.strongest ?? "–")}${t.ended_at ? ` · until ${formatClock(Date.parse(t.ended_at), profile.time_zone, profile.units)}` : ""}` : t.kind === "meal" ? "Meal" : t.kind === "exercise" ? `Exercise · ${t.minutes} min` : t.kind === "bowel" ? null : t.kind === "action" ? t.followup ? "Follow-up" : "What I tried" : "Activity"}</p>
                 </div>
-                {t.kind === "episode" && <ScoreBadge size="sm" value={t.strongest ?? null} label={t.strongest ? `Strongest ${t.strongest}` : "No strength"} />}
+                {t.kind === "episode" && <ScoreBadge size="sm" value={t.strongest ?? null} label={t.strongest != null ? `Strongest ${t.strongest}` : "No strength"} />}
               </div>
             </li>
           ))}
@@ -257,19 +275,21 @@ export function Today() {
       {state.paused && <Card><p className="t-body-strong">Pro is paused</p><Caption>Your records are kept and free logging keeps working. <Link href="/me/plan">Resume in Plan</Link></Caption></Card>}
       {!!state.consents_due?.length && <Reconfirm due={state.consents_due} onDone={() => { savedToast("Confirmed. Thank you."); reload(); }} />}
       <div className="workspace-canvas">
-        {head}
-        {viewingToday ? <>
-          <div className="today-reading-panel">
-            <BloatCard state={state} />
-            <div className="workspace-log-buttons">
-              <Button size="lg" onClick={() => setSheet(ep ? "ongoing" : "log")}><Plus size={19} aria-hidden />Log bloating</Button>
-              <Button size="lg" full={false} data-focus-key="today-bloating" aria-label="Log" title="Log another entry" onClick={() => setSheet("choose")}><ChevronDown size={20} aria-hidden /></Button>
-            </div>
+        <div className="diary-week">
+          <div className="diary-week-head">
+            <div>{name && <p className="diary-greeting">Hi, {name}</p>}<h1>Today</h1></div>
+            <Button full={false} data-focus-key="today-bloating" aria-label="Log" onClick={() => {setLogDate(viewingToday ? null : selected); setSheet("choose");}}><Plus size={17} aria-hidden />Log</Button>
           </div>
-          <div className="workspace-today-grid">
-            <WeekStrip state={state} selected={selected} select={selectDate} oldest={oldest} />
-            {timeline}
-          </div>
+          <WeekStrip state={state} selected={selected} select={selectDate} oldest={oldest} />
+          <div className="diary-current"><BloatCard state={state} /><Button variant="secondary" full={false} onClick={() => setSheet(ep ? "ongoing" : "log")}>{viewingToday ? "Log bloating" : "Log bloating today"}</Button></div>
+          <m.div key={selected} className="diary-week-feed" initial={{opacity:reduced?1:.45}} animate={{opacity:1}} transition={{duration:reduced?0:.18}}>
+            {viewingToday ? timeline : <>
+              <h2 className="workspace-serif">{formatDate(selected, profile.date_format)} diary</h2>
+              <PastDay key={pastRefresh} date={selected} />
+            </>}
+          </m.div>
+        </div>
+        {viewingToday && <>
           {state.pending_review && <Link href={`/review/${state.pending_review.date}`} className="inline-flex min-h-11 items-center self-start font-semibold">Review yesterday</Link>}
           <details className="journal-evidence" onToggle={(event) => setDetailsOpen(event.currentTarget.open)}>
             <summary>Day details</summary>
@@ -280,14 +300,10 @@ export function Today() {
                 {today.highest_logged !== null && <Caption>Highest strength recorded: {today.highest_logged} / 10</Caption>}
                 {profile.logging_mode === "keep_an_eye" && <Caption>Watching {profile.watched_groups.map(tagLabel).join(", ")}.</Caption>}
               </section>
-              {pro && detailsOpen && <TodayRibbon state={state} />}
+              {detailsOpen && <TodayRibbon state={state} />}
               {pro && detailsOpen && <ProToday state={state} onChanged={reload} />}
             </div>
           </details>
-        </> : <>
-          <WeekStrip state={state} selected={selected} select={selectDate} oldest={oldest} />
-          <Button variant="secondary" full={false} className="self-start" onClick={() => setSheet("choose")}><Plus size={18} aria-hidden /> Log for today</Button>
-          <PastDay key={`${selected}-${pastRefresh}`} date={selected} />
         </>}
       </div>
 
@@ -321,7 +337,7 @@ export function Today() {
       {open === "ongoing" && <OngoingSheet open onOpenChange={close} {...sheetProps} onEnd={(earlier) => setSheet(earlier ? "end-earlier" : "end")} />}
       {(open === "end" || open === "end-earlier") && <EndSheet open earlier={open === "end-earlier"} onOpenChange={close} {...sheetProps} />}
       {open === "still" && <StillHappeningSheet open onOpenChange={close} {...sheetProps} onEnd={() => { setStillDismissed(true); setSheet("end-earlier"); }} />}
-      {open === "meal" && <MealSheet open onOpenChange={close} {...sheetProps} onSaved={(t) => savedThen(t)()} />}
+      {open === "meal" && <MealSheet open onOpenChange={close} {...sheetProps} onSaved={(t,id) => { if (id) setArrival(id); savedThen(t)(); }} />}
       {open === "activity" && <ActivitySheet open onOpenChange={close} {...sheetProps} onSaved={savedThen("Activity saved.")} onExercise={() => { setLogDate(logDate); setSheet("exercise"); }} />}
       {open === "exercise" && <ExerciseSheet open onOpenChange={close} {...sheetProps} onSaved={savedThen("Exercise saved.")} />}
       {open === "bowel" && <BowelSheet open onOpenChange={close} {...sheetProps} onSaved={savedThen("Bowel movement saved.")} />}

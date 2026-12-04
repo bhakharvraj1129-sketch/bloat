@@ -27,6 +27,13 @@ it("keeps action revisions and approximate times private, with idempotence and c
   const read = await call(user, "GET", path, undefined, { now });
   expect(read.body.actions).toHaveLength(1);
   expect(read.body.followups).toMatchObject([{ id: reply.body.id, rating: 2 }]);
+  const patterns = await call(user, "GET", "/v1/insights/action-outcomes", undefined, { now });
+  expect(patterns.status).toBe(200);
+  expect(patterns.body.groups).toMatchObject([{ kind: "walk", records: 1, better: 1, missing: 0,
+    sources: [{ id: entry.body.id, date: "2026-11-28", feeling: "better" }] }]);
+  const otherPatterns = await call(stranger, "GET", "/v1/insights/action-outcomes", undefined, { now });
+  expect(otherPatterns.status).toBe(200);
+  expect(otherPatterns.body.groups).toEqual([]);
   const job = await call(user, "POST", "/v1/export", { format: "json" });
   expect(job.status).toBeLessThan(300);
   const file = await fetch(BASE + job.body.download_url, { headers: { Authorization: `Bearer ${user.token}` } });

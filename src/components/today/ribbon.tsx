@@ -2,7 +2,7 @@
 // Approved Today ribbon. Geometry uses real instants, including 23/25-hour days. Unknown ends
 // remain unknown, and exact readings are also available as words and a table.
 import { useLayoutEffect, useRef, useState } from "react";
-import { motion } from "motion/react";
+import { m } from "motion/react";
 import { formatClockNoted, localDate } from "@/lib/time";
 import { ribbonGeometry, type RibbonEpisode } from "@/lib/day-ribbon";
 import { scoreFill, scoreOutline, TableView } from "@/components/chart-kit";
@@ -56,12 +56,12 @@ export function DayRibbon({ date, episodes, meals, activities, now, zone, units,
             <circle cx={x(noBloatingAt)} cy={H - 3.5} r={7} fill="var(--brand)" />
             <path d={`M${x(noBloatingAt) - 3} ${H - 3.5} l2 2 l4 -4`} stroke="var(--on-brand)" strokeWidth={1.8} fill="none" strokeLinecap="round" strokeLinejoin="round" />
           </g>}
-          {steps.map((s) => <motion.g key={s.key} initial={reduce ? false : { scaleX: 0, opacity: 0.4 }} animate={{ scaleX: 1, opacity: 1 }} transition={{ duration: reduce ? 0 : DUR.slow, ease: EASE_OUT }} style={{ originX: `${x(s.a)}px`, transformBox: "view-box" }}>
+          {steps.map((s) => <m.g key={s.key} initial={reduce ? false : { scaleX: 0, opacity: 0.4 }} animate={{ scaleX: 1, opacity: 1 }} transition={{ duration: reduce ? 0 : DUR.slow, ease: EASE_OUT }} style={{ originX: `${x(s.a)}px`, transformBox: "view-box" }}>
             {s.point
               ? <circle cx={x(s.a)} cy={y(s.v)} r={3} fill={scoreFill(s.v)} stroke="var(--control)" />
               : <rect x={x(s.a)} y={y(s.v)} width={Math.max(0, x(s.b) - x(s.a))} height={H - y(s.v)} rx={4} fill={scoreFill(s.v)} stroke={scoreOutline(s.v)} strokeWidth={1} />}
             <text x={Math.min(W - 14, x(s.a) + 4)} y={y(s.v) - 4} fill="var(--ink)" fontSize={11} fontWeight={600}>{s.v}</text>
-          </motion.g>)}
+          </m.g>)}
           {now !== null && <g>
             <line x1={x(now)} x2={x(now)} y1={0} y2={H + 4} stroke="var(--ink)" strokeWidth={1.5} strokeDasharray="3 2" />
             <rect x={Math.max(0, Math.min(W - 34, x(now) - 17))} y={-16} width={34} height={15} rx={7.5} fill="var(--ink)" />

@@ -3,7 +3,7 @@ import { execFileSync } from "node:child_process";
 
 // The chart system (owner, 28 Nov 2026: "master my app in charts and graphs and all patterns diagrams";
 // DECISIONS.md choice 36). Charts show only what the server already works out, every chart has its
-// numbers in text or a table twin, Hide charts hides them, and charts are Pro. LOCAL stack, synthetic
+// numbers in text or a table twin. LOCAL stack, synthetic
 // accounts only; past days are logged through the real API with the test clock.
 
 const HELP_VERSION = "nhs-bloating-2026-11-07";
@@ -48,13 +48,13 @@ async function logDay(c: Ctx, date: string, score: number, ateQuickly: boolean, 
 }
 
 test.describe("charts", () => {
-  test("Patterns and Your journey: comparisons with and without, the halves check, the trend and coverage; Hide charts keeps the numbers", async ({ context }) => {
+  test("Patterns and Your journey: comparisons with and without, the halves check, the trend and coverage; legacy chart preference leaves the charts visible", async ({ context }) => {
     test.setTimeout(120_000);
     const c = await account(context);
     for (let k = 14; k >= 1; k--) await logDay(c, addDays(c.today, -k), k % 2 ? 7 : 2, k % 2 === 1);
 
     // Group counts and values remain visible while supporting details stay folded.
-    await c.page.goto("/insights");
+    await c.page.goto("/insights/observations");
     const card = c.page.getByRole("article", { name: "Ate quickly", exact: true });
     await expect(card).toBeVisible({ timeout: 20000 });
     const groups = card.getByRole("list", { name: "Score by comparison group" });
@@ -77,75 +77,39 @@ test.describe("charts", () => {
     await c.page.getByRole("button", { name: "Show as a table" }).first().click();
     await expect(c.page.getByRole("table", { name: "Weekly average Bloat Score" })).toBeVisible();
 
-    // Hide charts (You): the charts go, every number stays as text.
+    // A previously saved preference no longer suppresses charts.
     expect((await c.api("PATCH", "/v1/me/profile", { hide_charts: true })).status).toBeLessThan(300);
-    await c.page.goto("/insights");
+    await c.page.goto("/insights/observations");
     await expect(groups.getByText("7.0", { exact: true })).toBeVisible({ timeout: 20000 });
     await expect(groups.getByText("2.0", { exact: true })).toBeVisible();
-    await expect(c.page.locator(".journal-meter")).toHaveCount(0);
+    await expect(c.page.locator(".journal-meter").first()).toBeVisible();
     await c.page.goto("/journey");
     await expect(c.page.getByText("Days tracked")).toBeVisible({ timeout: 20000 });
-    await expect(c.page.getByRole("img", { name: /Weekly average Bloat Score/ })).toHaveCount(0);
-    await expect(c.page.getByRole("img", { name: /^Your finished days/ })).toHaveCount(0);
-    await expect(c.page.getByText(/^Of \d+ finished days: 14 confirmed, 0 late review, \d+ with no score yet/)).toBeVisible();
-    await expect(c.page.getByText(/Weekly average Bloat Score: week of /)).toBeVisible();
+    await expect(c.page.getByRole("img", { name: /Weekly average Bloat Score/ })).toBeVisible();
+    await expect(c.page.getByRole("img", { name: /^Your finished days/ })).toBeVisible();
     await expect(c.page.getByRole("list", { name: "Patterns worth watching" })).toContainText("7.0 on 7 days with, 2.0 on 7 days without");
   });
 
-  test("History: the month calendar prints each day's number, rings today and marks a late review; the table twin and the chart's details work", async ({ context }) => {
+  test("History: keyboard selection keeps a recorded zero distinct from a gap", async ({ context }) => {
     const c = await account(context);
-    await logDay(c, addDays(c.today, -6), 6, true);
-    await logDay(c, addDays(c.today, -5), 3, false, 3); // reviewed three days later: a late review
+    const date = addDays(c.today, -2);
+    expect((await c.api("PUT", `/v1/days/${date}/review`, { worst: 0, whole_day: "yes", food_coverage: "all" }, atNY(addDays(date, 1), "08:00"))).status).toBe(200);
     await c.page.goto("/history");
-    // History opens on the diary; the chart and calendar have separate views.
-    const view = c.page.getByRole("radiogroup", { name: "Show your days as" });
-    await expect(view.getByRole("radio", { name: "Diary" })).toHaveAttribute("aria-checked", "true", { timeout: 20000 });
-    await expect(c.page.getByRole("list", { name: /^Days in / })).toHaveCount(0);
-    await view.getByRole("radio", { name: "Calendar" }).click();
-    await expect(c.page.getByRole("img", { name: /^Daily Bloat Score for/ })).toHaveCount(0);
-    const cal = c.page.getByRole("list", { name: /^Days in / });
-    await expect(cal).toBeVisible({ timeout: 20000 });
-    // Early in a month the two days can sit in the month before: step back once if needed.
-    if (await cal.getByRole("link", { name: /: Bloat Score 6$/ }).count() === 0) await c.page.getByRole("button", { name: "Previous month" }).click();
-    await expect(cal.getByRole("link", { name: /: Bloat Score 6$/ })).toHaveCount(1);
-    const late = cal.getByRole("link", { name: /: Bloat Score 3, late review$/ });
-    await expect(late).toHaveCount(1);
-    await expect(late.locator("svg")).toHaveCount(1); // the small clock
-    // The table twin: one tap away, a real table.
-    const card = cal.locator("xpath=..");
-    await card.getByRole("button", { name: "Show as a table" }).click();
-    await expect(card.getByRole("table")).toContainText("Late review");
-    await card.getByRole("button", { name: "Hide the table" }).click();
-    await expect(card.getByRole("table")).toHaveCount(0);
-    // The choice is kept for this tab: back from a day, the calendar is still shown.
-    await cal.getByRole("link", { name: /: Bloat Score 6$/ }).click();
-    await expect(c.page).toHaveURL(/\/day\//);
-    await c.page.goBack();
-    await expect(c.page.getByRole("list", { name: /^Days in / })).toBeVisible({ timeout: 20000 });
-    await view.getByRole("radio", { name: "Chart" }).click();
-    // The daily chart: pointing at a day shows its details card.
-    const plot = c.page.getByRole("img", { name: /^Daily Bloat Score for/ });
-    const marks = plot.locator("[data-day-dot]");
-    await expect(marks).toHaveCount(2); // the two finished days; missing days draw no point
-    await expect(plot.locator("[data-selected-dot]")).toHaveCount(1);
-    await marks.first().hover();
-    await expect(c.page.locator(".recharts-tooltip-wrapper")).toContainText("Confirmed");
-    // The selected calendar day remains selected after visiting its diary and switching to Chart.
-    await expect(c.page.getByRole("status").filter({ hasText: "Bloat Score 6" })).toBeVisible();
-    // Next day moves the choice; tapping a point selects its recorded day.
-    await c.page.getByRole("button", { name: "Next day" }).click();
-    await expect(c.page.getByRole("status").filter({ hasText: "Bloat Score 3" })).toContainText("late review");
-    await c.page.getByRole("button", { name: "Previous day" }).click();
-    await marks.last().click();
-    await expect(c.page.getByRole("status").filter({ hasText: "Bloat Score 3" })).toBeVisible();
-    await expect(c.page.getByRole("link", { name: /^Open / })).toBeVisible();
-    expect((await c.api("POST", `/v1/days/${c.today}/no-bloating-so-far`)).status).toBeLessThan(300);
+    const plot = c.page.getByRole("slider", { name: "History chart date" });
+    await expect(plot).toBeVisible({ timeout: 20000 });
+    await expect(plot.locator(`[data-day-dot="${date}"][data-value="0"]`)).toHaveCount(1);
+    await expect(plot.locator(`[data-day-dot="${addDays(date, 1)}"]`)).toHaveCount(0);
+    await plot.press("ArrowLeft");
+    await expect(plot).toHaveAttribute("aria-valuetext", /No recorded score/);
+    await plot.press("ArrowLeft");
+    await expect(plot).toHaveAttribute("aria-valuetext", /0 out of 10/);
     await c.page.reload();
-    await expect(plot.locator(`[data-day-dot="${c.today}"][data-value="0"]`)).toHaveCount(1);
-    await expect(plot.locator(`[data-day-dot="${addDays(c.today, -1)}"]`)).toHaveCount(0);
+    await expect(plot).toHaveAttribute("aria-valuetext", /0 out of 10/);
+    await c.page.getByText("Show as a table", { exact: true }).click();
+    await expect(c.page.getByRole("table", { name: "Daily Bloat Scores" })).toBeVisible();
   });
 
-  test("Day: the day at a glance draws the day's entries for Pro, and is not offered on Free", async ({ context, browser }) => {
+  test("Day: the day at a glance draws the day's entries for Free and Pro", async ({ context, browser }) => {
     const c = await account(context);
     const y = addDays(c.today, -1);
     await logDay(c, y, 5, true);
@@ -161,7 +125,7 @@ test.describe("charts", () => {
     await logDay(f, y, 5, true);
     await f.page.goto(`/day/${y}`);
     await expect(f.page.getByRole("heading", { name: "Bloating", exact: true })).toBeVisible({ timeout: 20000 });
-    await expect(f.page.getByText("The day at a glance")).toHaveCount(0);
+    await expect(f.page.getByRole("region", { name: "The day at a glance" })).toBeVisible();
     await freeCtx.close();
   });
 

@@ -30,7 +30,7 @@ export type State = {
   week: Array<{ date: string; logged: boolean; future: boolean }>;
   /** Required consents to confirm again because their wording changed (D33). */
   consents_due?: Array<"health_data" | "wellness_ack">;
-  timeline: Array<{ kind: "meal" | "episode" | "activity" | "bowel" | "exercise"; minutes?: number; id: string; activity_id?: string; at: string | null; text: string; strongest?: number | null; open?: boolean; ended_at?: string | null; samples?: Array<{ strength: number; observed_at: string }> }>;
+  timeline: Array<{ kind: "meal" | "episode" | "activity" | "bowel" | "exercise" | "action"; followup?: boolean; episodeId?: string; minutes?: number; id: string; activity_id?: string; at: string | null; text: string; strongest?: number | null; open?: boolean; ended_at?: string | null; samples?: Array<{ strength: number; observed_at: string }> }>;
   pro: null | {
     phase?: { label: string } | null;
     experiment?: { id: string; name: string; day: number; of: number; phase: string; answered_today: boolean } | null;

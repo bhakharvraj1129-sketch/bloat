@@ -74,7 +74,7 @@ test("Pro: Today, History, Patterns and Your journey do not link to experiments;
 test("Pro: the other non-AI Pro screens still open", async ({ context }) => {
   const page = await account(context, true);
   const screens: Array<[string, RegExp | string]> = [
-    ["/insights", "Possible triggers"], ["/journey", "Your journey"], ["/report", "Weekly report"], ["/doctor", "Doctor report"],
+    ["/insights", "Patterns"], ["/journey", "Your journey"], ["/report", "Weekly report"], ["/doctor", "Doctor report"],
     ["/health", "Health background"], ["/me", "You"],
   ];
   for (const [path, heading] of screens) {

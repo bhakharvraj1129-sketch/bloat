@@ -140,12 +140,8 @@ test("log bloating with a warning sign, update it, end it, add a meal, and see i
 
   await page.getByRole("link", { name: "History" }).click();
   await expect(page.getByRole("heading", { name: "History" })).toBeVisible();
-  await page.getByRole("radio", { name: "List", exact: true }).click();
-  await expect(page.getByText("Highest logged 8 · review to confirm")).toBeVisible();
-  await expect(page.getByText("Chart and 7-day average")).toBeVisible(); // locked Pro card, truthful text
-  await page.getByRole("radio", { name: "Diary", exact: true }).click();
-  const datePicker = page.getByLabel("Find a day");
-  await datePicker.fill((await datePicker.getAttribute("max"))!);
+  await expect(page.getByRole("slider", { name: "History chart date" })).toBeVisible();
+  await expect(page.getByRole("region", { name: "Selected day entries" })).toContainText("Strength 8 / 10");
   await page.getByRole("link", { name: "Open full day" }).click();
   await expect(page.getByText("Masala dosa, coffee")).toBeVisible();
   await expect(page.getByText(/end not known/)).toBeVisible();
@@ -270,6 +266,7 @@ test("a Pro user (mock purchase) sees the ingredient check, marks items, and Pos
   await expect(check).toBeHidden();
   await expect(page.getByText("chicken burrito with beans")).toBeVisible();
   await page.getByRole("link", { name: "Patterns" }).click();
+  await page.getByRole("link", { name: "All observations" }).click();
   await expect(page.getByRole("heading", { name: "Possible triggers" })).toBeVisible();
   await page.getByText("How comparisons work", { exact: true }).click();
   await expect(page.getByText("These are patterns in your own records, not proof of a cause.")).toBeVisible();

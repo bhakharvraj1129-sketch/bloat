@@ -17,7 +17,7 @@ const input = z.object({
   context: z.enum(["period", "bowel"]).nullable(),
 }).refine((arg) => Boolean(arg.dish) === (arg.version !== null));
 
-export const GET = route({ feature: "pattern_report" }, async (ctx) => {
+export const GET = route({}, async (ctx) => {
   if (!exploratoryPatternsOn()) throw new ApiError(404, "NOT_AVAILABLE", "Meal timing comparisons are unavailable.");
   const q = new URL(ctx.req.url).searchParams;
   const parsed = input.safeParse({

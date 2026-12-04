@@ -253,42 +253,27 @@ test("links and Back: every in-app link on each screen opens a working screen, a
   await context.close();
 });
 
-test("chart controls by keyboard: range, month buttons and every table toggle work with Tab, arrows, Enter and Space", async ({ browser }) => {
+test("chart controls by keyboard: range, date selection and table toggles work with Tab, arrows, Enter and Space", async ({ browser }) => {
   test.setTimeout(180_000);
   const context = await browser.newContext({ viewport: { width: 412, height: 900 } });
   const page = await signedIn(context, full);
   await page.goto("/history", { waitUntil: "networkidle" });
-  await page.getByRole("radio", { name: "Chart", exact: true }).click();
-  const range = page.getByRole("radiogroup", { name: "Range" });
-  await range.getByRole("radio", { name: "Month" }).focus();
-  await page.keyboard.press("ArrowLeft");
-  await expect(range.getByRole("radio", { name: "Week" })).toBeChecked();
-  await expect(range.getByRole("radio", { name: "Week" })).toBeFocused();
-  await expect(page.getByRole("img", { name: /^Daily Bloat Score for 7 days/ })).toBeVisible();
-  await page.keyboard.press("End");
-  await expect(range.getByRole("radio", { name: "All" })).toBeChecked();
-  await page.keyboard.press("ArrowRight"); // wraps round
-  await expect(range.getByRole("radio", { name: "Week" })).toBeChecked();
-  await page.keyboard.press("Home");
-  await expect(range.getByRole("radio", { name: "Week" })).toBeChecked();
-  await page.keyboard.press("ArrowDown");
-  await expect(range.getByRole("radio", { name: "Month" })).toBeChecked();
-  // The Chart / Calendar switch (choice 39) works by keyboard too; the month buttons live in the calendar.
-  const view = page.getByRole("radiogroup", { name: "Show your days as" });
-  await view.getByRole("radio", { name: "Chart" }).focus();
-  await page.keyboard.press("ArrowRight");
-  await expect(view.getByRole("radio", { name: "Calendar" })).toBeChecked();
-  await expect(view.getByRole("radio", { name: "Calendar" })).toBeFocused();
-  await expect(page.getByRole("list", { name: /^Days in / })).toBeVisible();
-  const prev = page.getByRole("button", { name: "Previous month" });
-  if (await prev.isEnabled()) {
-    await prev.focus(); await page.keyboard.press("Enter");
-    await expect(page.getByRole("button", { name: "Next month" })).toBeEnabled();
-    await page.getByRole("button", { name: "Next month" }).focus(); await page.keyboard.press(" ");
-  }
-  await view.getByRole("radio", { name: "Calendar" }).focus();
-  await page.keyboard.press("ArrowLeft");
-  await expect(view.getByRole("radio", { name: "Chart" })).toBeChecked();
+  const range = page.getByRole("combobox", { name: "Date range" });
+  await range.selectOption("14");
+  const plot = page.getByRole("slider", { name: "History chart date" });
+  await expect(plot).toHaveAttribute("aria-valuemax", "14");
+  await plot.press("Home");
+  await expect(plot).toHaveAttribute("aria-valuenow", "1");
+  await plot.press("ArrowRight");
+  await expect(plot).toHaveAttribute("aria-valuenow", "2");
+  await plot.press("End");
+  await expect(plot).toHaveAttribute("aria-valuenow", "14");
+  const table = page.getByRole("table", { name: "Daily Bloat Scores" });
+  const summary = page.getByText("Show as a table", { exact: true });
+  await summary.press("Enter");
+  await expect(table).toBeVisible();
+  await summary.press("Space");
+  await expect(table).toBeHidden();
   for (const path of ["/history", "/journey", `/day/${addDays(full.today, -1)}`, "/insights"]) {
     await page.goto(path, { waitUntil: "networkidle" });
     const toggles = page.getByRole("button", { name: "Show as a table" });

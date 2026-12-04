@@ -22,7 +22,7 @@ async function fizzyFortnight(u: User, days = 14) {
   return at(day(days), "10:00", NY);
 }
 
-const PRO_GETS = ["/v1/insights/summary", "/v1/insights/coverage", "/v1/insights/triggers", "/v1/insights/rhythm", "/v1/insights/suggestions", "/v1/journey", "/v1/experiments", "/v1/cards/today", "/v1/library", "/v1/health/conditions", "/v1/dishes", "/v1/reports", "/v1/meals/recalled-check"];
+const PRO_GETS = ["/v1/insights/summary", "/v1/insights/coverage", "/v1/insights/rhythm", "/v1/insights/suggestions", "/v1/journey", "/v1/experiments", "/v1/cards/today", "/v1/library", "/v1/health/conditions", "/v1/dishes", "/v1/reports", "/v1/meals/recalled-check"];
 
 describe("Slice B: plan entitlement and Pro locking", () => {
   it("Q57 and Q97: a Free account gets 403 PLAN_REQUIRED on every Pro endpoint, with no Pro values in the answer and nothing saved", async () => {

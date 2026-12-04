@@ -1,6 +1,6 @@
 "use client";
 import { Drawer } from "vaul";
-import { motion } from "motion/react";
+import { m } from "motion/react";
 import Link from "next/link";
 import { Check, LoaderCircle, TriangleAlert, X } from "lucide-react";
 import { useEffect, useId, useLayoutEffect, useRef, useState, useSyncExternalStore, type ComponentProps, type ReactNode } from "react";
@@ -403,7 +403,7 @@ export function Segmented<T extends string>({ value, onChange, options, label }:
         return (
           <button key={o.value} type="button" role="radio" aria-checked={on} onClick={() => onChange(o.value)}
             className={cx("relative min-h-[2.375rem] flex-auto whitespace-nowrap rounded-pill px-3 text-[0.875rem] font-semibold", on ? "text-ink" : "text-ink-muted hover:text-ink")}>
-            {on && <motion.span layoutId={`seg-${id}`} transition={{ duration: 0.25, ease: [0.2, 0, 0, 1] }} className="absolute inset-0 rounded-pill bg-surface shadow-card" />}
+            {on && <m.span layoutId={`seg-${id}`} transition={{ duration: 0.25, ease: [0.2, 0, 0, 1] }} className="absolute inset-0 rounded-pill bg-surface shadow-card" />}
             <span className="relative">{o.label}</span>
           </button>
         );

@@ -238,13 +238,13 @@ test.describe("T4: a typed time that is empty cannot be sent, and the field says
 });
 
 test.describe("Today ribbon access and pending-sheet safety", () => {
-  test("the ribbon is Pro-only, and Hide charts keeps its exact text instead", async ({ context }) => {
+  test("the ribbon is available to Free and Pro despite the legacy preference", async ({ context }) => {
     const free = await account(context);
     expect((await free.api("POST", `/v1/days/${free.today}/no-bloating-so-far`)).status).toBeLessThan(300);
     await free.page.goto("/today");
     await expect(free.page.getByRole("region", { name: "Bloating now" }).getByText(/^No bloating so far/)).toBeVisible();
-    await expect(free.page.getByRole("img", { name: /^Today:/ })).toHaveCount(0);
-    await expect(free.page.getByRole("button", { name: "Show as a table" })).toHaveCount(0);
+    await free.page.getByText("Day details", { exact: true }).click();
+    await expect(free.page.getByRole("img", { name: /^Today:/ })).toBeVisible();
 
     const pro = await account(context, true);
     expect((await pro.api("POST", `/v1/days/${pro.today}/no-bloating-so-far`)).status).toBeLessThan(300);
@@ -255,7 +255,7 @@ test.describe("Today ribbon access and pending-sheet safety", () => {
     await pro.page.reload();
     await pro.page.getByText("Day details", { exact: true }).click();
     await expect(pro.page.getByText(/^No bloating noted up to /)).toBeVisible();
-    await expect(pro.page.getByRole("img", { name: /^Today:/ })).toHaveCount(0);
+    await expect(pro.page.getByRole("img", { name: /^Today:/ })).toBeVisible();
     await pro.page.getByRole("button", { name: "Show as a table" }).click();
     await expect(pro.page.getByRole("table", { name: "Today: logged times and strength" })).toContainText("No bloating so far");
   });
@@ -355,7 +355,7 @@ test.describe("Redesign: log button, week strip, theme and Patterns progress", (
 
   test("Patterns before anything is compared: real progress, and the waiting list is folded", async ({ context }) => {
     const { page } = await account(context, true);
-    await page.goto("/insights");
+    await page.goto("/insights/observations");
     await expect(page.getByText("Not enough records to compare yet")).toBeVisible({ timeout: 20000 });
     await expect(page.getByText(/^0 confirmed days/)).toBeVisible();
     const fold = page.locator("details").filter({ has: page.locator("summary").filter({ hasText: /waits? for more days/ }) });
@@ -433,7 +433,8 @@ for (const reducedMotion of ["reduce", "no-preference"] as const) {
       await expect(page.getByRole("heading", { level: 1 })).toHaveText(/Nov 30/);
       await strip.getByRole("link", { name: "Back to Today" }).click();
       await expect(page).toHaveURL(/\/today$/);
-      await expect(page.getByRole("heading", { name: "Hey there" })).toBeVisible();
+      await expect(page.getByRole("heading", { name: "Today", exact: true })).toBeVisible();
+  await expect(page.getByText("Hi, Alex", { exact: true })).toHaveCount(0);
       await strip.getByRole("link", { name: /Nov 30/ }).tap();
       await expect(page.getByRole("heading", { level: 1 })).toHaveText(/Nov 30/);
       await expect(selected).toHaveAttribute("data-date", "2026-11-30");
@@ -467,11 +468,12 @@ test("preferred name can recover from a failed save, persists through sign-in, a
   await expect(page).toHaveURL(/\/$/);
   expect((await page.request.post("/v1/auth/test-login", { data: { email, password: PASSWORD, create: false } })).ok()).toBe(true);
   await page.goto("/today");
-  await expect(page.getByRole("heading", { name: "Hey, Alex" })).toBeVisible();
+  await expect(page.getByText("Hi, Alex", { exact: true })).toBeVisible();
   await page.goto("/me/profile");
   await page.getByRole("button", { name: "Clear name" }).click();
   await name.press("Enter");
   await expect.poll(async () => (await api("GET", "/v1/me/state")).body.profile.preferred_name).toBeNull();
   await page.goto("/today");
-  await expect(page.getByRole("heading", { name: "Hey there" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Today", exact: true })).toBeVisible();
+  await expect(page.getByText("Hi, Alex", { exact: true })).toHaveCount(0);
 });
