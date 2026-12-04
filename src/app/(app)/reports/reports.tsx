@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { ChevronRight, CalendarDays, FileText, Link2, LockKeyhole } from "lucide-react";
 import { useState } from "react";
 import { Button, Caption, Card, ErrorState, Loading, SaveStatus, Screen } from "@/components/ui";
 import { PatternsNav } from "@/components/patterns-nav";
@@ -22,13 +23,21 @@ export function Reports() {
   return (
     <Screen title="Reports" tabs={<PatternsNav current="report" />}>
       {state.error ? <ErrorState error={state.error} onRetry={state.reload} /> : state.loading && !state.data ? <Loading /> : state.data && (
-        <Card className="flex flex-col divide-y divide-line px-4 py-1">
-          <Link href={state.data.plan === "pro" ? "/report" : "/upgrade"} className="flex min-h-12 items-center py-2 font-semibold">Weekly report</Link>
-          {!(state.data.unavailable ?? []).includes("doctor_pdf") && <Link href={state.data.plan === "pro" ? "/doctor" : "/upgrade"} className="flex min-h-12 items-center py-2 font-semibold">Doctor report</Link>}
-        </Card>
+        <section className="report-choices" aria-label="Available reports">
+          <Link href={state.data.plan === "pro" ? "/report" : "/upgrade"} className="report-choice" aria-labelledby="weekly-choice" aria-describedby="weekly-choice-detail" data-press>
+            <span className="report-choice-icon"><CalendarDays size={21} aria-hidden /></span>
+            <span><strong id="weekly-choice">Weekly report</strong><small id="weekly-choice-detail">Your week of scores and diary records{state.data.plan === "pro" ? "" : " · Pro"}</small></span>
+            {state.data.plan === "pro" ? <ChevronRight aria-hidden size={18} /> : <LockKeyhole aria-hidden size={16} />}
+          </Link>
+          {!(state.data.unavailable ?? []).includes("doctor_pdf") && <Link href={state.data.plan === "pro" ? "/doctor" : "/upgrade"} className="report-choice" aria-labelledby="doctor-choice" aria-describedby="doctor-choice-detail" data-press>
+            <span className="report-choice-icon"><FileText size={21} aria-hidden /></span>
+            <span><strong id="doctor-choice">Doctor report</strong><small id="doctor-choice-detail">Choose a date range, then preview or share{state.data.plan === "pro" ? "" : " · Pro"}</small></span>
+            {state.data.plan === "pro" ? <ChevronRight aria-hidden size={18} /> : <LockKeyhole aria-hidden size={16} />}
+          </Link>}
+        </section>
       )}
       <section aria-labelledby="shared-links" className="flex flex-col gap-3">
-        <h2 id="shared-links" className="t-section">Shared links</h2>
+        <h2 id="shared-links" className="t-section report-heading"><Link2 size={19} aria-hidden />Shared links</h2>
         {notice && <p role="status">{notice}</p>}
         {links.error ? <ErrorState error={links.error} onRetry={links.reload} /> : links.loading && !links.data ? <Loading /> : links.data?.shares.length ? (
           <ul className="flex flex-col gap-3">
@@ -50,7 +59,7 @@ export function Reports() {
               </Card>
             ))}
           </ul>
-        ) : <Card><p>No active shared links.</p></Card>}
+        ) : <div className="report-empty"><p>No active shared links.</p></div>}
       </section>
     </Screen>
   );

@@ -99,6 +99,10 @@ test.describe("charts", () => {
     await expect(plot).toBeVisible({ timeout: 20000 });
     await expect(plot.locator(`[data-day-dot="${date}"][data-value="0"]`)).toHaveCount(1);
     await expect(plot.locator(`[data-day-dot="${addDays(date, 1)}"]`)).toHaveCount(0);
+    await c.page.getByRole("button", { name: "Bars", exact: true }).click();
+    await expect(plot.locator(`[data-day-bar="${date}"][data-value="0"]`)).toHaveCount(1);
+    await expect(plot.locator(`[data-day-bar="${addDays(date, 1)}"]`)).toHaveCount(0);
+    await c.page.getByRole("button", { name: "Trend", exact: true }).click();
     await plot.press("ArrowLeft");
     await expect(plot).toHaveAttribute("aria-valuetext", /No recorded score/);
     await plot.press("ArrowLeft");

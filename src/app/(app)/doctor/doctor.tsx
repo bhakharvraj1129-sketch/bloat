@@ -50,8 +50,8 @@ export function Doctor() {
       {() => (
         <>
           <Caption>Your self-reported records for an appointment.</Caption>
-          <section className="flex flex-col gap-3" aria-labelledby="range">
-            <Label id="range">Date range</Label>
+          <section className="report-form-section" aria-labelledby="range">
+            <Label id="range" heading>Date range</Label>
             <div className="flex flex-wrap gap-2">
               {[7, 30].map((length) => <Button key={length} full={false} variant="secondary" disabled={!lastFinishedDay || make.saving} onClick={() => {
                 if (lastFinishedDay) { setFrom(addDays(lastFinishedDay, 1 - length)); setTo(lastFinishedDay); setMade(null); }
@@ -66,8 +66,8 @@ export function Doctor() {
           <Field label={question("PD-01").prompt} hint={`${questions.length}/600`}>
             <textarea className={`${inputClass} min-h-28 py-3`} maxLength={600} disabled={make.saving} value={questions} onChange={(e) => { setQuestions(e.target.value); setMade(null); }} />
           </Field>
-          <section className="flex flex-col gap-3" aria-labelledby="sections">
-            <Label id="sections">Sections to include</Label>
+          <section className="report-form-section" aria-labelledby="sections">
+            <Label id="sections" heading>Sections to include</Label>
             <div className="flex flex-wrap gap-2">{SECTIONS.map(([k, name]) => <Chip key={k} disabled={make.saving} selected={!off.includes(k)} onClick={() => { setOff((o) => (o.includes(k) ? o.filter((x) => x !== k) : [...o, k])); setMade(null); }}>{name}</Chip>)}</div>
           </section>
           <SaveStatus state={make.state === "saved" ? "idle" : make.state} error={make.error} onCheck={async () => { const result = await make.check(); if (result.value) showReport(result.value); }} />

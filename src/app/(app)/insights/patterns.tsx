@@ -1,6 +1,9 @@
 "use client";
 
 import Link from "next/link";
+import { LayoutGroup } from "motion/react";
+import { Activity, CalendarDays, Utensils } from "lucide-react";
+import { PatternsNav } from "@/components/patterns-nav";
 import { useState, useSyncExternalStore } from "react";
 import * as m from "motion/react-m";
 import { Bar, BarChart, CartesianGrid, Cell, Pie, PieChart, ResponsiveContainer, YAxis } from "recharts";
@@ -21,6 +24,7 @@ type Scene = {
   empty?: string; donut?: boolean; pending?: number; format?: DateFormat;
 };
 const tabs = ["Meals", "Periods", "Actions"] as const;
+const tabIcons = { Meals: Utensils, Periods: CalendarDays, Actions: Activity };
 const colors = ["var(--comparison-a)", "var(--comparison-b)", "var(--comparison-c)", "var(--comparison-d)"];
 
 // Preserve the comparison in this browser-history entry when a source diary is opened.
@@ -72,22 +76,25 @@ function ChartScene({ scene }: { scene: Scene }) {
         <ResponsiveContainer width="100%" height="100%">
           {scene.donut
             ? <PieChart accessibilityLayer={false}><Pie data={plotted} dataKey="count" nameKey="label" innerRadius="64%" outerRadius="84%" stroke="var(--surface)" strokeWidth={2}
-              isAnimationActive={false} onClick={(_, index) => inspect(index)}>
-              {plotted.map((item, index) => <Cell key={item.label} fill={item.fill} opacity={active === index ? 1 : .55} />)}
+              isAnimationActive={!reduced} animationDuration={300} animationBegin={0} onClick={(_, index) => inspect(index)}>
+              {plotted.map((item, index) => <Cell key={item.label} fill={item.fill} className="comparison-mark" opacity={active === index ? 1 : .58} />)}
             </Pie></PieChart>
             : <BarChart accessibilityLayer={false} data={plotted} margin={{ left: 0, right: 4, top: 12, bottom: 2 }}>
               <CartesianGrid vertical={false} stroke="var(--diary-plot-grid)" />
               <YAxis width={28} domain={[0, 10]} ticks={[0, 5, 10]} tickLine={false} axisLine={false} tick={{ fill: "var(--ink-muted)", fontSize: 12 }} />
               <Bar dataKey="value" radius={[7, 7, 0, 0]} maxBarSize={62} isAnimationActive={!reduced} animationDuration={220}
                 minPointSize={value => value === 0 ? 2 : 0} onClick={(_, index) => inspect(index)}>
-                {plotted.map((item, index) => <Cell key={item.label} fill={item.fill} opacity={active === index ? 1 : .65} />)}
+                {plotted.map((item, index) => <Cell key={item.label} fill={item.fill} className="comparison-mark" opacity={active === index ? 1 : .68} />)}
               </Bar>
             </BarChart>}
         </ResponsiveContainer>
-        {scene.donut && <div className="donut-center"><strong>{group.count}<small> / {total}</small></strong><span>{group.label}</span></div>}
+        {scene.donut && <div className="donut-center"><m.div key={group.label} className="donut-readout"
+          initial={reduced ? false : { opacity: .35, scale: .93 }} animate={{ opacity: 1, scale: 1 }} transition={{ duration: reduced ? 0 : .2 }}>
+          <strong>{group.count}<small> / {total}</small></strong><span>{group.label}</span>
+        </m.div></div>}
       </div>
     </>}
-    {scene.groups.length > 0 && <div className="comparison-labels" aria-label="Comparison groups">
+    {scene.groups.length > 0 && <div className={scene.donut ? "comparison-labels outcome-labels" : "comparison-labels"} aria-label="Comparison groups">
       {scene.groups.map((item, index) => <button type="button" key={item.label} aria-pressed={active === index}
         onClick={() => inspect(index)} style={{ "--mark": colors[index] } as React.CSSProperties}>
         <span>{item.label}</span><strong>{scene.donut ? item.count : item.value === null ? "—" : `${item.value} / 10`}</strong>
@@ -211,12 +218,24 @@ function ActionScene() {
 
 export function Patterns({ mealTiming }: { mealTiming: boolean }) {
   const [tab, setTab] = usePatternHistory<(typeof tabs)[number]>("tab", "Meals");
+  const reduced = useReduceMotion();
   return <Screen title="" bare width="wide">
     <div className="comparison-page">
-      <header className="comparison-page-head"><h1>Patterns</h1></header>
-      <nav className="comparison-tabs" aria-label="Pattern views">{tabs.map(name => <button type="button" key={name}
-        aria-pressed={tab === name} onClick={() => setTab(name)}>{name}</button>)}</nav>
-      {tab === "Meals" ? <MealScene timing={mealTiming} /> : tab === "Periods" ? <PeriodScene /> : <ActionScene />}
+      <header className="comparison-page-head"><h1>Patterns</h1><PatternsNav current="triggers" /></header>
+      <LayoutGroup id="pattern-views">
+        <nav className="comparison-tabs" aria-label="Pattern views">{tabs.map(name => {
+          const Icon = tabIcons[name];
+          return <button type="button" key={name} aria-pressed={tab === name} onClick={() => setTab(name)}>
+            {tab === name && <m.span className="comparison-tab-marker" layoutId={reduced ? undefined : "selected"}
+              transition={{ type: "spring", stiffness: 340, damping: 30 }} aria-hidden="true" />}
+            <Icon size={18} aria-hidden /><span>{name}</span>
+          </button>;
+        })}</nav>
+      </LayoutGroup>
+      <m.div key={tab} className="comparison-panel" initial={reduced ? false : { opacity: .5, y: 6 }}
+        animate={{ opacity: 1, y: 0 }} transition={{ duration: reduced ? 0 : .22 }}>
+        {tab === "Meals" ? <MealScene timing={mealTiming} /> : tab === "Periods" ? <PeriodScene /> : <ActionScene />}
+      </m.div>
     </div>
   </Screen>;
 }

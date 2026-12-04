@@ -3,7 +3,7 @@ import { savedToast } from "@/lib/client/feedback";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useId, useState } from "react";
-import { BookOpen, Check, ChevronRight, CircleHelp, HeartPulse, Lock, ShieldCheck, SlidersHorizontal, Target, UserRound, type LucideIcon } from "lucide-react";
+import { BookOpen, Check, CreditCard, ChevronRight, CircleHelp, HeartPulse, Lock, ShieldCheck, SlidersHorizontal, Target, UserRound, type LucideIcon } from "lucide-react";
 import { Button, Caption, Card, Chip, ErrorState, Field, Label, Loading, ProTag, SaveStatus, saveActionLabel, Screen, Segmented, Sheet, inputClass } from "@/components/ui";
 import { HealthConditions } from "../health/health";
 import { QuestionField } from "@/components/question";
@@ -179,9 +179,9 @@ export function Me({ section = "menu", testMode = false, passwordSignIn = false 
     <Screen {...frame}>
 
       {section === "menu" && <>
-        <div className="journal-hero flex flex-col gap-3">
+        <div className="journal-hero you-overview flex flex-col gap-3">
           <div className="flex flex-wrap items-start gap-3">
-            <span aria-hidden className="grid size-12 shrink-0 place-items-center rounded-sm bg-white/10 font-display text-2xl font-bold">
+            <span aria-hidden className="you-avatar">
               {s.profile.preferred_name ? s.profile.preferred_name.slice(0, 1).toUpperCase() : <UserRound size={24} />}
             </span>
             <div className="min-w-0 grow">
@@ -190,8 +190,8 @@ export function Me({ section = "menu", testMode = false, passwordSignIn = false 
             </div>
           </div>
           <Link href="/me/profile" className="journal-hero-action inline-flex min-h-11 items-center self-start rounded-sm px-4 font-semibold no-underline">Edit profile</Link>
-          <div className="journal-account-access">
-            <Row href="/me/plan" title="Plan & billing" text={ent.error ? "Access unavailable" : !ent.data ? "Checking access…" : ent.data.plan === "pro" ? "Bloat Buddy Pro" : ent.data.paused ? "Pro paused" : "Bloat Buddy Free"} />
+          <div className="journal-account-access you-access">
+            <Row href="/me/plan" title="Plan & billing" icon={CreditCard} text={ent.error ? "Access unavailable" : !ent.data ? "Checking access…" : ent.data.plan === "pro" ? "Bloat Buddy Pro" : ent.data.paused ? "Pro paused" : "Bloat Buddy Free"} />
           </div>
         </div>
         <section aria-labelledby="you-diary" className="flex flex-col gap-2">
@@ -230,30 +230,32 @@ export function Me({ section = "menu", testMode = false, passwordSignIn = false 
       </section>
       </>}
       {section === "preferences" && <>
-      <section className="flex flex-col gap-2" aria-labelledby="preferences">
-        <Label id="preferences" heading>Appearance and units</Label>
-        <Card className="flex flex-col gap-4">
-          <div className="flex flex-col gap-2">
-            <p className="t-body-strong">{question("ST-01").prompt}</p>
-            <Segmented label="Units" value={shown("units")} onChange={(v) => { if (!profile.saving && profile.state !== "unknown") patch({ units: v }); }} options={[{ value: "us", label: "US" }, { value: "metric", label: "Metric" }]} />
+        <section aria-labelledby="device-settings" className="settings-group">
+          <h2 id="device-settings" className="t-section">This device</h2>
+          <div className="settings-surface">
+            <ThemeSwitch />
+            <MotionSwitch />
           </div>
-          <ThemeSwitch />
-          <MotionSwitch />
-
-
-          <div className="flex flex-wrap items-center justify-between gap-3">
-            <p>Analysis time zone: <strong>{zoneLabel(s.profile.analysis_time_zone)}</strong></p>
-            <Button variant="quiet" full={false} onClick={() => setSheet("zone")}>Change</Button>
+        </section>
+        <section aria-labelledby="diary-settings" className="settings-group">
+          <h2 id="diary-settings" className="t-section">Your diary</h2>
+          <div className="settings-surface">
+            <div className="flex flex-col gap-2">
+              <p className="t-body-strong">Units</p>
+              <Segmented label="Units" value={shown("units")} onChange={(v) => { if (!profile.saving && profile.state !== "unknown") patch({ units: v }); }} options={[{ value: "us", label: "US" }, { value: "metric", label: "Metric" }]} />
+              {switchStatus(["units"])}
+            </div>
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <div><p className="t-body-strong">Analysis time zone</p><Caption>{zoneLabel(s.profile.analysis_time_zone)}</Caption></div>
+              <Button variant="secondary" full={false} onClick={() => setSheet("zone")}>Change</Button>
+            </div>
+            <div className="flex flex-col gap-2">
+              <p className="t-body-strong">Date format</p>
+              <Segmented label="Date format" value={shown("date_format")} onChange={(date_format) => { if (!profile.saving && profile.state !== "unknown") patch({ date_format }); }} options={[{ value: "MM/DD", label: "Month first" }, { value: "DD/MM", label: "Day first" }]} />
+              {switchStatus(["date_format"])}
+            </div>
           </div>
-          <div className="flex flex-col gap-2">
-            <p className="t-body-strong">Date format</p>
-            <Segmented label="Date format" value={shown("date_format")} onChange={(date_format) => { if (!profile.saving && profile.state !== "unknown") patch({ date_format }); }} options={[{ value: "MM/DD", label: "Month first" }, { value: "DD/MM", label: "Day first" }]} />
-          </div>
-          {switchStatus(["date_format"])}
-          <Caption>Theme and Reduce Motion apply on this device.</Caption>
-          {switchStatus(["units"])}
-        </Card>
-      </section>
+        </section>
       </>}
       {section === "tracking" && <>
         <Card className="flex flex-col gap-3">

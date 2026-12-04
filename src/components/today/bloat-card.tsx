@@ -1,3 +1,4 @@
+import type { CSSProperties } from "react";
 import { formatClock } from "@/lib/time";
 import type { State } from "./types";
 
@@ -19,12 +20,19 @@ export function BloatCard({ state }: { state: State }) {
   const label = episode ? "Ongoing" : mark ? "No bloating so far" : lastEpisode?.ended_at ? "Ended" : today.episodes > 0 ? "Episode recorded" : "No bloating entry yet.";
 
   return (
-    <section aria-labelledby="feeling" className="min-w-0 grow">
+    <section aria-labelledby="feeling" className="bloating-reading">
       <h2 id="feeling" className="workspace-serif">Bloating now</h2>
-      <div role="status" className="workspace-rating">
-        {strength !== undefined && <strong className="workspace-rating-number">{strength}<span> / 10</span></strong>}
-        <div>
-          <p className="font-semibold">{label}</p>
+      <div role="status" className="bloating-reading-main">
+        <div className="bloating-dial" data-ongoing={episode ? "true" : undefined}>
+          <span aria-hidden="true" className="bloating-dial-track" />
+          {strength !== undefined && <span aria-hidden="true" className="bloating-dial-fill"
+            key={at ?? strength} style={{ "--reading-angle": `${strength / 10}turn` } as CSSProperties} />}
+          {strength !== undefined
+            ? <strong className="bloating-dial-value"><span>{strength}</span><small> / 10</small></strong>
+            : <span aria-hidden="true" className="bloating-dial-value">—</span>}
+        </div>
+        <div className="bloating-reading-detail">
+          <p className="bloating-reading-status">{label}</p>
           {at && <p className="t-caption">Logged at <time dateTime={at}>{clock(at)}</time></p>}
           {strength === undefined && episode && <p className="t-caption">Strength has not been recorded.</p>}
           {!episode && !mark && lastEpisode?.ended_at && <p className="t-caption">Ended at {clock(lastEpisode.ended_at)}</p>}

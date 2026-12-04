@@ -42,9 +42,14 @@ export function Report() {
   const finished = snap.counts.confirmed + snap.counts.late + snap.counts.missing;
   return (
     <Screen title="Weekly report" back="/reports">
-      <Caption>{fmt(snap.from)} to {fmt(snap.to)} · {snap.counts.confirmed} confirmed, {snap.counts.late} late, {snap.counts.missing} without a score</Caption>
+      <section className="report-period" aria-label="Report dates and coverage">
+        <strong>{fmt(snap.from)} to {fmt(snap.to)}</strong>
+        <dl>{[
+          ["Confirmed", snap.counts.confirmed], ["Late", snap.counts.late], ["No score", snap.counts.missing],
+        ].map(([label, value]) => <div key={label}><dt>{label}</dt><dd>{value}</dd></div>)}</dl>
+      </section>
       {snap.doctor_line && <DoctorLineBox line={snap.doctor_line} />}
-      <Card className="flex flex-col gap-3">
+      <Card className="journey-overview flex flex-col gap-3">
         <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
           <div><Label>7-day average</Label>{snap.seven_day_average.available ? <Caption>{snap.seven_day_average.label}</Caption> : <Caption>Needs 4 scored days. This week has {snap.seven_day_average.days}.</Caption>}</div>
           <span className="t-score text-[2.5rem] leading-10">{snap.seven_day_average.available ? snap.seven_day_average.value.toFixed(1) : "–"}</span>

@@ -29,14 +29,14 @@ const IMPACT: Record<string, string> = { not_at_all: "Not at all", a_little: "A 
 const mins = (m: number | null) => (m === null ? "–" : formatDuration(m * 60000));
 
 function Fig({ label, value, note }: { label: string; value: string; note: string }) {
-  return <div className="flex flex-col"><span className="t-caption">{label}</span><span className="t-title tabular">{value}</span><span className="t-caption">{note}</span></div>;
+  return <div className="journey-stat"><span className="t-caption">{label}</span><span className="t-title tabular">{value}</span><span className="t-caption">{note}</span></div>;
 }
 
 // Screen 29. The whole story on one screen; sections follow the user's goal. Every figure has its day count.
 export function Journey() {
   const load = useLoad<Data>("/v1/journey");
   return (
-    <ProScreen title="Patterns" section="Your journey" tabs={<PatternsNav current="journey" />} load={load}>
+    <ProScreen title="Your journey" tabs={<PatternsNav current="journey" />} load={load}>
       {(d) => {
         const range = formatRange(d.from, d.to, d.date_format); // null: no finished day yet
         const doctorButton = <LinkButton href={`/doctor?from=${d.doctor_report.from}&to=${d.doctor_report.to}`}>Make doctor report</LinkButton>;
@@ -52,10 +52,9 @@ export function Journey() {
           ),
           since: (
             <section key="since" className="flex flex-col gap-2" aria-labelledby="j-since">
-              <Label id="j-since">Since you started</Label>
-              <Card className="flex flex-col gap-4">
-                <div className="@container"><div className="grid grid-cols-2 gap-4 @max-[16rem]:grid-cols-1">
-                  <Fig label="Days tracked" value={String(d.since.days_tracked)} note={`of ${d.since.days} days`} />
+              <Label id="j-since" heading>Since you started</Label>
+              <Card className="journey-overview flex flex-col gap-4">
+                <div className="@container"><div className="grid grid-cols-2 gap-2 @max-[16rem]:grid-cols-1">
                   <Fig label="Completeness" value={d.since.completeness === null ? "–" : `${d.since.completeness}%`} note={`${d.since.confirmed_days} confirmed days`} />
                   <Fig label="Bloating days" value={String(d.since.bloating_days_30)} note="in the last 30 days" />
                   <Fig label="Typical strength" value={d.since.typical_strength === null ? "–" : String(d.since.typical_strength)} note={`${d.since.strength_readings} readings`} />
@@ -65,12 +64,12 @@ export function Journey() {
                   {d.since.trend.some((w) => w.value !== null) && <Caption>Weekly average Bloat Score: {d.since.trend.map((w) => `week of ${formatDate(w.week_start, d.date_format, false)} ${w.value === null ? "no scored days" : `${w.value.toFixed(1)} (${w.days} ${w.days === 1 ? "day" : "days"})`}`).join("; ")}.</Caption>}
                   {d.monthly.coverage.days > 0 && <Caption>Of {d.monthly.coverage.days} finished days: {d.monthly.coverage.confirmed} confirmed, {d.monthly.coverage.late} late review, {d.monthly.coverage.days - d.monthly.coverage.confirmed - d.monthly.coverage.late} with no score yet (not confirmed, needs a check, or nothing logged).</Caption>}
                 </div>}>
-                  <div className="flex flex-col gap-1">
-                    <p className="t-caption">Weekly average Bloat Score</p>
+                  <div className="journey-chart flex flex-col gap-1">
+                    <p className="t-body-strong">Weekly average Bloat Score</p>
                     <TrendLine points={d.since.trend.map((w) => ({ label: formatDate(w.week_start, d.date_format, false), value: w.value, days: w.days }))} />
                   </div>
-                  <div className="flex flex-col gap-1.5">
-                    <p className="t-caption">How your finished days ended</p>
+                  <div className="journey-chart flex flex-col gap-1.5">
+                    <p className="t-body-strong">How your finished days ended</p>
                     <CoverageDonut confirmed={d.monthly.coverage.confirmed} late={d.monthly.coverage.late} days={d.monthly.coverage.days} period={range} />
                   </div>
                 </ChartGate>
@@ -82,7 +81,7 @@ export function Journey() {
               <Label id="j-usual">Your usual</Label>
               {d.your_usual.available ? (
                 <Card className="flex flex-col gap-4">
-                  <div className="@container"><div className="grid grid-cols-2 gap-4 @max-[16rem]:grid-cols-1">
+                  <div className="@container"><div className="grid grid-cols-2 gap-2 @max-[16rem]:grid-cols-1">
                     <Fig label="Typical daily score" value={String(d.your_usual.recent.typical_score ?? "–")} note={`${d.your_usual.recent.confirmed_days} confirmed days`} />
                     <Fig label="Episodes a week" value={String(d.your_usual.recent.episodes_per_week ?? "–")} note={`last ${d.your_usual.recent.days} days`} />
                     <Fig label="Typical episode" value={mins(d.your_usual.recent.typical_episode_minutes)} note="median length" />
@@ -180,11 +179,14 @@ export function Journey() {
         };
         return (
           <>
-            <Caption>{range ?? "No finished days yet."}</Caption>
+            <div className="journey-intro">
+              <div><h2>Diary overview</h2><Caption>{range ?? "No finished days yet."}</Caption></div>
+              <div><span>Days tracked</span><strong>{d.since.days_tracked}</strong><span>of {d.since.days} days</span></div>
+            </div>
             {d.section_order.map((k) => sections[k])}
             {d.doctor_line && <DoctorLineBox line={d.doctor_line} />}
             {!d.section_order.includes("doctor") && doctorButton}
-            <p className="t-caption text-ink">{d.footer}</p>
+            <details className="journal-evidence"><summary>About these figures</summary><p className="t-caption">{d.footer}</p></details>
           </>
         );
       }}
