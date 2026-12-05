@@ -96,10 +96,12 @@ const xpResult = async (c: Ctx) => (await c.api("GET", `/v1/experiments/${c.seed
 /** Local fixture: the running swap started 7 days ago, so the weekly check and adding back are due. */
 const ageSwap = (c: Ctx) => sql(`update public.experiments set started_on = started_on - 7 where id = '${c.seed.xp}'`);
 async function endedEpisode(c: Ctx) {
-  const ep = await c.api("POST", "/v1/episodes", { strength: 4, started: { mode: "exact", local: localAgo(50), zone: "America/New_York" } });
+  const started = localAgo(50);
+  const ep = await c.api("POST", "/v1/episodes", { strength: 4, started: { mode: "exact", local: started, zone: "America/New_York" } });
   expect(ep.status).toBe(201);
   const id = ep.body.episode?.id ?? (await st(c)).open_episode.id;
   expect((await c.api("POST", `/v1/episodes/${id}/end`, { ended: { mode: "exact", local: localAgo(20), zone: "America/New_York" } })).status).toBeLessThan(300);
+  c.seed.endedEpisode = { id, date: started.slice(0, 10) };
 }
 /** Local fixture: an open bloating record that started 9 hours ago, so "Is it still happening?" is asked. */
 async function longOpenEpisode(c: Ctx) {
@@ -405,11 +407,20 @@ const ACTIONS: Action[] = [
   {
     name: "Delete a bloating record", role: "free",
     setup: endedEpisode,
-    open: async (c) => { await c.page.goto(`/day/${c.today}`); await c.page.getByRole("button", { name: "Delete", exact: true }).first().click(); },
+    open: async (c) => {
+      const { id, date } = c.seed.endedEpisode;
+      await c.page.goto(`/day/${date}`);
+      await c.page.locator(`#entry-${id}`).getByRole("button", { name: "Delete", exact: true }).click();
+    },
     submit: (c) => dialog(c, "Delete this?").getByRole("button", { name: "Delete", exact: true }),
     write: { method: "DELETE", path: /\/v1\/episodes\/[^/]+$/ },
-    changed: async (c) => (await day(c)).episodes.length === 0,
-    after: async (c) => { await expect(c.page.getByRole("button", { name: "Edit times" })).toHaveCount(0); },
+    changed: async (c) => {
+      const { id, date } = c.seed.endedEpisode;
+      const response = await c.api("GET", `/v1/days/${date}`);
+      expect(response.status).toBe(200);
+      return !response.body.episodes.some((episode: { id: string }) => episode.id === id);
+    },
+    after: async (c) => { await expect(c.page.locator(`#entry-${c.seed.endedEpisode.id}`)).toHaveCount(0); },
   },
   {
     name: "Delete a bowel record (Pro)", role: "pro",
