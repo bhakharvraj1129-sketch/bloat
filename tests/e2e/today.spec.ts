@@ -254,8 +254,7 @@ test.describe("Today ribbon access and pending-sheet safety", () => {
     expect((await pro.api("PATCH", "/v1/me/profile", { hide_charts: true })).status).toBeLessThan(300);
     await pro.page.reload();
     await pro.page.getByText("Day details", { exact: true }).click();
-    await expect(pro.page.getByText(/^No bloating noted up to /)).toBeVisible();
-    await expect(pro.page.getByRole("img", { name: /^Today:/ })).toBeVisible();
+    await expect(pro.page.getByRole("img", { name: /^Today: No bloating noted up to / })).toBeVisible();
     await pro.page.getByRole("button", { name: "Show as a table" }).click();
     await expect(pro.page.getByRole("table", { name: "Today: logged times and strength" })).toContainText("No bloating so far");
   });
@@ -300,13 +299,14 @@ test.describe("Redesign: log button, week strip, theme and Patterns progress", (
     await page.getByRole("dialog", { name: "What do you want to log?" }).getByRole("button", { name: "Bloating", exact: true }).click();
     const log = page.getByRole("dialog", { name: "Log bloating" });
     await expect(log).toBeVisible();
-    await expect(page).toHaveURL(/\/today$/); // the ?log=1 address is tidied away
+    await expect(page).toHaveURL(/\/history$/); // the shared drawer opens in place
     await log.getByRole("radio", { name: "4", exact: true }).click();
     await log.getByRole("button", { name: "Save" }).click();
     await expect(log).toBeHidden({ timeout: 20000 });
     await expect(notice(page, "bloating")).toHaveText("Bloating saved.");
 
-    // The week strip (last seven days) names today for screen readers; today never shows a score.
+    await page.goto("/today");
+    // The week strip names today for screen readers; today never shows a score.
     const week = page.getByRole("navigation", { name: "This week" });
     await expect(week.getByRole("link", { name: /, today$/ })).toHaveCount(1);
     await expect(week.getByRole("link", { name: /Bloat Score/ })).toHaveCount(0);
@@ -422,21 +422,21 @@ for (const reducedMotion of ["reduce", "no-preference"] as const) {
       await page.keyboard.press("ArrowLeft");
       await expect(strip.getByRole("link", { name: /Nov 30/ })).toBeFocused();
       await page.keyboard.press("Enter");
-      await expect(page.getByRole("heading", { level: 1 })).toHaveText(/Nov 30/);
+      await expect(strip.locator("time")).toHaveText(/Nov 30/);
       await strip.getByRole("button", { name: "Previous day" }).click();
-      await expect(page.getByRole("heading", { level: 1 })).toHaveText(/Nov 29/);
+      await expect(strip.locator("time")).toHaveText(/Nov 29/);
       await expect(page.getByText("Nothing logged on this day")).toBeVisible();
       release();
       await expect(selected).toHaveAttribute("data-date", "2026-11-29");
       await expect(selected).toBeInViewport();
       await strip.getByRole("button", { name: "Next day" }).click();
-      await expect(page.getByRole("heading", { level: 1 })).toHaveText(/Nov 30/);
+      await expect(strip.locator("time")).toHaveText(/Nov 30/);
       await strip.getByRole("link", { name: "Back to Today" }).click();
       await expect(page).toHaveURL(/\/today$/);
       await expect(page.getByRole("heading", { name: "Today", exact: true })).toBeVisible();
   await expect(page.getByText("Hi, Alex", { exact: true })).toHaveCount(0);
       await strip.getByRole("link", { name: /Nov 30/ }).tap();
-      await expect(page.getByRole("heading", { level: 1 })).toHaveText(/Nov 30/);
+      await expect(strip.locator("time")).toHaveText(/Nov 30/);
       await expect(selected).toHaveAttribute("data-date", "2026-11-30");
     } finally {
       release();

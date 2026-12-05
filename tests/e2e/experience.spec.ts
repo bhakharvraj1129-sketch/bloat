@@ -161,27 +161,25 @@ test.describe("app experience", () => {
   }
 
   for (const mode of ["zoom", "text"] as const) {
-    test(`${mode === "zoom" ? "195 px viewport (simulates 200% browser zoom; not real browser zoom)" : "larger text (root text doubled; simulates a larger default text setting)"}: no screen is wider than the screen, and the calendar lists its days with full dates`, async ({ browser }) => {
+    test(`${mode === "zoom" ? "195 px viewport (simulates 200% browser zoom; not real browser zoom)" : "larger text (root text doubled; simulates a larger default text setting)"}: no screen is wider than the screen, and History lists dated readings`, async ({ browser }) => {
       test.setTimeout(120_000);
       const context = await browser.newContext(mode === "zoom" ? { viewport: { width: 195, height: 422 } } : { viewport: { width: 390, height: 844 } });
       if (mode === "text") await largerText(context);
       const page = await account(context, { pro: true });
       await logDays(page, true); // includes a record still going on today ("Bloating ongoing" on Today)
       const wide: string[] = [];
-      for (const [path, view] of [["/today"], ["/history"], ["/history", "Calendar"], ["/insights"], ["/journey"], ["/report"], ["/me"], ["/doctor"], [`/day/${day(2)}`]] as const) {
+      for (const [path, view] of [["/today"], ["/history"], ["/history", "table"], ["/insights"], ["/journey"], ["/report"], ["/me"], ["/doctor"], [`/day/${day(2)}`]] as const) {
         await page.goto(path, { waitUntil: "networkidle" });
         await expect(page.getByRole("heading", { level: 1 }).first()).toBeVisible({ timeout: 20000 });
-        if (view) await page.getByRole("radio", { name: view }).click();
+        if (view) await page.getByText("Show as a table", { exact: true }).click();
         const [sw, w] = await page.evaluate(() => [document.scrollingElement!.scrollWidth, document.documentElement.clientWidth]);
         if (sw > w + 1) wide.push(`${path}${view ? ` (${view})` : ""}: ${sw} > ${w}`);
-        if (view === "Calendar") {
-          // Seven columns would be unreadable here: the month is a list, every day with its full date and number.
-          await expect(page.getByRole("list", { name: /^Days in / })).toHaveCount(0);
-          const list = page.getByRole("list", { name: /^Logged days in / });
-          await expect(list).toBeVisible();
-          await expect(list.getByRole("link")).not.toHaveCount(0);
-          await expect(list.getByRole("link").first()).toContainText(/(Mon|Tue|Wed|Thu|Fri|Sat|Sun) [A-Z][a-z]{2} \d{1,2}/);
-          await expect(list).toContainText("Highest 5"); // today's record, still going on (History lists days from the account's start)
+        if (view === "table") {
+          const table = page.getByRole("table", { name: "Daily Bloat Scores" });
+          await expect(table).toBeVisible();
+          await expect(table.getByRole("row")).toHaveCount(7);
+          await expect(table.getByRole("rowheader").first()).toContainText(/[A-Z][a-z]{2} \d{1,2}/);
+          await expect(table.getByRole("button", { name: "Open diary" }).first()).toBeEnabled();
         }
       }
       expect(wide).toEqual([]);
@@ -189,14 +187,16 @@ test.describe("app experience", () => {
     });
   }
 
-  test("at normal size the calendar stays a seven-column month with each day's number", async ({ browser }) => {
+  test("at normal size History shows a selectable seven-day trend and a data table", async ({ browser }) => {
     const context = await browser.newContext({ viewport: { width: 390, height: 844 } });
     const page = await account(context, { pro: true });
     await logDays(page);
     await page.goto("/history", { waitUntil: "networkidle" });
-    await page.getByRole("radio", { name: "Calendar" }).click();
-    await expect(page.getByRole("list", { name: /^Days in / })).toBeVisible();
-    await expect(page.getByRole("list", { name: /^Logged days in / })).toHaveCount(0);
+    const chart = page.getByRole("slider", { name: "History chart date" });
+    await expect(chart).toBeVisible();
+    await expect(chart).toHaveAttribute("aria-valuemax", "7");
+    await page.getByText("Show as a table", { exact: true }).click();
+    await expect(page.getByRole("table", { name: "Daily Bloat Scores" }).getByRole("row")).toHaveCount(7);
     await context.close();
   });
 

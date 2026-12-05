@@ -102,7 +102,7 @@ test.describe("motion spec", () => {
     await expect(page.getByRole("heading", { name: "History" })).toBeVisible();
     await expect(page.locator(".skeleton").first()).toBeVisible();
     await expect(page.getByRole("status").filter({ hasText: "Loading history" })).toHaveCount(1);
-    await expect(page.getByRole("heading", { name: /day.?s diary|Today’s diary/i })).toBeVisible({ timeout: 10000 });
+    await expect(page.getByRole("region", { name: "Selected diary" }).getByRole("heading", { name: /diary$/i })).toBeVisible({ timeout: 10000 });
     await expect(page.locator(".skeleton")).toHaveCount(0);
   });
 

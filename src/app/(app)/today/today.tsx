@@ -200,11 +200,11 @@ export function Today() {
   }, [wantLog, requestedDate, state?.onboarded, state?.open_episode, openLog]);
   useEffect(() => {
     const episode = state?.open_episode;
-    if (!wantLog && (!requestedDate || requestedDate === state?.today.date) && episode?.ask_still_happening && stillDismissed.current !== episode.id) {
+    if (!wantLog && (!requestedDate || requestedDate === state?.today?.date) && episode?.ask_still_happening && stillDismissed.current !== episode.id) {
       stillDismissed.current = episode.id;
       openLog("still");
     }
-  }, [openLog, requestedDate, state?.open_episode, state?.today.date, wantLog]);
+  }, [openLog, requestedDate, state?.open_episode, state?.today?.date, wantLog]);
   useDiarySave(({ id }) => {
     reload();
     setPastRefresh(n => n + 1);

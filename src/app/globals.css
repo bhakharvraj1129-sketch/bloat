@@ -647,11 +647,11 @@ details[open]::details-content { block-size: auto; }
 [data-saved-arrival] { background: var(--diary-wash); box-shadow: inset 3px 0 var(--brand); border-radius: .5rem; }
 
 
-/* Spring samples at 25 ms using Motion’s stiffness 380 and damping 30. Vaul owns drag position. */
+/* Spring-shaped easing from Motion’s stiffness 380 and damping 30. Vaul owns drag position. */
 [data-vaul-drawer][data-log-drawer] {
   --drawer-ease: linear(0, .0921, .2844, .4925, .6739, .813, .9094, .9697, 1.0032, 1.0185, 1.0227, 1.0209, 1.0167, 1.012, 1.0078, 1.0045, 1);
-  animation-duration: 400ms !important;
-  transition-duration: 400ms !important;
+  animation-duration: var(--dur-base) !important;
+  transition-duration: var(--dur-base) !important;
   animation-timing-function: var(--drawer-ease) !important;
   transition-timing-function: var(--drawer-ease) !important;
 }

@@ -1,7 +1,7 @@
 "use client";
 import Link from "next/link";
 import { EpisodeActions } from "@/components/episode-actions";
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { Lock } from "lucide-react";
 import { Advice, Button, Caption, Chip, ChipGroup, Label, ProTag, SaveStatus, saveActionLabel, StrengthScale, ScoreBadge, cx } from "@/components/ui";
 import { LogSurface as Sheet } from "./log-surface";
@@ -151,6 +151,13 @@ export function OngoingSheet({ open, onOpenChange, state, onSaved, onEnd }: Shee
   const [updating, setUpdating] = useState(false);
   const [strength, setStrength] = useState<number | null>(null);
   const save = useSave();
+  const change = useRef<HTMLButtonElement>(null);
+  const finishReading = () => {
+    setUpdating(false);
+    setStrength(null);
+    change.current?.focus({ preventScroll: true });
+    onSaved();
+  };
   if (!ep) return null;
   const startedMs = Date.parse(ep.started_at);
   const zone = state.profile.time_zone, units = state.profile.units;
@@ -160,11 +167,11 @@ export function OngoingSheet({ open, onOpenChange, state, onSaved, onEnd }: Shee
     <Sheet open={open} onOpenChange={onOpenChange} title="Bloating ongoing" busy={save.saving} dirty={updating && strength !== null}
       description={`Started ${ep.start_precision === "approximate" ? "about " : ""}${formatClock(startedMs, zone, units)} · strength ${readings || ep.current_strength} · open ${formatDuration(Math.max(0, now - startedMs))}`}
       footer={updating ? <>
-        <SaveStatus state={save.state} error={save.error} onCheck={async () => { if ((await save.check()).ok) { setUpdating(false); setStrength(null); onSaved(); } }} />
-        <Button size="lg" disabled={strength === null || save.saving} onClick={async () => { const ok = await save.run("POST", `/v1/episodes/${ep.id}/samples`, { strength }); if (ok) { setUpdating(false); setStrength(null); onSaved(); } }}>{saveActionLabel(save, "Save strength")}</Button>
+        <SaveStatus state={save.state} error={save.error} onCheck={async () => { if ((await save.check()).ok) finishReading(); }} />
+        <Button size="lg" disabled={strength === null || save.saving} onClick={async () => { const ok = await save.run("POST", `/v1/episodes/${ep.id}/samples`, { strength }); if (ok) finishReading(); }}>{saveActionLabel(save, "Save strength")}</Button>
       </> : undefined}>
       <div className="grid grid-cols-2 gap-2">
-        <button type="button" data-press aria-pressed={updating} onClick={() => setUpdating(true)}
+        <button ref={change} type="button" data-press aria-pressed={updating} onClick={() => setUpdating(true)}
           className={cx("min-h-12 rounded-pill px-4 font-semibold", updating ? "bg-ink text-surface" : "bg-subtle text-ink hover:bg-edge")}>Change strength</button>
         <button type="button" data-press disabled={save.saving || (updating && strength !== null)} onClick={() => onEnd(false)} className="min-h-12 rounded-pill bg-subtle px-4 font-semibold text-ink hover:bg-edge">It&apos;s gone</button>
       </div>
@@ -176,7 +183,7 @@ export function OngoingSheet({ open, onOpenChange, state, onSaved, onEnd }: Shee
       ) : (
         <>
           {/* Outside the form, so "Saved" stays on screen after the form closes. */}
-          <SaveStatus state={save.state} error={save.error} onCheck={async () => { if ((await save.check()).ok) { setUpdating(false); setStrength(null); onSaved(); } }} />
+          <SaveStatus state={save.state} error={save.error} onCheck={async () => { if ((await save.check()).ok) finishReading(); }} />
           <div className="flex flex-col gap-2">
             <Label>Strength readings</Label>
             <ul className="rounded-[16px] bg-subtle px-4">

@@ -45,12 +45,13 @@ function backwardsRanges(text: string): string[] {
 test("B3: Patterns for an account with no finished day says so, with no backwards date range", async ({ context }) => {
   const { page } = await account(context, true);
   await page.goto("/insights");
-  await page.getByText("How comparisons work", { exact: true }).click();
-  await expect(page.getByText("groups examined; differences can appear by chance.")).toBeVisible();
-  await expect(page.getByText(/No finished days yet/).first()).toBeVisible();
+  await expect(page.getByText("Not enough records yet", { exact: true })).toBeVisible();
+  await page.getByText("View details", { exact: true }).click();
+  await expect(page.getByText(/Only reviewed days/)).toBeVisible();
+  await expect(page.getByText(new RegExp(`^${DATE} to ${DATE}$`))).toHaveCount(0);
   expect(backwardsRanges(await page.locator("main").innerText())).toEqual([]);
-  await page.getByRole("link", { name: "Change habits" }).click();
-  await expect(page.getByRole("heading", { name: "Tracking setup" })).toBeVisible();
+  await page.getByRole("link", { name: "All observations" }).click();
+  await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
 });
 
 test("B3: Your journey for an account with no finished day says so, with no backwards date range", async ({ context }) => {
@@ -65,7 +66,6 @@ test("B3: once there are finished days, Patterns shows the range as before", asy
   const { page, email } = await account(context, true);
   sql(`update public.profiles set created_at = now() - interval '10 days' where user_id = (select id from auth.users where email = '${email}')`);
   await page.goto("/insights");
-  await page.getByText("How comparisons work", { exact: true }).click();
   await expect(page.getByText(new RegExp(`^${DATE} to ${DATE}`))).toBeVisible();
   await expect(page.getByText(/No finished days yet/)).toHaveCount(0);
   expect(backwardsRanges(await page.locator("main").innerText())).toEqual([]);

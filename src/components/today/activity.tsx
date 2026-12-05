@@ -91,7 +91,7 @@ export function ActivitySheet({ open, onOpenChange, state, onSaved, onExercise, 
         </div>
       )}
       {pro ? (
-        <Button variant="secondary" disabled={save.saving} onClick={() => { onOpenChange(false); onExercise(); }}>Log a walk or exercise in detail</Button>
+        <Button variant="secondary" disabled={save.saving} onClick={onExercise}>Log a walk or exercise in detail</Button>
       ) : (
         <div className="flex items-center justify-between gap-2 rounded-lg border border-line p-4 text-ink-muted">
           <span className="inline-flex items-center gap-2"><Lock size={18} strokeWidth={1.75} aria-hidden />Exercise log</span>

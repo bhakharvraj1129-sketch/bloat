@@ -47,6 +47,7 @@ test("Today shows missing, recorded and ended bloating without an animated contr
   await ongoing.getByRole("button", { name: "Change strength" }).click();
   await ongoing.getByRole("radio", { name: "3", exact: true }).click();
   await ongoing.getByRole("button", { name: "Save strength" }).click();
+  await expect(ongoing.getByRole("button", { name: "Change strength" })).toBeFocused();
   await page.keyboard.press("Escape");
   await expect(card).toContainText("3 / 10");
   await log.click();
@@ -106,7 +107,8 @@ test("Profile confirms writes, preserves a failed draft, and isolates two accoun
     await page.getByRole("button", { name: "Save", exact: true }).click();
     await expect.poll(async () => (await (await request(page, "GET", "/v1/me/state")).json()).profile.preferred_name).toBeNull();
     await page.goto("/today");
-    await expect(page.getByRole("heading", { name: "Hey there" })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Today", exact: true })).toBeVisible();
+    await expect(page.locator(".diary-greeting")).toHaveCount(0);
   } finally { await a.close(); await b.close(); }
 });
 
@@ -374,10 +376,13 @@ test("Desktop diary dates work with a mouse and keyboard without hiding Log", as
   await page.keyboard.press("ArrowLeft");
   await page.keyboard.press("Enter");
   await expect(current).not.toHaveAttribute("data-date", selected!);
-  await page.getByRole("button", { name: "Log for today", exact: true }).click();
-  await expect(page.getByRole("dialog", { name: "What do you want to log?" })).toBeVisible();
+  const date = await current.getAttribute("data-date");
+  await page.getByRole("button", { name: "Log something", exact: true }).click();
+  const chooser = page.getByRole("dialog", { name: "What do you want to log?" });
+  await expect(chooser.getByText(/Log date/)).toBeVisible();
+  await expect(page).toHaveURL(new RegExp(`date=${date}$`));
   await page.keyboard.press("Escape");
-  await expect(page.getByRole("button", { name: "Log for today", exact: true })).toBeFocused();
+  await expect(page.getByRole("button", { name: "Log something", exact: true })).toBeFocused();
 });
 
 test("the diary preserves the selected day through a historical meal save, detail view, edit and refresh", async ({ context }) => {

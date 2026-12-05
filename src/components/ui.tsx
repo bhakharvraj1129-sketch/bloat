@@ -235,7 +235,11 @@ export function Sheet({ open, onOpenChange, title, children, description, dirty 
         <Drawer.Content
           ref={content}
           data-log-drawer={focusStep ? "" : undefined}
-          onEscapeKeyDown={(event) => { if (dirty || busy) { event.preventDefault(); if (confirming && !busy) setConfirming(false); else request(false); } }}
+          onEscapeKeyDown={(event) => {
+            event.preventDefault();
+            if (confirming && !busy) setConfirming(false);
+            else request(false);
+          }}
           // The content is the scroll container, so Vaul's swipe to close works on a scrolled page too.
           className={cx("fixed z-50 flex flex-col overflow-y-auto overscroll-contain scroll-pt-24 scroll-pb-6 bg-surface shadow-float outline-none",
             wide ? "inset-y-0 right-0 h-full w-[460px] max-w-[92vw] rounded-l-[24px]" : "journal-mobile-sheet inset-x-0 mx-auto w-full max-w-lg rounded-t-[26px] pb-[env(safe-area-inset-bottom)] md:max-w-xl")}
