@@ -218,7 +218,7 @@ function ActionScene() {
 
 export function Patterns({ mealTiming }: { mealTiming: boolean }) {
   const [storedTab, setTab] = usePatternHistory<(typeof tabs)[number]>("tab", "Meals");
-  const profile = useLoad<{ periods_available: boolean }>("/v1/me/profile");
+  const profile = useLoad<{ periods_available: boolean }>("/v1/me/profile?periods=1");
   const available = profile.data?.periods_available === true;
   const tab = storedTab === "Periods" && !available ? "Meals" : storedTab;
   const reduced = useReduceMotion();

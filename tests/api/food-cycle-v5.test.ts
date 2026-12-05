@@ -20,6 +20,8 @@ describe("Meal and period records v5", () => {
     });
     expect((await call(man, "GET", "/v1/me/state", undefined, options)).body).toMatchObject({ plan, periods_available: false });
     expect((await call(man, "GET", "/v1/periods?compare=1", undefined, options)).body).toMatchObject({ enabled: false, records: [], comparison: null });
+    expect((await call(woman, "GET", "/v1/me/profile?periods=1", undefined, options)).body).toEqual({ periods_available: true });
+    expect((await call(man, "GET", `/v1/me/profile?periods=1&user_id=${woman.id}`, undefined, options)).body).toEqual({ periods_available: false });
     expect((await call(man, "POST", "/v1/periods", { kind: "start", date: "2026-11-28", precision: "exact" }, options)).status).toBe(403);
   });
 

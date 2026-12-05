@@ -30,8 +30,10 @@ const body = z.strictObject({
 
 // Identity details for You, drawn from this request's verified session.
 export const GET = route({}, async (ctx) => {
-  const answers = await loadAnswers(ctx.db, ctx.userId);
-  return ok({ email: ctx.email, periods_available: periodsAvailable(answers) });
+  if (new URL(ctx.req.url).searchParams.get("periods") === "1") {
+    return ok({ periods_available: periodsAvailable(await loadAnswers(ctx.db, ctx.userId)) });
+  }
+  return ok({ email: ctx.email });
 });
 
 export const PATCH = route({ body, mutation: true }, async (ctx) => {
