@@ -121,7 +121,7 @@ export async function journeySnapshot(db: Db, userId: string, u: UserCtx, now: n
     your_usual: usual,
     records: {
       worth_watching: t.worth_watching.map(slim), examined: t.examined, header: t.header,
-      cycle: cycleView(b.on10, b.extras.cycle, b.view.summaries, u.today),
+      cycle: b.focus.cycleContext ? cycleView([...b.on10, "cycle_context"], b.extras.cycle, b.view.summaries, u.today) : { state: "off" as const },
       medicines: medicineViews(b.extras.medicines, b.extras.medicineChanges, b.view.summaries, u.today),
     },
     tried: exps, experiments_offered: xOn,

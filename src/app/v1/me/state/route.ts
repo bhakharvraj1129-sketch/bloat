@@ -1,3 +1,5 @@
+import { PERIOD_PROFILE_QUESTION } from "@/lib/domain/periods";
+import { periodsAvailable } from "@/server/periods";
 import { ok, route } from "@/server/http";
 import { loadAnswers, loadUser } from "@/server/userdata";
 import { daysView, mealsOn } from "@/server/days";
@@ -91,6 +93,7 @@ export const GET = route({}, async (ctx) => {
     photo_coming_soon: typedReviewRequested() && featureOff("meal_photos"),
     paused: isPaused(ctx.entitlement, ctx.now),
     profile: {
+      gender: answers[PERIOD_PROFILE_QUESTION] ?? null,
       preferred_name: u.profile.preferred_name ?? null,
       // False until D44 adds the column. Profile explains the unavailable editor.
       name_available: "preferred_name" in u.profile, country: u.profile.residence_country, region: u.profile.region, time_zone: u.profile.time_zone, analysis_time_zone: u.profile.analysis_time_zone,
@@ -118,6 +121,7 @@ export const GET = route({}, async (ctx) => {
     weekly_impact_due: weekday(u.today) === 1 && !impact,
     followed: (followed ?? []).map((f) => f.activity_id),
     cycle_context: on10.includes("cycle_context"),
+    periods_available: periodsAvailable(answers),
     health_context: {
       options: on10,
       age_range: typeof answers["ON-14"] === "string" ? answers["ON-14"] : null,

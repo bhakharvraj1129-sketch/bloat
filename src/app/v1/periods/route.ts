@@ -39,7 +39,7 @@ export const GET = route({ feature: "cycle_logging" }, async (ctx) => {
 
 export const POST = route({ feature: "cycle_logging", capability: "recording", body: periodInput, mutation: true }, async (ctx) => {
   const u = await loadUser(ctx.db, ctx.userId, ctx.now);
-  if (!(await periodOptions(ctx)).enabled) throw new ApiError(403, "CAPABILITY_OFF", "Turn on cycle context before logging periods.");
+  if (!(await periodOptions(ctx)).enabled) throw new ApiError(403, "CAPABILITY_OFF", "Period logging is unavailable for this profile.");
   const b = ctx.body;
   checkPeriodDate(b.date, u.today);
   const record: PeriodRecord = {
@@ -50,7 +50,7 @@ export const POST = route({ feature: "cycle_logging", capability: "recording", b
   return commitPeriod(ctx, [...lock, { op: "insert", table: "cycle_events", row: record }], 201, { record });
 });
 
-// This remains available even when the user turns cycle context off.
+// Existing records can still be deliberately deleted if profile visibility changes.
 export const DELETE = route({ mutation: true }, async (ctx) => {
   const u = await loadUser(ctx.db, ctx.userId, ctx.now);
   const lock = await prepareBoundaries(ctx, u, (await periodRecords(ctx, { boundaries: true })).map((r) => r.id), []);

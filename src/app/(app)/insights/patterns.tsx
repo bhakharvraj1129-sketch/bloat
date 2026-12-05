@@ -182,11 +182,11 @@ function PeriodScene() {
       groups: (data?.windows ?? []).map(row => ({ label: { before: "Before", during: "During", after: "After" }[row.key],
         count: row.recorded, value: row.mean, sources: row.dates?.map(date => ({ date })) })),
       empty: data?.state === "ready" ? undefined : data ? "Record complete periods and review days before, during, and after them."
-        : load.data?.enabled ? "Period comparisons are unavailable with your current tracking settings." : "Turn on period tracking to compare recorded periods.",
+        : "A period comparison is currently unavailable.",
       notes: data ? [`${data.uncertainPeriods} periods with uncertain dates · ${data.missingBoundaries} unpaired dates · ${data.excludedOverlap} overlapping days excluded.`,
         ...data.windows.map(row => `${row.key} · ${row.missing} missing scores.`), `Method ${data.method}. These are observations from your diary.`] : [],
     }} />
-    <div className="comparison-links"><Link href={load.data?.enabled ? "/periods" : "/health"}>{load.data?.enabled ? "Open periods" : "Tracking settings"}</Link></div>
+    {load.data?.enabled && <div className="comparison-links"><Link href="/periods">Open periods</Link></div>}
   </>;
 }
 
@@ -217,13 +217,16 @@ function ActionScene() {
 }
 
 export function Patterns({ mealTiming }: { mealTiming: boolean }) {
-  const [tab, setTab] = usePatternHistory<(typeof tabs)[number]>("tab", "Meals");
+  const [storedTab, setTab] = usePatternHistory<(typeof tabs)[number]>("tab", "Meals");
+  const profile = useLoad<{ periods_available: boolean }>("/v1/me/profile");
+  const available = profile.data?.periods_available === true;
+  const tab = storedTab === "Periods" && !available ? "Meals" : storedTab;
   const reduced = useReduceMotion();
   return <Screen title="" bare width="wide">
     <div className="comparison-page">
       <header className="comparison-page-head"><h1>Patterns</h1></header>
       <SelectionPills label="Pattern views" scope="pattern-views" value={tab} select={setTab} appearance="pattern-pills"
-        choices={tabs.map(name => { const Icon = tabIcons[name]; return { value: name, label: name, icon: <Icon size={17} aria-hidden /> }; })} />
+        choices={tabs.filter(name => name !== "Periods" || available).map(name => { const Icon = tabIcons[name]; return { value: name, label: name, icon: <Icon size={17} aria-hidden /> }; })} />
       <m.div key={tab} className="comparison-panel" initial={reduced ? false : { opacity: .5, y: 6 }}
         animate={{ opacity: 1, y: 0 }} transition={reduced ? { duration: 0 } : SELECTION_SPRING}>
         {tab === "Meals" ? <MealScene timing={mealTiming} /> : tab === "Periods" ? <PeriodScene /> : <ActionScene />}

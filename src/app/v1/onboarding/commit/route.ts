@@ -1,3 +1,4 @@
+import { canSeePeriods, PERIOD_PROFILE_QUESTION } from "@/lib/domain/periods";
 import { z } from "zod";
 import { ApiError, route } from "@/server/http";
 import type { Op } from "@/server/db";
@@ -7,7 +8,7 @@ import { checkAnswer, country as countryCfg, COUNTRIES, optionValues, PRO_ACTIVI
 import { isValidZone } from "@/lib/time";
 import { CONSENT_VERSION, HELP_PAGE_VERSION } from "@/lib/wording";
 
-const ONBOARDING_IDS = ["ON-03", "ON-04", "ON-05", "ON-06", "ON-07", "ON-08", "ON-09", "ON-10", "ON-11", "ON-12", "ON-14", "ON-15", "ON-16"];
+const ONBOARDING_IDS = ["ON-03", "ON-04", "ON-05", "ON-06", "ON-07", "ON-08", "ON-09", "ON-10", "ON-11", "ON-12", "ON-14", "ON-15", "ON-16", PERIOD_PROFILE_QUESTION];
 
 const body = z.strictObject({
   age_18_or_older: z.enum(["yes", "no"]),
@@ -70,10 +71,11 @@ export const POST = route({ body, mutation: true }, async (ctx) => {
       row: { question_id: a.question_id, question_version: question(a.question_id).version ?? REGISTRY_VERSION, value: skipped ? null : a.value, status: skipped ? "skipped" : "answered", answered_at: a.answered_at },
     });
   }
-  const on10 = (b.answers.find((a) => a.question_id === "ON-10")?.value as string[] | undefined) ?? [];
+  const gender = b.answers.find((answer) => answer.question_id === PERIOD_PROFILE_QUESTION && !answer.skipped)?.value;
+  const showPeriods = canSeePeriods({ [PERIOD_PROFILE_QUESTION]: gender });
   const on16 = (profile.goals as string[]) ?? [];
-  if (on16.includes("whether_my_cycle_plays_a_part") && !on10.includes("cycle_context")) {
-    throw new ApiError(422, "VALIDATION", "That goal needs cycle context to be on.");
+  if (on16.includes("whether_my_cycle_plays_a_part") && !showPeriods) {
+    throw new ApiError(422, "VALIDATION", "That goal is available when Periods is shown in your profile.");
   }
   ops.push({ op: "insert", table: "profiles", row: profile });
   ops.push({ op: "insert", table: "zone_periods", row: { effective_from: "1970-01-01", zone: b.time_zone } });

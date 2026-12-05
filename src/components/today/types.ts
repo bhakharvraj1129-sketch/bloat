@@ -7,6 +7,7 @@ export type State = {
   unavailable?: string[];
   paused: boolean;
   profile: {
+    gender?: string | null;
     preferred_name?: string | null; name_available?: boolean; country: string; region?: string | null; time_zone: string; analysis_time_zone: string; units: "us" | "metric"; date_format: "MM/DD" | "DD/MM";
     logging_mode: "full" | "keep_an_eye"; watched_groups: string[]; goals: string[]; cuisines: string[]; food_preferences?: string[];
     keep_meal_photos: boolean; hide_charts: boolean; revision: number;
@@ -25,6 +26,7 @@ export type State = {
   weekly_impact_due: boolean;
   followed: string[];
   cycle_context: boolean;
+  periods_available?: boolean;
   health_context?: { options: string[]; age_range: string | null; cycle_stage: string | null };
   progress: { days_logged: number; confirmed_days: number; confirmed_needed: number };
   week: Array<{ date: string; logged: boolean; future: boolean }>;

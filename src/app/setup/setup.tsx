@@ -1,4 +1,5 @@
 "use client";
+import { canSeePeriods, PERIOD_PROFILE_QUESTION } from "@/lib/domain/periods";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useRef, useState } from "react";
@@ -95,7 +96,7 @@ export function Setup() {
 
   const set = (id: string) => (value: string | string[] | null) => setAnswers((a) => ({ ...a, [id]: { value, at: new Date().toISOString() } }));
   const val = (id: string) => answers[id]?.value ?? null;
-  const on10 = (val("ON-10") as string[] | null) ?? [];
+  const showPeriods = canSeePeriods({ [PERIOD_PROFILE_QUESTION]: val(PERIOD_PROFILE_QUESTION) });
   const cuisines = (val("ON-04") as string[] | null) ?? [];
   const cuisineOrder = useMemo(() => (country === "IN" ? ["south_asian"] : ["north_american"]), [country]);
   const subOptions = ((question("ON-04").subcuisines?.south_asian as Array<{ value: string; label: string }> | undefined) ?? []);
@@ -103,15 +104,20 @@ export function Setup() {
 
   async function finish() {
     const now = new Date().toISOString();
-    const ids = ["ON-04", "ON-05", "ON-06", "ON-07", "ON-08", "ON-09", "ON-10", "ON-11", "ON-12", "ON-14", "ON-15", "ON-16"];
+    const ids = ["ON-04", "ON-05", "ON-06", "ON-07", "ON-08", "ON-09", "ON-10", "ON-11", "ON-12", "ON-14", "ON-15", "ON-16", PERIOD_PROFILE_QUESTION];
+    const goalAnswer = answers["ON-16"];
+    const eligible: Record<string, Answer | undefined> = showPeriods ? answers : {
+      ...answers, "ON-15": undefined,
+      "ON-16": goalAnswer && { ...goalAnswer, value: (goalAnswer.value as string[] | null)?.filter(goal => goal !== "whether_my_cycle_plays_a_part") ?? null },
+    };
     const out = await save.run("POST", "/v1/onboarding/commit", {
       age_18_or_older: "yes", country, region: region || undefined, time_zone: zone, units,
       help: help.current, consents: CONSENTS.filter(([t]) => ticks[t]).map(([t]) => t),
       // A question that was not answered is sent as skipped: it stays unknown.
-      answers: ids.map((id) => (answers[id]?.value != null ? { question_id: id, value: answers[id]!.value, answered_at: answers[id]!.at } : { question_id: id, skipped: true, answered_at: now })),
+      answers: ids.map((id) => (eligible[id]?.value != null ? { question_id: id, value: eligible[id]!.value, answered_at: eligible[id]!.at } : { question_id: id, skipped: true, answered_at: now })),
       subcuisines: cuisines.includes("south_asian") ? subcuisines : [],
       medicines: val("ON-09") === "yes_add_names" ? meds : [],
-      followed,
+      followed: showPeriods ? followed : followed.filter(id => id !== "ACT-16"),
     });
     if (out) { clearPre(); router.replace("/today"); }
   }
@@ -222,15 +228,16 @@ export function Setup() {
               </div>
             )}
           </Card>
-          <Card><QuestionField id="ON-10" value={val("ON-10")} onChange={set("ON-10")} hide={["skip"]} /></Card>
+          <Card><QuestionField id={PERIOD_PROFILE_QUESTION} value={val(PERIOD_PROFILE_QUESTION)} onChange={set(PERIOD_PROFILE_QUESTION)} /></Card>
+          <Card><QuestionField id="ON-10" value={val("ON-10")} onChange={set("ON-10")} hide={["skip", "cycle_context"]} /></Card>
           <Card><QuestionField id="ON-14" value={val("ON-14")} onChange={set("ON-14")} /></Card>
-          <Card><QuestionField id="ON-15" value={val("ON-15")} onChange={set("ON-15")} /></Card>
+          {showPeriods && <Card><QuestionField id="ON-15" value={val("ON-15")} onChange={set("ON-15")} /></Card>}
         </>
       )}
 
       {step === 6 && (
         <>
-          <QuestionField id="ON-16" value={val("ON-16")} onChange={set("ON-16")} optionFilter={(o) => o.value !== "whether_my_cycle_plays_a_part" || on10.includes("cycle_context")} />
+          <QuestionField id="ON-16" value={val("ON-16")} onChange={set("ON-16")} optionFilter={(o) => o.value !== "whether_my_cycle_plays_a_part" || showPeriods} />
         </>
       )}
 
@@ -242,7 +249,7 @@ export function Setup() {
             <div key={group} className="flex flex-col gap-2">
               <Label>{name}</Label>
               <div className="flex flex-wrap gap-2">
-                {activities.filter((a) => a.group === group && (a.id !== "ACT-16" || on10.includes("cycle_context"))).map((a) => {
+                {activities.filter((a) => a.group === group && (a.id !== "ACT-16" || showPeriods)).map((a) => {
                   const pro = PRO_ACTIVITY_IDS.has(a.id);
                   const on = followed.includes(a.id);
                   return pro ? (

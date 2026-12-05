@@ -12,7 +12,7 @@ export const GET = route({ feature: "charts" }, async (ctx) => {
   return ok({
     seven_day_average: sevenDayAverage(b.view.summaries.filter((s) => s.date < u.today).slice(-7)),
     your_usual: await usualOf(ctx.db, ctx.userId, u, b),
-    your_cycle: cycleView(b.on10, b.extras.cycle, b.view.summaries, u.today),
+    your_cycle: b.focus.cycleContext ? cycleView([...b.on10, "cycle_context"], b.extras.cycle, b.view.summaries, u.today) : { state: "off" as const },
     medicines: medicineViews(b.extras.medicines, b.extras.medicineChanges, b.view.summaries, u.today),
     weekly: weeklyAverages(b.view.summaries, u.today),
     context: contextOf(b), focus: focusOf(b, t).cards,

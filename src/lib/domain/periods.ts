@@ -1,6 +1,19 @@
 import { addDays } from "@/lib/time";
 import type { CycleEvent } from "./types";
 
+// Stored as an optional profile answer. Legacy health context is never a proxy for this choice.
+export const PERIOD_PROFILE_QUESTION = "PROFILE-GENDER";
+export const PROFILE_GENDER_OPTIONS = [
+  { value: "woman", label: "Woman" },
+  { value: "man", label: "Man" },
+  { value: "another_identity", label: "Another identity" },
+  { value: "prefer_not_to_say", label: "Prefer not to say" },
+] as const;
+
+export function canSeePeriods(answers: Readonly<Record<string, unknown>>): boolean {
+  return answers[PERIOD_PROFILE_QUESTION] === "woman";
+}
+
 export const PERIOD_OBSERVATIONS = {
   cramps: "Cramps", digestive: "Digestive discomfort", mood: "Low mood",
   sleep: "Sleep difficulty", energy: "Low energy",

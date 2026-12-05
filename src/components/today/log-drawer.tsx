@@ -1,7 +1,6 @@
 "use client";
 
 import Link from "next/link";
-import { useRouter } from "next/navigation";
 import { sheetsSettled } from "@/lib/client/nav";
 import { useState } from "react";
 import { Droplets } from "lucide-react";
@@ -21,7 +20,6 @@ import { MealSheet } from "./meal";
 import type { State } from "./types";
 
 export function LogDrawer({ kind, date, close }: { kind: LogKind; date: string | null; close: () => void }) {
-  const router = useRouter();
   const [step, setStep] = useState(kind);
   const session = useLoad<State>("/v1/me/state");
   const state = session.data;
@@ -50,6 +48,7 @@ export function LogDrawer({ kind, date, close }: { kind: LogKind; date: string |
     options.push(["bowel", "Bowel movement", "bowel"]);
     if (!off.has("exercise_log")) options.push(["move", "Exercise", "exercise"]);
   }
+  const periodHref = past ? `/periods?date=${past}` : "/periods";
   const resolved = state?.onboarded && (!past || entryDay);
   const formProps = state && { state, entryDay, open: true, onOpenChange: dismiss, onSaved: () => saved() };
 
@@ -71,11 +70,11 @@ export function LogDrawer({ kind, date, close }: { kind: LogKind; date: string |
             className="flex min-h-16 min-w-0 select-none items-center gap-2 rounded-md border border-line bg-subtle p-3 text-left font-semibold text-ink hover:border-control hover:bg-surface">
             <CatTile cat={cat} />{label}
           </m.button>)}
-          {!past && state.cycle_context && !off.has("cycle_logging") && <Link href="/periods" onNavigate={event => {
+          {state.periods_available && <Link href={periodHref} onNavigate={event => {
             event.preventDefault();
             if (none.saving) return;
             close();
-            void sheetsSettled().then(() => router.push("/periods"));
+            void sheetsSettled().then(() => window.location.assign(new URL(periodHref, window.location.origin)));
           }} data-press
             className="flex min-h-16 min-w-0 items-center gap-2 rounded-md border border-line bg-subtle p-3 font-semibold text-ink no-underline">
             <span className="grid size-11 shrink-0 place-items-center rounded-sm bg-pattern-tint text-pattern"><Droplets size={20} aria-hidden /></span>Period

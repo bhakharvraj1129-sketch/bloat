@@ -8,7 +8,7 @@ async function request(page: Page, method: string, path: string, data?: unknown)
   return page.request.fetch(path, { method, data, headers: { "Idempotency-Key": crypto.randomUUID() } });
 }
 
-async function account(context: BrowserContext, pro = false, cycle = false) {
+async function account(context: BrowserContext, pro = false, gender: "woman" | "man" | null = null) {
   const page = await context.newPage();
   const email = `mobile-review-${crypto.randomUUID()}@example.com`;
   await page.goto("/");
@@ -16,7 +16,7 @@ async function account(context: BrowserContext, pro = false, cycle = false) {
   expect((await request(page, "POST", "/v1/onboarding/commit", {
     age_18_or_older: "yes", country: "US", time_zone: "America/New_York", units: "us",
     help: { viewed_at: new Date().toISOString(), page_version: "nhs-bloating-2026-11-07" },
-    consents: ["terms_privacy", "health_data", "wellness_ack"], answers: cycle ? [{ question_id: "ON-10", value: ["cycle_context"], answered_at: new Date().toISOString() }] : [], medicines: [], followed: [],
+    consents: ["terms_privacy", "health_data", "wellness_ack"], answers: gender ? [{ question_id: "PROFILE-GENDER", value: gender, answered_at: new Date().toISOString() }] : [], medicines: [], followed: [],
   })).status()).toBe(201);
   if (pro) expect((await request(page, "POST", "/v1/billing/mock-purchase", { interval: "three_month" })).ok()).toBe(true);
   return { page, email };
@@ -235,7 +235,7 @@ test("Camera and picker inputs preview files and a failed photo check keeps manu
 });
 
 test("Period calendar supports touch viewport, keyboard date selection and historical correction", async ({ context }) => {
-  const { page } = await account(context, true, true);
+  const { page } = await account(context, true, "woman");
   await page.emulateMedia({ reducedMotion: "reduce" });
   await page.goto("/periods");
   await page.getByRole("button", { name: "Previous month" }).click();
@@ -438,4 +438,54 @@ test("the diary preserves the selected day through a historical meal save, detai
   await page.reload();
   await expect(diary.getByText("Fictional tomato soup")).toBeVisible();
   await expect(page).toHaveURL(new RegExp(`date=${date}$`));
+});
+
+
+for (const pro of [false, true]) {
+  test(`Periods follow the self-reported profile on ${pro ? "Pro" : "Free"}`, async ({ context }) => {
+    const { page } = await account(context, pro, "woman");
+    await page.goto("/insights");
+    const views = page.getByRole("group", { name: "Pattern views" });
+    await views.getByRole("button", { name: "Periods", exact: true }).click();
+    await expect(page.getByText("Not enough records yet", { exact: true })).toBeVisible();
+    await page.getByRole("button", { name: "Log something", exact: true }).click();
+    await page.getByRole("link", { name: "Period", exact: true }).click();
+    await expect(page).toHaveURL(/\/periods$/);
+
+    const today = (await (await request(page, "GET", "/v1/me/state")).json()).today.date;
+    expect((await request(page, "POST", "/v1/periods", { kind: "daily", date: today, precision: "exact", flow: "light" })).status()).toBe(201);
+
+    const choice = page.getByLabel("Gender (optional)");
+    await page.goto("/me/profile");
+    await expect(choice).toHaveValue("woman");
+    const changed = page.waitForResponse(response => response.url().endsWith("/v1/me/profile") && response.request().method() === "PATCH");
+    await choice.selectOption("man");
+    expect((await changed).ok()).toBe(true);
+    await expect(choice).toHaveValue("man");
+    await page.goto("/periods");
+    await expect(page).toHaveURL(/\/insights$/);
+    await expect(views.getByRole("button", { name: "Periods", exact: true })).toHaveCount(0);
+    await page.getByRole("button", { name: "Log something", exact: true }).click();
+    await expect(page.getByRole("dialog").getByRole("button", { name: "Meal", exact: true })).toBeVisible();
+    await expect(page.getByRole("link", { name: "Period", exact: true })).toHaveCount(0);
+    await page.goto("/health");
+    await expect(page.getByRole("link", { name: "Period records" })).toHaveCount(0);
+
+    expect((await request(page, "PATCH", "/v1/me/profile", { answers: { "PROFILE-GENDER": "woman" } })).ok()).toBe(true);
+    await page.goto("/periods");
+    await expect(page.getByRole("button", { name: /Edit daily observations.*Light/i })).toBeVisible();
+  });
+}
+
+test("A missing choice stays hidden even with legacy cycle context", async ({ context }) => {
+  const { page } = await account(context);
+  expect((await request(page, "PATCH", "/v1/me/profile", { answers: { "ON-10": ["cycle_context"] } })).ok()).toBe(true);
+  await page.goto("/periods");
+  await expect(page).toHaveURL(/\/insights$/);
+  await expect(page.getByRole("button", { name: "Periods", exact: true })).toHaveCount(0);
+  await page.getByRole("button", { name: "Log something", exact: true }).click();
+  await expect(page.getByRole("dialog").getByRole("button", { name: "Meal", exact: true })).toBeVisible();
+  await expect(page.getByRole("link", { name: "Period", exact: true })).toHaveCount(0);
+  await page.goto("/me/profile");
+  await expect(page.getByLabel("Gender (optional)")).toHaveValue("");
 });

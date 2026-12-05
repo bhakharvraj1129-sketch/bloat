@@ -138,16 +138,16 @@ describe("Slice A: Bloat Score and morning review (plan A09)", () => {
     expect(data).toHaveLength(0);
   });
 
-  it("Q164 period logging is refused without the ON-10 cycle-context opt-in, and works with it", async () => {
+  it("Period logging requires an explicit Woman profile choice", async () => {
     const off = await onboarded();
     const r = await call(off, "PUT", `/v1/days/${D}/activities`, { cycle: [{ kind: "start", date: D, precision: "exact" }] }, { now: at(D, "18:00", NY) });
     expect(r.status).toBe(403);
     const state = await call(off, "GET", "/v1/me/state", undefined, { now: at(D, "18:00", NY) });
-    expect(state.body.cycle_context).toBe(false);
-    const on = await onboarded("US", { answers: [{ question_id: "ON-10", value: ["cycle_context"], answered_at: new Date().toISOString() }] });
+    expect(state.body.periods_available).toBe(false);
+    const on = await onboarded("US", { answers: [{ question_id: "PROFILE-GENDER", value: "woman", answered_at: new Date().toISOString() }] });
     const ok = await call(on, "PUT", `/v1/days/${D}/activities`, { cycle: [{ kind: "start", date: D, precision: "exact" }] }, { now: at(D, "18:00", NY) });
     expect(ok.status).toBe(200);
-    expect((await call(on, "GET", "/v1/me/state", undefined, { now: at(D, "18:00", NY) })).body.cycle_context).toBe(true);
+    expect((await call(on, "GET", "/v1/me/state", undefined, { now: at(D, "18:00", NY) })).body.periods_available).toBe(true);
   });
 
   it("Q170 weekly impact answered on Monday is saved for the previous week and not asked again that week", async () => {

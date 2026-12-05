@@ -1,4 +1,5 @@
 "use client";
+import { PERIOD_PROFILE_QUESTION, PROFILE_GENDER_OPTIONS } from "@/lib/domain/periods";
 import { savedToast } from "@/lib/client/feedback";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -222,6 +223,14 @@ export function Me({ section = "menu", testMode = false, passwordSignIn = false 
           {s.profile.country === "IN" && <PinField region={shown("region") ?? null} onPlace={(place) => { if (!profile.saving && profile.state !== "unknown") patch({ region: place.state }); }} />}
           <RegionSelect country={s.profile.country as Country} value={shown("region") ?? ""} onChange={(v) => { if (!profile.saving && profile.state !== "unknown") patch({ region: v || null }); }} />
           {switchStatus(["region"])}
+          <Field label="Gender (optional)">
+            <select className={inputClass} value={s.profile.gender ?? ""} disabled={profile.saving || profile.state === "unknown"}
+              onChange={(event) => void patch({ answers: { [PERIOD_PROFILE_QUESTION]: event.target.value || null } })}>
+              <option value="">Not specified</option>
+              {PROFILE_GENDER_OPTIONS.map(({ value, label }) => <option key={value} value={value}>{label}</option>)}
+            </select>
+          </Field>
+          {switchStatus(["answers"])}
       </section>
       <section className="journal-section flex flex-col gap-3" aria-labelledby="sign-in-management">
         <h2 id="sign-in-management" className="t-section">Sign-in management</h2>
@@ -293,7 +302,7 @@ export function Me({ section = "menu", testMode = false, passwordSignIn = false 
         </Card>
       </>}
       {section === "health" && <>
-        {!(s.unavailable ?? []).includes("cycle_logging") && <Card className="px-4 py-1"><Row href="/periods" title="Period records" text={s.cycle_context ? "On" : "Off"} /></Card>}
+        {s.periods_available && <Card className="px-4 py-1"><Row href="/periods" title="Period records" /></Card>}
       <section className="flex flex-col gap-2" aria-labelledby="meds">
         <Label id="meds" heading>Medicines and supplements</Label>
         <Card className="flex flex-col gap-3">
@@ -581,7 +590,7 @@ function GoalSheet({ s, onClose, onSaved }: { s: State; onClose: () => void; onS
   const save = useSave();
   return (
     <Sheet open onOpenChange={(o) => { if (!o) onClose(); }} title="Your goal">
-      <QuestionField id="ON-16" value={goals} onChange={(v) => setGoals(v as string[] | null)} optionFilter={(o) => o.value !== "whether_my_cycle_plays_a_part" || s.cycle_context} />
+      <QuestionField id="ON-16" value={goals} onChange={(v) => setGoals(v as string[] | null)} optionFilter={(o) => o.value !== "whether_my_cycle_plays_a_part" || s.periods_available === true} />
       <Caption>This only changes the order things appear in. It never changes a rule, a threshold or a past result.</Caption>
       <SaveStatus state={save.state} error={save.error} />
       <Button disabled={save.saving} onClick={async () => { const ok = await save.run("PATCH", "/v1/me/profile", { goals: goals ?? [] }); if (ok) onSaved(); }}>{save.saving ? "Saving…" : "Save"}</Button>
@@ -614,7 +623,7 @@ function ContextSheet({ context, onClose, onSaved }: { context: State["health_co
   const save = useSave();
   return (
     <Sheet open onOpenChange={(o) => { if (!o) onClose(); }} title="Optional context">
-      <QuestionField id="ON-10" value={on10} onChange={(v) => { setOn10(v as string[] | null); setTouched((t) => ({ ...t, "ON-10": true })); }} hide={["skip"]} />
+      <QuestionField id="ON-10" value={on10} onChange={(v) => { setOn10(v as string[] | null); setTouched((t) => ({ ...t, "ON-10": true })); }} hide={["skip", "cycle_context"]} />
       <QuestionField id="ON-14" value={on14} onChange={(v) => { setOn14(v as string | null); setTouched((t) => ({ ...t, "ON-14": true })); }} />
       <QuestionField id="ON-15" value={on15} onChange={(v) => { setOn15(v as string | null); setTouched((t) => ({ ...t, "ON-15": true })); }} />
       <SaveStatus state={save.state} error={save.error} />

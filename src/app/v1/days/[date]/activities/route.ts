@@ -1,10 +1,10 @@
 import { z } from "zod";
 import { ApiError, route } from "@/server/http";
-import { loadAnswers, loadUser } from "@/server/userdata";
+import { loadUser } from "@/server/userdata";
 import type { Op } from "@/server/db";
 import { activity, PRO_ACTIVITY_IDS } from "@/lib/registry";
 import { diffDays, isDate, zoneForDate } from "@/lib/time";
-import { commitPeriod, periodCorrection, periodRecords } from "@/server/periods";
+import { commitPeriod, periodCorrection, periodOptions, periodRecords } from "@/server/periods";
 import { staleReportOps } from "@/server/meals";
 
 const body = z.strictObject({
@@ -38,10 +38,7 @@ export const PUT = route({ capability: "recording", body, mutation: true, featur
   // Removing a habit corrects the day: stored reports covering it are flagged and their share links revoked.
   if (ctx.body.remove.length) ops.push(...(await staleReportOps(ctx.db, ctx.userId, date)));
   if (ctx.body.cycle.length) {
-    // CY-01 / CY-02 are visible only after the ON-10 cycle-context opt-in.
-    const answers = await loadAnswers(ctx.db, ctx.userId);
-    const on10 = (answers["ON-10"] as string[] | undefined) ?? [];
-    if (!on10.includes("cycle_context")) throw new ApiError(403, "CAPABILITY_OFF", "Period logging is off. Turn on cycle context in You first.");
+    if (!(await periodOptions(ctx)).enabled) throw new ApiError(403, "CAPABILITY_OFF", "Period logging is unavailable for this profile.");
     const current = await periodRecords(ctx, { boundaries: true });
     const corrected: string[] = [];
     ops.unshift({ op: "update", table: "profiles", match: { revision: u.profile.revision }, set: { revision: u.profile.revision + 1 }, require: true });

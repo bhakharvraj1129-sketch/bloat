@@ -1,10 +1,11 @@
 import "server-only";
 import { z } from "zod";
-import { PERIOD_FLOW, PERIOD_LEVELS, PERIOD_OBSERVATIONS, periodPairs, type PeriodRecord } from "@/lib/domain/periods";
+import { canSeePeriods, PERIOD_FLOW, PERIOD_LEVELS, PERIOD_OBSERVATIONS, periodPairs, type PeriodRecord } from "@/lib/domain/periods";
 import { addDays, diffDays, isDate } from "@/lib/time";
 import { ApiError, type Ctx, type Result } from "./http";
 import { DbError, type Op } from "./db";
 import { loadAnswers, type UserCtx } from "./userdata";
+import { featureOff } from "./availability";
 import { staleReportOps } from "./meals";
 
 const observations = z.partialRecord(z.enum(Object.keys(PERIOD_OBSERVATIONS) as [keyof typeof PERIOD_OBSERVATIONS, ...(keyof typeof PERIOD_OBSERVATIONS)[]]), z.enum(PERIOD_LEVELS));
@@ -19,10 +20,14 @@ export const periodInput = z.strictObject({
   message: "Choose flow or an observation for a daily entry. Start and end marks only need a date.",
 });
 
+export function periodsAvailable(answers: Readonly<Record<string, unknown>>) {
+  return canSeePeriods(answers) && !featureOff("cycle_logging");
+}
+
 export async function periodOptions(ctx: Pick<Ctx<unknown>, "db" | "userId">) {
   const answers = await loadAnswers(ctx.db, ctx.userId);
   const context = (answers["ON-10"] ?? []) as string[];
-  return { enabled: context.includes("cycle_context"), trackingOnly: context.includes("perimenopause_or_menopause") };
+  return { enabled: periodsAvailable(answers), trackingOnly: context.includes("perimenopause_or_menopause") };
 }
 
 export async function periodRecords(ctx: Pick<Ctx<unknown>, "db" | "userId">, options: { from?: string; to?: string; boundaries?: boolean } = {}): Promise<PeriodRecord[]> {

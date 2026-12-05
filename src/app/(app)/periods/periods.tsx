@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { PERIOD_FLOW, PERIOD_LEVELS, PERIOD_OBSERVATIONS, type PeriodRecord, type comparePeriods } from "@/lib/domain/periods";
-import { addDays, diffDays, formatDate } from "@/lib/time";
+import { addDays, diffDays, formatDate, isDate } from "@/lib/time";
 import { api } from "@/lib/client/api";
 import { useDateRail } from "@/lib/client/date-rail";
 import { useLoad, useSave } from "@/lib/client/hooks";
@@ -114,8 +114,8 @@ function RecordForm({ date, today, kind, record, done }: {
   </Card>;
 }
 
-export function Periods() {
-  const [picked, setPicked] = useState("");
+export function Periods({ initialDate }: { initialDate: string }) {
+  const [picked, setPicked] = useState(isDate(initialDate) ? initialDate : "");
   const [compare, setCompare] = useState(false);
   const [edit, setEdit] = useState<{ kind: PeriodRecord["kind"]; record?: PeriodRecord } | null>(null);
   const [erase, setErase] = useState(false);
@@ -124,8 +124,8 @@ export function Periods() {
   const requested = picked ? `month=${picked.slice(0, 7)}&` : "";
   const load = useLoad<Data>(`/v1/periods?${requested}compare=${compare ? "1" : "0"}`);
   const data = load.data;
-  if (load.error) return <Screen title="Periods" back="/health"><ErrorState error={load.error} onRetry={load.reload} /></Screen>;
-  if (!data) return <Screen title="Periods" back="/health"><Loading /></Screen>;
+  if (load.error) return <Screen title="Periods" back="/insights"><ErrorState error={load.error} onRetry={load.reload} /></Screen>;
+  if (!data) return <Screen title="Periods" back="/insights"><Loading /></Screen>;
   const day = picked || data.today;
   const month = day.slice(0, 7);
   const choose = (date: string) => { setPicked(date); setEdit(null); };
@@ -137,7 +137,7 @@ export function Periods() {
   const earliest = addDays(data.today, -3650);
   const result = data.comparison;
 
-  return <Screen title="Periods" back="/health">
+  return <Screen title="Periods" back="/insights">
     {data.enabled ? <>
       <section className="journal-focus-area" aria-label="Choose a period date">
         <h2 className="t-title">Recorded dates</h2>
@@ -170,7 +170,7 @@ export function Periods() {
       <section className="journal-focus-area">
         <h2 className="t-title">Period and digestion</h2>
         {!compare && <Button variant="secondary" onClick={() => setCompare(true)}>Compare recorded days</Button>}
-        {compare && !result && <Caption>This comparison needs Pro and recorded dates.</Caption>}
+        {compare && !result && <Caption>A period comparison is currently unavailable.</Caption>}
         {result && <>
           <p className="t-body-strong">{result.state === "ready" ? `Digestive scores across ${result.usableCycles} recorded periods` : "Not enough comparable periods yet"}</p>
           <Caption>{result.from} to {result.to} · {result.usableCycles} complete periods with scores in each window</Caption>
@@ -197,7 +197,7 @@ export function Periods() {
           setMessage("Period records downloaded.");
         } catch { setMessage("Couldn’t export period records. Try again."); }
       }}>Export period records</Button>
-    </> : <Card className="flex flex-col gap-2"><p>Period tracking is off.</p><Link href="/health" className="font-semibold">Manage cycle context in Health background</Link></Card>}
+    </> : null}
     {message && <p role="status">{message}</p>}
     <Card className="flex flex-col gap-2">
       {erase ? <>

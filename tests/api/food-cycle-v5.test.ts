@@ -3,9 +3,26 @@ import { randomUUID } from "node:crypto";
 import { asUser, at, call, exact, onboarded, proUser } from "./helpers";
 
 const now = at("2026-11-29", "12:00", "-05:00");
-const cycle = { answers: [{ question_id: "ON-10", value: ["cycle_context"], answered_at: now }] };
+const cycle = { answers: [{ question_id: "PROFILE-GENDER", value: "woman", answered_at: now }] };
 
 describe("Meal and period records v5", () => {
+  it.each(["free", "pro"] as const)("uses the explicit profile choice on a new %s account", async (plan) => {
+    const answer = (value: string) => ({ question_id: "PROFILE-GENDER", value, answered_at: now });
+    const make = plan === "pro" ? proUser : onboarded;
+    const [woman, man] = await Promise.all([
+      make("US", { answers: [answer("woman")] }),
+      make("US", { answers: [answer("man"), { question_id: "ON-10", value: ["cycle_context"], answered_at: now }] }),
+    ]);
+    const options = { now };
+    expect((await call(woman, "GET", "/v1/me/state", undefined, options)).body).toMatchObject({ plan, periods_available: true });
+    expect((await call(woman, "GET", "/v1/periods?compare=1", undefined, options)).body).toMatchObject({
+      enabled: true, records: [], comparison: { state: "not_enough", completedPeriods: 0 },
+    });
+    expect((await call(man, "GET", "/v1/me/state", undefined, options)).body).toMatchObject({ plan, periods_available: false });
+    expect((await call(man, "GET", "/v1/periods?compare=1", undefined, options)).body).toMatchObject({ enabled: false, records: [], comparison: null });
+    expect((await call(man, "POST", "/v1/periods", { kind: "start", date: "2026-11-28", precision: "exact" }, options)).status).toBe(403);
+  });
+
   it("creates, corrects, exports and deletes private period rows, with revisions and orphan protection", async () => {
     const [owner, stranger, optedOut] = await Promise.all([proUser("US", cycle), onboarded("US", cycle), onboarded()]);
     const opts = { now };

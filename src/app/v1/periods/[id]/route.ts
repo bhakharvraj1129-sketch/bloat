@@ -17,7 +17,7 @@ async function currentPeriod(ctx: Ctx<unknown>): Promise<PeriodRecord> {
 
 export const PATCH = route({ feature: "cycle_logging", body: periodInput, mutation: true }, async (ctx) => {
   const u = await loadUser(ctx.db, ctx.userId, ctx.now);
-  if (!(await periodOptions(ctx)).enabled) throw new ApiError(403, "CAPABILITY_OFF", "Turn on cycle context before editing periods.");
+  if (!(await periodOptions(ctx)).enabled) throw new ApiError(403, "CAPABILITY_OFF", "Period editing is unavailable for this profile.");
   const current = await currentPeriod(ctx);
   const { kind, date, precision, flow, observations } = ctx.body;
   checkPeriodDate(date, u.today);

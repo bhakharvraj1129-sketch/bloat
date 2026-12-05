@@ -80,7 +80,7 @@ export function ActivitySheet({ open, onOpenChange, state, onSaved, onExercise, 
         </div>
       ))}
       {picked.includes("ACT-24") && <Field label="Tea or coffee: how many cups? (optional)"><input className={inputClass} inputMode="numeric" value={cups} onChange={(e) => setCups(e.target.value.replace(/\D/g, ""))} /></Field>}
-      {state.cycle_context && (
+      {state.periods_available && (
         <div className="flex flex-col gap-2">
           <Label>Period</Label>
           <div className="flex flex-wrap gap-2">

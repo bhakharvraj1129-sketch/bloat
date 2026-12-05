@@ -6,6 +6,8 @@ import { ifMatch } from "@/server/schemas";
 import type { Op } from "@/server/db";
 import { addDays, isValidZone, localDate } from "@/lib/time";
 import { checkAnswer, question, REGISTRY_VERSION } from "@/lib/registry";
+import { PERIOD_PROFILE_QUESTION } from "@/lib/domain/periods";
+import { periodsAvailable } from "@/server/periods";
 import { regionName } from "@/lib/regions";
 
 const body = z.strictObject({
@@ -23,11 +25,14 @@ const body = z.strictObject({
   keep_meal_photos: z.boolean().optional(),
   hide_charts: z.boolean().optional(),
   // Optional context answers changeable in You (ON-10, ON-14, ON-15). null deletes the answer.
-  answers: z.partialRecord(z.enum(["ON-10", "ON-14", "ON-15"]), z.unknown()).optional(),
+  answers: z.partialRecord(z.enum(["ON-10", "ON-14", "ON-15", PERIOD_PROFILE_QUESTION]), z.unknown()).optional(),
 });
 
 // Identity details for You, drawn from this request's verified session.
-export const GET = route({}, async (ctx) => ok({ email: ctx.email }));
+export const GET = route({}, async (ctx) => {
+  const answers = await loadAnswers(ctx.db, ctx.userId);
+  return ok({ email: ctx.email, periods_available: periodsAvailable(answers) });
+});
 
 export const PATCH = route({ body, mutation: true }, async (ctx) => {
   const u = await loadUser(ctx.db, ctx.userId, ctx.now);
@@ -62,9 +67,8 @@ export const PATCH = route({ body, mutation: true }, async (ctx) => {
     set[key] = v;
   }
   const answers = await loadAnswers(ctx.db, ctx.userId);
-  const on10 = ((b.answers?.["ON-10"] as string[] | undefined) ?? (answers["ON-10"] as string[] | undefined)) ?? [];
-  if ((b.goals ?? []).includes("whether_my_cycle_plays_a_part") && !on10.includes("cycle_context")) {
-    throw new ApiError(422, "VALIDATION", "That goal needs cycle context to be on.");
+  if ((b.goals ?? []).includes("whether_my_cycle_plays_a_part") && !periodsAvailable({ ...answers, ...b.answers })) {
+    throw new ApiError(422, "VALIDATION", "That goal is available when Periods is shown in your profile.");
   }
   let corrected = false;
   for (const [id, value] of Object.entries(b.answers ?? {})) {
@@ -73,7 +77,7 @@ export const PATCH = route({ body, mutation: true }, async (ctx) => {
       if (!c.ok) throw new ApiError(422, "VALIDATION", c.reason);
     }
     // ON-10, ON-14 and ON-15 appear in the doctor report: changing an earlier answer is a correction.
-    if (answers[id] !== undefined && answers[id] !== null && JSON.stringify(answers[id]) !== JSON.stringify(value)) corrected = true;
+    if (id !== PERIOD_PROFILE_QUESTION && answers[id] !== undefined && answers[id] !== null && JSON.stringify(answers[id]) !== JSON.stringify(value)) corrected = true;
     ops.push({
       op: "insert", table: "question_responses",
       row: { question_id: id, question_version: question(id).version ?? REGISTRY_VERSION, value, status: value === null ? "skipped" : "answered", answered_at: new Date(ctx.now).toISOString() },

@@ -1,6 +1,7 @@
 // The question registry and configuration, loaded only from the JSON files extracted from the
 // Master Plan PDF (v4.3 file names, v4.5 content). Nothing here is re-typed from memory.
 import questionsFile from "@data/Bloat_Questions_v4.3.json";
+import { PERIOD_PROFILE_QUESTION, PROFILE_GENDER_OPTIONS } from "@/lib/domain/periods";
 import configFile from "@data/Bloat_Config_v4.3.json";
 
 export type Option = { value: string; label: string; exclusive?: boolean; plan?: string };
@@ -36,10 +37,15 @@ const OWNER_WORDING: Record<string, { prompt: string; version: string }> = {
   "CN-03": { prompt: "I understand Bloat Buddy is a wellness tracker, not medical advice, and not for emergencies.", version: "4.3-2026-11-27" },
 };
 
+const profileGender: Question = {
+  id: PERIOD_PROFILE_QUESTION, version: "1", prompt: "Gender (optional)", scope: "profile", plan: "all", required: false,
+  input: { type: "single", options: [...PROFILE_GENDER_OPTIONS] },
+};
 export const questions = (questionsFile.questions as unknown as Question[]).map((q) => (OWNER_WORDING[q.id] ? { ...q, ...OWNER_WORDING[q.id] } : q));
 export const config = configFile;
 
 const byId = new Map(questions.map((q) => [q.id, q]));
+byId.set(profileGender.id, profileGender);
 
 export function question(id: string): Question {
   const q = byId.get(id);
