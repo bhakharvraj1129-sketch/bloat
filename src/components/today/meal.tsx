@@ -2,7 +2,8 @@
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { Camera, Lock, Pencil, Plus, Type } from "lucide-react";
-import { Button, Caption, Card, Chip, Field, Label, ProTag, SaveStatus, saveActionLabel, Segmented, Sheet, inputClass } from "@/components/ui";
+import { Button, Caption, Card, Chip, Field, Label, ProTag, SaveStatus, saveActionLabel, Segmented, inputClass } from "@/components/ui";
+import { LogSurface as Sheet } from "./log-surface";
 import { QuestionField } from "@/components/question";
 import { AmbiguousChoice, TimePick, entryTime, timeMissing, type EntryDay, type TimeValue } from "@/components/timepick";
 import { useSave } from "@/lib/client/hooks";
@@ -365,7 +366,7 @@ export function MealSheet({ open, onOpenChange, state, onSaved, entryDay }: Prop
               })}
             </div>
           )}
-          {state.photo_coming_soon && <Caption className="flex items-center gap-2"><Camera size={15} aria-hidden />Photo capture · Coming soon</Caption>}
+          {!photoOn && <Caption className="flex items-center gap-2"><Camera size={15} aria-hidden />Photo capture · Coming soon</Caption>}
           {mode === "manual" && !checkOn && (
             <Label>Food groups by hand</Label>
           )}
@@ -421,7 +422,7 @@ export function MealSheet({ open, onOpenChange, state, onSaved, entryDay }: Prop
           )}
           {!pro && !off.has("ai_ingredient_check") && (
             <div className="flex items-center justify-between gap-2 rounded-[16px] bg-subtle p-4 text-ink-muted">
-              <span className="inline-flex items-center gap-2"><Lock size={18} strokeWidth={1.75} aria-hidden />{state.photo_coming_soon ? "Ingredient check" : "Photo and ingredient check"}</span>
+              <span className="inline-flex items-center gap-2"><Lock size={18} strokeWidth={1.75} aria-hidden />{!photoOn ? "Ingredient check" : "Photo and ingredient check"}</span>
               <Link href="/upgrade" className="inline-flex min-h-11 items-center font-semibold">See Pro<ProTag /></Link>
             </div>
           )}

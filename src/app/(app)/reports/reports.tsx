@@ -4,7 +4,6 @@ import Link from "next/link";
 import { ChevronRight, CalendarDays, FileText, Link2, LockKeyhole } from "lucide-react";
 import { useState } from "react";
 import { Button, Caption, Card, ErrorState, Loading, SaveStatus, Screen } from "@/components/ui";
-import { PatternsNav } from "@/components/patterns-nav";
 import { useLoad, useSave } from "@/lib/client/hooks";
 import type { State } from "@/components/today/types";
 import { formatDate, localDate } from "@/lib/time";
@@ -21,7 +20,7 @@ export function Reports() {
   const profile = state.data?.profile;
 
   return (
-    <Screen title="Reports" tabs={<PatternsNav current="report" />}>
+    <Screen title="Reports">
       {state.error ? <ErrorState error={state.error} onRetry={state.reload} /> : state.loading && !state.data ? <Loading /> : state.data && (
         <section className="report-choices" aria-label="Available reports">
           <Link href={state.data.plan === "pro" ? "/report" : "/upgrade"} className="report-choice" aria-labelledby="weekly-choice" aria-describedby="weekly-choice-detail" data-press>

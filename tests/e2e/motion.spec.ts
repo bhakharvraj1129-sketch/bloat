@@ -31,11 +31,11 @@ test.describe("motion spec", () => {
   test("a pressed button shrinks slightly at once, and the motion tokens stay within 400ms", async ({ context }) => {
     const page = await account(context);
     await page.goto("/today");
-    const button = page.getByRole("button", { name: "Log", exact: true });
+    const button = page.getByRole("button", { name: "Log something", exact: true });
     const box = (await button.boundingBox())!;
     await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
     await page.mouse.down();
-    await expect.poll(() => button.evaluate((el) => getComputedStyle(el).scale), { timeout: 1000 }).toBe("0.97");
+    await expect.poll(() => button.evaluate(el => new DOMMatrix(getComputedStyle(el).transform).a), { timeout: 1000 }).toBeCloseTo(.96, 2);
     await page.mouse.up();
     const tokens = await page.evaluate(() => {
       const st = getComputedStyle(document.documentElement);

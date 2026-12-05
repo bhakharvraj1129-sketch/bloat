@@ -45,7 +45,7 @@ test("Q92, Q61: sign-up shows the help page first, then setup, then Today. Q129:
   await setup(page);
   await expect(page.getByRole("heading", { name: "Bloating now" })).toBeVisible();
   await expect(page.getByText("No bloating entry yet.")).toBeVisible();
-  await expect(page.getByRole("button", { name: "Log bloating", exact: true })).toBeEnabled();
+  await expect(page.getByRole("button", { name: "Log something", exact: true })).toBeEnabled();
   await expect(page.getByRole("navigation", { name: "Main" }).getByRole("link")).toHaveText(["Today", "History", "Patterns", "You"]);
   expect(outside).toEqual([]);
 });
@@ -125,7 +125,7 @@ test("log bloating with a warning sign, update it, end it, add a meal, and see i
   await end.getByRole("button", { name: "Save" }).click();
   await expect(end.getByText("End time not known")).toBeVisible(); // never a made-up end
   await end.getByRole("button", { name: "Done" }).click();
-  await expect(page.getByRole("button", { name: "Log", exact: true })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Log something", exact: true })).toBeVisible();
   const status = page.getByRole("region", { name: "Bloating now" });
   await expect(status.getByText("Episode recorded")).toBeVisible();
   await expect(status.getByText(/Ended at/)).toHaveCount(0); // never invent an end time
@@ -155,7 +155,7 @@ test("log bloating with a warning sign, update it, end it, add a meal, and see i
 test("Q59 core recording works with the keyboard alone, and controls have names and a visible focus ring", async ({ page }) => {
   await signUp(page);
   await setup(page);
-  const main = page.getByRole("button", { name: "Log", exact: true });
+  const main = page.getByRole("button", { name: "Log something", exact: true });
   await page.keyboard.press("Tab"); // keyboard focus shows the ring
   const ring = await page.evaluate(() => { const el = document.activeElement!; const c = getComputedStyle(el); return { style: c.outlineStyle, width: c.outlineWidth }; });
   expect(ring).toEqual({ style: "solid", width: "3px" }); // Silver: 3px ink ring

@@ -51,7 +51,7 @@ async function tabTo(page: Page, target: Locator, max = 80): Promise<number> {
   throw new Error(`Not reachable with Tab or Shift+Tab: ${target}`);
 }
 async function keyboardLog(page: Page, name: string) {
-  await tabTo(page, page.getByRole("button", { name: "Log", exact: true }));
+  await tabTo(page, page.getByRole("button", { name: "Log something", exact: true }));
   await expectRing(page);
   await page.keyboard.press("Enter");
   await tabTo(page, page.getByRole("dialog", { name: "What do you want to log?" }).getByRole("button", { name, exact: true }));
@@ -107,10 +107,10 @@ for (const [label, size] of Object.entries(SIZES)) {
       await page.keyboard.press("Enter");
       await expect(log).toBeHidden({ timeout: 20000 });
       await expect.poll(async () => (await api("GET", "/v1/me/state")).body.open_episode?.current_strength).toBe(5);
-      await expect(page.getByRole("button", { name: "Log", exact: true }), "focus moves to the button that replaced I feel bloated").toBeFocused();
+      await expect(page.getByRole("button", { name: "Log something", exact: true }), "focus moves to the button that replaced I feel bloated").toBeFocused();
 
       // 3. Escape closes a sheet and returns focus to the button that opened it.
-      const addMeal = page.getByRole("button", { name: "Log", exact: true });
+      const addMeal = page.getByRole("button", { name: "Log something", exact: true });
       await keyboardLog(page, "Meal");
       const sheet = page.getByRole("dialog", { name: "Add meal" });
       await expect(sheet).toBeVisible();
@@ -325,7 +325,7 @@ test.describe("focus after a save removes the button that opened the sheet (K1)"
     await tabTo(page, log.getByRole("button", { name: "Save" }));
     await page.keyboard.press("Enter");
     await expect(log).toBeHidden({ timeout: 20000 });
-    await expect(page.getByRole("button", { name: "Log", exact: true })).toBeFocused();
+    await expect(page.getByRole("button", { name: "Log something", exact: true })).toBeFocused();
     await expectRing(page);
     await nextTabContinuesHere(page);
   });
@@ -345,7 +345,7 @@ test.describe("focus after a save removes the button that opened the sheet (K1)"
     await tabTo(page, end.getByRole("button", { name: "Done" }));
     await page.keyboard.press("Enter");
     await expect(page.getByRole("dialog")).toHaveCount(0);
-    await expect(page.getByRole("button", { name: "Log", exact: true })).toBeFocused();
+    await expect(page.getByRole("button", { name: "Log something", exact: true })).toBeFocused();
     await nextTabContinuesHere(page);
   });
 

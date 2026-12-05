@@ -3,15 +3,17 @@ import Link from "next/link";
 import dynamic from "next/dynamic";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
-import { ChevronLeft, Plus, ChevronRight, Droplets } from "lucide-react";
-import { Button, Caption, Card, ErrorState, Loading, SaveStatus, ScoreBadge, Screen, Sheet, cx } from "@/components/ui";
-import { CatTile, type Cat } from "@/components/cat";
+import { ChevronLeft, ChevronRight } from "lucide-react";
+import { Button, Caption, Card, ErrorState, Loading, SaveStatus, ScoreBadge, Screen, cx } from "@/components/ui";
+import { CatTile } from "@/components/cat";
 import { BloatCard } from "@/components/today/bloat-card";
-import { LayoutGroup, animate } from "motion/react";
+import { LayoutGroup } from "motion/react";
 import * as m from "motion/react-m";
 import { useReduceMotion } from "@/lib/client/motion-pref";
 import { savedToast } from "@/lib/client/feedback";
 import { rememberOpener, returnFocus } from "@/lib/client/nav";
+import { highlightDiaryEntry, useDiaryLog, useDiarySave } from "@/lib/client/diary-log";
+import { SELECTION_SPRING } from "@/lib/motion";
 import { useDateRail } from "@/lib/client/date-rail";
 import { useLoad, useNow, useSave } from "@/lib/client/hooks";
 import { addDays, diffDays, formatClock, formatDate, isDate, weekday } from "@/lib/time";
@@ -19,14 +21,6 @@ import type { State } from "@/components/today/types";
 import { question, tagLabel } from "@/lib/registry";
 import type { DayData } from "../day/[date]/day";
 
-const LogBloatingSheet = dynamic(() => import("@/components/today/bloating").then((module) => module.LogBloatingSheet));
-const OngoingSheet = dynamic(() => import("@/components/today/bloating").then((module) => module.OngoingSheet));
-const EndSheet = dynamic(() => import("@/components/today/bloating").then((module) => module.EndSheet));
-const StillHappeningSheet = dynamic(() => import("@/components/today/bloating").then((module) => module.StillHappeningSheet));
-const MealSheet = dynamic(() => import("@/components/today/meal").then((module) => module.MealSheet));
-const ActivitySheet = dynamic(() => import("@/components/today/activity").then((module) => module.ActivitySheet));
-const BowelSheet = dynamic(() => import("@/components/today/activity").then((module) => module.BowelSheet));
-const ExerciseSheet = dynamic(() => import("@/components/today/activity").then((module) => module.ExerciseSheet));
 const DayRibbon = dynamic(() => import("@/components/today/ribbon").then((module) => module.DayRibbon), { loading: () => null });
 const ProToday = dynamic(() => import("@/components/today/pro").then((module) => module.ProToday));
 const DayDetailContent = dynamic(() => import("../day/[date]/day").then((module) => module.DayDetailContent), { loading: () => <Loading what="Loading diary entries" /> });
@@ -34,7 +28,14 @@ const DayDetailContent = dynamic(() => import("../day/[date]/day").then((module)
 function PastDay({ date }: { date: string }) {
   // Start the read as soon as a date is selected, alongside the editor bundle.
   const load = useLoad<DayData>(`/v1/days/${date}`);
-  return <DayDetailContent date={date} load={load} embedded compact />;
+  const selected = load.data?.date === date ? load.data : null;
+  return <>
+    {selected && <p className="past-diary-score">
+      <span>Daily Bloat Score</span>
+      <strong>{selected.score !== null && (selected.status === "CONFIRMED" || selected.status === "LATE") ? `${selected.score} / 10` : "No confirmed score"}</strong>
+    </p>}
+    <DayDetailContent date={date} load={load} embedded compact />
+  </>;
 }
 
 function TodayRibbon({ state }: { state: State }) {
@@ -53,7 +54,6 @@ function TodayRibbon({ state }: { state: State }) {
   );
 }
 
-type SheetName = null | "choose" | "log" | "ongoing" | "end" | "end-earlier" | "still" | "meal" | "activity" | "exercise" | "bowel";
 
 const CONSENT_QUESTION = { health_data: "CN-02", wellness_ack: "CN-03" } as const;
 
@@ -158,7 +158,7 @@ function WeekStrip({ state, selected, select, oldest }: { state: State; selected
                 <Link href={dateHref(date, today.date)} prefetch={false} scroll={false} onNavigate={(event) => { event.preventDefault(); if (date !== selected) select(date); }} data-date={date} aria-label={spoken} aria-current={date === selected ? "date" : undefined} data-press
                   tabIndex={date === selected ? 0 : -1}
                   className="diary-week-date flex w-11 flex-col items-center gap-1 py-1.5 text-ink no-underline focus-visible:outline-offset-[-2px]">
-                  {date === selected && <m.span className="diary-week-marker" layoutId="diary-week-marker" transition={{duration:reduced?0:.2}} aria-hidden/>}
+                  {date === selected && <m.span className="diary-week-marker" layoutId={reduced ? undefined : "diary-week-marker"} transition={SELECTION_SPRING} aria-hidden/>}
                   <span aria-hidden className="text-[0.6875rem] font-semibold text-ink-faint">{WEEKDAY_SHORT[weekday(date)]}</span>
                   <span aria-hidden className={cx("text-[0.875rem] font-semibold tabular", date === selected && "text-brand-text")}>{Number(date.slice(8))}</span>
                   <DayMark d={d} today={isToday} />
@@ -180,48 +180,36 @@ export function Today() {
   const params = useSearchParams();
   const { data: state, error, loading, reload } = useLoad<State>("/v1/me/state");
   const reduced = useReduceMotion();
-  const [arrival,setArrival] = useState<string | null>(null);
-  const [sheet, setSheetState] = useState<SheetName>(null);
-  const [stillDismissed, setStillDismissed] = useState(false);
+  const openLog = useDiaryLog();
+  const stillDismissed = useRef<string | null>(null);
   const [detailsOpen, setDetailsOpen] = useState(false);
-  const [logDate, setLogDate] = useState<string | null>(null);
   const [pastRefresh, setPastRefresh] = useState(0);
-  const entryContext = useLoad<{ date: string; entry_zone: string }>(logDate ? `/v1/days/${logDate}` : null);
-  const setSheet = (s: SheetName) => setSheetState(s);
-  const savedThen = (text: string) => () => { savedToast(text); reload(); if (logDate) setPastRefresh((n) => n + 1); };
-  const none = useSave();
   const wantLog = params.get("log");
+  const requestedDate = params.get("date");
 
-  useEffect(() => { if (state && !state.onboarded) router.replace("/setup"); }, [state, router]);
-  // The log button opens /today?log=1 (Log bloating) or ?log=choose (the chooser). Tidy the address FIRST, then
-  // open: the sheet's own history step then sits on /today, so the phone's Back closes it and the next Back
-  // leaves Today (interface review of 28 Nov 2026).
-  const [logPending, setLogPending] = useState<{ kind: string; date: string | null; href: string } | null>(null);
-  if (wantLog && state?.onboarded && !logPending) {
-    const requestedDate = params.get("date");
-    const date = wantLog === "day" && requestedDate && isDate(requestedDate) && requestedDate < state.today.date && requestedDate >= addDays(state.today.date, -3650) ? requestedDate : null;
-    setLogPending({ kind: wantLog, date, href: dateHref(date ?? state.today.date, state.today.date) });
-  }
-  useEffect(() => { if (wantLog && logPending) router.replace(logPending.href, { scroll: false }); }, [wantLog, logPending, router]);
-  if (!wantLog && logPending && state) {
-    setLogPending(null);
-    setLogDate(logPending.date);
-    setSheetState(logPending.kind === "choose" || logPending.kind === "day" ? "choose" : state.open_episode ? "ongoing" : "log");
-  }
   useEffect(() => {
-    if (!arrival) return;
-    let tries = 0, frame = 0;
-    const reveal = () => {
-      const row = document.querySelector<HTMLElement>("[data-diary-entry='" + CSS.escape(arrival) + "']");
-      if (row) {
-        if (!reduced) animate(row, { opacity: [.38, 1], transform: ["translateY(7px)", "translateY(0px)"] }, { duration: .26 });
-        setArrival(null);
-      }
-      else if (++tries < 150) frame = requestAnimationFrame(reveal);
-    };
-    frame = requestAnimationFrame(reveal);
-    return () => cancelAnimationFrame(frame);
-  }, [arrival, reduced]);
+    if (state && !state.onboarded) router.replace("/setup");
+  }, [state, router]);
+  useEffect(() => {
+    if (!wantLog || !state?.onboarded) return;
+    const clean = new URL(window.location.href);
+    if (!clean.searchParams.has("log")) return;
+    clean.searchParams.delete("log");
+    window.history.replaceState(window.history.state, "", clean);
+    openLog(wantLog === "1" ? state.open_episode && !requestedDate ? "ongoing" : "log" : "choose", requestedDate);
+  }, [wantLog, requestedDate, state?.onboarded, state?.open_episode, openLog]);
+  useEffect(() => {
+    const episode = state?.open_episode;
+    if (!wantLog && (!requestedDate || requestedDate === state?.today.date) && episode?.ask_still_happening && stillDismissed.current !== episode.id) {
+      stillDismissed.current = episode.id;
+      openLog("still");
+    }
+  }, [openLog, requestedDate, state?.open_episode, state?.today.date, wantLog]);
+  useDiarySave(({ id }) => {
+    reload();
+    setPastRefresh(n => n + 1);
+    if (id) highlightDiaryEntry(id);
+  });
   if (loading && !state) return <Screen title="Today" width="wide"><Loading what="Loading today" /></Screen>;
   if (error && !state) return <Screen title="Today" width="wide"><ErrorState error={error} onRetry={reload} /></Screen>;
   if (!state || !state.onboarded) return null;
@@ -232,12 +220,7 @@ export function Today() {
   const selected = requested && isDate(requested) && requested >= oldest && requested <= today.date ? requested : today.date;
   const viewingToday = selected === today.date;
   const selectDate = (date: string) => window.history.pushState(null, "", dateHref(date, today.date));
-  const entryDay = logDate && entryContext.data?.date === logDate ? { date: logDate, zone: entryContext.data.entry_zone } : undefined;
-  const sheetProps = { state, onSaved: reload, entryDay };
-  const open: SheetName = sheet ?? (viewingToday && ep?.ask_still_happening && !stillDismissed ? "still" : null);
-  const close = (o: boolean) => { if (!o) { if (open === "still") setStillDismissed(true); setSheet(null); setLogDate(null); } };
   const pro = state.plan === "pro";
-  const off = new Set(state.unavailable ?? []);
   const name = profile.preferred_name?.trim() || null;
 
   const timeline = (
@@ -262,14 +245,6 @@ export function Today() {
     </section>
   );
 
-  const saveNoBloating = async () => {
-    if (await none.run("POST", `/v1/days/${today.date}/no-bloating-so-far`)) {
-      savedToast("Noted: no bloating so far today.");
-      setSheet(null);
-      reload();
-    }
-  };
-
   return (
     <Screen title="" width="wide" bare>
       {state.paused && <Card><p className="t-body-strong">Pro is paused</p><Caption>Your records are kept and free logging keeps working. <Link href="/me/plan">Resume in Plan</Link></Caption></Card>}
@@ -278,10 +253,12 @@ export function Today() {
         <div className="diary-week">
           <div className="diary-week-head">
             <div>{name && <p className="diary-greeting">Hi, {name}</p>}<h1>Today</h1></div>
-            <Button full={false} data-focus-key="today-bloating" aria-label="Log" onClick={() => {setLogDate(viewingToday ? null : selected); setSheet("choose");}}><Plus size={17} aria-hidden />Log</Button>
+
           </div>
           <WeekStrip state={state} selected={selected} select={selectDate} oldest={oldest} />
-          <div className="diary-current"><BloatCard state={state} /><Button variant="secondary" full={false} onClick={() => setSheet(ep ? "ongoing" : "log")}>{viewingToday ? "Log bloating" : "Log bloating today"}</Button></div>
+          <div className="diary-current"><BloatCard state={state} />
+            {ep && <Button variant="secondary" full={false} data-focus-key="today-bloating" onClick={() => openLog("ongoing")}>Update ongoing bloating</Button>}
+          </div>
           <m.div key={selected} className="diary-week-feed" initial={{opacity:reduced?1:.45}} animate={{opacity:1}} transition={{duration:reduced?0:.18}}>
             {viewingToday ? timeline : <>
               <h2 className="workspace-serif">{formatDate(selected, profile.date_format)} diary</h2>
@@ -307,40 +284,6 @@ export function Today() {
         </>}
       </div>
 
-      {/* Sheets are mounted only while open, so each one starts with a clean form. */}
-      {open === "choose" && (
-        <Sheet open onOpenChange={close} title="What do you want to log?">
-          <Caption>{logDate ? "Add entry for" : "Log for today ·"} {formatDate(logDate ?? today.date, profile.date_format)}</Caption>
-          {logDate && !entryDay ? entryContext.error ? <ErrorState error={entryContext.error} onRetry={entryContext.reload} /> : <Loading /> : <>
-          <div className="grid grid-cols-1 gap-2 min-[360px]:grid-cols-2">
-            {([["bloat", ep ? "Bloating now" : today.episodes ? "I feel bloated again" : "Bloating", ep ? "ongoing" : "log"], ["meal", "Meal", "meal"], ["move", "Activity", "activity"], ...(pro ? [["bowel", "Bowel movement", "bowel"], ["exercise", "Exercise", "exercise"]] : [])] as Array<[Cat, string, SheetName]>)
-              .filter(([, , k]) => !(k === "exercise" && off.has("exercise_log")) && !(logDate && k === "ongoing"))
-              .map(([cat, label, k]) => (
-                <button key={label} type="button" onClick={() => setSheet(k)} className="flex min-h-16 min-w-0 items-center gap-2 rounded-md border border-line bg-subtle p-3 text-left font-semibold text-ink hover:border-control hover:bg-surface"><CatTile cat={cat} />{label}</button>
-              ))}
-            {!logDate && state.cycle_context && !off.has("cycle_logging") && (
-              <Link href="/periods" className="flex min-h-16 min-w-0 items-center gap-2 rounded-md border border-line bg-subtle p-3 font-semibold text-ink no-underline hover:border-control hover:bg-surface">
-                <span className="grid size-11 shrink-0 place-items-center rounded-sm bg-pattern-tint text-pattern"><Droplets size={20} aria-hidden /></span>Period
-              </Link>
-            )}
-          </div>
-          {!logDate && !ep && !today.provisional_zero && today.episodes === 0 && <>
-            <Button variant="secondary" disabled={none.saving || none.state === "unknown"} onClick={saveNoBloating}>No bloating so far today</Button>
-            <SaveStatus state={none.state} error={none.error} onCheck={async () => {
-              if ((await none.check()).ok) { savedToast("Noted: no bloating so far today."); setSheet(null); reload(); }
-            }} />
-          </>}
-          </>}
-        </Sheet>
-      )}
-      {open === "log" && <LogBloatingSheet open onOpenChange={close} {...sheetProps} onSaved={savedThen("Bloating saved.")} />}
-      {open === "ongoing" && <OngoingSheet open onOpenChange={close} {...sheetProps} onEnd={(earlier) => setSheet(earlier ? "end-earlier" : "end")} />}
-      {(open === "end" || open === "end-earlier") && <EndSheet open earlier={open === "end-earlier"} onOpenChange={close} {...sheetProps} />}
-      {open === "still" && <StillHappeningSheet open onOpenChange={close} {...sheetProps} onEnd={() => { setStillDismissed(true); setSheet("end-earlier"); }} />}
-      {open === "meal" && <MealSheet open onOpenChange={close} {...sheetProps} onSaved={(t,id) => { if (id) setArrival(id); savedThen(t)(); }} />}
-      {open === "activity" && <ActivitySheet open onOpenChange={close} {...sheetProps} onSaved={savedThen("Activity saved.")} onExercise={() => { setLogDate(logDate); setSheet("exercise"); }} />}
-      {open === "exercise" && <ExerciseSheet open onOpenChange={close} {...sheetProps} onSaved={savedThen("Exercise saved.")} />}
-      {open === "bowel" && <BowelSheet open onOpenChange={close} {...sheetProps} onSaved={savedThen("Bowel movement saved.")} />}
     </Screen>
   );
 }

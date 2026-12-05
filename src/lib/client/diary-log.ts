@@ -1,0 +1,38 @@
+"use client";
+
+import { createContext, useContext, useEffect } from "react";
+
+export type LogKind = "choose" | "log" | "ongoing" | "end" | "end-earlier" | "still" | "meal" | "activity" | "exercise" | "bowel";
+export type OpenLog = (kind?: LogKind, date?: string | null) => void;
+export const DiaryLogContext = createContext<OpenLog>(() => {});
+export const useDiaryLog = () => useContext(DiaryLogContext);
+
+type Receipt = { date: string; id?: string };
+const saved = "bloat:diary-saved";
+
+export function notifyDiarySave(receipt: Receipt) {
+  window.dispatchEvent(new CustomEvent(saved, { detail: receipt }));
+}
+
+export function useDiarySave(update: (receipt: Receipt) => void) {
+  useEffect(() => {
+    const handle = (event: Event) => update((event as CustomEvent<Receipt>).detail);
+    window.addEventListener(saved, handle);
+    return () => window.removeEventListener(saved, handle);
+  }, [update]);
+}
+
+export function highlightDiaryEntry(id: string) {
+  const selector = `[data-diary-entry="${CSS.escape(id)}"]`;
+  const mark = () => {
+    const row = document.querySelector<HTMLElement>(selector);
+    if (!row) return false;
+    row.dataset.savedArrival = "true";
+    window.setTimeout(() => { delete row.dataset.savedArrival; }, 3500);
+    return true;
+  };
+  if (mark()) return;
+  const observer = new MutationObserver(() => { if (mark()) observer.disconnect(); });
+  observer.observe(document.body, { childList: true, subtree: true });
+  window.setTimeout(() => observer.disconnect(), 12000);
+}

@@ -2,7 +2,8 @@
 import Link from "next/link";
 import { useState } from "react";
 import { Lock } from "lucide-react";
-import { Button, Caption, Chip, Field, Label, ProTag, SaveStatus, saveActionLabel, Segmented, Sheet, inputClass } from "@/components/ui";
+import { Button, Caption, Chip, Field, Label, ProTag, SaveStatus, saveActionLabel, Segmented, inputClass } from "@/components/ui";
+import { LogSurface as Sheet } from "./log-surface";
 import { QuestionField } from "@/components/question";
 import { TimePick, entryTime, timeMissing, type EntryDay, type TimeValue } from "@/components/timepick";
 import { useSave } from "@/lib/client/hooks";
@@ -10,7 +11,7 @@ import { deviceZone } from "@/lib/client/api";
 import { activities, ACTIVITY_GROUP_LABELS, PRO_ACTIVITY_IDS, question } from "@/lib/registry";
 import type { State } from "./types";
 
-type Props = { open: boolean; onOpenChange: (o: boolean) => void; state: State; entryDay?: EntryDay; onSaved: () => void };
+type Props = { open: boolean; onOpenChange: (o: boolean) => void; state: State; entryDay?: EntryDay; onSaved: (id?: string) => void };
 
 const DETAILS: Record<string, { label: string; options: string[] }> = {
   "ACT-08": { label: "How long?", options: ["10 minutes", "20 minutes", "30+ minutes"] },
@@ -110,18 +111,18 @@ export function ExerciseSheet({ open, onOpenChange, state, onSaved, entryDay }: 
   const [minutes, setMinutes] = useState("");
   const [intensity, setIntensity] = useState<string | null>(null);
   const [near, setNear] = useState<string | null>(null);
-  const save = useSave();
+  const save = useSave<{ exercise: { id: string } }>();
   const mins = length === "enter_minutes" ? Number(minutes) : length ? Number(length.replace("_min", "")) : 0;
   return (
     <Sheet open={open} onOpenChange={onOpenChange} title="Log exercise"
       dirty={!!type || when.mode !== "now" || !!length || !!intensity || !!near}
       busy={save.saving}
       footer={<>
-        <SaveStatus state={save.state} error={save.error} onCheck={async () => { if ((await save.check()).ok) { onSaved(); onOpenChange(false); } }} />
+        <SaveStatus state={save.state} error={save.error} onCheck={async () => { const result = await save.check(); if (result.ok) { onSaved(result.value?.exercise.id); onOpenChange(false); } }} />
         <Button disabled={!type || !(mins > 0) || timeMissing(when) || save.saving} onClick={async () => {
           const started = when.mode === "now" || when.mode === "unknown" ? { mode: "now", zone } : when;
           const ok = await save.run("POST", "/v1/exercise", { type, started, minutes: mins, ...(intensity ? { intensity } : {}), ...(near ? { meal_relation: near } : {}) });
-          if (ok) { onSaved(); onOpenChange(false); }
+          if (ok) { onSaved(ok.exercise.id); onOpenChange(false); }
         }}>{saveActionLabel(save, "Save")}</Button>
       </>}
     >
@@ -143,17 +144,17 @@ export function BowelSheet({ open, onOpenChange, onSaved, entryDay }: Props) {
   const [look, setLook] = useState<string | null>(null);
   const [strain, setStrain] = useState<string | null>(null);
   const [complete, setComplete] = useState<string | null>(null);
-  const save = useSave();
+  const save = useSave<{ bowel_movement: { id: string } }>();
   return (
     <Sheet open={open} onOpenChange={onOpenChange} title="Log bowel movement"
       dirty={when.mode !== "now" || !!look || !!strain || !!complete}
       busy={save.saving}
       footer={<>
-        <SaveStatus state={save.state} error={save.error} onCheck={async () => { if ((await save.check()).ok) { onSaved(); onOpenChange(false); } }} />
+        <SaveStatus state={save.state} error={save.error} onCheck={async () => { const result = await save.check(); if (result.ok) { onSaved(result.value?.bowel_movement.id); onOpenChange(false); } }} />
         <Button disabled={timeMissing(when) || save.saving} onClick={async () => {
           const occurred = when.mode === "now" || when.mode === "unknown" ? { mode: "now", zone } : when;
           const ok = await save.run("POST", "/v1/bowel", { occurred, ...(look ? { stool_type: look } : {}), ...(strain ? { strain } : {}), ...(complete ? { complete } : {}) });
-          if (ok) { onSaved(); onOpenChange(false); }
+          if (ok) { onSaved(ok.bowel_movement.id); onOpenChange(false); }
         }}>{saveActionLabel(save, "Save")}</Button>
       </>}
     >

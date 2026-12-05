@@ -24,3 +24,5 @@ export function reducedMotion(): boolean {
   if (document.documentElement.dataset.motion === "reduce") return true;
   return !!window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 }
+
+export const SELECTION_SPRING = { type: "spring", stiffness: 380, damping: 30 } as const;

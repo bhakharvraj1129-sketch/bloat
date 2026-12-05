@@ -3,6 +3,8 @@
 import { useId, useRef, useState } from "react";
 import * as m from "motion/react-m";
 import { Area, Bar, CartesianGrid, Cell, ComposedChart, Line, Rectangle, ResponsiveContainer, XAxis, YAxis } from "recharts";
+import { SelectionPills } from "@/components/selection-pills";
+import { SELECTION_SPRING } from "@/lib/motion";
 import { useReduceMotion } from "@/lib/client/motion-pref";
 import { ChartColumn, ChevronLeft, ChevronRight, TrendingUp } from "lucide-react";
 import { addDays, diffDays, formatDate } from "@/lib/time";
@@ -46,21 +48,19 @@ export function TrendDiary({ days, today, end, firstAvailable, range, selected, 
       <div><p>Daily Bloat Score</p><h2>{formatDate(current.date, dateFormat, false)}</h2></div>
       <div className="diary-range-controls">
       <button type="button" aria-label="Previous date range" disabled={first <= firstAvailable} onClick={() => goToRange(addDays(end, -range))}><ChevronLeft size={17} aria-hidden /></button>
-      <label><span className="sr-only">Date range</span>
-        <select aria-label="Date range" value={range} onChange={event => setRange(Number(event.target.value))}>
-          <option value={7}>7 days</option><option value={14}>14 days</option><option value={30}>30 days</option>
-        </select>
-      </label>
+      <SelectionPills label="Date range" scope="history-range" value={range} select={setRange} appearance="range-pills"
+        choices={[7, 14, 30].map(days => ({ value: days, label: `${days} days` }))} />
       <button type="button" aria-label="Next date range" disabled={end >= today} onClick={() => goToRange(addDays(end, range))}><ChevronRight size={17} aria-hidden /></button>
       </div>
     </div>
     <div className="trend-reading-row">
       <div className="diary-trend-score"><m.span key={current.date} initial={reduced ? false : { opacity: .62, y: 3 }} animate={{ opacity: 1, y: 0 }}
         transition={{ duration: reduced ? 0 : .15 }}>{current.score === null ? "No score" : <>{current.score}<small> / 10</small></>}</m.span></div>
-      <div className="trend-style-picker" aria-label="Chart style">
-        <button type="button" aria-pressed={view === "trend"} onClick={() => setView("trend")}><TrendingUp size={16} aria-hidden />Trend</button>
-        <button type="button" aria-pressed={view === "bars"} onClick={() => setView("bars")}><ChartColumn size={16} aria-hidden />Bars</button>
-      </div>
+      <SelectionPills label="Chart style" scope="history-style" value={view} select={setView}
+        choices={[
+          { value: "trend", label: "Trend", icon: <TrendingUp size={16} aria-hidden /> },
+          { value: "bars", label: "Bars", icon: <ChartColumn size={16} aria-hidden /> },
+        ]} />
     </div>
     <div className="diary-trend-plot" role="slider" aria-label="History chart date" aria-valuemin={1} aria-valuemax={range} aria-valuenow={index + 1}
       aria-valuetext={formatDate(current.date, dateFormat, false) + ", " + valueText} tabIndex={0}
@@ -72,7 +72,7 @@ export function TrendDiary({ days, today, end, firstAvailable, range, selected, 
         choose(event.key === "Home" ? 0 : event.key === "End" ? range - 1 : index + (["ArrowLeft", "ArrowDown"].includes(event.key) ? -1 : 1));
       }}>
       <m.div className="diary-trend-canvas" key={`${view}-${range}-${end}`}
-        initial={reduced ? false : { opacity: 0, y: 5 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: reduced ? 0 : .25 }}>
+        initial={reduced ? false : { opacity: 0, y: 5 }} animate={{ opacity: 1, y: 0 }} transition={reduced ? { duration: 0 } : SELECTION_SPRING}>
         <ResponsiveContainer width="100%" height="100%">
           <ComposedChart accessibilityLayer={false} data={chart} margin={{ left: 0, right: 16, top: 15, bottom: 10 }}
             barCategoryGap="35%">
@@ -85,8 +85,8 @@ export function TrendDiary({ days, today, end, firstAvailable, range, selected, 
               : <XAxis dataKey="date" height={0} hide xAxisId="days" />}
             <YAxis width={29} interval={0} ticks={[0, 5, 10]} domain={[0,10]} tick={{ fill: "var(--diary-plot-ink)", fontSize: 11 }} axisLine={false} tickLine={false} />
             {view === "trend" ? <>
-              <Area xAxisId="position" dataKey="score" connectNulls={false} isAnimationActive={false} type="linear" fill={`url(#${gradient})`} stroke="none" />
-              <Line xAxisId="position" dataKey="score" type="linear" connectNulls={false} isAnimationActive={false}
+              <Area xAxisId="position" dataKey="score" connectNulls={false} isAnimationActive={false} type="monotoneX" fill={`url(#${gradient})`} stroke="none" />
+              <Line xAxisId="position" dataKey="score" type="monotoneX" connectNulls={false} isAnimationActive={false}
                 stroke="var(--diary-plot-accent)" strokeWidth={2.75} strokeLinecap="round" strokeLinejoin="round"
                 dot={({ cx, cy, payload, index: dotIndex }) => typeof payload?.score === "number" && Number.isFinite(cy)
                   ? <g key={payload.date} data-day-dot={payload.date} data-value={payload.score}>

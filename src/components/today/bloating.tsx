@@ -3,7 +3,8 @@ import Link from "next/link";
 import { EpisodeActions } from "@/components/episode-actions";
 import { useState } from "react";
 import { Lock } from "lucide-react";
-import { Advice, Button, Caption, Chip, ChipGroup, Label, ProTag, SaveStatus, saveActionLabel, Sheet, StrengthScale, ScoreBadge, cx } from "@/components/ui";
+import { Advice, Button, Caption, Chip, ChipGroup, Label, ProTag, SaveStatus, saveActionLabel, StrengthScale, ScoreBadge, cx } from "@/components/ui";
+import { LogSurface as Sheet } from "./log-surface";
 import { QuestionField } from "@/components/question";
 import { AmbiguousChoice, TimePick, entryTime, timeMissing, type EntryDay, type TimeValue } from "@/components/timepick";
 import { useNow, useSave } from "@/lib/client/hooks";
@@ -13,7 +14,7 @@ import { COMMON_SYMPTOM_LEVEL, commonSymptomSentence, levelSentence, NHS_SOURCE_
 import { formatClock, formatDuration } from "@/lib/time";
 import type { State } from "./types";
 
-type SheetProps = { open: boolean; onOpenChange: (o: boolean) => void; state: State; entryDay?: EntryDay; onSaved: () => void };
+type SheetProps = { open: boolean; onOpenChange: (o: boolean) => void; state: State; entryDay?: EntryDay; onSaved: (id?: string) => void };
 type AdviceItem = { code: string; sentence: string; source: string };
 
 function ProLocked({ label }: { label: string }) {
@@ -60,7 +61,7 @@ export function LogBloatingSheet({ open, onOpenChange, state, onSaved, entryDay 
   // EP-04 (D21): optional, the person's own suspicion; never a cause and never used to change comparisons.
   const [suspect, setSuspect] = useState<"choose_an_entry" | "not_sure" | "skip" | null>(null);
   const [entry, setEntry] = useState<string | null>(null);
-  const save = useSave<{ advice: AdviceItem[] }>();
+  const save = useSave<{ episode: { id: string }; advice: AdviceItem[] }>();
   const pro = state.plan === "pro";
   const hidden = state.adaptive?.more_symptoms ?? [];
   // Entries offered for EP-04: today's meals and habit taps up to the start time (all of today's for "now").
@@ -79,7 +80,7 @@ export function LogBloatingSheet({ open, onOpenChange, state, onSaved, entryDay 
     if (pro && suspect === "choose_an_entry" && chosen) body.suspicion = chosen.kind === "meal" ? { kind: "meal", meal_id: chosen.id } : { kind: "activity", activity_id: chosen.activity_id };
     const out = await save.run("POST", "/v1/episodes", body);
     if (out) {
-      onSaved();
+      onSaved(out.episode.id);
       // Advice from the server (NHS sentences) stays on screen until the user closes the sheet.
       if (out.advice.length) setAdvice(out.advice); else onOpenChange(false);
     }
@@ -96,8 +97,8 @@ export function LogBloatingSheet({ open, onOpenChange, state, onSaved, entryDay 
 
   const symptomPreview = (symptoms ?? []).filter((c) => c in COMMON_SYMPTOM_LEVEL).map((code) => ({ code, sentence: commonSymptomSentence(code)!, source: NHS_SOURCE_LABEL }));
   return (
-    <Sheet open={open} onOpenChange={onOpenChange} title="Log bloating" dirty={(strength !== null || warnings.length > 0) && !save.saving} footer={<>
-      <SaveStatus state={save.state} error={save.error?.code === "AMBIGUOUS_TIME" ? null : save.error} onCheck={async () => { if ((await save.check()).ok) { onSaved(); onOpenChange(false); } }} />
+    <Sheet open={open} onOpenChange={onOpenChange} title="Log bloating" dirty={strength !== null || warnings.length > 0 || !!feel?.length || !!symptoms?.length || suspect !== null || (when.mode !== "now" && (when.mode === "unknown" || !!when.local))} busy={save.saving} footer={<>
+      <SaveStatus state={save.state} error={save.error?.code === "AMBIGUOUS_TIME" ? null : save.error} onCheck={async () => { const result = await save.check(); if (result.ok) { onSaved(result.value?.episode.id); if (result.value?.advice.length) setAdvice(result.value.advice); else onOpenChange(false); } }} />
       <Button size="lg" onClick={() => submit()} disabled={strength === null || timeMissing(when) || save.saving}>{saveActionLabel(save, "Save")}</Button>
     </>}>
       <div className="flex flex-col gap-3">
@@ -156,7 +157,7 @@ export function OngoingSheet({ open, onOpenChange, state, onSaved, onEnd }: Shee
   const readings = ep.samples.map((x) => x.strength).join(" → ");
   // Design v3 (D43): what is open, in one line, then two choices; the new strength saves from the sheet's footer.
   return (
-    <Sheet open={open} onOpenChange={onOpenChange} title="Bloating ongoing"
+    <Sheet open={open} onOpenChange={onOpenChange} title="Bloating ongoing" busy={save.saving} dirty={updating && strength !== null}
       description={`Started ${ep.start_precision === "approximate" ? "about " : ""}${formatClock(startedMs, zone, units)} · strength ${readings || ep.current_strength} · open ${formatDuration(Math.max(0, now - startedMs))}`}
       footer={updating ? <>
         <SaveStatus state={save.state} error={save.error} onCheck={async () => { if ((await save.check()).ok) { setUpdating(false); setStrength(null); onSaved(); } }} />
@@ -165,7 +166,7 @@ export function OngoingSheet({ open, onOpenChange, state, onSaved, onEnd }: Shee
       <div className="grid grid-cols-2 gap-2">
         <button type="button" data-press aria-pressed={updating} onClick={() => setUpdating(true)}
           className={cx("min-h-12 rounded-pill px-4 font-semibold", updating ? "bg-ink text-surface" : "bg-subtle text-ink hover:bg-edge")}>Change strength</button>
-        <button type="button" data-press onClick={() => onEnd(false)} className="min-h-12 rounded-pill bg-subtle px-4 font-semibold text-ink hover:bg-edge">It&apos;s gone</button>
+        <button type="button" data-press disabled={save.saving || (updating && strength !== null)} onClick={() => onEnd(false)} className="min-h-12 rounded-pill bg-subtle px-4 font-semibold text-ink hover:bg-edge">It&apos;s gone</button>
       </div>
       {updating ? (
         <div className="flex flex-col gap-3">
@@ -230,7 +231,7 @@ export function EndSheet({ open, onOpenChange, state, onSaved, earlier }: SheetP
     );
   }
   return (
-    <Sheet open={open} onOpenChange={onOpenChange} title="Bloating ended">
+    <Sheet open={open} onOpenChange={onOpenChange} title="Bloating ended" busy={save.saving} dirty={eased !== null || when.mode !== (earlier ? "exact" : "now") || (when.mode === "exact" && !!when.local)}>
       <div className="flex flex-col gap-3">
         <p className="t-body-strong">{question("EP-06").prompt}</p>
         <TimePick name="When did it end?" value={when} onChange={setWhen} allowUnknown />

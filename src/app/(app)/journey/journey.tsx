@@ -7,7 +7,6 @@ import { BalloonPairList } from "@/components/balloon-rows";
 import { ChartGate } from "@/components/chart-kit";
 import { DoctorLineBox, type DoctorLineData } from "@/components/doctorline";
 import { ProScreen, signed } from "@/components/pro";
-import { PatternsNav } from "@/components/patterns-nav";
 import { useLoad } from "@/lib/client/hooks";
 import { formatDate, formatDuration, formatRange } from "@/lib/time";
 
@@ -36,7 +35,7 @@ function Fig({ label, value, note }: { label: string; value: string; note: strin
 export function Journey() {
   const load = useLoad<Data>("/v1/journey");
   return (
-    <ProScreen title="Your journey" tabs={<PatternsNav current="journey" />} load={load}>
+    <ProScreen title="Your journey" load={load}>
       {(d) => {
         const range = formatRange(d.from, d.to, d.date_format); // null: no finished day yet
         const doctorButton = <LinkButton href={`/doctor?from=${d.doctor_report.from}&to=${d.doctor_report.to}`}>Make doctor report</LinkButton>;

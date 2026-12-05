@@ -5,6 +5,7 @@ import { DoctorLineBox, type DoctorLineData } from "@/components/doctorline";
 import { ReportLinks, type ProHistoryData } from "@/components/history-pro";
 import { TrendDiary } from "@/components/trend-diary";
 import { useEffect, useState } from "react";
+import { highlightDiaryEntry, useDiarySave } from "@/lib/client/diary-log";
 import { useLoad } from "@/lib/client/hooks";
 import { addDays, formatDate, isDate } from "@/lib/time";
 import type { DayData } from "../day/[date]/day";
@@ -23,6 +24,11 @@ type Data = {
 function HistoryDiary({ date }: { date: string }) {
   const load = useLoad<DayData>(`/v1/days/${date}`);
   const ready = load.data?.date === date;
+  useDiarySave(({ date: savedDate, id }) => {
+    if (savedDate !== date) return;
+    load.reload();
+    if (id) highlightDiaryEntry(id);
+  });
   useEffect(() => {
     if (!ready) return;
     const position = window.history.state?.diaryPosition as { date: string; top: number } | undefined;
@@ -49,6 +55,7 @@ export function History() {
   const minDay = data?.started ?? lastDay;
   const end = lastDay && minDay ? (isDate(anchor) && anchor < addDays(lastDay, 1 - range) && anchor >= minDay ? anchor : lastDay) : null;
   const older = useLoad<Data>(end && lastDay && end !== lastDay ? `/v1/history?from=${addDays(end, 1 - range)}&to=${end}` : null);
+  useDiarySave(() => { reload(); older.reload(); });
   if (loading && !data) return <Screen title="History"><Loading what="Loading history" /></Screen>;
   if (error && !data) return <Screen title="History"><ErrorState error={error} onRetry={reload} /></Screen>;
   if (!data || !end) return null;

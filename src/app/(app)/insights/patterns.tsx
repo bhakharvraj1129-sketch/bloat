@@ -1,9 +1,9 @@
 "use client";
 
 import Link from "next/link";
-import { LayoutGroup } from "motion/react";
 import { Activity, CalendarDays, Utensils } from "lucide-react";
-import { PatternsNav } from "@/components/patterns-nav";
+import { SelectionPills } from "@/components/selection-pills";
+import { SELECTION_SPRING } from "@/lib/motion";
 import { useState, useSyncExternalStore } from "react";
 import * as m from "motion/react-m";
 import { Bar, BarChart, CartesianGrid, Cell, Pie, PieChart, ResponsiveContainer, YAxis } from "recharts";
@@ -89,7 +89,7 @@ function ChartScene({ scene }: { scene: Scene }) {
             </BarChart>}
         </ResponsiveContainer>
         {scene.donut && <div className="donut-center"><m.div key={group.label} className="donut-readout"
-          initial={reduced ? false : { opacity: .35, scale: .93 }} animate={{ opacity: 1, scale: 1 }} transition={{ duration: reduced ? 0 : .2 }}>
+          initial={reduced ? false : { opacity: .35, scale: .93 }} animate={{ opacity: 1, scale: 1 }} transition={reduced ? { duration: 0 } : SELECTION_SPRING}>
           <strong>{group.count}<small> / {total}</small></strong><span>{group.label}</span>
         </m.div></div>}
       </div>
@@ -221,19 +221,11 @@ export function Patterns({ mealTiming }: { mealTiming: boolean }) {
   const reduced = useReduceMotion();
   return <Screen title="" bare width="wide">
     <div className="comparison-page">
-      <header className="comparison-page-head"><h1>Patterns</h1><PatternsNav current="triggers" /></header>
-      <LayoutGroup id="pattern-views">
-        <nav className="comparison-tabs" aria-label="Pattern views">{tabs.map(name => {
-          const Icon = tabIcons[name];
-          return <button type="button" key={name} aria-pressed={tab === name} onClick={() => setTab(name)}>
-            {tab === name && <m.span className="comparison-tab-marker" layoutId={reduced ? undefined : "selected"}
-              transition={{ type: "spring", stiffness: 340, damping: 30 }} aria-hidden="true" />}
-            <Icon size={18} aria-hidden /><span>{name}</span>
-          </button>;
-        })}</nav>
-      </LayoutGroup>
+      <header className="comparison-page-head"><h1>Patterns</h1></header>
+      <SelectionPills label="Pattern views" scope="pattern-views" value={tab} select={setTab} appearance="pattern-pills"
+        choices={tabs.map(name => { const Icon = tabIcons[name]; return { value: name, label: name, icon: <Icon size={17} aria-hidden /> }; })} />
       <m.div key={tab} className="comparison-panel" initial={reduced ? false : { opacity: .5, y: 6 }}
-        animate={{ opacity: 1, y: 0 }} transition={{ duration: reduced ? 0 : .22 }}>
+        animate={{ opacity: 1, y: 0 }} transition={reduced ? { duration: 0 } : SELECTION_SPRING}>
         {tab === "Meals" ? <MealScene timing={mealTiming} /> : tab === "Periods" ? <PeriodScene /> : <ActionScene />}
       </m.div>
     </div>

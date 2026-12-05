@@ -258,8 +258,8 @@ test("chart controls by keyboard: range, date selection and table toggles work w
   const context = await browser.newContext({ viewport: { width: 412, height: 900 } });
   const page = await signedIn(context, full);
   await page.goto("/history", { waitUntil: "networkidle" });
-  const range = page.getByRole("combobox", { name: "Date range" });
-  await range.selectOption("14");
+  const range = page.getByRole("group", { name: "Date range" });
+  await range.getByRole("button", { name: "14 days", exact: true }).click();
   const plot = page.getByRole("slider", { name: "History chart date" });
   await expect(plot).toHaveAttribute("aria-valuemax", "14");
   await plot.press("Home");

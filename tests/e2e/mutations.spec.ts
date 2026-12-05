@@ -187,7 +187,7 @@ const ACTIONS: Action[] = [
   },
   {
     name: "No bloating so far today", role: "free",
-    open: async (c) => { await c.page.goto("/today"); await c.page.getByRole("button", { name: "Log", exact: true }).click(); },
+    open: async (c) => { await c.page.goto("/today"); await c.page.getByRole("button", { name: "Log something", exact: true }).click(); },
     submit: (c) => c.page.getByRole("button", { name: "No bloating so far today" }),
     write: { method: "POST", path: /\/no-bloating-so-far$/ },
     changed: async (c) => (await st(c)).today.provisional_zero === true,

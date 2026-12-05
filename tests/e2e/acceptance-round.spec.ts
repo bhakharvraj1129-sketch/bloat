@@ -43,7 +43,7 @@ test("Pro: Today, History, Patterns and Your journey do not link to experiments;
   const experimentLinks = () => page.locator('a[href^="/experiments"]');
 
   await page.goto("/today");
-  await expect(page.getByRole("button", { name: "Log", exact: true })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Log something", exact: true })).toBeVisible();
   await expect(page.getByRole("link", { name: "Patterns", exact: true }).first()).toBeVisible();
   await expect(experimentLinks()).toHaveCount(0);
 
@@ -84,7 +84,7 @@ test("Pro: the other non-AI Pro screens still open", async ({ context }) => {
     await expect(page.getByText("This is part of Bloat Buddy Pro."), path).toHaveCount(0);
   }
   await page.goto("/today");
-  await page.getByRole("button", { name: "Log", exact: true }).click();
+  await page.getByRole("button", { name: "Log something", exact: true }).click();
   await expect(page.getByRole("button", { name: "Bowel movement", exact: true })).toBeVisible();
   await page.getByRole("button", { name: "Activity", exact: true }).click();
   await expect(page.getByRole("button", { name: "Log a walk or exercise in detail" })).toBeVisible();

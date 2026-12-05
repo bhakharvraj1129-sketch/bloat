@@ -29,7 +29,7 @@ test("Today shows missing, recorded and ended bloating without an animated contr
   const card = page.getByRole("region", { name: "Bloating now" });
   await expect(card).toContainText("No bloating entry yet");
   await expect(card.getByRole("button")).toHaveCount(0);
-  const log = page.getByRole("button", { name: "Log", exact: true });
+  const log = page.getByRole("button", { name: "Log something", exact: true });
   await expect(log).toHaveCount(1);
   await log.click();
   await page.getByRole("button", { name: "Bloating", exact: true }).click();
@@ -208,7 +208,7 @@ test("Camera and picker inputs preview files and a failed photo check keeps manu
   const sharp = (await import("sharp")).default;
   const photo = await sharp({ create: { width: 96, height: 64, channels: 3, background: "#b1a479" } }).jpeg().toBuffer();
   await page.goto("/today");
-  await page.getByRole("button", { name: "Log", exact: true }).click();
+  await page.getByRole("button", { name: "Log something", exact: true }).click();
   await page.getByRole("button", { name: "Meal", exact: true }).click();
   const meal = page.getByRole("dialog", { name: "Add meal" });
   await meal.getByRole("radio", { name: "Photo", exact: true }).click();
@@ -272,7 +272,7 @@ test("Manual named meals save a recipe for reuse and keep different servings edi
   const { page } = await account(context, true);
   await page.goto("/today");
   const open = async () => {
-    await page.getByRole("button", { name: "Log", exact: true }).click();
+    await page.getByRole("button", { name: "Log something", exact: true }).click();
     await page.getByRole("button", { name: "Meal", exact: true }).click();
     return page.getByRole("dialog", { name: "Add meal" });
   };
@@ -320,7 +320,7 @@ test("Mock photo review saves explicit corrections and reopens the fictional mea
     await route.fulfill({ json: result });
   });
   await page.goto("/today");
-  await page.getByRole("button", { name: "Log", exact: true }).click();
+  await page.getByRole("button", { name: "Log something", exact: true }).click();
   await page.getByRole("button", { name: "Meal", exact: true }).click();
   await page.getByRole("radio", { name: "Photo", exact: true }).click();
   await page.locator("[data-meal-photo-picker]").setInputFiles("docs/eval/v5-fixtures/illustrated-dal.jpg");

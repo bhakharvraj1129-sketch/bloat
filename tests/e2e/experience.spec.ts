@@ -125,13 +125,13 @@ test.describe("app experience", () => {
     await fresh.goto("/today", { waitUntil: "domcontentloaded" });
     await expect(fresh.getByRole("heading", { name: "Today", level: 1 })).toBeVisible();
     await expect(fresh.locator(".app-shell")).toHaveCSS("animation-name", "none");
-    await expect(fresh.getByRole("button", { name: "Log bloating", exact: true })).toBeEnabled({ timeout: 20000 });
+    await expect(fresh.getByRole("button", { name: "Log something", exact: true })).toBeEnabled({ timeout: 20000 });
     await fresh.getByRole("link", { name: "History" }).first().click();
     await expect(fresh).toHaveURL(/\/history/);
   });
 
   for (const mode of ["zoom", "text"] as const) {
-    test(`bottom bar, ${mode === "zoom" ? "195 px viewport (simulates 200% browser zoom)" : "larger text (root text doubled)"}: every tab shows its word, the log button sits above the bar, nothing overlaps`, async ({ browser }) => {
+    test(`bottom bar, ${mode === "zoom" ? "195 px viewport (simulates 200% browser zoom)" : "larger text (root text doubled)"}: every tab shows its word, the center log button stays in the bar, and controls fit`, async ({ browser }) => {
       const context = await browser.newContext(mode === "zoom" ? { viewport: { width: 195, height: 422 }, deviceScaleFactor: 2 } : { viewport: { width: 390, height: 844 } });
       if (mode === "text") await largerText(context);
       const page = await account(context);
@@ -144,16 +144,17 @@ test.describe("app experience", () => {
         await expect(tab).toBeVisible();
         await expect(tab.getByText(name, { exact: true })).toBeVisible();
       }
-      const log = bar.getByRole("link", { name: "Log something" });
+      const log = bar.getByRole("button", { name: "Log something" });
       await expect(log).toBeVisible();
       const tabs = await Promise.all(["Today", "History", "Patterns", "You"].map((n) => bar.getByRole("link", { name: n, exact: true }).boundingBox()));
       for (const t of tabs) { expect(t!.width).toBeGreaterThanOrEqual(24); expect(t!.height).toBeGreaterThanOrEqual(44); }
       for (let i = 1; i < tabs.length; i++) expect(tabs[i]!.x).toBeGreaterThanOrEqual(tabs[i - 1]!.x + tabs[i - 1]!.width - 1);
-      const words = await bar.locator("a span.whitespace-nowrap").evaluateAll((els) => els.map((e) => { const r = e.getBoundingClientRect(); return { l: r.left, r: r.right }; }));
+      const words = await bar.locator("a .diary-nav-label").evaluateAll((els) => els.map((e) => { const r = e.getBoundingClientRect(); return { l: r.left, r: r.right }; }));
       for (let i = 1; i < words.length; i++) expect(words[i]!.l).toBeGreaterThanOrEqual(words[i - 1]!.r);
-      // The log button never covers a tab: it floats above the bar's top edge.
+      // The center log button stays inside its assigned nav column.
       const navBox = (await bar.boundingBox())!; const logBox = (await log.boundingBox())!;
-      expect(logBox.y + logBox.height).toBeLessThanOrEqual(navBox.y + 1);
+      expect(logBox.y).toBeGreaterThanOrEqual(navBox.y);
+      expect(logBox.y + logBox.height).toBeLessThanOrEqual(navBox.y + navBox.height);
       expect(await page.evaluate(() => document.scrollingElement!.scrollWidth <= document.documentElement.clientWidth + 1)).toBe(true);
       await context.close();
     });

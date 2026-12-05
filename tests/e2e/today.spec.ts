@@ -145,12 +145,12 @@ test.describe("T2 and T3: inline saves on Today keep keyboard focus; the score r
     await expect(page.getByText("No bloating entry yet.")).toBeVisible();
     await expect(page.getByRole("img", { name: /out of 10/ })).toHaveCount(0);
     await expect(page.getByText("?", { exact: true })).toHaveCount(0);
-    await tabTo(page, page.getByRole("button", { name: "Log", exact: true }));
+    await tabTo(page, page.getByRole("button", { name: "Log something", exact: true }));
     await page.keyboard.press("Enter");
     await tabTo(page, page.getByRole("button", { name: "No bloating so far today" }));
     await page.keyboard.press("Enter");
     await expect(page.getByRole("region", { name: "Bloating now" }).getByText(/^No bloating so far/)).toBeVisible({ timeout: 20000 });
-    await expect(page.getByRole("button", { name: "Log", exact: true })).toBeFocused();
+    await expect(page.getByRole("button", { name: "Log something", exact: true })).toBeFocused();
     await expect(notice(page, "bloating")).toHaveText("Noted: no bloating so far today.");
     // A recorded zero is different from the empty state. The ribbon also explains it in words.
     await expect(page.getByRole("region", { name: "Bloating now" })).toContainText("0 / 10");
@@ -296,7 +296,7 @@ test.describe("Redesign: log button, week strip, theme and Patterns progress", (
     const { page } = c;
     await page.goto("/history");
     // Design v3: the log button opens "What do you want to log?"; Bloating is the first choice.
-    await page.getByRole("navigation", { name: "Main" }).getByRole("link", { name: "Log something" }).click();
+    await page.getByRole("navigation", { name: "Main" }).getByRole("button", { name: "Log something" }).click();
     await page.getByRole("dialog", { name: "What do you want to log?" }).getByRole("button", { name: "Bloating", exact: true }).click();
     const log = page.getByRole("dialog", { name: "Log bloating" });
     await expect(log).toBeVisible();
@@ -312,7 +312,7 @@ test.describe("Redesign: log button, week strip, theme and Patterns progress", (
     await expect(week.getByRole("link", { name: /Bloat Score/ })).toHaveCount(0);
 
     await page.goto("/me/profile");
-    await page.getByRole("navigation", { name: "Main" }).getByRole("link", { name: "Log something" }).click();
+    await page.getByRole("navigation", { name: "Main" }).getByRole("button", { name: "Log something" }).click();
     await page.getByRole("dialog", { name: "What do you want to log?" }).getByRole("button", { name: "Bloating now" }).click();
     await expect(page.getByRole("dialog", { name: "Bloating ongoing" })).toBeVisible();
     await expect(page.getByRole("dialog", { name: "Log bloating" })).toHaveCount(0);
@@ -377,7 +377,7 @@ test("D33: an account set up before the rename confirms the two renamed sentence
   await expect(card).toBeVisible();
   await expect(card.getByText("I consent to Bloat Buddy storing my health information to show me my own records.")).toBeVisible();
   await expect(card.getByText("I understand Bloat Buddy is a wellness tracker, not medical advice, and not for emergencies.")).toBeVisible();
-  await expect(page.getByRole("button", { name: "Log", exact: true })).toBeEnabled(); // logging is not blocked
+  await expect(page.getByRole("button", { name: "Log something", exact: true })).toBeEnabled(); // logging is not blocked
   const confirm = card.getByRole("button", { name: "Confirm" });
   await expect(confirm).toBeDisabled();
   await card.getByRole("checkbox").first().check();

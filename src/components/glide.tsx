@@ -1,26 +1,22 @@
 "use client";
 import { useEffect, useState, type ReactNode } from "react";
-import { LazyMotion, m } from "motion/react";
+import { m } from "motion/react";
 import { useReduceMotion } from "@/lib/client/motion-pref";
 import { useAutoAnimate } from "@formkit/auto-animate/react";
-import { DUR, DUR_MS, EASE_OUT } from "@/lib/motion";
+import { DUR_MS, SELECTION_SPRING } from "@/lib/motion";
 
 // True once the first screen has shown: the very first page load never animates (no blank flash
 // before the app starts); every move between screens after that glides in.
 let settled = false;
-const loadMotion = () => import("./motion-max").then(module => module.default);
 
-/** A screen glides in (fade and a short rise, 250ms) instead of snapping. Nothing moves with reduce motion. */
+/** A screen glides in once when navigation changes. */
 export function Glide({ children }: { children: ReactNode }) {
   const reduce = useReduceMotion();
   const [animate] = useState(() => settled);
   useEffect(() => { settled = true; }, []);
   return (
-    <LazyMotion features={loadMotion} strict>
-      <m.div initial={animate && !reduce ? { opacity: 0, y: 8 } : false} animate={{ opacity: 1, y: 0 }} transition={{ duration: DUR.base, ease: EASE_OUT }}>
-        {children}
-      </m.div>
-    </LazyMotion>
+    <m.div initial={animate && !reduce ? { opacity: 0, y: 12 } : false} animate={{ opacity: 1, y: 0 }}
+      transition={reduce ? { duration: 0 } : SELECTION_SPRING}>{children}</m.div>
   );
 }
 

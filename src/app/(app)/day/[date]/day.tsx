@@ -1,5 +1,6 @@
 "use client";
 import Link from "next/link";
+import { highlightDiaryEntry, useDiaryLog, useDiarySave } from "@/lib/client/diary-log";
 import dynamic from "next/dynamic";
 import { EpisodeActions } from "@/components/episode-actions";
 import { useEffect, useState } from "react";
@@ -51,6 +52,11 @@ function toLocal(iso: string, zone: string): string {
 // Screen 27: correct any record. Edits make a new revision; deleting removes the record.
 export function DayDetail({ date }: { date: string }) {
   const load = useLoad<DayData>(`/v1/days/${date}`);
+  useDiarySave(({ date: savedDate, id }) => {
+    if (savedDate !== date) return;
+    load.reload();
+    if (id) highlightDiaryEntry(id);
+  });
   return <DayDetailContent date={date} load={load} />;
 }
 
@@ -128,7 +134,7 @@ export function DayDetailContent({ date, load, embedded = false, compact = false
           {data.episodes.map((e) => {
             const strongest = e.samples.length ? Math.max(...e.samples.map((s) => s.strength)) : null;
             return (
-              <div key={e.id} id={`entry-${e.id}`} tabIndex={-1} className="scroll-mt-5"><Card className="flex flex-col gap-3">
+              <div key={e.id} id={`entry-${e.id}`} data-diary-entry={e.id} tabIndex={-1} className="scroll-mt-5"><Card className="flex flex-col gap-3">
                 <div className="flex items-center gap-3">
                   <ScoreBadge value={strongest} size="md" />
                   <div className="grow">
@@ -154,7 +160,7 @@ export function DayDetailContent({ date, load, embedded = false, compact = false
         <section className="flex flex-col gap-2" aria-labelledby="meals">
           <Label id="meals" heading>Meals</Label>
           {data.meals.map((m) => (
-            <div key={m.id} id={`entry-${m.id}`} tabIndex={-1} className="scroll-mt-5"><Card className="flex flex-col gap-3">
+            <div key={m.id} id={`entry-${m.id}`} data-diary-entry={m.id} tabIndex={-1} className="scroll-mt-5"><Card className="flex flex-col gap-3">
               <div>
                 <p className="t-body-strong">{m.dish_text}</p>
                 <Caption>{m.time_precision === "unknown" ? "Time unknown" : clock(m.eaten_at) + (m.time_precision === "approximate" ? " · Approximate" : "")}{m.portion ? ` · ${optionLabel("ML-04", m.portion)}` : ""}{MEAL_STATUS[m.ai_check_status] ? ` · ${MEAL_STATUS[m.ai_check_status]}` : ""}</Caption>
@@ -193,14 +199,14 @@ export function DayDetailContent({ date, load, embedded = false, compact = false
           <Label id="other" heading>Bowel and exercise</Label>
           <Card className="px-4 py-1"><ul>
             {data.bowel.map((b) => (
-              <li key={b.id} id={`entry-${b.id}`} tabIndex={-1} className="flex scroll-mt-5 flex-wrap items-center justify-between gap-3 border-b border-line py-2 last:border-0">
+              <li key={b.id} id={`entry-${b.id}`} data-diary-entry={b.id} tabIndex={-1} className="flex scroll-mt-5 flex-wrap items-center justify-between gap-3 border-b border-line py-2 last:border-0">
                 <span>Bowel movement{b.stool_type ? `: ${optionLabel("BW-02", b.stool_type).toLowerCase()}` : ""} <span className="t-caption">· {clock(b.occurred_at)}</span></span>
                 {data.plan === "pro" && <button type="button" className="min-h-11 px-2 font-semibold" aria-label="Edit bowel record" onClick={() => setEditActivity({ kind: "bowel", record: b })}>Edit</button>}
                 <button type="button" className="min-h-11 px-2 font-semibold text-alert" onClick={() => setConfirm({ path: `/v1/bowel/${b.id}`, what: "this bowel record" })}>Delete</button>
               </li>
             ))}
             {data.exercise.map((x) => (
-              <li key={x.id} id={`entry-${x.id}`} tabIndex={-1} className="flex scroll-mt-5 flex-wrap items-center justify-between gap-3 border-b border-line py-2 last:border-0">
+              <li key={x.id} id={`entry-${x.id}`} data-diary-entry={x.id} tabIndex={-1} className="flex scroll-mt-5 flex-wrap items-center justify-between gap-3 border-b border-line py-2 last:border-0">
                 <span>{optionLabel("EX-01", x.type)}, {x.minutes} min <span className="t-caption">· {clock(x.started_at)}</span></span>
                 {data.plan === "pro" && <button type="button" className="min-h-11 px-2 font-semibold" aria-label="Edit exercise record" onClick={() => setEditActivity({ kind: "exercise", record: x })}>Edit</button>}
                 <button type="button" className="min-h-11 px-2 font-semibold text-alert" onClick={() => setConfirm({ path: `/v1/exercise/${x.id}`, what: "this exercise record" })}>Delete</button>
@@ -287,18 +293,19 @@ function DiaryRows({ data, onEpisode, onMeal, onActivity, onDelete, onView }: {
     })),
   ];
   rows.sort((a, b) => (a.at ?? "\uffff").localeCompare(b.at ?? "\uffff"));
+  const openLog = useDiaryLog();
   const addHref = data.date === data.today ? "/today?log=choose" : `/today?date=${data.date}&log=day`;
   return <section className="workspace-ledger" aria-label="Selected day entries">
     <div className="workspace-topline flex-wrap">
       <h3 className="sr-only">Entries</h3>
       {!!rows.length && <div className="flex flex-wrap gap-x-3">
-        {onView && <Link className="workspace-link" href={addHref}>Add entry</Link>}
+        {onView && <Link className="workspace-link" href={addHref} onNavigate={event => { event.preventDefault(); openLog("choose", data.date); }}>Add entry</Link>}
         <Link className="workspace-link" href={`/day/${data.date}`} onNavigate={onView}>Open full day</Link>
       </div>}
     </div>
     {rows.length === 0 ? <div className="workspace-empty">
       <p>Nothing logged on this day</p>
-      <Link className="workspace-link font-semibold" href={addHref}>Add entry</Link>
+      <Link className="workspace-link font-semibold" href={addHref} onNavigate={event => { event.preventDefault(); openLog("choose", data.date); }}>Add entry</Link>
     </div> : <ol className="diary-rows">
       {rows.map((row) => <li data-diary-entry={row.id} key={`${row.label}-${row.id}`}>
         <span className="ledger-time">{row.at ? <time dateTime={row.at}>{row.approximate ? "About " : ""}{formatClock(Date.parse(row.at), data.entry_zone ?? data.zone, data.units)}</time> : "No time"}</span>
