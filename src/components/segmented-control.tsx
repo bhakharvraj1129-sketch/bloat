@@ -1,6 +1,7 @@
 "use client";
 // Adapted from "Segmented Control" by ddoemonn: 21st.dev component 23552
-// (https://21st.dev/@ddoemonn/components/segmented-control), source github.com/ddoemonn/interior, MIT licence.
+// (https://21st.dev/@ddoemonn/components/segmented-control), source github.com/ddoemonn/interior
+// (components/interior/segmented-control.tsx). Copyright (c) 2026 ozzy, MIT License: full text in THIRD_PARTY_NOTICES.md.
 // Reused: one sliding thumb behind equal-width options; radio semantics with roving focus, so only the chosen
 // option is in the Tab order. Adapted for Bloat Buddy: design tokens instead of the stone palette and a light thumb
 // (surface + card shadow) instead of a dark one; a CSS move on the --dur-base / --ease-out tokens instead of a

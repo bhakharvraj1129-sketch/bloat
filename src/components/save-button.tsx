@@ -1,6 +1,7 @@
 "use client";
 // Adapted from "Loading Button" by ddoemonn: 21st.dev component 23536
-// (https://21st.dev/@ddoemonn/components/loading-button), source github.com/ddoemonn/interior, MIT licence.
+// (https://21st.dev/@ddoemonn/components/loading-button), source github.com/ddoemonn/interior
+// (components/interior/loading-button.tsx). Copyright (c) 2026 ozzy, MIT License: full text in THIRD_PARTY_NOTICES.md.
 // Reused: the button stays in one place and changes its face (working, done, problem) instead of jumping around;
 // a second tap while it is working does nothing, guarded by a ref so even two taps in the same frame send one
 // save; the button keeps focus while working (aria-busy and aria-disabled, not disabled); the outcome is
