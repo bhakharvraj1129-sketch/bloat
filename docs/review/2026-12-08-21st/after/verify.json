@@ -1,0 +1,16 @@
+{
+  "history": {
+    "api_latest_day": "2026-11-30",
+    "expected": "Highest logged 7",
+    "card": "7 Mon 30 Nov Highest logged 7, not confirmed 1 bloating, 2 meals Open 30 Nov",
+    "match": true
+  },
+  "balloons": {
+    "api_first": "Ate quickly",
+    "mean_with": 6.5,
+    "with_days": 11,
+    "mean_without": 2.3,
+    "without_days": 12,
+    "match": true
+  }
+}

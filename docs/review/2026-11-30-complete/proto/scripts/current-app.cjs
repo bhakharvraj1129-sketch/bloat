@@ -110,11 +110,80 @@ const HABIT = { ate_quickly: "ACT-01", talked_while_eating: "ACT-02", walked_aft
   await shot("/today", "chooser", async () => { await page.getByRole("navigation", { name: "Main" }).getByRole("link", { name: "Log something" }).click(); });
   await page.setViewportSize({ width: 1280, height: 800 });
   for (const [u, n] of [["/today", "today-desk"], ["/history", "history-desk"], ["/insights", "patterns-desk"], ["/me", "you-desk"]]) await shot(u, n);
+  await shot("/today", "meal-desk", async () => { await page.getByRole("button", { name: /^Add meal/ }).click(); });
   await page.emulateMedia({ colorScheme: "dark", reducedMotion: "reduce" });
   await page.setViewportSize({ width: 390, height: 844 });
   for (const [u, n] of [["/today", "today-dark"], ["/history", "history-dark"], ["/insights", "patterns-dark"], ["/me", "you-dark"]]) await shot(u, n);
+  await shot("/today", "meal-dark", async () => { await page.getByRole("button", { name: /^Add meal/ }).click(); });
+  await shot("/today", "bloat-dark", async () => { await page.getByRole("button", { name: /Bloating ongoing/ }).first().click(); });
+  await page.setViewportSize({ width: 1280, height: 800 });
+  for (const [u, n] of [["/today", "today-desk-dark"], ["/history", "history-desk-dark"]]) await shot(u, n);
+  // Data check on the same diary: what History's chosen-day card and the first balloon show against the API's own
+  // numbers (written to verify.json beside the screenshots). Skipped on builds without those parts.
+  {
+    await page.emulateMedia({ colorScheme: "light", reducedMotion: "reduce" });
+    await page.setViewportSize({ width: 390, height: 844 });
+    const hist = await (await page.request.get("/v1/history")).json();
+    const trig = await (await page.request.get("/v1/insights/triggers")).json();
+    await page.goto("/history"); await page.waitForLoadState("networkidle"); await page.waitForTimeout(800);
+    const card = page.locator("[data-day-details]");
+    const latest = hist.days.find((d) => d.status !== "UNKNOWN");
+    const cardText = (await card.count()) ? (await card.innerText()).replace(/\s+/g, " ") : null;
+    const wantDay = latest.score !== null ? `Bloat Score ${latest.score}` : `Highest logged ${latest.highest_logged}`;
+    await page.goto("/insights"); await page.waitForLoadState("networkidle"); await page.waitForTimeout(800);
+    const first = [...(trig.worth_watching ?? []), ...(trig.no_clear_difference ?? [])][0];
+    const slide = page.locator('[aria-roledescription="slide"]:not([aria-hidden="true"])').first();
+    const slideText = (await slide.count()) ? (await slide.innerText()).replace(/\s+/g, " ") : "";
+    const result = {
+      history: { api_latest_day: latest.date, expected: wantDay, card: cardText, match: !!cardText && cardText.includes(wantDay) && cardText.includes(`${latest.episodes} bloating`) },
+      balloons: first ? { api_first: first.target.label, mean_with: first.mean_with, with_days: first.with_days, mean_without: first.mean_without, without_days: first.without_days,
+        match: slideText.includes(first.target.label) && slideText.includes(first.mean_with.toFixed(1)) && slideText.includes(`${first.with_days} days`) && slideText.includes(first.mean_without.toFixed(1)) && slideText.includes(`${first.without_days} days`) } : null,
+    };
+    fs.writeFileSync(path.join(out, "verify.json"), JSON.stringify(result, null, 2));
+    console.log("verify", JSON.stringify({ history: result.history.match, balloons: result.balloons?.match }));
+  }
+  // Optional walkthrough frames (WALK_OUT=<dir>): Today, History and Balloons on the same diary, phone, light, every
+  // step a real tap or key press on the local app. The last frame ticks "Hide charts" in You, a real save on this
+  // disposable account, so it comes after every other screenshot.
+  const walk = process.env.WALK_OUT;
+  if (walk) {
+    fs.mkdirSync(walk, { recursive: true });
+    const frame = async (name) => { await page.waitForTimeout(600); await page.screenshot({ path: path.join(walk, `${name}.png`) }); console.log("frame", name); };
+    const scrollTo = (loc, gap) => loc.evaluate((el, g) => window.scrollTo(0, el.getBoundingClientRect().top + window.scrollY - g), gap);
+    const open = async (url) => { await page.goto(url); await page.waitForLoadState("networkidle"); await page.waitForTimeout(1000); };
+    await page.emulateMedia({ colorScheme: "light", reducedMotion: "reduce" });
+    await page.setViewportSize({ width: 390, height: 844 });
+    await open("/today");
+    await frame("h1-today");
+    await open("/history");
+    const view = page.getByRole("radiogroup", { name: "Show your days as" });
+    await scrollTo(view, 24);
+    await frame("h2-history-chosen-day");
+    await page.locator("[data-day-details]").getByRole("button", { name: "Previous day" }).click();
+    await frame("h3-history-previous-day");
+    await view.getByRole("radio", { name: "Chart" }).focus();
+    await page.keyboard.press("ArrowRight");
+    await frame("h4-history-calendar-by-keyboard");
+    await open("/insights");
+    const slide = () => page.locator('[aria-roledescription="slide"]:not([aria-hidden="true"])').first();
+    await scrollTo(slide(), 150);
+    await frame("h5-balloons-first");
+    await page.getByRole("button", { name: "Next item" }).click();
+    await scrollTo(slide(), 150);
+    await frame("h6-balloons-next");
+    await open("/me");
+    const hide = page.getByRole("checkbox", { name: "Hide charts" });
+    await hide.scrollIntoViewIfNeeded();
+    const saved = page.waitForResponse((r) => r.url().includes("/v1/me/profile") && r.request().method() === "PATCH");
+    await hide.check();
+    if ((await saved).status() >= 300) throw new Error("Hide charts did not save");
+    const firstLabel = (await (await page.request.get("/v1/insights/triggers")).json()).worth_watching?.[0]?.target.label ?? "Ate quickly";
+    await open("/insights");
+    await scrollTo(page.getByText(firstLabel).first(), 150);
+    await frame("h7-balloons-hide-charts-text");
+  }
   // Signed-out screens, phone and computer.
-  const out2 = await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, baseURL: base });
+  const out2 =await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, baseURL: base });
   const p2 = await out2.newPage(); await p2.emulateMedia({ reducedMotion: "reduce" });
   await p2.goto("/sign-in"); await p2.waitForLoadState("networkidle"); await p2.waitForTimeout(800); await p2.screenshot({ path: path.join(out, "signin.png") }); console.log("shot signin");
   await p2.setViewportSize({ width: 1280, height: 800 }); await p2.waitForTimeout(500); await p2.screenshot({ path: path.join(out, "signin-desk.png") }); console.log("shot signin-desk");

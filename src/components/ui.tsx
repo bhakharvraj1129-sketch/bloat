@@ -372,18 +372,22 @@ export function saveActionLabel(save: { state: SaveState; error: ApiFailure | nu
   return label;
 }
 
-/** Honest save feedback: Saving… → Saved, an error with retry, or "Check save status" when the reply was lost. */
-export function SaveStatus({ state, error, onCheck }: { state: SaveState; error: ApiFailure | null; onCheck?: () => void }) {
-  if (state === "idle") return null;
+/**
+ * Honest save feedback: Saving… → Saved, an error with retry, or "Check save status" when the reply was lost.
+ * `quiet`: beside a SaveButton, which already shows working and done and offers "Check save status", only the
+ * failure and lost-reply explanations are shown (under the id, so the button can point to them).
+ */
+export function SaveStatus({ state, error, onCheck, quiet = false, id }: { state: SaveState; error: ApiFailure | null; onCheck?: () => void; quiet?: boolean; id?: string }) {
+  if (state === "idle" || (quiet && (state === "saving" || state === "saved"))) return null;
   return (
-    <div role={state === "error" ? "alert" : "status"} aria-live={state === "error" ? "assertive" : "polite"} className={cx("flex flex-col gap-2", state === "error" && "rounded-sm border border-alert-edge bg-alert-tint p-3")}>
+    <div id={id} role={state === "error" ? "alert" : "status"} aria-live={state === "error" ? "assertive" : "polite"} className={cx("flex flex-col gap-2", state === "error" && "rounded-sm border border-alert-edge bg-alert-tint p-3")}>
       {state === "saving" && <p className="t-caption flex items-center gap-1.5"><LoaderCircle size={14} strokeWidth={2.4} className="animate-spin" aria-hidden />Saving…</p>}
       {state === "saved" && <p className="rise-in t-caption flex items-center gap-1.5 font-semibold text-brand-text"><Check size={15} strokeWidth={2.8} aria-hidden />Saved</p>}
       {state === "error" && <p className="t-caption text-ink">{error && error.status < 500 && error.status >= 400 ? error.message : "Couldn’t save. Try again."}</p>}
       {state === "unknown" && (
         <>
-          <p className="t-caption text-ink">Connection lost. We can&apos;t tell yet whether this was saved.</p>
-          {onCheck && <Button variant="secondary" onClick={onCheck}>Check save status</Button>}
+          <p className="t-caption text-ink">Connection lost. We can&apos;t tell yet whether this was saved.{quiet ? " Check save status asks without saving twice." : ""}</p>
+          {onCheck && !quiet && <Button variant="secondary" onClick={onCheck}>Check save status</Button>}
         </>
       )}
     </div>

@@ -3,11 +3,12 @@ import Link from "next/link";
 import { EpisodeActions } from "@/components/episode-actions";
 import { useRef, useState } from "react";
 import { Lock } from "lucide-react";
-import { Advice, Button, Caption, Chip, ChipGroup, Label, ProTag, SaveStatus, saveActionLabel, StrengthScale, ScoreBadge, cx } from "@/components/ui";
+import { Advice, Button, Caption, Chip, ChipGroup, Label, ProTag, SaveStatus, StrengthScale, ScoreBadge, cx } from "@/components/ui";
 import { LogSurface as Sheet } from "./log-surface";
 import { QuestionField } from "@/components/question";
 import { AmbiguousChoice, TimePick, entryTime, timeMissing, type EntryDay, type TimeValue } from "@/components/timepick";
 import { useNow, useSave } from "@/lib/client/hooks";
+import { SaveButton } from "@/components/save-button";
 import { deviceZone } from "@/lib/client/api";
 import { options, question } from "@/lib/registry";
 import { COMMON_SYMPTOM_LEVEL, commonSymptomSentence, levelSentence, NHS_SOURCE_LABEL, type HelpLevel } from "@/lib/wording";
@@ -98,8 +99,11 @@ export function LogBloatingSheet({ open, onOpenChange, state, onSaved, entryDay 
   const symptomPreview = (symptoms ?? []).filter((c) => c in COMMON_SYMPTOM_LEVEL).map((code) => ({ code, sentence: commonSymptomSentence(code)!, source: NHS_SOURCE_LABEL }));
   return (
     <Sheet open={open} onOpenChange={onOpenChange} title="Log bloating" dirty={strength !== null || warnings.length > 0 || !!feel?.length || !!symptoms?.length || suspect !== null || (when.mode !== "now" && (when.mode === "unknown" || !!when.local))} busy={save.saving} footer={<>
-      <SaveStatus state={save.state} error={save.error?.code === "AMBIGUOUS_TIME" ? null : save.error} onCheck={async () => { const result = await save.check(); if (result.ok) { onSaved(result.value?.episode.id); if (result.value?.advice.length) setAdvice(result.value.advice); else onOpenChange(false); } }} />
-      <Button size="lg" onClick={() => submit()} disabled={strength === null || timeMissing(when) || save.saving}>{saveActionLabel(save, "Save")}</Button>
+      <SaveStatus quiet id="log-save-status" state={save.state} error={save.error?.code === "AMBIGUOUS_TIME" ? null : save.error} />
+      {/* A lost reply: "Check save status" asks the server what happened (same save key, never a second record);
+          if it saved, this carries on as a normal save, including any NHS advice it answered with. */}
+      <SaveButton state={save.state} error={save.error} onSave={() => submit()} disabled={strength === null || timeMissing(when)} describedBy="log-save-status"
+        onCheck={async () => { const result = await save.check(); if (result.ok) { onSaved(result.value?.episode.id); if (result.value?.advice.length) setAdvice(result.value.advice); else onOpenChange(false); } }}>Save</SaveButton>
     </>}>
       <div className="flex flex-col gap-3">
         <p className="t-body-strong">{question("EP-01").prompt}</p>
@@ -167,8 +171,10 @@ export function OngoingSheet({ open, onOpenChange, state, onSaved, onEnd }: Shee
     <Sheet open={open} onOpenChange={onOpenChange} title="Bloating ongoing" busy={save.saving} dirty={updating && strength !== null}
       description={`Started ${ep.start_precision === "approximate" ? "about " : ""}${formatClock(startedMs, zone, units)} · strength ${readings || ep.current_strength} · open ${formatDuration(Math.max(0, now - startedMs))}`}
       footer={updating ? <>
-        <SaveStatus state={save.state} error={save.error} onCheck={async () => { if ((await save.check()).ok) finishReading(); }} />
-        <Button size="lg" disabled={strength === null || save.saving} onClick={async () => { const ok = await save.run("POST", `/v1/episodes/${ep.id}/samples`, { strength }); if (ok) finishReading(); }}>{saveActionLabel(save, "Save strength")}</Button>
+        <SaveStatus quiet id="reading-save-status" state={save.state} error={save.error} />
+        <SaveButton state={save.state} error={save.error} disabled={strength === null} describedBy="reading-save-status"
+          onSave={async () => { const ok = await save.run("POST", `/v1/episodes/${ep.id}/samples`, { strength }); if (ok) finishReading(); }}
+          onCheck={async () => { if ((await save.check()).ok) finishReading(); }}>Save strength</SaveButton>
       </> : undefined}>
       <div className="grid grid-cols-2 gap-2">
         <button ref={change} type="button" data-press aria-pressed={updating} onClick={() => setUpdating(true)}
@@ -245,8 +251,9 @@ export function EndSheet({ open, onOpenChange, state, onSaved, earlier }: SheetP
       </div>
       {state.plan === "pro" && <QuestionField id="EP-09" value={eased} onChange={(v) => setEased(v as string | null)} />}
       <AmbiguousChoice error={save.error} onChoose={(o) => submit(o)} />
-      <SaveStatus state={save.state} error={save.error?.code === "AMBIGUOUS_TIME" ? null : save.error} onCheck={async () => { if ((await save.check()).ok) { onSaved(); onOpenChange(false); } }} />
-      <Button onClick={() => submit()} disabled={save.saving || timeMissing(when)}>{saveActionLabel(save, "Save")}</Button>
+      <SaveStatus quiet id="end-save-status" state={save.state} error={save.error?.code === "AMBIGUOUS_TIME" ? null : save.error} />
+      <SaveButton state={save.state} error={save.error} onSave={() => submit()} disabled={timeMissing(when)} describedBy="end-save-status"
+        onCheck={async () => { if ((await save.check()).ok) { onSaved(); onOpenChange(false); } }}>Save</SaveButton>
     </Sheet>
   );
 }

@@ -4,6 +4,36 @@ Latest: 1 Dec 2026 (Codex continuation, candidate `f332331`, below). Before that
 
 Each result is one of: **passed** (it ran and the outcome was right), **expected failure** (marked to fail until a known defect is fixed; never counted as passed), **skipped** (did not run), **failed**, or **not performed** (nobody has run it).
 
+## 21st.dev redesign, first pass (8 Dec 2026): build `c1fdf29`, local only, not published
+
+Recorded on branch `claude/bloat-21st-redesign` (built on `2f680cb`, before the publishing branch moved on to `ce9dca4`); brought onto `ce9dca4` by the Today pass of 8 Dec (section above).
+
+Branch `claude/bloat-21st-redesign`. Local Supabase in Docker (reset before the runs); app built from `c1fdf29` on port 3100;
+beta-settings server (same build, same settings as below) on port 3200; password-reset server (same build) on port 3300, local
+mail capture only. Nothing here ran in CI, on the hosted preview, on a real phone or with a screen reader. Details and the
+component-by-component checks: `docs/review/2026-12-08-21st/REVIEW.md`.
+
+| Suite | Result on `c1fdf29` |
+|---|---|
+| Typecheck | passed |
+| Lint | 0 errors, 5 warnings (unchanged) |
+| Rule tests | 126 passed |
+| API tests | 183 passed, **1 failed**, 10 skipped (beta-server only) |
+| Browser tests, phone (Pixel 7) | 353 passed, 0 failed, 8 skipped (7 beta-server only, 1 password-reset only), 0 flaky |
+| Redesign tests (included above) | 10 passed |
+| Beta-settings API checks (port 3200) | 10 passed |
+| Beta-settings browser checks (port 3200, the seven gate files) | 65 passed, 0 skipped |
+| Password reset (port 3300) | 1 passed |
+
+The API failure is `tests/api/slice-bd-pro.test.ts` (Q177, quarterly snapshot after 90 days of Pro). It fails the same way on a
+clean build of `58eee4b` (no server, API, rule or database file changed since). Cause: the test checks at day 91 of a three-month
+Pro purchase; bought on 8 Dec, three calendar months end after exactly 90 days, so Pro has correctly ended and Your journey is
+refused (day 89 allowed, days 90 and 91 refused, checked directly). The test depends on the date; the app is right. Not changed.
+
+Earlier on 8 Dec, an in-progress build between `f660f2b` and `91fc627` gave 348 passed, 3 failed, 8 skipped in the browser suite;
+the three (Save strength name after saving, History too wide at 200% zoom and larger text, a timing gap in the "session runs out"
+test) were fixed before `c1fdf29`.
+
 ## Codex continuation (1 Dec 2026): candidate `f332331`
 
 [Draft pull request #1](https://github.com/bhakharvraj1129-sketch/bloat/pull/1) ·

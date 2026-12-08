@@ -2,7 +2,7 @@
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { Camera, Lock, Pencil, Plus, Type } from "lucide-react";
-import { Button, Caption, Card, Chip, Field, Label, ProTag, SaveStatus, saveActionLabel, Segmented, inputClass } from "@/components/ui";
+import { Button, Caption, Card, Chip, Field, Label, ProTag, SaveStatus, Segmented, inputClass } from "@/components/ui";
 import { LogSurface as Sheet } from "./log-surface";
 import { QuestionField } from "@/components/question";
 import { AmbiguousChoice, TimePick, entryTime, timeMissing, type EntryDay, type TimeValue } from "@/components/timepick";
@@ -12,6 +12,7 @@ import { aiProtection, question, tagLabel } from "@/lib/registry";
 import { AI_FIXED_TEXT } from "@/lib/wording";
 import type { State } from "./types";
 import { FoodGroupsField, groupsBody, type GroupAnswer } from "./food-groups";
+import { SaveButton } from "@/components/save-button";
 
 import { normalizeRecordedIngredient } from "@/lib/food-keywords";
 import { reviewedIngredient } from "@/lib/reviewed-ingredients";
@@ -321,13 +322,17 @@ export function MealSheet({ open, onOpenChange, state, onSaved, entryDay }: Prop
     <Button disabled={retaining} onClick={() => keepPhoto(retention)}>{retaining ? "Keeping photo…" : "Try keeping photo again"}</Button>
     <Button variant="secondary" disabled={retaining} onClick={close}>Done without photo</Button>
   </> : stage === "compose" ? <>
-    <SaveStatus state={save.state} error={save.error?.code === "AMBIGUOUS_TIME" ? null : save.error} onCheck={async () => { const result = await save.check(); if (result.ok) { onSaved("Meal saved.", result.value?.meal.id); close(); } }} />
+    <SaveStatus quiet id="meal-save-status" state={save.state} error={save.error?.code === "AMBIGUOUS_TIME" ? null : save.error} />
     {reviewFirst && <Button size="lg" onClick={runCheck} disabled={!text.trim() || timeMissing(when) || save.saving}>Check ingredients</Button>}
-    <Button size="lg" variant={reviewFirst ? "secondary" : "primary"} onClick={() => saveMeal()} disabled={!text.trim() || timeMissing(when) || save.saving}>{saveActionLabel(save, reviewFirst ? "Save without checking" : "Save meal")}</Button>
+    <SaveButton state={save.state} error={save.error} variant={reviewFirst ? "secondary" : "primary"} onSave={() => saveMeal()} disabled={!text.trim() || timeMissing(when)} describedBy="meal-save-status"
+      onCheck={async () => { const result = await save.check(); if (result.ok) { onSaved("Meal saved.", result.value?.meal.id); close(); } }}>{reviewFirst ? "Save without checking" : "Save meal"}</SaveButton>
 
   </> : stage === "dish" ? <Button size="lg" disabled={!kept.length} onClick={() => { setText(""); setMatch(null); setDishId(null); setStage("review"); }}>Continue</Button>
   : stage === "review" && check ? <>
-    <SaveStatus state={meal ? after.state : save.state} error={meal ? after.error : save.error} onCheck={async () => {
+    <SaveStatus quiet id="answers-save-status" state={meal ? after.state : save.state} error={meal ? after.error : save.error} />
+    {!meal && <AmbiguousChoice error={save.error} onChoose={(offset) => saveAnswers(marked(), offset)} />}
+    <SaveButton state={meal ? after.state : save.state} error={meal ? after.error : save.error} disabled={!dishText || retaining} describedBy="answers-save-status"
+      onSave={() => saveAnswers(marked())} onCheck={async () => {
       if (meal) {
         if ((await after.check()).ok) { onSaved("Food groups saved."); close(); }
       } else {
@@ -338,13 +343,12 @@ export function MealSheet({ open, onOpenChange, state, onSaved, entryDay }: Prop
           else close();
         }
       }
-    }} />
-    {!meal && <AmbiguousChoice error={save.error} onChoose={(offset) => saveAnswers(marked(), offset)} />}
-    <Button size="lg" disabled={busy || !dishText} onClick={() => saveAnswers(marked())}>{saveActionLabel(meal ? after : save, meal ? "Save food groups" : "Save meal")}</Button>
+    }}>{meal ? "Save food groups" : "Save meal"}</SaveButton>
   </> : stage === "after" ? <>
-    <SaveStatus state={after.state} error={after.error} onCheck={async () => { if ((await after.check()).ok) { onSaved("Food groups saved."); close(); } }} />
+    <SaveStatus quiet id="groups-save-status" state={after.state} error={after.error} />
     {Object.keys(groups).length
-      ? <Button size="lg" disabled={busy} onClick={saveGroupsByHand}>{saveActionLabel(after, "Save food groups")}</Button>
+      ? <SaveButton state={after.state} error={after.error} disabled={retaining} onSave={saveGroupsByHand} describedBy="groups-save-status"
+          onCheck={async () => { if ((await after.check()).ok) { onSaved("Food groups saved."); close(); } }}>Save food groups</SaveButton>
       : <Button size="lg" variant="secondary" onClick={close}>Done, without food groups</Button>}
   </> : undefined;
 
