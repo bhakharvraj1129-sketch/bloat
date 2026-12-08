@@ -1,5 +1,14 @@
 # Progress
 
+## Today pass (8 Dec 2026), waiting for the owner's visual review
+
+Branch `claude/bloat-today-pass`, code commit `42330f5`, local only, **not published**. It starts from the tested
+publishing build `ce9dca4` and keeps the working Save feedback, the publishing branch's History controls and the
+approved Balloons. Today now opens on one card: the current strength, the day ribbon at its centre, then the next
+actions (Change strength and It's gone during an episode; the logging actions first on an empty day). Screens,
+the video and what was checked: [the review notes](docs/review/2026-12-08-today/REVIEW.md); test results:
+[TEST_RESULTS.md](TEST_RESULTS.md) (first section). Next: the owner's visual review; publishing only with separate approval.
+
 ## Codex continuation (1 Dec 2026)
 
 The private-beta candidate is on `codex/ribbon-corrections`, in

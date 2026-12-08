@@ -1,0 +1,32 @@
+{
+  "ongoing": {
+    "open_episode": true,
+    "current": 7,
+    "highest_logged": 7,
+    "entries": 4
+  },
+  "large_text": {
+    "open_episode": true,
+    "current": 7,
+    "highest_logged": 7,
+    "entries": 4
+  },
+  "dark": {
+    "open_episode": true,
+    "current": 7,
+    "highest_logged": 7,
+    "entries": 4
+  },
+  "ended": {
+    "open_episode": false,
+    "current": null,
+    "highest_logged": 7,
+    "entries": 4
+  },
+  "empty": {
+    "open_episode": false,
+    "current": null,
+    "highest_logged": null,
+    "entries": 0
+  }
+}

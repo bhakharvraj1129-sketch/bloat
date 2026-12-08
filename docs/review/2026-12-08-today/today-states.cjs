@@ -104,6 +104,8 @@ async function phone(browser, account, at, opts = {}) {
 async function shoot(page, name) {
   await page.goto("/today"); await page.waitForLoadState("networkidle"); await page.waitForTimeout(1200);
   await page.screenshot({ path: path.join(out, `${name}.png`) });
+  // The whole card on its own, however tall it grows (with larger text it runs past the first screen).
+  if (await page.locator(".today-card").count()) await page.locator(".today-card").screenshot({ path: path.join(out, `${name}-card.png`), style: "nav[aria-label=Main]{visibility:hidden}" });
   // The end of the page, scrolled as far as it goes: what the floating bottom bar leaves in view.
   await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
   await page.waitForTimeout(500);
