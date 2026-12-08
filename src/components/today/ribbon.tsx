@@ -10,9 +10,13 @@ import { useReduceMotion } from "@/lib/client/motion-pref";
 import { DUR, EASE_OUT } from "@/lib/motion";
 export type { RibbonEpisode } from "@/lib/day-ribbon";
 
-export function DayRibbon({ date, episodes, meals, activities, now, zone, units, noBloatingAt, label, hide = false }: {
+/**
+ * `inCard`: drawn inside Today's card. The key line then counts what is marked (2 meals, 1 activity) and gives the
+ * strength readings in order, and the table button sits at the end of that line, so the day reads in words too.
+ */
+export function DayRibbon({ date, episodes, meals, activities, now, zone, units, noBloatingAt, label, hide = false, inCard = false }: {
   date: string; episodes: RibbonEpisode[]; meals: number[]; activities: number[]; now: number | null; zone: string;
-  units: "us" | "metric"; noBloatingAt?: number | null; label: string; hide?: boolean;
+  units: "us" | "metric"; noBloatingAt?: number | null; label: string; hide?: boolean; inCard?: boolean;
 }) {
   const box = useRef<HTMLElement>(null);
   const [cw, setCw] = useState(340);
@@ -36,6 +40,8 @@ export function DayRibbon({ date, episodes, meals, activities, now, zone, units,
     meals.length ? `${meals.length} ${meals.length === 1 ? "meal" : "meals"}.` : null,
     activities.length ? `${activities.length} ${activities.length === 1 ? "activity" : "activities"}.` : null,
   ].filter(Boolean).join(" ");
+  // The readings of the day in order (a second episode starts a new run): "5 → 7", or "5 → 7, then 3".
+  const readings = episodes.map((e) => [...e.samples].sort((a, b) => a.at - b.at).map((s) => s.strength).join(" → ")).filter(Boolean).join(", then ");
   const rows: Array<[number, string, string]> = [
     ...episodes.flatMap((e): Array<[number, string, string]> => [
       [e.start, "Bloating started", e.end != null ? `Ended ${clock(e.end)}` : e.open ? "Still going" : "End not logged"],
@@ -56,29 +62,37 @@ export function DayRibbon({ date, episodes, meals, activities, now, zone, units,
             <circle cx={x(noBloatingAt)} cy={H - 3.5} r={7} fill="var(--brand)" />
             <path d={`M${x(noBloatingAt) - 3} ${H - 3.5} l2 2 l4 -4`} stroke="var(--on-brand)" strokeWidth={1.8} fill="none" strokeLinecap="round" strokeLinejoin="round" />
           </g>}
-          {steps.map((s) => <m.g key={s.key} initial={reduce ? false : { scaleX: 0, opacity: 0.4 }} animate={{ scaleX: 1, opacity: 1 }} transition={{ duration: reduce ? 0 : DUR.slow, ease: EASE_OUT }} style={{ originX: `${x(s.a)}px`, transformBox: "view-box" }}>
-            {s.point
-              ? <circle cx={x(s.a)} cy={y(s.v)} r={3} fill={scoreFill(s.v)} stroke="var(--control)" />
-              : <rect x={x(s.a)} y={y(s.v)} width={Math.max(0, x(s.b) - x(s.a))} height={H - y(s.v)} rx={4} fill={scoreFill(s.v)} stroke={scoreOutline(s.v)} strokeWidth={1} />}
-            <text x={Math.min(W - 14, x(s.a) + 4)} y={y(s.v) - 4} fill="var(--ink)" fontSize={11} fontWeight={600}>{s.v}</text>
-          </m.g>)}
+          {/* Now first, so a reading's number that sits on the line is drawn over it (with a halo in the plot colour). */}
           {now !== null && <g>
             <line x1={x(now)} x2={x(now)} y1={0} y2={H + 4} stroke="var(--ink)" strokeWidth={1.5} strokeDasharray="3 2" />
             <rect x={Math.max(0, Math.min(W - 34, x(now) - 17))} y={-16} width={34} height={15} rx={7.5} fill="var(--ink)" />
             <text x={Math.max(17, Math.min(W - 17, x(now)))} y={-5} textAnchor="middle" fill="var(--surface)" fontSize={10} fontWeight={600}>Now</text>
           </g>}
+          {steps.map((s) => <m.g key={s.key} initial={reduce ? false : { scaleX: 0, opacity: 0.4 }} animate={{ scaleX: 1, opacity: 1 }} transition={{ duration: reduce ? 0 : DUR.slow, ease: EASE_OUT }} style={{ originX: `${x(s.a)}px`, transformBox: "view-box" }}>
+            {s.point
+              ? <circle cx={x(s.a)} cy={y(s.v)} r={3} fill={scoreFill(s.v)} stroke="var(--control)" />
+              : <rect x={x(s.a)} y={y(s.v)} width={Math.max(0, x(s.b) - x(s.a))} height={H - y(s.v)} rx={4} fill={scoreFill(s.v)} stroke={scoreOutline(s.v)} strokeWidth={1} />}
+            <text x={Math.min(W - 14, x(s.a) + 4)} y={y(s.v) - 4} fill="var(--ink)" fontSize={11} fontWeight={600} stroke="var(--subtle)" strokeWidth={3} paintOrder="stroke" strokeLinejoin="round">{s.v}</text>
+          </m.g>)}
           {meals.map((m, i) => <circle key={`m${i}`} cx={x(m)} cy={H + 11} r={4.5} fill="var(--meal)"><title>{`Meal, ${clock(m)}`}</title></circle>)}
           {activities.map((a, i) => <rect key={`a${i}`} x={x(a) - 4} y={H + 7} width={8} height={8} rx={2} fill="var(--move)"><title>{`Activity, ${clock(a)}`}</title></rect>)}
           {ticks.map((at) => <text key={at} x={x(at)} y={H + 28} textAnchor={x(at) < 24 ? "start" : "middle"} fill="var(--ink-faint)" fontSize={10.5} fontWeight={500}>{formatClockNoted(at, zone, units).replace(":00", "")}</text>)}
         </svg>
-        <figcaption className="flex flex-wrap gap-x-3 gap-y-1 text-[0.75rem] text-ink-muted">
+        {inCard ? <div className="flex flex-wrap items-center justify-between gap-x-3">
+          <figcaption className="flex min-w-0 flex-wrap gap-x-3 gap-y-1 text-[0.8125rem] text-ink-muted">
+            <span className="inline-flex items-center gap-1.5"><span aria-hidden className="h-2.5 w-2.5 shrink-0 rounded-full bg-meal" />{meals.length} {meals.length === 1 ? "meal" : "meals"}</span>
+            <span className="inline-flex items-center gap-1.5"><span aria-hidden className="h-2.5 w-2.5 shrink-0 rounded-[2px] bg-move" />{activities.length} {activities.length === 1 ? "activity" : "activities"}</span>
+            {readings && <span className="tabular">Strength {readings}</span>}
+          </figcaption>
+          <TableView inline caption={`${label}: logged times and strength`} head={["Time", "Entry", "Details"]} rows={rows.map(([at, kind, detail]) => [clock(at), kind, detail])} />
+        </div> : <figcaption className="flex flex-wrap gap-x-3 gap-y-1 text-[0.75rem] text-ink-muted">
           <span className="inline-flex items-center gap-1"><span className="h-2.5 w-2.5 rounded-full bg-meal" />Meal</span>
           <span className="inline-flex items-center gap-1"><span className="h-2.5 w-2.5 rounded-[2px] bg-move" />Activity</span>
           <span>Strength 0 to 10, as logged</span>
-        </figcaption>
+        </figcaption>}
       </>}
       {hide && words && <p className="t-caption">{words}</p>}
-      <TableView caption={`${label}: logged times and strength`} head={["Time", "Entry", "Details"]} rows={rows.map(([at, kind, detail]) => [clock(at), kind, detail])} />
+      {(!inCard || hide) && <TableView caption={`${label}: logged times and strength`} head={["Time", "Entry", "Details"]} rows={rows.map(([at, kind, detail]) => [clock(at), kind, detail])} />}
     </figure>
   );
 }

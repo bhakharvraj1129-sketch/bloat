@@ -154,8 +154,8 @@ test.describe("T2 and T3: inline saves on Today keep keyboard focus; the score r
     await expect(notice(page, "bloating")).toHaveText("Noted: no bloating so far today.");
     // A recorded zero is different from the empty state. The ribbon also explains it in words.
     await expect(page.getByRole("region", { name: "Bloating now" })).toContainText("0 / 10");
-    await page.getByText("Day details", { exact: true }).click();
-    await expect(page.getByRole("img", { name: /^Today: No bloating noted up to / })).toBeVisible();
+    // Today pass: the ribbon sits in the card itself, no extra tap needed.
+    await expect(page.getByRole("region", { name: "Bloating now" }).getByRole("img", { name: /^Today: No bloating noted up to / })).toBeVisible();
     await expect(page.getByText("?", { exact: true })).toHaveCount(0);
     await expect(page.getByText("No bloating entry yet.")).toHaveCount(0);
   });
@@ -243,17 +243,14 @@ test.describe("Today ribbon access and pending-sheet safety", () => {
     expect((await free.api("POST", `/v1/days/${free.today}/no-bloating-so-far`)).status).toBeLessThan(300);
     await free.page.goto("/today");
     await expect(free.page.getByRole("region", { name: "Bloating now" }).getByText(/^No bloating so far/)).toBeVisible();
-    await free.page.getByText("Day details", { exact: true }).click();
-    await expect(free.page.getByRole("img", { name: /^Today:/ })).toBeVisible();
+    await expect(free.page.getByRole("region", { name: "Bloating now" }).getByRole("img", { name: /^Today:/ })).toBeVisible();
 
     const pro = await account(context, true);
     expect((await pro.api("POST", `/v1/days/${pro.today}/no-bloating-so-far`)).status).toBeLessThan(300);
     await pro.page.goto("/today");
-    await pro.page.getByText("Day details", { exact: true }).click();
     await expect(pro.page.getByRole("img", { name: /^Today: No bloating noted up to / })).toBeVisible();
     expect((await pro.api("PATCH", "/v1/me/profile", { hide_charts: true })).status).toBeLessThan(300);
     await pro.page.reload();
-    await pro.page.getByText("Day details", { exact: true }).click();
     await expect(pro.page.getByRole("img", { name: /^Today: No bloating noted up to / })).toBeVisible();
     await pro.page.getByRole("button", { name: "Show as a table" }).click();
     await expect(pro.page.getByRole("table", { name: "Today: logged times and strength" })).toContainText("No bloating so far");

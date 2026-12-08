@@ -6,7 +6,7 @@ import { useEffect, useRef, useState } from "react";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import { Button, Caption, Card, ErrorState, Loading, SaveStatus, ScoreBadge, Screen, cx } from "@/components/ui";
 import { CatTile } from "@/components/cat";
-import { BloatCard } from "@/components/today/bloat-card";
+import { TodayCard } from "@/components/today/today-card";
 import { LayoutGroup } from "motion/react";
 import * as m from "motion/react-m";
 import { useReduceMotion } from "@/lib/client/motion-pref";
@@ -42,7 +42,7 @@ function TodayRibbon({ state }: { state: State }) {
   const { today, profile, timeline } = state;
   const now = useNow();
   return (
-    <DayRibbon date={today.date} hide={false} label="Today" zone={profile.time_zone} units={profile.units}
+    <DayRibbon date={today.date} hide={false} inCard label="Today" zone={profile.time_zone} units={profile.units}
       now={now} noBloatingAt={today.provisional_zero && today.no_bloating_at ? Date.parse(today.no_bloating_at) : null}
       episodes={timeline.flatMap((entry) => entry.kind === "episode" && entry.at ? [{
         start: Date.parse(entry.at), end: entry.ended_at ? Date.parse(entry.ended_at) : null, open: entry.open === true,
@@ -214,7 +214,7 @@ export function Today() {
   if (error && !state) return <Screen title="Today" width="wide"><ErrorState error={error} onRetry={reload} /></Screen>;
   if (!state || !state.onboarded) return null;
 
-  const { today, profile, open_episode: ep } = state;
+  const { today, profile } = state;
   const oldest = addDays(today.date, -3650);
   const requested = params.get("date");
   const selected = requested && isDate(requested) && requested >= oldest && requested <= today.date ? requested : today.date;
@@ -249,38 +249,32 @@ export function Today() {
     <Screen title="" width="wide" bare>
       {state.paused && <Card><p className="t-body-strong">Pro is paused</p><Caption>Your records are kept and free logging keeps working. <Link href="/me/plan">Resume in Plan</Link></Caption></Card>}
       {!!state.consents_due?.length && <Reconfirm due={state.consents_due} onDone={() => { savedToast("Confirmed. Thank you."); reload(); }} />}
-      <div className="workspace-canvas">
+      <div className="workspace-canvas today-page">
         <div className="diary-week">
           <div className="diary-week-head">
             <div>{name && <p className="diary-greeting">Hi, {name}</p>}<h1>Today</h1></div>
-
           </div>
           <WeekStrip state={state} selected={selected} select={selectDate} oldest={oldest} />
-          <div className="diary-current"><BloatCard state={state} />
-            {ep && <Button variant="secondary" full={false} data-focus-key="today-bloating" onClick={() => openLog("ongoing")}>Update ongoing bloating</Button>}
-          </div>
-          <m.div key={selected} className="diary-week-feed" initial={{opacity:reduced?1:.45}} animate={{opacity:1}} transition={{duration:reduced?0:.18}}>
-            {viewingToday ? timeline : <>
-              <h2 className="workspace-serif">{formatDate(selected, profile.date_format)} diary</h2>
-              <PastDay key={pastRefresh} date={selected} />
-            </>}
-          </m.div>
+          {!viewingToday && <m.div key={selected} className="diary-week-feed" initial={{opacity:reduced?1:.45}} animate={{opacity:1}} transition={{duration:reduced?0:.18}}>
+            <h2 className="workspace-serif">{formatDate(selected, profile.date_format)} diary</h2>
+            <PastDay key={pastRefresh} date={selected} />
+          </m.div>}
         </div>
         {viewingToday && <>
-          {state.pending_review && <Link href={`/review/${state.pending_review.date}`} className="inline-flex min-h-11 items-center self-start font-semibold">Review yesterday</Link>}
-          <details className="journal-evidence" onToggle={(event) => setDetailsOpen(event.currentTarget.open)}>
+          {/* Today pass (8 Dec 2026): one card answers what is happening now, what has changed today and what
+              to do next, with the day ribbon at its centre. The day's entries follow it. */}
+          <TodayCard state={state} ribbon={<TodayRibbon state={state} />} />
+          {state.pending_review && <Link href={`/review/${state.pending_review.date}`} className="today-review-link">
+            <span>Review yesterday</span><span aria-hidden className="text-ink-muted">{formatDate(state.pending_review.date, profile.date_format)}</span>
+          </Link>}
+          <div className="diary-week today-entries"><div className="diary-week-feed">{timeline}</div></div>
+          {(pro || profile.logging_mode === "keep_an_eye") && <details className="journal-evidence" onToggle={(event) => setDetailsOpen(event.currentTarget.open)}>
             <summary>Day details</summary>
             <div className="flex flex-col gap-4 pb-4">
-              <section aria-labelledby="day-summary" className="flex flex-col gap-1">
-                <h2 id="day-summary" className="t-section">Day summary</h2>
-                <Caption>Bloat Score is set in the daily review.</Caption>
-                {today.highest_logged !== null && <Caption>Highest strength recorded: {today.highest_logged} / 10</Caption>}
-                {profile.logging_mode === "keep_an_eye" && <Caption>Watching {profile.watched_groups.map(tagLabel).join(", ")}.</Caption>}
-              </section>
-              {detailsOpen && <TodayRibbon state={state} />}
+              {profile.logging_mode === "keep_an_eye" && <Caption>Watching {profile.watched_groups.map(tagLabel).join(", ")}.</Caption>}
               {pro && detailsOpen && <ProToday state={state} onChanged={reload} />}
             </div>
-          </details>
+          </details>}
         </>}
       </div>
 

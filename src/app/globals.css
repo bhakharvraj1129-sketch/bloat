@@ -529,11 +529,40 @@ details[open]::details-content { block-size: auto; }
 .diary-range-controls button:disabled { opacity: .38; }
 @media (max-width: 380px) { .diary-range-controls button { width: 44px; } }
 .diary-greeting { color: var(--ink-muted); font-size: .86rem; font-weight: 630; overflow-wrap: anywhere; }
-.diary-week-nav { display: grid; grid-template-columns: 44px minmax(0, 1fr) 44px; min-width: 0; align-items: center; }
+.diary-week-nav { display: grid; grid-template-columns: 2.75rem minmax(0, 1fr) 2.75rem; min-width: 0; align-items: center; } /* rem: the arrows' columns grow with larger text, so the date never covers them */
 .diary-week-nav > :first-child { grid-area: 1 / 1; }
 .diary-week-nav > time { grid-area: 1 / 2; text-align: center; font-size: .875rem; font-weight: 630; }
 .diary-week-nav > :last-child { grid-area: 1 / 3; }
 .diary-week-nav .date-rail { grid-area: 2 / 1 / 3 / 4; }
+
+/* Today's one card (Today pass, 8 Dec 2026): now, then the day ribbon at the centre, then what to do next. */
+.today-page .diary-week-head { padding-block: .75rem .625rem; }
+.today-page .diary-week-head h1 { font-size: clamp(1.75rem, 8vw, 2.5rem); }
+.today-card { display: flex; min-width: 0; flex-direction: column; gap: .875rem; padding: 1.125rem clamp(1rem, 4.5vw, 1.5rem) 1.25rem; border: 1px solid var(--line); border-radius: var(--radius-lg); background: var(--surface); box-shadow: var(--sh-lift); }
+.today-card-title { font-family: var(--font-display); font-size: 1.0625rem; line-height: 1.5rem; font-weight: 700; color: var(--ink); }
+.today-pill { display: inline-flex; align-items: center; gap: .4rem; min-height: 1.75rem; padding: .125rem .7rem; border-radius: var(--radius-pill); background: var(--subtle); color: var(--ink); font-size: .8125rem; font-weight: 650; }
+.today-pill[data-tone="live"] { background: var(--brand-tint); color: var(--brand-text); }
+.today-pill-dot { width: .5rem; height: .5rem; flex: none; border-radius: 50%; background: currentColor; }
+.today-now { display: flex; min-width: 0; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: .5rem 1.25rem; }
+.today-reading { display: block; font-family: var(--font-display); font-size: clamp(3.25rem, 15vw, 4.25rem); line-height: .95; font-weight: 750; letter-spacing: -.04em; color: var(--ink); font-variant-numeric: tabular-nums; }
+.today-reading small { font-size: .3em; letter-spacing: 0; font-weight: 600; color: var(--ink-muted); }
+.today-reading-words { display: block; font-family: var(--font-display); font-size: 1.375rem; line-height: 1.75rem; font-weight: 700; color: var(--ink); overflow-wrap: anywhere; }
+.today-now-facts { display: grid; gap: .125rem; min-width: 0; text-align: right; color: var(--ink-muted); font-size: .875rem; line-height: 1.25rem; overflow-wrap: anywhere; }
+.today-day { display: flex; min-width: 0; flex-direction: column; gap: .375rem; padding-top: .875rem; border-top: 1px solid var(--line); }
+.today-day-quiet { opacity: .8; }
+.today-label { font-size: .8125rem; line-height: 1.1875rem; font-weight: 650; color: var(--ink-muted); }
+.today-support { display: flex; min-width: 0; flex-wrap: wrap; gap: .25rem 1rem; margin-top: -.25rem; color: var(--ink-muted); font-size: .8125rem; line-height: 1.1875rem; overflow-wrap: anywhere; }
+.today-support b { color: var(--ink); font-weight: 700; }
+.today-actions { display: flex; min-width: 0; flex-wrap: wrap; gap: .5rem; }
+.today-actions > * { flex: 1 1 auto; min-width: 0; padding-inline: 1rem; text-wrap: balance; }
+.today-tiles { display: grid; min-width: 0; grid-template-columns: repeat(auto-fit, minmax(min(100%, 9.5rem), 1fr)); gap: .5rem; }
+.today-tile { font-size: .9375rem; line-height: 1.25rem; text-wrap: balance; }
+.today-tile[data-lead] { border-color: var(--brand); background: var(--brand-tint); color: var(--brand-text); }
+.today-review-link { display: flex; min-height: 3rem; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .25rem 1rem; padding: .625rem 1rem; border: 1px solid var(--line); border-radius: var(--radius-md); background: var(--surface); color: var(--ink); font-weight: 650; text-decoration: none; overflow-wrap: anywhere; }
+.today-review-link:hover { border-color: var(--control); }
+.today-entries .diary-week-feed { border-top: 0; }
+@media (max-width: 300px) { .today-now-facts { text-align: left; } }
+@media (min-width: 1024px) { .today-card { padding: 1.5rem 1.75rem; } }
 
 /* Diary surfaces */
 @property --dial-progress {
@@ -616,6 +645,9 @@ details[open]::details-content { block-size: auto; }
 
 /* Shared signed-in shell */
 .app-shell main { padding-top: max(1.25rem, env(safe-area-inset-top)); padding-bottom: calc(5.5rem + env(safe-area-inset-bottom)); }
+/* Today pass: whatever scrolls a control into view (keyboard focus, a screen reader, scrollIntoView) stops above the
+   fixed bottom bar, never under it. The same room as main's own bottom padding. */
+html:has(.diary-tab-bar) { scroll-padding-bottom: calc(5.5rem + env(safe-area-inset-bottom)); }
 .diary-tab-bar { position: fixed; inset: auto 0 0; z-index: 30; padding: .3rem max(.35rem, env(safe-area-inset-right)) max(.45rem, env(safe-area-inset-bottom)) max(.35rem, env(safe-area-inset-left)); border-top: 1px solid var(--edge); background: var(--surface); }
 .diary-tab-bar ul { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)) 3rem repeat(2, minmax(0, 1fr)); align-items: center; max-width: 34rem; margin-inline: auto; }
 .diary-tab-bar a { min-width: 0; }

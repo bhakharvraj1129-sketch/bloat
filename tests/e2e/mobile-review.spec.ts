@@ -28,7 +28,9 @@ test("Today shows missing, recorded and ended bloating without an animated contr
   await page.goto("/today");
   const card = page.getByRole("region", { name: "Bloating now" });
   await expect(card).toContainText("No bloating entry yet");
-  await expect(card.getByRole("button")).toHaveCount(0);
+  // Today pass (8 Dec 2026): on an empty day the logging actions lead the card.
+  for (const name of ["Log bloating", "Add meal", "Add activity", "No bloating so far"]) await expect(card.getByRole("button", { name, exact: true })).toBeVisible();
+  await expect(card.getByRole("button", { name: "Change strength" })).toHaveCount(0);
   const log = page.getByRole("button", { name: "Log something", exact: true });
   await expect(log).toHaveCount(1);
   await log.click();
@@ -40,7 +42,7 @@ test("Today shows missing, recorded and ended bloating without an animated contr
   await expect(card).toContainText("5 / 10");
   const state = await (await request(page, "GET", "/v1/me/state")).json();
   const initial = state.open_episode.samples[0];
-  await expect(card.locator("time")).toHaveAttribute("datetime", initial.observed_at);
+  await expect(card.getByText(/Last reading/).locator("time")).toHaveAttribute("datetime", initial.observed_at);
   await log.click();
   await page.getByRole("button", { name: "Bloating now" }).click();
   const ongoing = page.getByRole("dialog", { name: "Bloating ongoing" });
@@ -57,9 +59,11 @@ test("Today shows missing, recorded and ended bloating without an animated contr
   await end.getByRole("button", { name: "Save", exact: true }).click();
   await end.getByRole("button", { name: "Done" }).click();
   await expect(card).toContainText("Ended at");
-  await expect(card.getByRole("button")).toHaveCount(0);
-  await page.getByText("Day details", { exact: true }).click();
-  await expect(page.getByRole("region", { name: "Day summary" })).toContainText("Bloat Score");
+  await expect(card.getByRole("button", { name: /change strength|it's gone/i })).toHaveCount(0);
+  await expect(card.getByRole("button", { name: "I feel bloated again" })).toBeVisible();
+  // The day's summary now sits in the card: the highest strength and when the Bloat Score is set.
+  await expect(card).toContainText("Highest today 5");
+  await expect(card).toContainText("Bloat Score: set tomorrow");
 });
 
 test("Profile confirms writes, preserves a failed draft, and isolates two accounts", async ({ browser }) => {

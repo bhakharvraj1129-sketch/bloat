@@ -30,7 +30,7 @@ export function LogDrawer({ kind, date, close }: { kind: LogKind; date: string |
   const reduced = useReduceMotion();
   const entryDay = past && context.data?.date === past ? { date: past, zone: context.data.entry_zone } : undefined;
   const ep = state?.open_episode;
-  const activeStep = step === "ongoing" && !ep ? "choose" : step;
+  const activeStep = (step === "ongoing" || step === "strength") && !ep ? "choose" : step;
   const dismiss = (open: boolean) => { if (!open) close(); };
 
   function saved(message?: string, id?: string) {
@@ -91,6 +91,7 @@ export function LogDrawer({ kind, date, close }: { kind: LogKind; date: string |
       </LogSurface>
     ) : activeStep === "log" ? <LogBloatingSheet {...formProps} onSaved={id => saved("Bloating saved.", id)} />
       : activeStep === "ongoing" ? <OngoingSheet {...formProps} onEnd={earlier => setStep(earlier ? "end-earlier" : "end")} />
+      : activeStep === "strength" ? <OngoingSheet {...formProps} direct onSaved={() => saved("Strength saved.")} onEnd={earlier => setStep(earlier ? "end-earlier" : "end")} />
       : activeStep === "end" || activeStep === "end-earlier" ? <EndSheet {...formProps} earlier={activeStep === "end-earlier"} />
       : activeStep === "still" ? <StillHappeningSheet {...formProps} onEnd={() => setStep("end-earlier")} />
       : activeStep === "meal" ? <MealSheet {...formProps} onSaved={saved} />

@@ -149,14 +149,17 @@ export function LogBloatingSheet({ open, onOpenChange, state, onSaved, entryDay 
 }
 
 // Screen 17: an open episode. The timer shows how long the record has been open; it proves nothing.
-export function OngoingSheet({ open, onOpenChange, state, onSaved, onEnd }: SheetProps & { onEnd: (earlier: boolean) => void }) {
+// `direct`: opened from Today's "Change strength": the scale shows at once, and the sheet closes once the server has
+// stored the reading (Today then shows it, with a toast). Opened from the log chooser it stays open with the readings.
+export function OngoingSheet({ open, onOpenChange, state, onSaved, onEnd, direct = false }: SheetProps & { onEnd: (earlier: boolean) => void; direct?: boolean }) {
   const now = useNow();
   const ep = state.open_episode;
-  const [updating, setUpdating] = useState(false);
+  const [updating, setUpdating] = useState(direct);
   const [strength, setStrength] = useState<number | null>(null);
   const save = useSave();
   const change = useRef<HTMLButtonElement>(null);
   const finishReading = () => {
+    if (direct) { onSaved(); onOpenChange(false); return; }
     setUpdating(false);
     setStrength(null);
     change.current?.focus({ preventScroll: true });

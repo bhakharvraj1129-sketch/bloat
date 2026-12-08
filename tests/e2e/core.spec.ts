@@ -110,8 +110,11 @@ test("log bloating with a warning sign, update it, end it, add a meal, and see i
   await page.getByRole("button", { name: "Done" }).click();
   await expect(page.getByRole("region", { name: "Bloating now" })).toContainText("Ongoing");
   await expect(page.getByRole("region", { name: "Today’s entries" }).getByText("Bloating, ongoing")).toBeVisible();
-  // no second open episode is possible: the main button is replaced
-  await expect(page.getByRole("region", { name: "Bloating now" }).getByRole("button")).toHaveCount(0);
+  // no second open episode is possible: the card offers the episode's own actions, never a new log
+  const live = page.getByRole("region", { name: "Bloating now" });
+  await expect(live.getByRole("button", { name: "Change strength" })).toBeVisible();
+  await expect(live.getByRole("button", { name: "It's gone" })).toBeVisible();
+  await expect(live.getByRole("button", { name: /log bloating|feel bloated/i })).toHaveCount(0);
 
   await chooseLog(page, "Bloating now");
   const ongoing = page.getByRole("dialog", { name: "Bloating ongoing" });

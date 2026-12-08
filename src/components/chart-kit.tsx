@@ -46,18 +46,19 @@ export function TipCard({ title, rows }: { title: string; rows: Array<{ value: s
 
 // ---------- Table twin ----------
 /** Every chart's plain-table twin: closed by default, one tap away, read by screen readers as a table. */
-export function TableView({ caption, head, rows }: { caption: string; head: string[]; rows: Array<Array<string | number>> }) {
+/** `inline`: the button joins the row it is placed in (a legend line) and the table opens below that row. */
+export function TableView({ caption, head, rows, inline = false }: { caption: string; head: string[]; rows: Array<Array<string | number>>; inline?: boolean }) {
   const [open, setOpen] = useState(false);
   const id = useId();
   if (!rows.length) return null;
   return (
-    <div className="flex flex-col gap-2">
+    <div className={inline ? "contents" : "flex flex-col gap-2"}>
       <button type="button" aria-expanded={open} aria-controls={id} onClick={() => setOpen((o) => !o)}
         className="inline-flex min-h-11 items-center gap-1.5 self-start rounded-sm px-1 text-sm font-semibold text-brand-text hover:bg-subtle">
         <Table2 size={16} aria-hidden />{open ? "Hide the table" : "Show as a table"}
       </button>
       {open && (
-        <div id={id} className="rise-in overflow-x-auto rounded-sm border border-line">
+        <div id={id} className={`rise-in overflow-x-auto rounded-sm border border-line${inline ? " basis-full" : ""}`}>
           <table className="w-full border-collapse text-left text-sm">
             <caption className="sr-only">{caption}</caption>
             <thead><tr className="bg-subtle">{head.map((h) => <th key={h} scope="col" className="px-3 py-2 font-semibold text-ink">{h}</th>)}</tr></thead>

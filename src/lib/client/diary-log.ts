@@ -2,7 +2,7 @@
 
 import { createContext, useContext, useEffect } from "react";
 
-export type LogKind = "choose" | "log" | "ongoing" | "end" | "end-earlier" | "still" | "meal" | "activity" | "exercise" | "bowel";
+export type LogKind = "choose" | "log" | "ongoing" | "strength" | "end" | "end-earlier" | "still" | "meal" | "activity" | "exercise" | "bowel";
 export type OpenLog = (kind?: LogKind, date?: string | null) => void;
 export const DiaryLogContext = createContext<OpenLog>(() => {});
 export const useDiaryLog = () => useContext(DiaryLogContext);
