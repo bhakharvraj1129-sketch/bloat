@@ -225,6 +225,9 @@ test("when a session runs out, signing in again returns to the same screen", asy
   const second = await account(context);
   await second.goto("/today");
   await expect(second.getByRole("button", { name: "Add activity" })).toBeVisible();
+  // Today also loads the week strip after it appears; let that finish too, so the session ends before the save,
+  // not during a background load (which correctly sends you to sign-in by itself).
+  await second.waitForLoadState("networkidle");
   await context.clearCookies();
   await second.getByRole("button", { name: "Add activity" }).click();
   await second.getByRole("dialog", { name: "Add activity" }).getByRole("checkbox").first().click();
