@@ -228,6 +228,12 @@ test.describe("History switches and the chosen day (real local data)", () => {
     const before = hist.days[idx + 1];
     await card.getByRole("button", { name: "Previous day" }).click();
     await expect(card).toContainText(before.score !== null ? `Bloat Score ${before.score}` : before.highest_logged !== null ? `Highest logged ${before.highest_logged}` : "No score");
+    // A day with nothing logged reads as "No score" (never 0), as the API has it.
+    const empty = hist.days.find((d: any) => d.status === "UNKNOWN" && d.date < before.date);
+    expect(empty, "the seeded range has an empty day").toBeTruthy();
+    for (let i = 0; i < 12 && !(await card.innerText()).includes("No score"); i++) await card.getByRole("button", { name: "Previous day" }).click();
+    await expect(card).toContainText("No score");
+    await expect(card).toContainText("0 bloating, 0 meals");
     // Keyboard: arrow right moves the choice and the focus.
     await view.getByRole("radio", { name: "Chart" }).focus();
     await c.page.keyboard.press("ArrowRight");

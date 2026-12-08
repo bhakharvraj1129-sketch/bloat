@@ -115,6 +115,30 @@ const HABIT = { ate_quickly: "ACT-01", talked_while_eating: "ACT-02", walked_aft
   await shot("/today", "bloat-dark", async () => { await page.getByRole("button", { name: /Bloating ongoing/ }).first().click(); });
   await page.setViewportSize({ width: 1280, height: 800 });
   for (const [u, n] of [["/today", "today-desk-dark"], ["/history", "history-desk-dark"]]) await shot(u, n);
+  // Data check on the same diary: what History's chosen-day card and the first balloon show against the API's own
+  // numbers (written to verify.json beside the screenshots). Skipped on builds without those parts.
+  {
+    await page.emulateMedia({ colorScheme: "light", reducedMotion: "reduce" });
+    await page.setViewportSize({ width: 390, height: 844 });
+    const hist = await (await page.request.get("/v1/history")).json();
+    const trig = await (await page.request.get("/v1/insights/triggers")).json();
+    await page.goto("/history"); await page.waitForLoadState("networkidle"); await page.waitForTimeout(800);
+    const card = page.locator("[data-day-details]");
+    const latest = hist.days.find((d) => d.status !== "UNKNOWN");
+    const cardText = (await card.count()) ? (await card.innerText()).replace(/\s+/g, " ") : null;
+    const wantDay = latest.score !== null ? `Bloat Score ${latest.score}` : `Highest logged ${latest.highest_logged}`;
+    await page.goto("/insights"); await page.waitForLoadState("networkidle"); await page.waitForTimeout(800);
+    const first = [...(trig.worth_watching ?? []), ...(trig.no_clear_difference ?? [])][0];
+    const slide = page.locator('[aria-roledescription="slide"]:not([aria-hidden="true"])').first();
+    const slideText = (await slide.count()) ? (await slide.innerText()).replace(/\s+/g, " ") : "";
+    const result = {
+      history: { api_latest_day: latest.date, expected: wantDay, card: cardText, match: !!cardText && cardText.includes(wantDay) && cardText.includes(`${latest.episodes} bloating`) },
+      balloons: first ? { api_first: first.target.label, mean_with: first.mean_with, with_days: first.with_days, mean_without: first.mean_without, without_days: first.without_days,
+        match: slideText.includes(first.target.label) && slideText.includes(first.mean_with.toFixed(1)) && slideText.includes(`${first.with_days} days`) && slideText.includes(first.mean_without.toFixed(1)) && slideText.includes(`${first.without_days} days`) } : null,
+    };
+    fs.writeFileSync(path.join(out, "verify.json"), JSON.stringify(result, null, 2));
+    console.log("verify", JSON.stringify({ history: result.history.match, balloons: result.balloons?.match }));
+  }
   // Signed-out screens, phone and computer.
   const out2 = await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, baseURL: base });
   const p2 = await out2.newPage(); await p2.emulateMedia({ reducedMotion: "reduce" });
