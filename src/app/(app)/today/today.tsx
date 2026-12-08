@@ -71,7 +71,7 @@ function WeekStrip({ state, days, started }: { state: State; days: HistoryDay[] 
   // Days before the account's first day are left out: nothing was there to record.
   const byDate = new Map((days ?? []).filter((d) => !started || d.date >= started).map((d) => [d.date, d]));
   return (
-    <nav aria-label="This week" className="-mx-4 border-y border-line/80 bg-surface/40 px-2 py-2 md:mx-0 md:rounded-lg md:border">
+    <nav aria-label="This week" className="rounded-[22px] bg-surface/85 px-1.5 py-2 shadow-card">
       <ol className="grid grid-cols-7">
         {dates.map((date) => {
           const isToday = date === today.date;
@@ -173,13 +173,14 @@ export function Today() {
 
   const head = (
     <header className="-mx-4 -mt-5 flex flex-col gap-3 px-4 pb-1 pt-5 md:mx-0 md:mt-0 md:rounded-lg md:px-6 md:pt-6" style={{ background: `linear-gradient(180deg, ${sky} 0%, var(--ground) 100%)` }}>
-      <div className="flex items-center justify-between gap-3">
+      {/* One header: who (profile entry), the greeting and date, then the week. */}
+      <div className="flex items-center gap-3">
         <Link href="/me" aria-label="You: your profile" data-press className="inline-flex h-11 w-11 items-center justify-center rounded-full bg-brand text-[1.0625rem] font-bold text-on-brand no-underline shadow-card">{name ? name.slice(0, 1).toUpperCase() : <UserRound size={20} strokeWidth={2} aria-hidden />}</Link>
-        <Link href="/history" aria-label="Calendar" data-press className="inline-flex h-10 w-10 items-center justify-center rounded-full bg-surface text-ink-muted no-underline shadow-card"><CalendarDays size={20} strokeWidth={1.9} aria-hidden /></Link>
-      </div>
-      <div className="greet">
+        <div className="greet min-w-0 grow">
         <h1 className="t-greeting">{name ? `Hey, ${name}` : "Hey there"}</h1>
         <p className="text-[0.9375rem] text-ink-muted">Good {part}. {formatDate(today.date, profile.date_format)}{state.pro?.phase ? ` · ${state.pro.phase.label}` : ""}</p>
+      </div>
+        <Link href="/history" aria-label="Calendar" data-press className="inline-flex h-10 w-10 items-center justify-center rounded-full bg-surface text-ink-muted no-underline shadow-card"><CalendarDays size={20} strokeWidth={1.9} aria-hidden /></Link>
       </div>
       <WeekStrip state={state} days={hist?.days ?? null} started={hist?.started} />
     </header>

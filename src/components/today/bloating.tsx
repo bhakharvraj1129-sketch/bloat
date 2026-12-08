@@ -6,6 +6,7 @@ import { Advice, Button, Caption, Chip, ChipGroup, Label, ProTag, SaveStatus, Sh
 import { QuestionField } from "@/components/question";
 import { AmbiguousChoice, TimePick, timeMissing, type TimeValue } from "@/components/timepick";
 import { useNow, useSave } from "@/lib/client/hooks";
+import { SaveButton } from "@/components/save-button";
 import { deviceZone } from "@/lib/client/api";
 import { options, question } from "@/lib/registry";
 import { COMMON_SYMPTOM_LEVEL, commonSymptomSentence, levelSentence, NHS_SOURCE_LABEL, type HelpLevel } from "@/lib/wording";
@@ -84,6 +85,16 @@ export function LogBloatingSheet({ open, onOpenChange, state, onSaved }: SheetPr
     }
   }
 
+  // A lost reply: ask the server what happened (same save key, never a second record); if it saved, carry on as
+  // a normal save, including any NHS advice it answered with.
+  async function recover() {
+    const r = await save.check();
+    if (!r.ok) return;
+    onSaved();
+    const again = (r.value as { advice?: AdviceItem[] } | null)?.advice ?? [];
+    if (again.length) setAdvice(again); else onOpenChange(false);
+  }
+
   if (advice) {
     return (
       <Sheet open={open} onOpenChange={onOpenChange} title="Saved">
@@ -97,8 +108,8 @@ export function LogBloatingSheet({ open, onOpenChange, state, onSaved }: SheetPr
   const symptomPreview = (symptoms ?? []).filter((c) => c in COMMON_SYMPTOM_LEVEL).map((code) => ({ code, sentence: commonSymptomSentence(code)!, source: NHS_SOURCE_LABEL }));
   return (
     <Sheet open={open} onOpenChange={onOpenChange} title="Log bloating" dirty={(strength !== null || warnings.length > 0) && !save.saving} footer={<>
-      <SaveStatus state={save.state} error={save.error?.code === "AMBIGUOUS_TIME" ? null : save.error} onCheck={async () => { if ((await save.check()).ok) { onSaved(); onOpenChange(false); } }} />
-      <Button size="lg" onClick={() => submit()} disabled={strength === null || timeMissing(when) || save.saving}>{save.saving ? "Saving…" : "Save"}</Button>
+      <SaveStatus quiet id="log-save-status" state={save.state} error={save.error?.code === "AMBIGUOUS_TIME" ? null : save.error} />
+      <SaveButton state={save.state} onSave={() => submit()} onCheck={recover} disabled={strength === null || timeMissing(when)} describedBy="log-save-status">Save</SaveButton>
       {strength === null && <Caption className="text-center">Choose a strength to save.</Caption>}
     </>}>
       <div className="flex flex-col gap-3">
@@ -157,8 +168,10 @@ export function OngoingSheet({ open, onOpenChange, state, onSaved, onEnd }: Shee
     <Sheet open={open} onOpenChange={onOpenChange} title="Bloating ongoing"
       description={`Started ${ep.start_precision === "approximate" ? "about " : ""}${formatClock(startedMs, zone, units)} · strength ${readings || ep.current_strength} · open ${formatDuration(Math.max(0, now - startedMs))}`}
       footer={updating ? <>
-        <SaveStatus state={save.state} error={save.error} onCheck={async () => { if ((await save.check()).ok) { setUpdating(false); setStrength(null); onSaved(); } }} />
-        <Button size="lg" disabled={strength === null || save.saving} onClick={async () => { const ok = await save.run("POST", `/v1/episodes/${ep.id}/samples`, { strength }); if (ok) { setUpdating(false); setStrength(null); onSaved(); } }}>{save.saving ? "Saving…" : "Save strength"}</Button>
+        <SaveStatus quiet id="reading-save-status" state={save.state} error={save.error} />
+        <SaveButton state={save.state} disabled={strength === null} describedBy="reading-save-status"
+          onSave={async () => { const ok = await save.run("POST", `/v1/episodes/${ep.id}/samples`, { strength }); if (ok) { setUpdating(false); setStrength(null); onSaved(); } }}
+          onCheck={async () => { if ((await save.check()).ok) { setUpdating(false); setStrength(null); onSaved(); } }}>Save strength</SaveButton>
       </> : undefined}>
       <div className="grid grid-cols-2 gap-2">
         <button type="button" data-press aria-pressed={updating} onClick={() => setUpdating(true)}

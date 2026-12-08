@@ -57,36 +57,43 @@ export function BloatCard({ state, change, none, onLog, onOngoing, onEnd, onNone
         </AnimatePresence>
       </div>
 
+      {/* The day ribbon is the standout: the whole day at a glance, first and large. */}
+      <DayRibbon episodes={ribbon} meals={meals} activities={acts} now={clockNow} zone={profile.time_zone} units={profile.units} label="Today" height={112} noBloatingAt={kind === "none" && today.no_bloating_at ? Date.parse(today.no_bloating_at) : null} />
+
+      {/* Three figures, never confused: the strength now, the highest logged today (a number you logged), and the
+          Bloat Score, which only the next morning's review sets, so Today shows it as words in a dashed box. */}
       {(kind === "ongoing" || kind === "changed") && ep && (
-        <button type="button" data-focus-key="today-bloating" onClick={onOngoing} aria-label={`Bloating ongoing since ${clock(ep.started_at)}, strength ${now ?? "unknown"}. Open`}
-          className="flex items-end justify-between gap-3 rounded-[14px] text-left text-ink hover:bg-subtle/60">
-          <span className="flex flex-col">
-            <span className="text-[0.8125rem] font-medium text-ink-muted">Strength now</span>
-            <span className="flex items-baseline gap-1"><span className="font-display text-[2.875rem] font-bold leading-none tabular">{now ?? "–"}</span><span className="font-semibold text-ink-faint">/ 10</span></span>
-          </span>
-          <span className="flex flex-col items-end gap-1 pb-1 text-right text-[0.875rem] text-ink-muted">
-            <span>Started {clock(ep.started_at)}</span>
-            {highest !== null && <span>Highest so far <b className="font-semibold text-ink tabular">{highest}</b></span>}
-            <span className="rounded-pill border border-dashed border-ink-faint px-2 py-0.5 text-[0.75rem] font-semibold">Bloat Score: set tomorrow</span>
-          </span>
-        </button>
+        <div className="@container"><div className="grid grid-cols-2 gap-2 @max-[17rem]:grid-cols-1">
+          <button type="button" data-focus-key="today-bloating" onClick={onOngoing} aria-label={`Bloating ongoing since ${clock(ep.started_at)}, strength ${now ?? "unknown"}. Open`}
+            className="flex flex-col items-start gap-0.5 rounded-[16px] bg-brand-tint p-3 text-left text-ink" data-press>
+            <span className="text-[0.75rem] font-semibold text-brand-text">Strength now</span>
+            <span className="flex items-baseline gap-1"><span className="font-display text-[2rem] font-bold leading-none tabular">{now ?? "–"}</span><span className="text-[0.8125rem] font-semibold text-ink-faint">/ 10</span></span>
+            <span className="text-[0.75rem] text-ink-muted">since {clock(ep.started_at)}</span>
+          </button>
+          <div className="flex flex-col items-start gap-0.5 rounded-[16px] bg-subtle p-3">
+            <span className="text-[0.75rem] font-semibold text-ink-muted">Highest so far</span>
+            <span className="font-display text-[2rem] font-bold leading-none tabular">{highest ?? "–"}</span>
+            <span className="text-[0.75rem] text-ink-muted">logged today</span>
+          </div>
+          <BloatScoreTile />
+        </div></div>
       )}
       {kind === "ended" && (
-        <div className="flex items-end justify-between gap-3">
-          <div className="flex flex-col">
-            <span className="text-[0.8125rem] font-medium text-ink-muted">Highest logged so far</span>
-            <span className="flex items-baseline gap-1" role="img" aria-label={`${highest ?? 0} out of 10`}><span className="font-display text-[2.875rem] font-bold leading-none tabular">{highest ?? "–"}</span><span className="font-semibold text-ink-faint">/ 10</span></span>
+        <div className="@container"><div className="grid grid-cols-2 gap-2 @max-[17rem]:grid-cols-1">
+          <div className="flex flex-col items-start gap-0.5 rounded-[16px] bg-subtle p-3">
+            <span className="text-[0.75rem] font-semibold text-ink-muted">Highest logged so far</span>
+            <span className="flex items-baseline gap-1" role="img" aria-label={`${highest ?? 0} out of 10`}><span className="font-display text-[2rem] font-bold leading-none tabular">{highest ?? "–"}</span><span className="text-[0.8125rem] font-semibold text-ink-faint">/ 10</span></span>
           </div>
-          <div className="flex flex-col items-end gap-1 pb-1 text-right text-[0.875rem] text-ink-muted">
-            <span>{today.episodes} {today.episodes === 1 ? "episode" : "episodes"} · {formatDuration(today.duration_ms)}</span>
-            <span className="rounded-pill border border-dashed border-ink-faint px-2 py-0.5 text-[0.75rem] font-semibold">Bloat Score: set tomorrow</span>
+          <div className="flex flex-col items-start gap-0.5 rounded-[16px] bg-subtle p-3">
+            <span className="text-[0.75rem] font-semibold text-ink-muted">{today.episodes === 1 ? "Episode" : "Episodes"}</span>
+            <span className="font-display text-[2rem] font-bold leading-none tabular">{today.episodes}</span>
+            <span className="text-[0.75rem] text-ink-muted">{formatDuration(today.duration_ms)}</span>
           </div>
-        </div>
+          <BloatScoreTile />
+        </div></div>
       )}
       {kind === "nothing" && <p className="text-ink-muted">Nothing logged yet today. How is your tummy right now? Days without bloating count too.</p>}
       {kind === "none" && <p className="text-ink-muted">Noted for today. If it starts later, log it here.</p>}
-
-      <DayRibbon episodes={ribbon} meals={meals} activities={acts} now={clockNow} zone={profile.time_zone} units={profile.units} label="Today" noBloatingAt={kind === "none" && today.no_bloating_at ? Date.parse(today.no_bloating_at) : null} />
 
       <AnimatePresence initial={false}>
         {change && (
@@ -122,5 +129,15 @@ export function BloatCard({ state, change, none, onLog, onOngoing, onEnd, onNone
       {kind === "nothing" && <SaveStatus state={none.state === "saved" ? "idle" : none.state} error={none.error} onCheck={onNoneCheck} />}
       {kind !== "nothing" && kind !== "none" && <Caption>Tomorrow morning, a short review sets today&apos;s Bloat Score.</Caption>}
     </Card>
+  );
+}
+
+/** The Bloat Score is never a number on Today: the next morning's review sets it. Dashed, in words. */
+function BloatScoreTile() {
+  return (
+    <div className="col-span-full flex flex-wrap items-baseline justify-between gap-x-3 gap-y-0.5 rounded-[16px] border-[1.5px] border-dashed border-control px-3 py-2.5">
+      <span className="text-[0.8125rem] font-semibold text-ink-muted">Bloat Score</span>
+      <span className="text-[0.875rem] text-ink"><b className="font-semibold">Set tomorrow</b> by the morning review</span>
+    </div>
   );
 }

@@ -12,6 +12,7 @@ import { question, tagLabel } from "@/lib/registry";
 import { AI_FIXED_TEXT } from "@/lib/wording";
 import type { State } from "./types";
 import { FoodGroupsField, groupsBody, type GroupAnswer } from "./food-groups";
+import { SaveButton } from "@/components/save-button";
 
 type Item = { name: string; food_group: string; source_label: "seen_in_photo" | "usually_in_recipe" };
 type Check = { status: string; dishes: string[]; items: Item[]; message: string | null; provider_label: string };
@@ -95,9 +96,14 @@ export function MealSheet({ open, onOpenChange, state, onSaved }: Props) {
     if (dishId) body.saved_dish_id = dishId;
     else if (mode === "manual" && Object.keys(groups).length) body.food_groups = groupsBody(groups);
     const out = await save.run("POST", "/v1/meals", body);
-    if (!out) return;
+    if (out) await afterMealSaved(out);
+  }
+
+  // After the meal is stored (directly, or found by "Check save status" after a lost reply): a typed meal on Pro
+  // goes on to the check with that stored meal; anything else is done.
+  async function afterMealSaved(out: { meal: { id: string; revision: number } } | null) {
     onSaved("Meal saved.");
-    if (checkOn && mode !== "manual" && !dishId) { setMeal({ id: out.meal.id, revision: out.meal.revision }); setGroups({}); await runCheck(); }
+    if (out?.meal && checkOn && mode !== "manual" && !dishId) { setMeal({ id: out.meal.id, revision: out.meal.revision }); setGroups({}); await runCheck(); }
     else close();
   }
 
@@ -177,19 +183,22 @@ export function MealSheet({ open, onOpenChange, state, onSaved }: Props) {
 
   // Design v3: each step's main action sits in the sheet's sticky footer.
   const footer = stage === "compose" ? <>
-    <SaveStatus state={save.state} error={save.error?.code === "AMBIGUOUS_TIME" ? null : save.error} onCheck={async () => { if ((await save.check()).ok) { onSaved("Meal saved."); close(); } }} />
-    <Button size="lg" onClick={() => saveMeal()} disabled={!text.trim() || timeMissing(when) || save.saving}>{save.saving ? "Saving…" : "Save meal"}</Button>
+    <SaveStatus quiet id="meal-save-status" state={save.state} error={save.error?.code === "AMBIGUOUS_TIME" ? null : save.error} />
+    <SaveButton state={save.state} onSave={() => saveMeal()} disabled={!text.trim() || timeMissing(when)} describedBy="meal-save-status"
+      onCheck={async () => { const r = await save.check(); if (r.ok) afterMealSaved(r.value); }}>Save meal</SaveButton>
     {!text.trim()
       ? <Caption className="text-center">{mode === "photo" ? "Add a photo, or type what you had to save." : "Type what you had to save."}</Caption>
       : checkOn && mode !== "manual" && !dishId && <Caption className="text-center">The meal saves first; the ingredient check comes after.</Caption>}
   </> : stage === "dish" ? <Button size="lg" disabled={!kept.length} onClick={() => setStage("review")}>Continue</Button>
   : stage === "review" && check ? <>
-    <SaveStatus state={meal ? after.state : save.state} error={meal ? after.error : save.error} onCheck={async () => { if ((await (meal ? after : save).check()).ok) { onSaved(meal ? "Food groups saved." : "Meal saved."); close(); } }} />
-    <Button size="lg" disabled={busy || !dishText} onClick={() => saveAnswers(marked())}>{busy ? "Saving…" : meal ? "Save food groups" : "Save meal"}</Button>
+    <SaveStatus quiet id="answers-save-status" state={meal ? after.state : save.state} error={meal ? after.error : save.error} />
+    <SaveButton state={meal ? after.state : save.state} disabled={!dishText} describedBy="answers-save-status" onSave={() => saveAnswers(marked())}
+      onCheck={async () => { if ((await (meal ? after : save).check()).ok) { onSaved(meal ? "Food groups saved." : "Meal saved."); close(); } }}>{meal ? "Save food groups" : "Save meal"}</SaveButton>
   </> : stage === "after" ? <>
-    <SaveStatus state={after.state} error={after.error} onCheck={async () => { if ((await after.check()).ok) { onSaved("Food groups saved."); close(); } }} />
+    <SaveStatus quiet id="groups-save-status" state={after.state} error={after.error} />
     {Object.keys(groups).length
-      ? <Button size="lg" disabled={busy} onClick={saveGroupsByHand}>{busy ? "Saving…" : "Save food groups"}</Button>
+      ? <SaveButton state={after.state} onSave={saveGroupsByHand} describedBy="groups-save-status"
+          onCheck={async () => { if ((await after.check()).ok) { onSaved("Food groups saved."); close(); } }}>Save food groups</SaveButton>
       : <Button size="lg" variant="secondary" onClick={close}>Done, without food groups</Button>}
   </> : undefined;
 

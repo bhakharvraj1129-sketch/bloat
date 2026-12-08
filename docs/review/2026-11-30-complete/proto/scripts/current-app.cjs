@@ -107,9 +107,14 @@ const HABIT = { ate_quickly: "ACT-01", talked_while_eating: "ACT-02", walked_aft
   await shot("/today", "chooser", async () => { await page.getByRole("navigation", { name: "Main" }).getByRole("link", { name: "Log something" }).click(); });
   await page.setViewportSize({ width: 1280, height: 800 });
   for (const [u, n] of [["/today", "today-desk"], ["/history", "history-desk"], ["/insights", "patterns-desk"], ["/me", "you-desk"]]) await shot(u, n);
+  await shot("/today", "meal-desk", async () => { await page.getByRole("button", { name: /^Add meal/ }).click(); });
   await page.emulateMedia({ colorScheme: "dark", reducedMotion: "reduce" });
   await page.setViewportSize({ width: 390, height: 844 });
   for (const [u, n] of [["/today", "today-dark"], ["/history", "history-dark"], ["/insights", "patterns-dark"], ["/me", "you-dark"]]) await shot(u, n);
+  await shot("/today", "meal-dark", async () => { await page.getByRole("button", { name: /^Add meal/ }).click(); });
+  await shot("/today", "bloat-dark", async () => { await page.getByRole("button", { name: /Bloating ongoing/ }).first().click(); });
+  await page.setViewportSize({ width: 1280, height: 800 });
+  for (const [u, n] of [["/today", "today-desk-dark"], ["/history", "history-desk-dark"]]) await shot(u, n);
   // Signed-out screens, phone and computer.
   const out2 = await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, baseURL: base });
   const p2 = await out2.newPage(); await p2.emulateMedia({ reducedMotion: "reduce" });

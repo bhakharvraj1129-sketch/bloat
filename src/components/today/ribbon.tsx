@@ -9,8 +9,8 @@ import { formatClock, localParts } from "@/lib/time";
 export type RibbonEpisode = { start: number; end: number | null; samples: Array<{ at: number; strength: number }> };
 const fill = (n: number) => (n <= 3 ? "var(--score-mild)" : n <= 6 ? "var(--score-moderate)" : n <= 8 ? "var(--score-strong)" : "var(--score-severe)");
 
-export function DayRibbon({ episodes, meals, activities, now, zone, units, noBloatingAt, label }: {
-  episodes: RibbonEpisode[]; meals: number[]; activities: number[]; now: number | null; zone: string; units: "us" | "metric"; noBloatingAt?: number | null; label: string;
+export function DayRibbon({ episodes, meals, activities, now, zone, units, noBloatingAt, label, height = 84 }: {
+  episodes: RibbonEpisode[]; meals: number[]; activities: number[]; now: number | null; zone: string; units: "us" | "metric"; noBloatingAt?: number | null; label: string; height?: number;
 }) {
   const box = useRef<HTMLElement>(null);
   const [cw, setCw] = useState(340);
@@ -27,7 +27,7 @@ export function DayRibbon({ episodes, meals, activities, now, zone, units, noBlo
   const marks = [...episodes.map((e) => min(e.start)), ...meals.map(min), ...activities.map(min)];
   const from = Math.min(6 * 60, ...marks.map((m) => Math.floor((m - 30) / 60) * 60));
   const to = nowM !== null ? Math.min(24 * 60, Math.max(nowM + 150, 15 * 60)) : 24 * 60;
-  const W = Math.max(280, cw), H = 84, pad = 2;
+  const W = Math.max(280, cw), H = height, pad = 2;
   const x = (m: number) => pad + ((Math.min(Math.max(m, from), to) - from) / (to - from)) * (W - pad * 2);
   const y = (v: number) => H - (v / 10) * (H - 10);
   const ticks = [3, 6, 9, 12, 15, 18, 21].map((h) => h * 60).filter((m) => m >= from && m <= to - 30);

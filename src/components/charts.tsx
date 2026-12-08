@@ -5,7 +5,8 @@ import { Bar, BarChart, CartesianGrid, Cell, LabelList, Line, LineChart, Referen
 import { LazyMotion, domAnimation, m } from "motion/react";
 import { useReduceMotion } from "@/lib/client/motion-pref";
 import { ChevronLeft, ChevronRight, Clock } from "lucide-react";
-import { Caption, Card, Label, Segmented, cx } from "./ui";
+import { Caption, Card, Label, cx } from "./ui";
+import { SegmentedControl } from "./segmented-control";
 import { AXIS_TICK, Key, ScoreLegend, TableView, TipCard, scoreFill, scoreInk, scoreOutline } from "./chart-kit";
 import { formatDate } from "@/lib/time";
 import { DUR, DUR_MS, EASE_OUT } from "@/lib/motion";
@@ -115,8 +116,27 @@ export function DayChart({ days, dateFormat, context, bare = false, onSelect }: 
     <Frame bare={bare} className="flex flex-col gap-3">
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         {bare ? <h3 className="sr-only">Daily Bloat Score</h3> : <Label>Daily Bloat Score</Label>}
-        <div className="w-full max-w-[16rem]"><Segmented label="Range" value={range} onChange={setRange} options={[{ value: "week", label: "Week" }, { value: "month", label: "Month" }, { value: "all", label: "All" }]} /></div>
+        <div className="w-full max-w-[16rem]"><SegmentedControl label="Range" value={range} onChange={setRange} options={[{ value: "week", label: "Week" }, { value: "month", label: "Month" }, { value: "all", label: "All" }]} /></div>
       </div>
+      {/* The chosen day, in words and large type, before the chart: readable without hovering or tapping a bar.
+          It starts on the latest day with a record; a tap on a bar, or the arrows, choose another. */}
+      {sel && (
+        <div className="flex flex-col gap-3 rounded-[18px] bg-subtle p-4" data-day-details>
+          <div className="flex items-start gap-3">
+            <SelectedMark d={sel} />
+            <p role="status" aria-live="polite" className="flex min-w-0 flex-1 flex-col">
+              <span className="t-caption">{formatDate(sel.date, dateFormat)}</span>
+              <span className="text-[1.0625rem] font-semibold leading-6 text-ink">{dayText(sel)}{sel.status === "LATE" || sel.status === "CONFLICT" ? ` (${STATUS[sel.status].toLowerCase()})` : ""}</span>
+              <span className="t-caption">{sel.episodes} bloating, {sel.meals} {sel.meals === 1 ? "meal" : "meals"}</span>
+            </p>
+          </div>
+          <div className="flex items-center gap-2">
+            <button type="button" aria-label="Previous day" disabled={selAt <= 0} onClick={() => setPicked(shown[selAt - 1] ?? null)} className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-pill bg-surface text-ink shadow-card disabled:opacity-35"><ChevronLeft size={20} aria-hidden /></button>
+            <button type="button" aria-label="Next day" disabled={selAt >= shown.length - 1} onClick={() => setPicked(shown[selAt + 1] ?? null)} className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-pill bg-surface text-ink shadow-card disabled:opacity-35"><ChevronRight size={20} aria-hidden /></button>
+            <Link href={`/day/${sel.date}`} data-press className="ml-auto inline-flex min-h-11 items-center rounded-pill bg-surface px-4 text-[0.9375rem] font-semibold text-ink no-underline shadow-card">Open {formatDate(sel.date, dateFormat, false)}</Link>
+          </div>
+        </div>
+      )}
       <div role="img" aria-label={`Daily Bloat Score for ${shown.length} days. Details are in the table and in the list of days below.`} className="h-[180px] w-full">
         <ResponsiveContainer width="100%" height="100%">
           <BarChart data={data} margin={{ top: 10, right: 4, left: 0, bottom: 0 }} accessibilityLayer={false} barCategoryGap="18%">
@@ -131,21 +151,6 @@ export function DayChart({ days, dateFormat, context, bare = false, onSelect }: 
       </div>
       <ScoreLegend />
       <Caption>Solid: confirmed. Hollow: late review. Dashed: highest logged, not yet confirmed. ?: no score.{context.length ? " Shaded: context you logged, such as a period or a medicine change." : ""}</Caption>
-      {sel && (
-        <div className="flex flex-wrap items-center gap-x-3 gap-y-1 rounded-sm bg-subtle px-3 py-2">
-          <SelectedMark d={sel} />
-          <p role="status" aria-live="polite" className="flex min-w-[min(9rem,100%)] flex-1 flex-col text-sm">
-            <span className="font-semibold text-ink">{formatDate(sel.date, dateFormat)}</span>
-            <span className="text-ink">{dayText(sel)}{sel.status === "LATE" || sel.status === "CONFLICT" ? ` (${STATUS[sel.status].toLowerCase()})` : ""}</span>
-            {(sel.episodes > 0 || sel.meals > 0) && <span className="text-ink-muted">{sel.episodes} bloating, {sel.meals} {sel.meals === 1 ? "meal" : "meals"}</span>}
-          </p>
-          <div className="ml-auto flex shrink-0 items-center gap-1">
-            <button type="button" aria-label="Previous day" disabled={selAt <= 0} onClick={() => setPicked(shown[selAt - 1] ?? null)} className="inline-flex h-11 w-11 items-center justify-center rounded-sm text-ink hover:bg-surface disabled:opacity-35"><ChevronLeft size={20} aria-hidden /></button>
-            <button type="button" aria-label="Next day" disabled={selAt >= shown.length - 1} onClick={() => setPicked(shown[selAt + 1] ?? null)} className="inline-flex h-11 w-11 items-center justify-center rounded-sm text-ink hover:bg-surface disabled:opacity-35"><ChevronRight size={20} aria-hidden /></button>
-          </div>
-        </div>
-      )}
-      {sel && <Link href={`/day/${sel.date}`} className="-my-2 inline-flex min-h-11 items-center self-start text-sm font-semibold">Open {formatDate(sel.date, dateFormat, false)}</Link>}
       <TableView caption="Daily Bloat Score" head={["Day", "Score", "Status"]}
         rows={[...shown].reverse().map((d) => [formatDate(d.date, dateFormat), dayValue(d) ?? "?", STATUS[d.status]])} />
     </Frame>

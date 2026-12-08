@@ -1,6 +1,7 @@
 "use client";
 import type { ReactNode } from "react";
-import { Card, Segmented } from "./ui";
+import { Card } from "./ui";
+import { SegmentedControl } from "./segmented-control";
 import { DayChart, MonthCalendar } from "./charts";
 import type { DayRow } from "@/app/(app)/history/history";
 import { useSessionChoice } from "@/lib/client/session-choice";
@@ -18,7 +19,7 @@ export function HistoryOverview({ days, today, dateFormat, context, list, charts
     <Card className="flex flex-col gap-4">
       {charts && (
         <div className="w-full max-w-[22rem]">
-          <Segmented label="Show your days as" value={view} onChange={setView} options={[{ value: "chart", label: "Chart" }, { value: "calendar", label: "Calendar" }, { value: "list", label: "List" }]} />
+          <SegmentedControl label="Show your days as" value={view} onChange={setView} options={[{ value: "chart", label: "Chart" }, { value: "calendar", label: "Calendar" }, { value: "list", label: "List" }]} />
         </div>
       )}
       {view === "chart" ? <DayChart bare days={[...days].reverse()} dateFormat={dateFormat} context={context} onSelect={onSelect} />
