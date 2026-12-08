@@ -130,10 +130,10 @@ export function DayChart({ days, dateFormat, context, bare = false, onSelect }: 
               <span className="t-caption">{sel.episodes} bloating, {sel.meals} {sel.meals === 1 ? "meal" : "meals"}</span>
             </p>
           </div>
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2">
             <button type="button" aria-label="Previous day" disabled={selAt <= 0} onClick={() => setPicked(shown[selAt - 1] ?? null)} className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-pill bg-surface text-ink shadow-card disabled:opacity-35"><ChevronLeft size={20} aria-hidden /></button>
             <button type="button" aria-label="Next day" disabled={selAt >= shown.length - 1} onClick={() => setPicked(shown[selAt + 1] ?? null)} className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-pill bg-surface text-ink shadow-card disabled:opacity-35"><ChevronRight size={20} aria-hidden /></button>
-            <Link href={`/day/${sel.date}`} data-press className="ml-auto inline-flex min-h-11 items-center rounded-pill bg-surface px-4 text-[0.9375rem] font-semibold text-ink no-underline shadow-card">Open {formatDate(sel.date, dateFormat, false)}</Link>
+            <Link href={`/day/${sel.date}`} data-press className="ml-auto inline-flex min-h-11 min-w-0 items-center rounded-pill bg-surface px-4 text-[0.9375rem] font-semibold text-ink no-underline shadow-card [overflow-wrap:anywhere]">Open {formatDate(sel.date, dateFormat, false)}</Link>
           </div>
         </div>
       )}
