@@ -1,8 +1,36 @@
 # Test results
 
-Last run: 1 Dec 2026 (the approved design built into the app, candidate `58eee4b`, working branch, local only; see the first section). Before that: 30 Nov 2026 (the complete prototype and the agreed missing features, working branch, local only). Before that: 29 Nov 2026 (the integrated candidate's second verification round, commit `04c3fa7`, local only, not published; see the first section). Before that: 29 Nov 2026 (the integrated review candidate: charts, motion and app experience, local only on branch `patterns-charts`, not published; see the first section). Before that: 29 Nov 2026 (Balloons on Possible triggers, local only on branch `patterns-charts`, not published; see the first section). Before that: 28 Nov 2026 (the outside review checked and fixed, the interface review and the stronger gate, commit `96c31de`, published by run 26 as `dpl_DnksGeN4cRVvviFHtwyeAW1vQwdL`). Before that: charts, graphs and pattern diagrams, commit `0bfa329`, published by run 25 as `dpl_7aBmbLFDaUjXm6WBcfqWm2XKDKG1`. Before that: the animated start page with before-and-after and flip cards, commit `0fc6d11`, published by run 24 as `dpl_9ZxDR1j2tSNyrWqDRtqT1RB6CV9C` (run 23 did not publish). Before that: the motion and design pass, commit `7953a6a`, published by run 22 as `dpl_FCsJjMaBkxJ87uNHu8tKyK8MUvGK`. Before that: 27 Nov 2026 (the owner's answers D33 to D35 and the state list, commit `c91169c`, published by run 21 as `dpl_9Gxh4m9E7Pf4d3nqvDoRnauck6R9`). Before that: design v2, commit `3120a26`, run 20. Before that: the first invited acceptance round, commit `35c947b`. The newest results are first; older sections follow. Local, CI and hosted results are kept apart below. Synthetic accounts and mock billing everywhere; labelled mock AI in local tests only (the candidate has AI off).
+Last run: 8 Dec 2026 (21st.dev redesign, first pass, build `c1fdf29`, branch `claude/bloat-21st-redesign`, local only; see the first section). Before that: 1 Dec 2026 (the approved design built into the app, candidate `58eee4b`, working branch, local only). Before that: 30 Nov 2026 (the complete prototype and the agreed missing features, working branch, local only). Before that: 29 Nov 2026 (the integrated candidate's second verification round, commit `04c3fa7`, local only, not published; see the first section). Before that: 29 Nov 2026 (the integrated review candidate: charts, motion and app experience, local only on branch `patterns-charts`, not published; see the first section). Before that: 29 Nov 2026 (Balloons on Possible triggers, local only on branch `patterns-charts`, not published; see the first section). Before that: 28 Nov 2026 (the outside review checked and fixed, the interface review and the stronger gate, commit `96c31de`, published by run 26 as `dpl_DnksGeN4cRVvviFHtwyeAW1vQwdL`). Before that: charts, graphs and pattern diagrams, commit `0bfa329`, published by run 25 as `dpl_7aBmbLFDaUjXm6WBcfqWm2XKDKG1`. Before that: the animated start page with before-and-after and flip cards, commit `0fc6d11`, published by run 24 as `dpl_9ZxDR1j2tSNyrWqDRtqT1RB6CV9C` (run 23 did not publish). Before that: the motion and design pass, commit `7953a6a`, published by run 22 as `dpl_FCsJjMaBkxJ87uNHu8tKyK8MUvGK`. Before that: 27 Nov 2026 (the owner's answers D33 to D35 and the state list, commit `c91169c`, published by run 21 as `dpl_9Gxh4m9E7Pf4d3nqvDoRnauck6R9`). Before that: design v2, commit `3120a26`, run 20. Before that: the first invited acceptance round, commit `35c947b`. The newest results are first; older sections follow. Local, CI and hosted results are kept apart below. Synthetic accounts and mock billing everywhere; labelled mock AI in local tests only (the candidate has AI off).
 
 Each result is one of: **passed** (it ran and the outcome was right), **expected failure** (marked to fail until a known defect is fixed; never counted as passed), **skipped** (did not run), **failed**, or **not performed** (nobody has run it).
+
+## 21st.dev redesign, first pass (8 Dec 2026): build `c1fdf29`, local only, not published
+
+Branch `claude/bloat-21st-redesign`. Local Supabase in Docker (reset before the runs); app built from `c1fdf29` on port 3100;
+beta-settings server (same build, same settings as below) on port 3200; password-reset server (same build) on port 3300, local
+mail capture only. Nothing here ran in CI, on the hosted preview, on a real phone or with a screen reader. Details and the
+component-by-component checks: `docs/review/2026-12-08-21st/REVIEW.md`.
+
+| Suite | Result on `c1fdf29` |
+|---|---|
+| Typecheck | passed |
+| Lint | 0 errors, 5 warnings (unchanged) |
+| Rule tests | 126 passed |
+| API tests | 183 passed, **1 failed**, 10 skipped (beta-server only) |
+| Browser tests, phone (Pixel 7) | 353 passed, 0 failed, 8 skipped (7 beta-server only, 1 password-reset only), 0 flaky |
+| Redesign tests (included above) | 10 passed |
+| Beta-settings API checks (port 3200) | 10 passed |
+| Beta-settings browser checks (port 3200, the seven gate files) | 65 passed, 0 skipped |
+| Password reset (port 3300) | 1 passed |
+
+The API failure is `tests/api/slice-bd-pro.test.ts` (Q177, quarterly snapshot after 90 days of Pro). It fails the same way on a
+clean build of `58eee4b` (no server, API, rule or database file changed since). Cause: the test checks at day 91 of a three-month
+Pro purchase; bought on 8 Dec, three calendar months end after exactly 90 days, so Pro has correctly ended and Your journey is
+refused (day 89 allowed, days 90 and 91 refused, checked directly). The test depends on the date; the app is right. Not changed.
+
+Earlier on 8 Dec, an in-progress build between `f660f2b` and `91fc627` gave 348 passed, 3 failed, 8 skipped in the browser suite;
+the three (Save strength name after saving, History too wide at 200% zoom and larger text, a timing gap in the "session runs out"
+test) were fixed before `c1fdf29`.
 
 ## Approved design integrated into the app (30 Nov to 1 Dec 2026): candidate `58eee4b`, local only, not published
 
