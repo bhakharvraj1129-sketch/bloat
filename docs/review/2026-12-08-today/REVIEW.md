@@ -108,3 +108,19 @@ python3 docs/review/2026-12-08-today/compose.py
 ```
 
 The before shots came from the same capture script run against a build of `ce9dca4`.
+
+## Test results on `75e5f91`
+
+| Suite | Result |
+|---|---|
+| Typecheck | passed |
+| Lint | 0 errors, 4 warnings |
+| Rule tests | 140 passed |
+| API tests | 192 passed, 10 skipped |
+| Phone browser tests | 371 passed, 1 failed, 12 skipped |
+| Today pass checks (in the phone browser tests) | 9 of 9 passed |
+| Beta-settings gate | API 10 passed; browser 62 passed |
+| Password reset | 1 passed |
+
+The failed browser test was "Tracking setup and Preferences show saved choices after refresh": its page reload was cut off right after a save in You. It then passed 5 times out of 5 on its own. No file for You or Preferences changed in this pass. The details and the skipped tests are listed in `TEST_RESULTS.md`.
+

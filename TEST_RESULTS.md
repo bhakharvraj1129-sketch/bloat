@@ -1,8 +1,53 @@
 # Test results
 
-Latest: 1 Dec 2026 (Codex continuation, candidate `f332331`, below). Before that: 1 Dec 2026 (the approved design built into the app, candidate `58eee4b`, working branch, local only; see the first section). Before that: 30 Nov 2026 (the complete prototype and the agreed missing features, working branch, local only). Before that: 29 Nov 2026 (the integrated candidate's second verification round, commit `04c3fa7`, local only, not published; see the first section). Before that: 29 Nov 2026 (the integrated review candidate: charts, motion and app experience, local only on branch `patterns-charts`, not published; see the first section). Before that: 29 Nov 2026 (Balloons on Possible triggers, local only on branch `patterns-charts`, not published; see the first section). Before that: 28 Nov 2026 (the outside review checked and fixed, the interface review and the stronger gate, commit `96c31de`, published by run 26 as `dpl_DnksGeN4cRVvviFHtwyeAW1vQwdL`). Before that: charts, graphs and pattern diagrams, commit `0bfa329`, published by run 25 as `dpl_7aBmbLFDaUjXm6WBcfqWm2XKDKG1`. Before that: the animated start page with before-and-after and flip cards, commit `0fc6d11`, published by run 24 as `dpl_9ZxDR1j2tSNyrWqDRtqT1RB6CV9C` (run 23 did not publish). Before that: the motion and design pass, commit `7953a6a`, published by run 22 as `dpl_FCsJjMaBkxJ87uNHu8tKyK8MUvGK`. Before that: 27 Nov 2026 (the owner's answers D33 to D35 and the state list, commit `c91169c`, published by run 21 as `dpl_9Gxh4m9E7Pf4d3nqvDoRnauck6R9`). Before that: design v2, commit `3120a26`, run 20. Before that: the first invited acceptance round, commit `35c947b`. The newest results are first; older sections follow. Local, CI and hosted results are kept apart below. Synthetic accounts and mock billing everywhere; labelled mock AI in local tests only (the candidate has AI off).
+Latest: 8 Dec 2026 (the Today pass, build `75e5f91`, local only, not published; first section). Before that: 8 Dec 2026 (21st.dev redesign, first pass, `c1fdf29`). Before that: 1 Dec 2026 (Codex continuation, candidate `f332331`, below). Before that: 1 Dec 2026 (the approved design built into the app, candidate `58eee4b`, working branch, local only; see the first section). Before that: 30 Nov 2026 (the complete prototype and the agreed missing features, working branch, local only). Before that: 29 Nov 2026 (the integrated candidate's second verification round, commit `04c3fa7`, local only, not published; see the first section). Before that: 29 Nov 2026 (the integrated review candidate: charts, motion and app experience, local only on branch `patterns-charts`, not published; see the first section). Before that: 29 Nov 2026 (Balloons on Possible triggers, local only on branch `patterns-charts`, not published; see the first section). Before that: 28 Nov 2026 (the outside review checked and fixed, the interface review and the stronger gate, commit `96c31de`, published by run 26 as `dpl_DnksGeN4cRVvviFHtwyeAW1vQwdL`). Before that: charts, graphs and pattern diagrams, commit `0bfa329`, published by run 25 as `dpl_7aBmbLFDaUjXm6WBcfqWm2XKDKG1`. Before that: the animated start page with before-and-after and flip cards, commit `0fc6d11`, published by run 24 as `dpl_9ZxDR1j2tSNyrWqDRtqT1RB6CV9C` (run 23 did not publish). Before that: the motion and design pass, commit `7953a6a`, published by run 22 as `dpl_FCsJjMaBkxJ87uNHu8tKyK8MUvGK`. Before that: 27 Nov 2026 (the owner's answers D33 to D35 and the state list, commit `c91169c`, published by run 21 as `dpl_9Gxh4m9E7Pf4d3nqvDoRnauck6R9`). Before that: design v2, commit `3120a26`, run 20. Before that: the first invited acceptance round, commit `35c947b`. The newest results are first; older sections follow. Local, CI and hosted results are kept apart below. Synthetic accounts and mock billing everywhere; labelled mock AI in local tests only (the candidate has AI off).
 
 Each result is one of: **passed** (it ran and the outcome was right), **expected failure** (marked to fail until a known defect is fixed; never counted as passed), **skipped** (did not run), **failed**, or **not performed** (nobody has run it).
+
+## Today pass (8 Dec 2026): build `75e5f91`, local only, not published
+
+Branch `claude/bloat-today-pass`: the tested publishing build `ce9dca4`, with the 21st.dev first pass merged in (`9568cc4`), then the Today card (`42330f5`) and two small fixes (`75e5f91`). Notes commits after `75e5f91` change no code.
+
+Where it ran:
+
+- Local Supabase in Docker.
+- The app built from `75e5f91` on port 3100 (`/v1/version` answered `75e5f91fba45`).
+- The beta-settings server on port 3200 and the password-reset server on port 3300, both the same build with the gate's settings. Mail capture was local only.
+
+Nothing here ran in CI, on the hosted preview, on a real phone or with a screen reader. Screens, video and what each check covers: `docs/review/2026-12-08-today/REVIEW.md`.
+
+| Suite | Result on `75e5f91` |
+|---|---|
+| Typecheck | passed |
+| Lint | 0 errors, 4 warnings (unchanged lines) |
+| Rule tests | 140 passed |
+| API tests | 192 passed, 0 failed, 10 skipped (beta-server only). `tests/api/slice-bd-pro.test.ts` (Q53/Q177) passed and is identical to `ce9dca4` |
+| Browser tests, phone (Pixel 7) | 371 passed, **1 failed**, 12 skipped |
+| New Today pass checks (`tests/e2e/today-pass.spec.ts`, included above) | 9 passed |
+| Beta-settings API checks (port 3200) | 10 passed |
+| Beta-settings browser checks (port 3200, the seven gate files) | 62 passed, 0 failed, 0 skipped |
+| Password reset (port 3300) | 1 passed |
+
+The 12 skipped browser tests are:
+
+- 7 that run only on the beta-settings server (they passed there).
+- 1 that runs only on the password-reset server (it passed there).
+- 4 in `launch-review.spec.ts`, which run only against the typed-review mock server (`BLOAT_TYPED_REVIEW_E2E=1`), as on `ce9dca4`.
+
+The one browser failure is `mobile-review.spec.ts`, "Tracking setup and Preferences show saved choices after refresh". `page.reload()` was cut off ("net::ERR_ABORTED; maybe frame was detached?") straight after a save in You. Run again on its own on the same build, it passed 5 times out of 5. No file for You or Preferences changed since `ce9dca4`. It is recorded as a failure, not explained away. The likely cause is a timing race between the test's reload and the page's own refresh after saving.
+
+What the 9 new checks cover, all through the browser against the real local API and the database:
+
+- **Change strength.** The sheet opens straight on the scale. One reading is stored (201). The number, the ribbon's words and "Highest today" change after the server's reply. Focus goes back to the card. The new value survives a refresh. The database holds "5,8".
+- **It's gone.** The episode gets an end time in the database. The card says "Ended at" and offers I feel bloated again.
+- **Change strength, server failure (simulated).** The chosen strength stays selected and nothing is stored. Retry then saves once.
+- **Change strength, lost reply (simulated).** Check save status finds the reading and does not store it twice.
+- **Empty day.** The logging actions come before the day. No bloating so far stores one `day_marks` row and survives a refresh. A simulated failure stores nothing, and the next tap saves.
+- **Bottom bar.** At 390 × 844 it leaves every control reachable, both during an episode and on an empty day. The first screen shows the number, then the ribbon, then the actions, all above the bar.
+- **200% text on a 320 px screen.** No sideways scrolling, nothing in the card cut off, every control reachable.
+- **Reduce motion.** No animation runs on the card after a save.
+
+Older Today checks were changed only where the layout moved. The ribbon is now in the card, so they no longer open Day details. The card now has its own buttons, and the Day summary became the card's supporting line. Files: `core.spec.ts`, `mobile-review.spec.ts`, `today.spec.ts`.
 
 ## 21st.dev redesign, first pass (8 Dec 2026): build `c1fdf29`, local only, not published
 
