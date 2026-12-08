@@ -42,7 +42,9 @@ test("Today shows missing, recorded and ended bloating without an animated contr
   await expect(card).toContainText("5 / 10");
   const state = await (await request(page, "GET", "/v1/me/state")).json();
   const initial = state.open_episode.samples[0];
-  await expect(card.getByText(/Last reading/).locator("time")).toHaveAttribute("datetime", initial.observed_at);
+  // The card shows when it started; a first reading taken at the start is not repeated as "Last reading".
+  await expect(card.getByText(/^Started/).locator("time")).toHaveAttribute("datetime", state.open_episode.started_at);
+  expect(Date.parse(initial.observed_at)).toBeGreaterThanOrEqual(Date.parse(state.open_episode.started_at));
   await log.click();
   await page.getByRole("button", { name: "Bloating now" }).click();
   const ongoing = page.getByRole("dialog", { name: "Bloating ongoing" });

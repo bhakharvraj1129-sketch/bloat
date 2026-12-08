@@ -62,8 +62,9 @@ export function TodayCard({ state, ribbon }: { state: State; ribbon: ReactNode }
           : <strong className="today-reading-words">Not recorded</strong>}
       </div>
       <div className="today-now-facts">
-        {startedAt && <p>Started {ep?.start_precision === "approximate" ? "about " : ""}{clock(startedAt)}</p>}
-        {reading && <p>Last reading <time dateTime={reading.observed_at}>{clock(reading.observed_at)}</time></p>}
+        {startedAt && <p>Started {ep?.start_precision === "approximate" ? "about " : ""}<time dateTime={startedAt}>{clock(startedAt)}</time></p>}
+        {/* Only when it adds something: a first reading logged at the start would repeat the same time. */}
+        {reading && (!startedAt || clock(reading.observed_at) !== clock(startedAt)) && <p>Last reading <time dateTime={reading.observed_at}>{clock(reading.observed_at)}</time></p>}
       </div>
     </div>
   ) : mode === "zero" ? (
