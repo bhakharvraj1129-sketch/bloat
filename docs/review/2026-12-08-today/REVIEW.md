@@ -4,7 +4,7 @@ Local only. Nothing here is published; publishing waits for separate approval.
 
 - **Branch:** `claude/bloat-today-pass`.
 - **Starting point:** `ce9dca4`, the head of the tested publishing branch `claude/bloat-software-build-uxzoru`.
-- **Code commit:** `42330f5`. The notes commit after it changes no code.
+- **Code commits:** `42330f5` (the card) and `75e5f91` (two small fixes, below). The final code is `75e5f91`; the notes commits after it change no code.
 
 ## What was done, in order
 
@@ -17,7 +17,7 @@ Local only. Nothing here is published; publishing waits for separate approval.
 - **Balloons.** Untouched.
 - **Quarterly snapshot test (Q53/Q177).** The fix in `tests/api/slice-bd-pro.test.ts` is identical to `ce9dca4`.
 
-### 2. One Today card (`42330f5`)
+### 2. One Today card (`42330f5`, then `75e5f91`)
 
 The first screen on a phone answers three questions, in this order:
 
@@ -29,6 +29,11 @@ The first screen on a phone answers three questions, in this order:
 
 Supporting line, small and muted: "Highest today **7**" and "Bloat Score: set tomorrow". So when the day's highest equals the current strength, it does not get the same weight. Today's entries follow the card.
 
+`75e5f91` fixed two things seen on a computer screen and in the video:
+
+- With only one reading, the card said "Started 13:40" and "Last reading 13:40". "Last reading" now shows only when its time differs from the start.
+- On a wide screen, Change strength and It's gone no longer stretch across half the card each.
+
 ## Screens
 
 All screens use the same synthetic diary ("Alex", India, the same data as earlier reviews). They were made through the real API on the local stack with a fixed clock, at 390 × 844 in light mode.
@@ -36,7 +41,8 @@ All screens use the same synthetic diary ("Alex", India, the same data as earlie
 - `compare-today.png`: the same diary at 2:35 pm (bloating ongoing), before and after, side by side.
 - `compare-states.png`: the first screen in three states (ongoing, ended, empty day), before and after.
 - `compare-states-end.png`: the same three states scrolled to the end, which shows what the bottom bar leaves in view.
-- `after-checks.png`: the after build at 200% text, and in dark mode.
+- `after-checks.png`: the after build at 200% text (first screen and the whole card), and in dark mode.
+- `after/ongoing-desktop.png`: a computer screen (1280 × 800), checked for layout only.
 - `before/` and `after/`: the single screenshots. `facts.json` holds the figures the server returned for each shot (for example ongoing: current 7, highest 7, 4 entries).
 - `video/today-change-strength.mp4` (15 s):
   1. Open the sheet from the card's Change strength.
@@ -83,6 +89,7 @@ Two real problems were found this way and fixed:
 - **Close marks on the ribbon.** A meal and an activity logged two minutes apart (13:10 and 13:12) draw on top of each other. The words and the table list both.
 - **Empty day key.** On an empty day the ribbon's key says "0 meals, 0 activities". This is true, but adds little.
 - **"Day details" fold.** It now appears only for Pro and for "keep an eye" mode. What Free saw there (highest strength, the Bloat Score note, the ribbon) is now in the card.
+- **Start and reading times at 200% text.** When the times drop below the large number, "Started 13:40" stays right-aligned while "Last reading 14:20" fills the line, so the two lines do not start at the same place. Readable, but untidy. A one-line style change would fix it; it was left so the tested build stays as tested.
 
 ## How to repeat
 
