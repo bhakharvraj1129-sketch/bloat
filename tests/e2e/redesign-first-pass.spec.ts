@@ -245,6 +245,46 @@ test.describe("History switches and the chosen day (real local data)", () => {
     await expect(c.page.locator('a[href^="/day/"]').filter({ hasText: /episode/ })).toHaveCount(hist.days.length);
   });
 
+  for (const mode of ["zoom", "text"] as const) {
+    test(`${mode === "zoom" ? "195 px viewport (simulates 200% browser zoom; not real browser zoom)" : "larger text (root text doubled; simulates a larger default text setting)"}: the chosen-day card's buttons and both switches stay inside the screen and still work`, async ({ browser }) => {
+      test.setTimeout(120_000);
+      const context = await browser.newContext(mode === "zoom" ? { viewport: { width: 195, height: 422 } } : { viewport: { width: 390, height: 844 } });
+      if (mode === "text") {
+        await context.addInitScript(() => { document.addEventListener("DOMContentLoaded", () => { const st = document.createElement("style"); st.textContent = "html{font-size:200% !important}"; document.head.appendChild(st); }); });
+      }
+      const c = await account(context, true);
+      await pastDays(c);
+      const hist = (await c.api("GET", "/v1/history")).body;
+      await c.page.goto("/history", { waitUntil: "networkidle" });
+      const card = c.page.locator("[data-day-details]");
+      await expect(card).toBeVisible();
+      const width = await c.page.evaluate(() => document.documentElement.clientWidth);
+      expect(await c.page.evaluate(() => document.scrollingElement!.scrollWidth), "nothing sideways").toBeLessThanOrEqual(width + 1);
+      const inside = async (what: string, el: ReturnType<Page["locator"]>) => {
+        await el.scrollIntoViewIfNeeded();
+        const b = (await el.boundingBox())!;
+        expect(b, `${what} is shown`).toBeTruthy();
+        expect(b.x, `${what}: left edge inside the screen`).toBeGreaterThanOrEqual(-1);
+        expect(b.x + b.width, `${what}: right edge inside the screen`).toBeLessThanOrEqual(width + 1);
+      };
+      // The chosen-day card's controls (the wrap fix of 91fc627).
+      await inside("Previous day", card.getByRole("button", { name: "Previous day" }));
+      await inside("Next day", card.getByRole("button", { name: "Next day" }));
+      await inside("Open day link", card.getByRole("link", { name: /^Open / }));
+      // Both switches: every option inside the screen; when the words do not fit in one row they wrap.
+      for (const name of ["Show your days as", "Range"]) {
+        const group = c.page.getByRole("radiogroup", { name });
+        for (const radio of await group.getByRole("radio").all()) await inside(`${name}: ${await radio.innerText()}`, radio);
+      }
+      // Still works at this size: Previous day shows the API's day before, in words.
+      const latest = hist.days.find((d: any) => d.status !== "UNKNOWN");
+      const before = hist.days[hist.days.findIndex((d: any) => d.date === latest.date) + 1];
+      await card.getByRole("button", { name: "Previous day" }).click();
+      await expect(card).toContainText(before.score !== null ? `Bloat Score ${before.score}` : before.highest_logged !== null ? `Highest logged ${before.highest_logged}` : "No score");
+      await context.close();
+    });
+  }
+
   test("Reduce motion (the app's own setting) stops the thumb from sliding; Free has the list without the chart switch", async ({ context }) => {
     const c = await account(context, true);
     await c.page.addInitScript(() => localStorage.setItem("bb-motion", "reduce"));
