@@ -13,7 +13,7 @@ describe("v4.6 amendment registry", () => {
     expect(questions).toHaveLength(91);
     expect(question("BW-02").input.options?.map((o) => o.value)).toContain("separate_hard_lumps");
     expect(optionValues("BW-05")).toEqual(["hard", "usual_for_me", "soft", "loose", "watery", "not_sure", "skip"]);
-    for (const id of ["BW-06", "BW-07", "DC-01", "DC-02", "DC-03", "DC-04", "DC-05", "OB-01", "OB-02", "PROFILE-PERIODS"]) expect(question(id).id).toBe(id);
+    for (const id of ["BW-06", "BW-07", "DC-01", "DC-02", "DC-03", "OB-01", "OB-02", "PROFILE-PERIODS"]) expect(question(id).id).toBe(id);
   });
 
   it("marks family history, tests and the breath test as no longer collected, while keeping their labels", () => {
@@ -26,7 +26,7 @@ describe("v4.6 amendment registry", () => {
   });
 
   it("new wording is sentence case, has no emoji and none of the banned phrases", () => {
-    const ids = ["BW-05", "BW-06", "BW-07", "DC-01", "DC-02", "DC-03", "DC-04", "DC-05", "OB-01", "OB-02", "PROFILE-PERIODS"];
+    const ids = ["BW-05", "BW-06", "BW-07", "DC-01", "DC-02", "DC-03", "OB-01", "OB-02", "PROFILE-PERIODS"];
     const texts = ids.flatMap((id) => [question(id).prompt, ...(question(id).input.options ?? []).map((o) => o.label)]);
     for (const t of texts) {
       expect(t[0], t).toBe(t[0]!.toUpperCase());

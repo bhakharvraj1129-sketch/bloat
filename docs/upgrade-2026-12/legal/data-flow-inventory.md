@@ -27,7 +27,7 @@ written only by the server (`srv_tx`). `tests/api/privacy.test.ts` checks every 
 | Setup answers | `question_responses` (incl. optional age range, gender, "do you have ovaries", how long bloating has lasted; earlier FH-01 answers) | Showing only relevant questions and cards | Yes |
 | Bloating | `episodes`, `strength_samples`, `episode_symptoms`, `warning_signs`, `episode_suspicions`, `episode_actions`, `episode_action_followups`, `day_reviews`, `day_marks`, `weekly_impacts` | The diary and the Bloat Score | Yes |
 | Food | `meals`, `meal_ingredients`, `meal_photos` (files in storage), `saved_dishes`, `saved_dish_versions`, `food_suggestions` | The diary, possible-trigger comparisons | Yes (in context) |
-| Habits and lifestyle | `followed_activities`, `activity_observations`, `activity_responses`, `exercise_records`, `daily_checks` (sleep, mood, energy, fizzy drinks; v4.6) | Comparisons | Yes |
+| Habits and lifestyle | `followed_activities`, `activity_observations`, `activity_responses`, `exercise_records`, `daily_checks` (hours of sleep, mood, energy; v4.6) | Comparisons | Yes |
 | Bowel | `bowel_movements` (v4.6 scale: consistency, rush, relief; earlier records keep their earlier description) | Diary, doctor report | Yes |
 | Periods | `cycle_events` | Context in comparisons, only when period tracking is shown | Yes (special care) |
 | Medicines and background | `medicines`, `medicine_changes`, `health_conditions`, `lactose_details`, `health_notes` (v4.6); earlier `health_tests` and breath-test answers (no longer collected) | Before/after view, hiding cards that don't fit, doctor report | Yes |

@@ -32,7 +32,7 @@ type BowelRow = {
 const bowelLook = (b: BowelRow) => b.consistency ? optionLabel("BW-05", b.consistency) : b.stool_type ? `${optionLabel("BW-02", b.stool_type)} (earlier description)` : null;
 type ExerciseRow = { id: string; revision: number; started_at: string; type: string; minutes: number; intensity: string | null; meal_relation: string | null };
 type ActivityEdit = { kind: "bowel"; record: BowelRow } | { kind: "exercise"; record: ExerciseRow };
-type Deletion = { path: string; what: string; rev?: number; habit?: string; note?: string };
+type Deletion = { path: string; what: string; rev?: number; habit?: string; note?: string; body?: unknown };
 export type DayData = {
   date: string; today: string; plan: string; date_format: "MM/DD" | "DD/MM"; units: "us" | "metric"; zone: string; entry_zone?: string; status: string; score: number | null;
   highest_logged: number | null; provisional_zero: boolean; conflict_reason: string | null; duration_ms: number; duration_partial: boolean;
@@ -40,6 +40,7 @@ export type DayData = {
   episodes: Ep[]; meals: MealRow[]; activities: Array<{ id: string; activity_id: string; label: string; answer: string; source: string }>;
   actions?: Array<{ id: string; episodeId: string; episodeDate: string; at: string; text: string; approximate: boolean; followup: boolean }>;
   bowel: BowelRow[]; exercise: ExerciseRow[];
+  daily_check?: { sleep_hours: number | null; mood: string | null; energy: string | null; revision: number } | null;
 };
 
 const STATUS: Record<string, string> = { CONFIRMED: "Confirmed", LATE: "Late review", PROVISIONAL: "Provisional", CONFLICT: "Check this day", UNKNOWN: "No score" };
@@ -200,6 +201,19 @@ export function DayDetailContent({ date, load, embedded = false, compact = false
         </section>
       )}
 
+      {data.daily_check && (
+        <section className="flex flex-col gap-2" aria-labelledby="check">
+          <Label id="check" heading>Sleep, mood and energy</Label>
+          <Card className="px-4 py-1"><ul>
+            {data.daily_check.sleep_hours !== null && <li className="flex items-center justify-between gap-3 border-b border-line py-2 last:border-0"><span>{question("DC-01").prompt}</span><span className="t-body-strong">{data.daily_check.sleep_hours} h</span></li>}
+            {data.daily_check.mood && <li className="flex items-center justify-between gap-3 border-b border-line py-2 last:border-0"><span>{question("DC-02").prompt}</span><span className="t-body-strong">{optionLabel("DC-02", data.daily_check.mood)}</span></li>}
+            {data.daily_check.energy && <li className="flex items-center justify-between gap-3 border-b border-line py-2 last:border-0"><span>{question("DC-03").prompt}</span><span className="t-body-strong">{optionLabel("DC-03", data.daily_check.energy)}</span></li>}
+          </ul></Card>
+          <button type="button" className="min-h-11 self-start px-2 font-semibold text-alert"
+            onClick={() => setConfirm({ path: `/v1/days/${date}/check`, what: "these answers for this day", body: { sleep_hours: null, mood: null, energy: null }, note: "They become unknown." })}>Delete these answers</button>
+        </section>
+      )}
+
       {(data.bowel.length > 0 || data.exercise.length > 0) && (
         <section className="flex flex-col gap-2" aria-labelledby="other">
           <Label id="other" heading>Bowel and exercise</Label>
@@ -248,6 +262,7 @@ export function DayDetailContent({ date, load, embedded = false, compact = false
           const c = confirm!;
           const done = c.habit
             ? await del.run("PUT", c.path, { remove: [c.habit] })
+            : c.body !== undefined ? await del.run("PUT", c.path, c.body)
             : await del.run("DELETE", c.path, undefined, c.rev !== undefined ? { ifMatch: c.rev } : {});
           if (done === null) return;
           setConfirm(null); del.reset(); reload();

@@ -16,11 +16,12 @@ export const GET = route({ feature: "history_list" }, async (ctx) => {
   // side covers every supported zone. The analysis periods still decide the exact date.
   const start = `${addDays(date, -1)}T00:00:00.000Z`;
   const end = `${addDays(date, 2)}T00:00:00.000Z`;
-  const [view, { data: bowel }, { data: exercise }, actions] = await Promise.all([
+  const [view, { data: bowel }, { data: exercise }, actions, { data: check }] = await Promise.all([
     daysView(ctx.db, ctx.userId, u, date, date, ctx.now),
     ctx.db.from("bowel_movements").select("*").eq("user_id", ctx.userId).gte("occurred_at", start).lt("occurred_at", end).order("occurred_at"),
     ctx.db.from("exercise_records").select("*").eq("user_id", ctx.userId).gte("started_at", start).lt("started_at", end).order("started_at"),
     diaryActions(ctx, u, date),
+    ctx.db.from("daily_checks").select("sleep_hours,mood,energy,revision").eq("user_id", ctx.userId).eq("date", date).maybeSingle(),
   ]);
   const s = view.summaries[0]!;
   const on = (iso: string) => analysisDate(Date.parse(iso), u.periods) === date;
@@ -54,5 +55,7 @@ export const GET = route({ feature: "history_list" }, async (ctx) => {
     activities: view.data.observations.filter((o) => o.date === date).map((o) => ({ ...o, label: activity(o.activity_id)?.label ?? o.activity_id })),
     bowel: (bowel ?? []).filter((b) => on(b.occurred_at)),
     exercise: (exercise ?? []).filter((x) => on(x.started_at)),
+    // Optional daily check (v4.6): hours of sleep, mood, energy. null when nothing was answered.
+    daily_check: check ? { ...check, sleep_hours: check.sleep_hours === null ? null : Number(check.sleep_hours) } : null,
   });
 });

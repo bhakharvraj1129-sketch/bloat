@@ -1,0 +1,100 @@
+import { execFileSync } from "node:child_process";
+import { randomUUID } from "node:crypto";
+import { describe, expect, it } from "vitest";
+import { addDays, asUser, at, call, logDay, NY, onboarded, proUser, webhook } from "./helpers";
+
+// v4.6 amendment, P1 (owner's brief of 9 Dec 2026): the optional daily check (DC-01 to DC-03) adds
+// only what no habit tap or food group already records: hours of sleep, mood and energy. It is Pro,
+// like the sleep and stress taps, and a blank answer stays unknown.
+const D = "2026-11-10";
+const now = at(D, "20:00", NY);
+const path = (d = D) => `/v1/days/${d}/check`;
+// LOCAL stack only: product events are not readable by the person, so the check reads the database.
+const sql = (q: string) => execFileSync("docker", ["exec", "supabase_db_bloat", "psql", "-U", "postgres", "-v", "ON_ERROR_STOP=1", "-tAc", q], { encoding: "utf8" }).trim();
+
+describe("daily check (DC-01 to DC-03)", () => {
+  it("is Pro: a Free account can neither read nor save it", async () => {
+    const u = await onboarded();
+    expect((await call(u, "GET", path(), undefined, { now })).status).toBe(403);
+    const put = await call(u, "PUT", path(), { mood: "good" }, { now });
+    expect(put.status).toBe(403);
+    expect(put.body.error.code).toBe("PLAN_REQUIRED");
+    const { data } = await asUser(u).from("daily_checks").select("id");
+    expect(data).toEqual([]);
+  });
+
+  it("saves only the answers sent, keeps the others, and shows them on the day", async () => {
+    const u = await proUser();
+    const first = await call(u, "PUT", path(), { sleep_hours: 7.5, mood: "not_sure" }, { now });
+    expect(first.status, JSON.stringify(first.body)).toBe(200);
+    expect(first.body.check).toEqual({ sleep_hours: 7.5, mood: "not_sure", energy: null, revision: 1 });
+    // "Not sure" is kept as "not sure", and an unanswered field stays unknown, never "low".
+    const second = await call(u, "PUT", path(), { energy: "low" }, { now });
+    expect(second.body.check).toEqual({ sleep_hours: 7.5, mood: "not_sure", energy: "low", revision: 2 });
+    const same = await call(u, "PUT", path(), { energy: "low" }, { now });
+    expect(same.body.check.revision).toBe(2);
+    const day = await call(u, "GET", `/v1/days/${D}`, undefined, { now });
+    expect(day.body.daily_check).toMatchObject({ sleep_hours: 7.5, mood: "not_sure", energy: "low" });
+    const read = await call(u, "GET", path(), undefined, { now });
+    expect(read.body.check).toMatchObject({ sleep_hours: 7.5 });
+  });
+
+  it("refuses answers outside the question: quarter hours, more than 16 hours, unknown words, empty bodies, future or old days", async () => {
+    const u = await proUser();
+    for (const body of [{ sleep_hours: 7.25 }, { sleep_hours: 17 }, { sleep_hours: -1 }, { mood: "great" }, { energy: "skip" }, {}, { stress: "low" }]) {
+      const r = await call(u, "PUT", path(), body, { now });
+      expect(r.status, JSON.stringify(body)).toBe(422);
+    }
+    expect((await call(u, "PUT", path(addDays(D, 1)), { mood: "good" }, { now })).status).toBe(422);
+    expect((await call(u, "PUT", path(addDays(D, -93)), { mood: "good" }, { now })).status).toBe(422);
+    const { data } = await asUser(u).from("daily_checks").select("id");
+    expect(data).toEqual([]);
+  });
+
+  it("clearing every answer deletes the row, so the day goes back to unknown", async () => {
+    const u = await proUser();
+    await call(u, "PUT", path(), { sleep_hours: 6, mood: "okay" }, { now });
+    const one = await call(u, "PUT", path(), { mood: null }, { now });
+    expect(one.body.check).toMatchObject({ sleep_hours: 6, mood: null });
+    const all = await call(u, "PUT", path(), { sleep_hours: null, mood: null, energy: null }, { now });
+    expect(all.status).toBe(200);
+    expect(all.body.check).toBeNull();
+    const { data } = await asUser(u).from("daily_checks").select("id");
+    expect(data).toEqual([]);
+    expect((await call(u, "GET", `/v1/days/${D}`, undefined, { now })).body.daily_check).toBeNull();
+  });
+
+  it("after moving back to Free, earlier answers can still be cleared but not changed", async () => {
+    const u = await proUser();
+    await call(u, "PUT", path(), { mood: "good", energy: "okay" }, { now });
+    const refund = { provider: "mock", event_id: `evt_${randomUUID()}`, user_id: u.id, type: "refunded", occurred_at: new Date().toISOString() };
+    expect((await webhook(refund)).body.applied).toBe(true);
+    expect((await call(u, "PUT", path(), { mood: "low" }, { now })).status).toBe(403);
+    const cleared = await call(u, "PUT", path(), { mood: null, energy: null }, { now });
+    expect(cleared.status, JSON.stringify(cleared.body)).toBe(200);
+    const { data } = await asUser(u).from("daily_checks").select("id");
+    expect(data).toEqual([]);
+  });
+
+  it("correcting an earlier answer flags the stored reports that cover the day; adding a first answer does not", async () => {
+    const u = await proUser();
+    const start = "2026-10-01";
+    for (let i = 0; i < 4; i++) await logDay(u, addDays(start, i), { score: 3, episode: { start: "09:00", end: "10:00", strength: 3 } });
+    const later = at(addDays(start, 6), "10:00", NY);
+    await call(u, "PUT", path(addDays(start, 1)), { sleep_hours: 8 }, { now: later });
+    const rep = await call(u, "POST", "/v1/reports", { kind: "doctor", from: start, to: addDays(start, 3) }, { now: later });
+    expect(rep.status, JSON.stringify(rep.body)).toBe(201);
+    const stale = async () => (await asUser(u).from("reports").select("stale").eq("id", rep.body.id).single()).data!.stale;
+    await call(u, "PUT", path(addDays(start, 2)), { mood: "good" }, { now: later });
+    expect(await stale()).toBe(false);
+    await call(u, "PUT", path(addDays(start, 1)), { sleep_hours: 5.5 }, { now: later });
+    expect(await stale()).toBe(true);
+  });
+
+  it("the product event holds a count, never the answers", async () => {
+    const u = await proUser();
+    await call(u, "PUT", path(), { sleep_hours: 4, mood: "low", energy: "low" }, { now });
+    const props = sql(`select props::text from public.product_events where user_id = '${u.id}' and name = 'daily_check_saved'`);
+    expect(JSON.parse(props)).toEqual({ count: 3 });
+  });
+});

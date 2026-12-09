@@ -24,20 +24,20 @@ alter table public.health_notes enable row level security;
 create policy health_notes_owner on public.health_notes for select to authenticated using ((select auth.uid()) = user_id);
 grant select on public.health_notes to authenticated;
 
--- P1 Optional daily check for the lifestyle details no habit covers. A blank answer stays unknown.
+-- P1 Optional daily check for the lifestyle details no habit or food group covers (sleep hours, mood,
+-- energy). Sleep quality (ACT-11), stress (ACT-12), water (ACT-17), caffeine (TAG-11, ACT-24), fizzy
+-- drinks (TAG-09), alcohol (TAG-12, ACT-22) and the rest already exist. A blank answer stays unknown.
 create table public.daily_checks (
   id uuid primary key default gen_random_uuid(),
   user_id uuid not null references auth.users(id) on delete cascade,
   date date not null,
   sleep_hours numeric(3,1) check (sleep_hours between 0 and 16 and sleep_hours * 2 = round(sleep_hours * 2)),
-  sleep_quality text check (sleep_quality in ('good','okay','poor','not_sure')),
   mood text check (mood in ('good','okay','low','not_sure')),
   energy text check (energy in ('good','okay','low','not_sure')),
-  fizzy_drinks text check (fizzy_drinks in ('yes','no','not_sure')),
   revision integer not null default 1 check (revision > 0),
   updated_at timestamptz not null default now(),
   unique (user_id, date),
-  constraint daily_checks_not_empty check (num_nonnulls(sleep_hours, sleep_quality, mood, energy, fizzy_drinks) > 0)
+  constraint daily_checks_not_empty check (num_nonnulls(sleep_hours, mood, energy) > 0)
 );
 alter table public.daily_checks enable row level security;
 create policy daily_checks_owner on public.daily_checks for select to authenticated using ((select auth.uid()) = user_id);

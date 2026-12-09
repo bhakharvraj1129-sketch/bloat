@@ -38,33 +38,23 @@
       "behaviour": "Optional. A record of what the person noticed, never a result."
     },
     {
-      "id": "DC-01", "version": "4.6", "prompt": "Hours of sleep last night", "scope": "daily_check", "plan": "all", "required": false,
+      "id": "DC-01", "version": "4.6", "prompt": "Hours of sleep last night", "scope": "daily_check", "plan": "pro", "feature": "habit_taps_context", "required": false,
       "input": { "type": "number", "min": 0, "max": 16, "step": 0.5 },
+      "behaviour": "Optional. Blank stays unknown. Pro, as the existing sleep and stress taps (ACT-11, ACT-12). Sleep quality is not asked again: ACT-11 'Poor or short sleep' already records it."
+    },
+    {
+      "id": "DC-02", "version": "4.6", "prompt": "Your mood today", "scope": "daily_check", "plan": "pro", "feature": "habit_taps_context", "required": false,
+      "input": { "type": "single", "options": [
+        { "value": "good", "label": "Good" }, { "value": "okay", "label": "Okay" }, { "value": "low", "label": "Low" }, { "value": "not_sure", "label": "Not sure" }
+      ] },
       "behaviour": "Optional. Blank stays unknown."
     },
     {
-      "id": "DC-02", "version": "4.6", "prompt": "How did you sleep?", "scope": "daily_check", "plan": "all", "required": false,
-      "input": { "type": "single", "options": [
-        { "value": "good", "label": "Well" }, { "value": "okay", "label": "Okay" }, { "value": "poor", "label": "Poorly" }, { "value": "not_sure", "label": "Not sure" }
-      ] }
-    },
-    {
-      "id": "DC-03", "version": "4.6", "prompt": "Your mood today", "scope": "daily_check", "plan": "all", "required": false,
+      "id": "DC-03", "version": "4.6", "prompt": "Your energy today", "scope": "daily_check", "plan": "pro", "feature": "habit_taps_context", "required": false,
       "input": { "type": "single", "options": [
         { "value": "good", "label": "Good" }, { "value": "okay", "label": "Okay" }, { "value": "low", "label": "Low" }, { "value": "not_sure", "label": "Not sure" }
-      ] }
-    },
-    {
-      "id": "DC-04", "version": "4.6", "prompt": "Your energy today", "scope": "daily_check", "plan": "all", "required": false,
-      "input": { "type": "single", "options": [
-        { "value": "good", "label": "Good" }, { "value": "okay", "label": "Okay" }, { "value": "low", "label": "Low" }, { "value": "not_sure", "label": "Not sure" }
-      ] }
-    },
-    {
-      "id": "DC-05", "version": "4.6", "prompt": "Any fizzy drinks today?", "scope": "daily_check", "plan": "all", "required": false,
-      "input": { "type": "single", "options": [
-        { "value": "yes", "label": "Yes" }, { "value": "no", "label": "No" }, { "value": "not_sure", "label": "Not sure" }
-      ] }
+      ] },
+      "behaviour": "Optional. Blank stays unknown."
     },
     {
       "id": "OB-01", "version": "4.6", "prompt": "What would you like to observe?", "scope": "experiment", "plan": "pro", "required": true,
