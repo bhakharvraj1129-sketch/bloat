@@ -404,7 +404,9 @@ details[open]::details-content { block-size: auto; }
 }
 
 /* A quiet diary surface with typographic headings and ruled, chronological entries. */
-.workspace-serif { font-family: Georgia, serif; font-size: clamp(1.375rem, 4.4vw, 2rem); line-height: 1.18; font-weight: 500; letter-spacing: -.035em; overflow-wrap: anywhere; }
+/* Full redesign (9 Dec 2026): these headings used Georgia, a font outside the design tokens; they now use the display
+   font like every other heading (the class name is kept so nothing else changes). */
+.workspace-serif { font-family: var(--font-display); font-size: clamp(1.25rem, 4vw, 1.75rem); line-height: 1.2; font-weight: 700; letter-spacing: -.02em; overflow-wrap: anywhere; }
 .workspace-canvas { display: flex; min-width: 0; flex-direction: column; gap: 1.25rem; }
 .workspace-topline { display: flex; min-width: 0; align-items: baseline; justify-content: space-between; gap: .5rem 1rem; }
 .workspace-topline h1 { font-size: .875rem; color: var(--ink-muted); }
@@ -440,7 +442,7 @@ details[open]::details-content { block-size: auto; }
 .pattern-observation { display: flex; min-width: 0; flex-direction: column; gap: .75rem; padding: .75rem 0; border-bottom: 1px solid var(--edge); }
 .pattern-observation .journal-compare { gap: 1rem; }
 .pattern-observation .journal-compare > li { padding: .25rem 0; background: transparent; }
-.pattern-observation .journal-compare strong { font-family: Georgia, serif; font-size: 1.75rem; font-weight: 500; }
+.pattern-observation .journal-compare strong { font-family: var(--font-display); font-size: 1.75rem; font-weight: 700; font-variant-numeric: tabular-nums; }
 @media (max-width: 270px) {
   .ledger-line, .diary-rows > li { grid-template-columns: minmax(0, 1fr); gap: .125rem; }
   .workspace-date-controls { flex-wrap: wrap; }

@@ -147,7 +147,7 @@ async function signedIn(browser, acct, dir, opts) {
   await visit(page, dir, "01-today", "/today", { full });
   if (!opts.desktop) {
     await page.goto("/today"); await settle(page);
-    const log = page.getByRole("button", { name: /^Log$|What do you want to log/ }).first();
+    const log = page.getByRole("button", { name: /^(Log something|Log)$/ }).first();
     if (await log.count()) { await log.click(); await page.waitForTimeout(800); await shot(page, dir, "02-log-chooser"); await page.keyboard.press("Escape"); }
   }
   await visit(page, dir, "03-log-bloating", "/today?log=1");
@@ -199,6 +199,9 @@ async function publicScreens(browser, acct, dir, opts) {
   const fresh = await account();
   const s = await open(browser, fresh, AT.ongoing, opts);
   await visit(s.page, dir, "41-setup", "/setup", { full });
+  // The steps after the country, with the step line (choosing a country only moves on; nothing is saved until the end).
+  await visit(s.page, dir, "42-setup-steps", "/setup", { full, before: async (p) => {
+    await p.getByText("India", { exact: true }).click(); await p.getByRole("button", { name: "Continue" }).click(); await p.waitForTimeout(900); } });
   await s.ctx.close();
 }
 

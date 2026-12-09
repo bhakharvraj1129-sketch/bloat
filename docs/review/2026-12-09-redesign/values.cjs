@@ -37,16 +37,21 @@ const one = (n) => (Math.round(n * 10) / 10).toFixed(1);
   const reply = (re) => page.waitForResponse((r) => r.request().method() === "GET" && re.test(new URL(r.url()).pathname + new URL(r.url()).search) && r.ok());
 
   // History, chart: every drawn bar carries the server's score for its date; days without a score draw no bar.
-  let r = reply(/^\/v1\/history\?/);
+  let r = reply(/^\/v1\/history(\?|$)/);
   await page.goto("/history");
   const hist = await (await r).json();
-  await page.locator("[data-day-bar]").first().waitFor();
-  const bars = await page.locator("[data-day-bar]").evaluateAll((els) => els.map((e) => ({ date: e.getAttribute("data-day-bar"), value: Number(e.getAttribute("data-value")) })));
+  // The chart opens as a trend line (a dot per scored day); Bars draws a bar per day. Both carry the date and value.
+  await page.locator("[data-day-bar], [data-day-dot]").first().waitFor({ state: "attached" });
+  const bars = await page.locator("[data-day-bar], [data-day-dot]").evaluateAll((els) => els.map((e) => ({ date: e.getAttribute("data-day-bar") ?? e.getAttribute("data-day-dot"), value: Number(e.getAttribute("data-value")) })));
   const scored = hist.days.filter((d) => (d.status === "CONFIRMED" || d.status === "LATE") && d.score !== null);
   const wrong = bars.filter((b) => { const d = hist.days.find((x) => x.date === b.date); return !d || d.score !== b.value; });
-  check("History chart: each bar equals the server's score for that date", bars.length > 0 && wrong.length === 0, `${bars.length} bars, ${wrong.length} different`);
-  const missing = scored.filter((d) => !bars.some((b) => b.date === d.date));
-  check("History chart: every scored day in the range has a bar", missing.length === 0, `${scored.length} scored days in the reply, ${missing.length} without a bar`);
+  check("History chart: each mark equals the server's score for that date", bars.length > 0 && wrong.length === 0, `${bars.length} marks, ${wrong.length} different`);
+  // Only the days inside the chosen range (7, 14 or 30 days ending on the reply's last day) are drawn.
+  const range = Number((await page.getByRole("group", { name: "Date range" }).locator('button[aria-pressed="true"]').textContent()).match(/\d+/)[0]);
+  const from = new Date(Date.parse(`${hist.to}T12:00:00Z`) - (range - 1) * 86400000).toISOString().slice(0, 10);
+  const inRange = scored.filter((d) => d.date >= from && d.date <= hist.to);
+  const missing = inRange.filter((d) => !bars.some((b) => b.date === d.date));
+  check("History chart: every scored day in the shown range has a mark", inRange.length > 0 && missing.length === 0, `${range}-day range ${from} to ${hist.to}: ${inRange.length} scored days, ${missing.length} without a mark`);
 
   // History, list: one row per day up to today, each with the server's score or "No confirmed score".
   r = reply(/^\/v1\/history\?/);

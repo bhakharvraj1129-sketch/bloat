@@ -22,14 +22,15 @@ function Rows({ rows }: { rows: Array<[string, string | number | null | undefine
   );
 }
 
-export function DoctorReportView({ snapshot }: { snapshot: DoctorSnapshot }) {
+// `titled` is false where the page already shows the title as its heading (the shared link), so it is not said twice.
+export function DoctorReportView({ snapshot, titled = true }: { snapshot: DoctorSnapshot; titled?: boolean }) {
   const d = privateDoctorSnapshot(snapshot);
   const inc = new Set(includedSections(d));
   const s = d.summary, sec = d.sections;
   return (
     <div className="flex flex-col gap-4">
       <header>
-        <p className="t-title">Bloating diary summary</p>
+        {titled && <p className="t-title">Bloating diary summary</p>}
         <Caption>{d.from} to {d.to} · time zone: {zoneLabel(d.time_zone)}</Caption>
         <Caption>{d.notice}</Caption>
         <Caption>Sections included: {[...inc].map((k) => DOCTOR_SECTION_NAMES[k]).join(", ") || "none"}.</Caption>

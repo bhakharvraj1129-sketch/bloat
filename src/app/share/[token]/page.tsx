@@ -22,8 +22,8 @@ export default async function Shared({ params }: { params: Promise<{ token: stri
       </AuthPage>
     );
   }
-  // A report read by someone else, often printed: the name of the app, a plain title and the report itself,
-  // with no menu or dark panels (a printer leaves backgrounds out).
+  // A report read by someone else, often printed: the name of the app, a plain title and the report itself
+  // (without its own repeat of the title), with no menu or dark panels (a printer leaves backgrounds out).
   return (
     <main className="mx-auto flex max-w-2xl flex-col gap-6 px-4 py-8">
       <Wordmark />
@@ -31,7 +31,7 @@ export default async function Shared({ params }: { params: Promise<{ token: stri
         <h1 className="t-headline">Bloating diary summary</h1>
         <Caption>Shared until {row.expires_at.slice(0, 10)}</Caption>
       </div>
-      <DoctorReportView snapshot={privateDoctorSnapshot(row.snapshot)} />
+      <DoctorReportView snapshot={privateDoctorSnapshot(row.snapshot)} titled={false} />
     </main>
   );
 }
