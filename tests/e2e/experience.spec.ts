@@ -410,6 +410,27 @@ test.describe("app experience", () => {
     await context.close();
   });
 
+  test("sign-out clears this browser if the Auth logout service fails", async ({ browser }) => {
+    const context = await browser.newContext();
+    try {
+      const page = await account(context, { pro: true });
+      await page.goto("/me/profile");
+      await expect(page.getByRole("button", { name: "Sign out" })).toBeVisible();
+      const scopes: string[] = [];
+      await context.route("**/auth/v1/logout?**", async (route) => {
+        scopes.push(new URL(route.request().url()).searchParams.get("scope") ?? "");
+        await route.fulfill({ status: 503, json: { message: "Synthetic service interruption" } });
+      });
+      await page.getByRole("button", { name: "Sign out" }).click();
+      await expect(page).toHaveURL(/\/$/);
+      expect(scopes).toContain("global");
+      await page.goto("/history");
+      await expect(page).toHaveURL(/\/sign-in/);
+    } finally {
+      await context.close();
+    }
+  });
+
   test("weekly report dates follow the account's date format (day first in India, month first in the US)", async ({ browser }) => {
     for (const [country, pattern] of [["IN", /\b\d{1,2} [A-Z][a-z]{2} to \d{1,2} [A-Z][a-z]{2}\b/], ["US", /\b[A-Z][a-z]{2} \d{1,2} to [A-Z][a-z]{2} \d{1,2}\b/]] as const) {
       const context = await browser.newContext();

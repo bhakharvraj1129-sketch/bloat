@@ -15,25 +15,50 @@ import { DELETE_UNFINISHED } from "@/lib/wording";
 const RETRY_DELAYS_MS = [0, 250, 750, 1500];
 const BUCKET = "meal-photos";
 
+const BATCH_SIZE = 1000;
+
+// Supabase lists folders as entries with no ID. Legacy uploads could have nested paths.
+// Read one batch of actual objects and revisit the first page after deleting it.
+async function listPhotoBatch(storage: ReturnType<Db["storage"]["from"]>, userId: string): Promise<string[] | null> {
+  const paths: string[] = [];
+  const folders = [userId];
+  while (folders.length > 0 && paths.length < BATCH_SIZE) {
+    const folder = folders.pop()!;
+    const { data, error } = await storage.list(folder, { limit: BATCH_SIZE });
+    if (error) return null;
+    for (const entry of data) {
+      const path = `${folder}/${entry.name}`;
+      if (entry.id === null) folders.push(path);
+      else paths.push(path);
+      if (paths.length === BATCH_SIZE) break;
+    }
+  }
+  return paths;
+}
+
 async function removeKeptPhotos(db: Db, userId: string): Promise<{ left: number; reason: string | null }> {
+  const storage = db.storage.from(BUCKET);
   let reason: string | null = null;
   for (const wait of RETRY_DELAYS_MS) {
     if (wait) await new Promise((r) => setTimeout(r, wait));
     reason = null;
-    // Remove in pages until the folder is empty; stop this attempt at the first error or if nothing moves.
+    let paths = await listPhotoBatch(storage, userId);
     for (let page = 0; page < 50 && !reason; page++) {
-      const { data, error } = await db.storage.from(BUCKET).list(userId, { limit: 1000 });
-      if (error) { reason = "list_failed"; break; }
-      if (!data.length) return { left: 0, reason: null };
-      const { error: removeError } = await db.storage.from(BUCKET).remove(data.map((f) => `${userId}/${f.name}`));
-      if (removeError) { reason = "remove_failed"; break; }
-      const { data: after, error: checkError } = await db.storage.from(BUCKET).list(userId, { limit: 1000 });
-      if (checkError) { reason = "list_failed"; break; }
-      if (after.length >= data.length && after.length > 0) reason = "not_removed";
+      if (!paths) { reason = "list_failed"; break; }
+      if (!paths.length) return { left: 0, reason: null };
+      const { error } = await storage.remove(paths);
+      if (error) { reason = "remove_failed"; break; }
+      const after = await listPhotoBatch(storage, userId);
+      if (!after) { reason = "list_failed"; break; }
+      const attempted = new Set(paths);
+      if (after.length > 0 && after.every((path) => attempted.has(path)) && after.length === attempted.size) {
+        reason = "not_removed";
+      }
+      paths = after;
     }
   }
-  const { data } = await db.storage.from(BUCKET).list(userId, { limit: 1000 });
-  return { left: data?.length ?? -1, reason: reason ?? "not_removed" };
+  const remaining = await listPhotoBatch(storage, userId);
+  return { left: remaining?.length ?? -1, reason: reason ?? "not_removed" };
 }
 
 export const POST = route({ body: z.strictObject({ confirm: z.string() }) }, async (ctx) => {
