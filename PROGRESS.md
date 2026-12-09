@@ -1,6 +1,6 @@
 # Progress
 
-## Remaining design work (later on 9 Dec 2026), not yet published
+## Remaining design work (later on 9 Dec 2026), published by Preview run 73
 
 Same working branch; app code commit `5d6e699`. Your three answers are in place: charts stay free (CLAUDE.md and DECISIONS.md now say so, and
 the Pro page no longer lists charts as Pro); the sidebar on computers is built; preferred name, health details and
@@ -9,8 +9,11 @@ the food comparison opens on a group with figures (not on Alcohol), and date fie
 calendar button. The floating bar was checked with emulated phone edges; a look on a real phone is still needed
 (`docs/beta/real-phone-checklist.md`, section 7b). Decision record: DECISIONS.md choice 48. Checks and pictures: the
 review's [Follow-up](docs/review/2026-12-09-redesign/REVIEW.md#follow-up-the-remaining-design-work-later-on-9-dec)
-section; test counts in [TEST_RESULTS.md](TEST_RESULTS.md) (first section). **Not on the preview yet:** publishing
-needs your separate yes.
+section; test counts in [TEST_RESULTS.md](TEST_RESULTS.md) (first section). **Published** with your approval to the
+[test preview](https://bloat-preview.vercel.app): [Preview run 73](https://github.com/bhakharvraj1129-sketch/bloat/actions/runs/48362488273) built release commit `0c1e378` as
+`dpl_7bixPgmfshRCAfaYC1qMn3e6PiUe`; every check passed, and the six hosted checks passed before and after the switch.
+Run 72 (`a7575ab`) stopped on one browser test whose page load raced a closing sheet and published nothing; the
+tests now wait for the sheet's history step. The main addresses stay on `83fe4da`.
 
 ## Full redesign (9 Dec 2026)
 

@@ -4,27 +4,28 @@ A short report for the owner. It covers what is live now, what needs your answer
 the product and launch work. Status words: **Done**, **Awaiting you** (only you can decide or supply it), **Not
 started**, **Deferred** (on purpose, until later).
 
-Updated later on 9 Dec 2026, after your three answers and the remaining design work (DECISIONS.md choice 48).
+Updated later on 9 Dec 2026, after your three answers and the remaining design work (DECISIONS.md choice 48),
+which Preview run 73 published to the test preview at 18:04 UTC.
 
 Sources: `REVIEW.md` in this folder, `DECISIONS.md` ("Open decisions"), `PROGRESS.md` ("What remains") and
 `docs/beta/owner-setup-2026-11-30.md`.
 
 ## Summary
 
-- **Live:** the full redesign is on the test preview, https://bloat-preview.vercel.app.
-  - Commit `4bc29c7`, published by [Preview run 71](https://github.com/bhakharvraj1129-sketch/bloat/actions/runs/48251090035)
-    on 9 Dec 2026 as deployment `dpl_CqwhawehhVUBmaJpePsJidKWSu59`.
-  - If anything is wrong, the previous build can be restored: `dpl_D2hwnxojijjp2QfdzuyeproEsyHg` (`ce9dca4`).
+- **Live:** the full redesign and the follow-up design work are on the test preview, https://bloat-preview.vercel.app.
+  - Commit `0c1e378`, published by [Preview run 73](https://github.com/bhakharvraj1129-sketch/bloat/actions/runs/48362488273)
+    on 9 Dec 2026 as deployment `dpl_7bixPgmfshRCAfaYC1qMn3e6PiUe`.
+  - If anything is wrong, the previous build can be restored: `dpl_CqwhawehhVUBmaJpePsJidKWSu59` (`4bc29c7`, run 71).
   - The three main addresses still show the older build `83fe4da`, as you decided on 24 Nov.
 - **Checks:** every check passed before publishing.
-  - In the workflow: 140 rule tests, 192 API tests (10 skipped), 373 browser tests (12 skipped), and 10 + 62 checks
-    with the beta settings. "Skipped" means the test needs the beta settings; each one ran and passed on the second
+  - In the workflow (run 73): 140 rule tests, 192 API tests (10 skipped), 374 browser tests (12 skipped), 4 typed
+    meal review tests, and 10 + 63 checks with the beta settings. "Skipped" means the test needs the beta settings; each one ran and passed on the second
     server, where no skip is allowed.
   - On the live preview: 6 of 6 hosted checks passed, both before and after the switch.
 - **Your three answers (9 Dec):** charts stay free; build the sidebar; use the new Save button. All three are done
-  (section 1), on the working branch, not yet on the preview.
-- **Design work:** the five items are done in code and checked here (section 2). The bottom bar still needs a look on
-  a real phone, which only you or a tester can do.
+  and on the preview (section 1).
+- **Design work:** the five items are done and on the preview (section 2). The bottom bar still needs a look on a
+  real phone, which only you or a tester can do.
 - **Product and launch work left:** email, AI, backups, legal text, company details, payments, and tests on real
   phones (section 3). None of it changed in this pass.
 - **Recommended next steps:** section 4.
@@ -34,18 +35,18 @@ Sources: `REVIEW.md` in this folder, `DECISIONS.md` ("Open decisions"), `PROGRES
 | # | Question | What the app does now | Status |
 |---|---|---|---|
 | 1 | **Charts on Free, and "Hide charts".** Your answer: "charts stay free" | Charts for everyone, no "Hide charts". CLAUDE.md and DECISIONS.md now say the same. The Pro page no longer lists charts as Pro | Done |
-| 2 | **A sidebar on computers.** Your answer: "yes build the approved sidebar" | Built (DECISIONS.md choice 48) | Done, not yet published |
-| 3 | **The new Save button on three forms.** Your answer: "yes do the new save button also" | Preferred name, health details (says Saved only after its third save) and setup's last step | Done, not yet published |
+| 2 | **A sidebar on computers.** Your answer: "yes build the approved sidebar" | Built (DECISIONS.md choice 48) | Done, on the preview |
+| 3 | **The new Save button on three forms.** Your answer: "yes do the new save button also" | Preferred name, health details (says Saved only after its third save) and setup's last step | Done, on the preview |
 
 ## 2. Remaining design work
 
 | Item | Where | Why it matters | Size | Status |
 |---|---|---|---|---|
-| Sidebar layout for computers | Every signed-in screen, 1024 px and wider | Matches the approved design; uses the space on a computer | Medium | Done, not yet published |
-| Patterns switch placement | Patterns, Your journey, Reports | The switch now sits under the title on every screen size, as in the prototype | Small | Done, not yet published |
-| Food comparison starts on Alcohol | Patterns, food comparison | It now opens on a group with figures, or else the group with the most recorded days. Every group stays in the list | Small | Done, not yet published |
-| Focus ring on date fields | Doctor report (and every date or time field) | The whole field shows the app's ring whichever part has focus, the calendar button included | Small | Done, not yet published |
-| Older Save button on three forms | Preferred name, health details, setup | Moved to the new button (question 3) | Small | Done, not yet published |
+| Sidebar layout for computers | Every signed-in screen, 1024 px and wider | Matches the approved design; uses the space on a computer | Medium | Done, on the preview |
+| Patterns switch placement | Patterns, Your journey, Reports | The switch now sits under the title on every screen size, as in the prototype | Small | Done, on the preview |
+| Food comparison starts on Alcohol | Patterns, food comparison | It now opens on a group with figures, or else the group with the most recorded days. Every group stays in the list | Small | Done, on the preview |
+| Focus ring on date fields | Doctor report (and every date or time field) | The whole field shows the app's ring whichever part has focus, the calendar button included | Small | Done, on the preview |
+| Older Save button on three forms | Preferred name, health details, setup | Moved to the new button (question 3) | Small | Done, on the preview |
 | Bottom bar on real phones | Every signed-in screen | Checked with emulated phone edges (notch, home-screen line, gesture bar, sideways): all passed. A real phone is still needed: `docs/beta/real-phone-checklist.md`, section 7b | Needs a phone | Awaiting you or a tester |
 
 ## 3. Product and launch work
@@ -117,7 +118,7 @@ Each has a recommended default in `DECISIONS.md`. The app works as described unt
 
 ## 4. Recommended order
 
-1. Say yes or no to publishing the finished design work to the test preview.
+1. Done: the finished design work is on the test preview (run 73).
 2. Go through the main journeys on your own phone with `docs/beta/real-phone-checklist.md`, on
    https://bloat-preview.vercel.app, including section 7b (the floating bar). This is the biggest gap in testing.
 3. Before anyone enters real health data: D27 (backups) and D29 (leaked-password protection), then D11 and D12

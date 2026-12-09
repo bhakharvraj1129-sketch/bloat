@@ -226,8 +226,8 @@ Published on 9 Dec 2026, with your approval, through the existing gated Preview 
 ## Follow-up: the remaining design work (later on 9 Dec)
 
 Your request: "complete the remaining design work", with your three answers (charts stay free; build the approved
-sidebar; do the new Save button too). All of it is built and checked on this computer. It is **not yet published**:
-publishing needs your separate yes. The full record is DECISIONS.md choice 48.
+sidebar; do the new Save button too). All of it is built, checked on this computer and **published** to the test
+preview by Preview run 73 (below). The full record is DECISIONS.md choice 48.
 
 **What changed**
 
@@ -269,4 +269,35 @@ On the preferred name, the Save button is full width, like the other forms, so "
   on re-run.
 
 **Not checked:** a real phone (checklist section 7b, `docs/beta/real-phone-checklist.md`, is ready for you or a
-tester), Safari, a screen reader, and the hosted preview with these changes.
+tester), Safari, a screen reader, and signed-in screens on the hosted preview (the hosted checks after publishing
+are account-free).
+
+### Publishing the follow-up
+
+Published on 9 Dec 2026, with your approval, through the existing gated Preview workflow only.
+
+- **Release commit:** `0c1e378deec24868a15c6d2c253e234883405749` (`0c1e378`). It contains app commit `5d6e699` and the
+  corrected tests. The publishing branch moved forward from `4bc29c7` (no newer work was on it; nothing merged or
+  rewritten).
+- **[Run 72](https://github.com/bhakharvraj1129-sketch/bloat/actions/runs/48354423878)** on `a7575ab` stopped at the checks on one browser test and published nothing. The test loaded
+  a page while a closed sheet was still stepping its history back. It failed 1 time in 20 here as well. A test-only
+  commit added the existing wait there and before seven similar page loads; TEST_RESULTS.md has the details.
+- **[Run 73](https://github.com/bhakharvraj1129-sketch/bloat/actions/runs/48362488273)** on `0c1e378`: every step passed. Checks 17:30 to 18:00 UTC; published 18:04.
+
+  | Suite | Passed | Failed | Skipped |
+  |---|---|---|---|
+  | Rule tests | 140 | 0 | 0 |
+  | API tests | 192 | 0 | 10 |
+  | Browser tests, phone screen | 374 | 0 | 12 |
+  | Typed meal review (mock provider) | 4 | 0 | 0 |
+  | Beta settings: API, then browser and password sign-in | 10 and 63 | 0 | 0 |
+  | Hosted checks on the new build, then on the public address | 6 and 6 | 0 | 0 |
+
+- **Deployment:** `dpl_7bixPgmfshRCAfaYC1qMn3e6PiUe` (`bloat-9oeaeqobx-typeshi2.vercel.app`). Vercel reports that
+  https://bloat-preview.vercel.app serves it, and `/v1/version` there answers `0c1e378`.
+- **Rollback target:** `dpl_CqwhawehhVUBmaJpePsJidKWSu59` (run 71, `4bc29c7`).
+- **Charts in this release:** free on the screens Free users can open, each with its text and table view; there is
+  no Hide charts switch (`chart-preference.spec.ts`, run on the beta-settings server, checks this for Free and Pro).
+- **Unchanged:** the three main addresses still serve `dpl_DoAEN2q7gxKTrfvL9pZw1nGGEekn` (`83fe4da`). No Vercel setting
+  or variable, hosted database setting or migration, tester or participant account, email, AI or payment was touched.
+  No hosted account was made.
