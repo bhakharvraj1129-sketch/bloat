@@ -2,7 +2,7 @@
 //   Take 1, motion on: Log, Bowel movement, Save. The first save is refused by a SIMULATED server failure (the
 //   browser answers instead of the server; labelled on screen). What was entered stays; the button reads Retry.
 //   Retry is sent to the real local server, and the sheet closes and the toast shows only after it answers 201.
-//   Then History (the day list and the chosen day's card) and Patterns (Balloons).
+//   Then History (the day list and the chosen day's card) and Patterns (the food comparison, then all observations).
 //   Take 2, the phone's "reduce motion" on: the same path with a save that succeeds first time; nothing slides.
 // The same made-up diary as screens.cjs (Alex, India, 21 Oct to 30 Nov 2026, Pro), on the LOCAL stack only, one
 // disposable synthetic account with a fixed clock (BLOAT_TEST_LOGIN=1 locally). Never a participant account.
@@ -83,11 +83,14 @@ async function take(browser, acct, { at, reduce, fail, label, dir }) {
   await page.getByRole("list", { name: "Days" }).getByRole("button").nth(3).tap();
   await page.waitForTimeout(2200);
 
-  // Patterns: Balloons.
+  // Patterns: the food comparison, then every observation with its with and without groups.
   await page.getByRole("navigation", { name: "Main" }).getByRole("link", { name: "Patterns" }).tap();
-  await page.locator("[data-balloon]").first().waitFor();
+  await page.locator(".comparison-scene").first().waitFor();
+  await page.waitForTimeout(1500);
+  await page.getByRole("link", { name: "All observations" }).tap();
+  await page.getByRole("article").first().waitFor();
   await page.waitForTimeout(1200);
-  await page.mouse.wheel(0, 360);
+  await page.mouse.wheel(0, 380);
   await page.waitForTimeout(1800);
   const video = page.video();
   await ctx.close();
