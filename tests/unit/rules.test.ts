@@ -298,10 +298,13 @@ describe("AI layer (plan A11, 0.4)", () => {
 });
 
 describe("Kiwifruit experiment pause", () => {
-  it("only the kiwifruit experiment is paused; its safety rules still hold underneath the pause", async () => {
-    const { EXPERIMENTS: list, PAUSED_FOR_REVIEW } = await import("@/lib/domain/experiments");
+  it("only the kiwifruit experiment is paused for review; its safety rules still hold underneath the pause", async () => {
+    const { EXPERIMENTS: list, PAUSED_FOR_REVIEW, SWAPS_RETIRED } = await import("@/lib/domain/experiments");
     const { offerFor } = await import("@/server/experiments");
-    expect(list.filter((e) => e.paused).map((e) => e.key)).toEqual(["kiwifruit_for_regularity"]);
+    expect(list.filter((e) => e.paused === PAUSED_FOR_REVIEW).map((e) => e.key)).toEqual(["kiwifruit_for_regularity"]);
+    // v4.6 amendment: every swap programme is closed to new starts, whatever the safety answers.
+    expect(list.filter((e) => e.type === "swap").every((e) => e.paused === SWAPS_RETIRED)).toBe(true);
+    expect(list.filter((e) => e.paused && e.type !== "swap").map((e) => e.key)).toEqual(["kiwifruit_for_regularity"]);
     const kiwi = list.find((e) => e.key === "kiwifruit_for_regularity")!;
     const ok = { blockedByCondition: false, checkedRecently: true, fxPassed: true, fx03No: true, constipationLogged: true, swapsIn180: 0, active: null, priorConfirmed: 7 };
     expect(offerFor(kiwi, ok as never)).toMatchObject({ offered: false, reason: PAUSED_FOR_REVIEW });

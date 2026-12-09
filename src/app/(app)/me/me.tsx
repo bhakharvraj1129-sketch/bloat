@@ -323,7 +323,7 @@ export function Me({ section = "menu", testMode = false, passwordSignIn = false 
           <p className="t-body-strong">Optional context</p>
           <Button variant="secondary" onClick={() => setSheet("context")}>Edit cycle, age and other context</Button>
         </Card>
-        {pro ? <HealthConditions /> : <Card><Row href="/upgrade" title="Conditions, family history and tests" locked /></Card>}
+        {pro ? <HealthConditions /> : <Card><Row href="/upgrade" title="Conditions and notes" locked /></Card>}
       </>}
       {section === "privacy" && <>
       <section className="flex flex-col gap-2" aria-label="Data and consent">

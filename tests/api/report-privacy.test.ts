@@ -3,7 +3,7 @@ import { execFileSync } from "node:child_process";
 import { mkdtempSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
-import { addDays, at, BASE, call, logDay, NY, proUser, srvRpc, type User } from "./helpers";
+import { addDays, at, BASE, call, legacyHealthRecords, logDay, NY, proUser, srvRpc, type User } from "./helpers";
 
 // Doctor report privacy: a section the person switches off must not appear in ANY output, page 1
 // summary included. Distinctive synthetic details make a leak easy to spot.
@@ -13,6 +13,7 @@ const MED = "Zorvatrin-7Q";
 const CONDITION = "Reflux"; // label of HC-01 "reflux"
 const TEST_RESULT = "Ferritin XQ4471 low";
 const QUESTION = "Synthetic question QZ-88 for the appointment";
+const NOTE = "Synthetic note NQ-52 about my health";
 const HEALTH_CONTEXT = ["Pregnancy", "Periods logged", "Age range"];
 
 async function person(): Promise<{ u: User; now: string }> {
@@ -31,8 +32,10 @@ async function person(): Promise<{ u: User; now: string }> {
   }
   const now = at(day(8), "10:00", NY);
   await call(u, "PUT", "/v1/health/conditions", { conditions: [{ condition: "reflux", status: "diagnosed_by_a_doctor", year: 2019 }] }, { now });
-  await call(u, "PUT", "/v1/health/family", { value: ["coeliac_disease"] }, { now });
-  await call(u, "POST", "/v1/health/tests", { test: "anaemia_found", date: "2026-08-01", result_text: TEST_RESULT }, { now });
+  expect((await call(u, "PUT", "/v1/health/notes", { note: NOTE }, { now })).status).toBe(200);
+  // A family history answer and a test result stored before v4.6 stopped collecting them: they stay
+  // in the export but never reach a new report, whichever sections are on.
+  await legacyHealthRecords(u, { family: ["coeliac_disease"], test: { test: "anaemia_found", date: "2026-08-01", result_text: TEST_RESULT } });
   return { u, now };
 }
 
@@ -63,7 +66,7 @@ describe("Doctor report privacy: switched-off sections appear nowhere", () => {
     const { u, now } = await person();
     const r = await call(u, "POST", "/v1/reports", { kind: "doctor", from: day(0), to: day(7), questions: QUESTION, sections: { medicines: false, health: false } }, { now });
     expect(r.status).toBe(201);
-    expect(r.body.snapshot.included).toEqual(["symptoms", "meals", "bowel", "habits", "family", "tests", "experiments", "missing"]);
+    expect(r.body.snapshot.included).toEqual(["symptoms", "meals", "bowel", "habits", "experiments", "missing"]);
     expect(r.body.snapshot.summary.medicines).toEqual([]);
     expect(r.body.snapshot.summary.context).toEqual([]);
     const out = { answer: JSON.stringify(r.body.snapshot), ...(await outputs(u, r.body.id, now)) };
@@ -71,9 +74,11 @@ describe("Doctor report privacy: switched-off sections appear nowhere", () => {
       expect(text, where).not.toContain(MED);
       expect(text, where).not.toContain(CONDITION);
       for (const c of HEALTH_CONTEXT) expect(text, `${where}: ${c}`).not.toContain(c);
+      expect(text, where).not.toContain("NQ-52");
+      // Retired records never appear.
+      expect(text, where).not.toContain(TEST_RESULT);
+      expect(text, where).not.toContain("Coeliac disease");
       // Included sections still appear.
-      expect(text, where).toContain(TEST_RESULT);
-      expect(text, where).toContain("Coeliac disease");
       expect(text, where).toContain("QZ-88");
     }
   }, 180000);
@@ -87,7 +92,10 @@ describe("Doctor report privacy: switched-off sections appear nowhere", () => {
       expect(text, where).toContain(MED);
       expect(text, where).toContain(CONDITION);
       expect(text, where).toContain("Pregnancy");
-      expect(text, where).toContain(TEST_RESULT);
+      expect(text, where).toContain("NQ-52");
+      // v4.6: family history and test results stored earlier are not read into a new report.
+      expect(text, where).not.toContain(TEST_RESULT);
+      expect(text, where).not.toContain("Coeliac disease");
     }
   }, 180000);
 
@@ -113,6 +121,9 @@ describe("Doctor report privacy: switched-off sections appear nowhere", () => {
     delete old.included;
     old.sections.medicines = null;
     old.sections.health = null;
+    // It also holds the retired sections as they were shown before v4.6: an old report still shows them.
+    old.sections.family = ["Coeliac disease"];
+    old.sections.tests = [{ label: "Anaemia found", date: "2026-08-01", result: TEST_RESULT }];
     expect(JSON.stringify(old.summary)).toContain(MED);
     const made = await srvRpc<Array<{ row: { id: string } }>>("srv_tx", { p_user: u.id, p_ops: [{ op: "insert", table: "reports", row: { kind: "doctor", range_from: day(0), range_to: day(7), snapshot: old, versions: full.body.snapshot.versions } }] });
     const out = await outputs(u, made[0]!.row.id, now);
@@ -120,6 +131,7 @@ describe("Doctor report privacy: switched-off sections appear nowhere", () => {
       expect(text, where).not.toContain(MED);
       expect(text, where).not.toContain("Pregnancy");
       expect(text, where).toContain(TEST_RESULT);
+      expect(text, where).toContain("Coeliac disease");
     }
   }, 180000);
 });

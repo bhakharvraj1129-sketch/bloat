@@ -119,7 +119,9 @@ export function DoctorReportView({ snapshot, titled = true }: { snapshot: Doctor
           <Label>Bowel record</Label>
           <Rows rows={[
             ["Bowel movements logged", sec.bowel.entries], ["With straining", sec.bowel.strained], ["Felt incomplete", sec.bowel.incomplete], ["Days reported with none", sec.bowel.days_without],
+            ...("rushed" in sec.bowel ? [["Needed to rush", sec.bowel.rushed], ["Noticed relief afterward", sec.bowel.relief]] as Array<[string, number]> : []),
             ...sec.bowel.descriptions.map((x) => [x.label, `${x.times} times`] as [string, string]),
+            ...(sec.bowel.earlier_descriptions ?? []).map((x) => [`${x.label} (earlier description)`, `${x.times} times`] as [string, string]),
           ]} />
         </Card>
       )}
@@ -140,6 +142,7 @@ export function DoctorReportView({ snapshot, titled = true }: { snapshot: Doctor
         <Card as="section">
           <Label>Health background (entered by the person)</Label>
           {sec.health.conditions.length ? <Rows rows={sec.health.conditions.map((c) => [c.label, [c.status, c.year].filter(Boolean).join(", ")] as [string, string])} /> : <p className="mt-2">None recorded.</p>}
+          {sec.health.notes && <p className="mt-2">Notes: {sec.health.notes}</p>}
         </Card>
       )}
       {sec.family && (

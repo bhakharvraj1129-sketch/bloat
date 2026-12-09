@@ -3,6 +3,7 @@
 import questionsFile from "@data/Bloat_Questions_v4.3.json";
 import { PERIOD_PROFILE_QUESTION, PROFILE_GENDER_OPTIONS } from "@/lib/domain/periods";
 import configFile from "@data/Bloat_Config_v4.3.json";
+import amendmentsFile from "@data/Bloat_Questions_v4.6_amendments.json";
 
 export type Option = { value: string; label: string; exclusive?: boolean; plan?: string };
 export type Question = {
@@ -44,7 +45,18 @@ const profileGender: Question = {
 export const questions = (questionsFile.questions as unknown as Question[]).map((q) => (OWNER_WORDING[q.id] ? { ...q, ...OWNER_WORDING[q.id] } : q));
 export const config = configFile;
 
-const byId = new Map(questions.map((q) => [q.id, q]));
+// Proposed v4.6 amendment (owner's brief, 9 Dec 2026): new questions, and questions or fields that are
+// no longer collected. Retired questions stay readable so earlier answers keep their labels.
+export const AMENDMENT_VERSION = amendmentsFile.version;
+export const amendedQuestions = amendmentsFile.questions as unknown as Question[];
+const RETIRED = new Set(amendmentsFile.retired.map((r) => r.id));
+const RETIRED_FIELDS = new Set(amendmentsFile.retired_fields.map((r) => `${r.id}.${r.field}`));
+/** True when a question is no longer asked. Its earlier answers are kept, exported and deletable. */
+export const isRetired = (id: string) => RETIRED.has(id);
+/** True when one field of a question is no longer asked (for example HC-03's breath test). */
+export const isRetiredField = (id: string, field: string) => RETIRED_FIELDS.has(`${id}.${field}`);
+
+const byId = new Map([...questions, ...amendedQuestions].map((q) => [q.id, q]));
 byId.set(profileGender.id, profileGender);
 
 export function question(id: string): Question {

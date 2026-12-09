@@ -8,7 +8,7 @@ import { useLoad, useSave } from "@/lib/client/hooks";
 import { formatDate } from "@/lib/time";
 
 type Data = {
-  experiment: { id: string; type: string; name: string; instruction: string; swap: string | null; source: string; phase: string; day: number; of: number; started_on: string };
+  experiment: { id: string; type: string; name: string; instruction: string; plan_text?: string | null; swap: string | null; source: string; phase: string; day: number; of: number; started_on: string };
   days: Array<{ date: string; answer: string }>; answered_today: boolean; today: string; wellbeing_due: boolean; helpline: string | null;
   stop_line: string; warning: string | null; result: null | { kind: string; text: string; help_link: boolean }; doctor_note: string | null; date_format: "MM/DD" | "DD/MM";
 };
@@ -34,7 +34,8 @@ export function Experiment({ id }: { id: string }) {
             <Card className="flex flex-col gap-2">
               <Label>{finished ? "Finished" : e.phase === "PAUSED" ? "Paused" : e.phase === "ADDING_BACK" ? `Adding back · day ${e.day} of ${e.of}` : `Day ${e.day} of ${e.of}`}</Label>
               <p className="t-title">{e.name}</p>
-              {!finished && <p>{e.phase === "ADDING_BACK" ? "Eat it as you normally would this week. This shows what your scores do when it comes back." : e.instruction}</p>}
+              {e.type === "observation" ? <p>Your plan: {e.plan_text}</p>
+                : !finished && <p>{e.phase === "ADDING_BACK" ? "Eat it as you normally would this week. This shows what your scores do when it comes back." : e.instruction}</p>}
               {d.warning && <p className="font-semibold">{d.warning}</p>}
               <Caption>Source: {e.source} · started {formatDate(e.started_on, d.date_format, false)}</Caption>
             </Card>

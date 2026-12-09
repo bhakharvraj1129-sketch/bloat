@@ -3,7 +3,7 @@ import { loadUser, resolveTime } from "@/server/userdata";
 import { staleReportOps } from "@/server/meals";
 import { DbError } from "@/server/db";
 import { ifMatch } from "@/server/schemas";
-import { bowelRecord } from "@/server/activity-records";
+import { BOWEL_SCALE, bowelEdit } from "@/server/activity-records";
 import { analysisDate } from "@/lib/time";
 
 // Deleting removes the record; stored reports that used it are flagged and their share links revoked.
@@ -17,20 +17,27 @@ export const DELETE = route({ mutation: true, feature: "bowel_log" }, async (ctx
 
 export const PATCH = route({
   capability: "recording", mutation: true, feature: "bowel_log",
-  body: bowelRecord.partial().refine((body) => Object.keys(body).length > 0),
+  body: bowelEdit,
 }, async (ctx) => {
   const user = await loadUser(ctx.db, ctx.userId, ctx.now);
   const id = ctx.params.id!;
-  const { data } = await ctx.db.from("bowel_movements").select("occurred_at,revision").eq("user_id", ctx.userId).eq("id", id).maybeSingle();
+  const { data } = await ctx.db.from("bowel_movements").select("occurred_at,revision,scale_version,stool_type").eq("user_id", ctx.userId).eq("id", id).maybeSingle();
   if (!data) return notFound("Bowel record");
   const revision = ifMatch(ctx.req);
   if (revision === null) throw new ApiError(422, "IF_MATCH_REQUIRED", "Send the record’s revision in If-Match.");
   if (revision !== data.revision) throw new ApiError(409, "REVISION_CONFLICT", "This record changed. Reload this day and try again.");
 
   const { occurred, ...details } = ctx.body;
+  // An entry made with the earlier shape descriptions keeps them. A new consistency answer replaces
+  // the earlier description only when the request also removes it, so nothing changes scale silently.
+  const legacy = data.scale_version !== BOWEL_SCALE;
+  if (legacy && details.consistency != null && !(data.stool_type === null || details.stool_type === null)) {
+    throw new ApiError(422, "LEGACY_SCALE", "This entry has an earlier description. Remove it to choose a new one.");
+  }
+  const scale = legacy && details.consistency != null ? { scale_version: BOWEL_SCALE, stool_type: null } : {};
   const time = occurred ? resolveTime(occurred, user, ctx.now) : null;
   const set = {
-    ...details, revision: revision + 1,
+    ...details, ...scale, revision: revision + 1,
     ...(time ? { occurred_at: time.iso, zone: time.zone, offset_min: time.offset_min, time_precision: time.precision } : {}),
   };
   const dates = [data.occurred_at, time?.iso ?? data.occurred_at].map((value) => analysisDate(Date.parse(value), user.periods));

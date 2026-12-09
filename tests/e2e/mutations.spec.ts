@@ -87,12 +87,19 @@ async function readyForExperiments(c: Ctx) {
 }
 async function startExperiment(c: Ctx, key: string) {
   await readyForExperiments(c);
-  if (key.startsWith("swap_")) expect((await c.api("POST", "/v1/experiments/checks", { fx01: "no", fx02: "no", fx03: "no", fx04: "no" })).status).toBe(201);
   const r = await c.api("POST", "/v1/experiments", { key });
   expect(r.status, JSON.stringify(r.body)).toBeLessThan(300);
   c.seed.xp = r.body.experiment.id;
 }
 const xpResult = async (c: Ctx) => (await c.api("GET", `/v1/experiments/${c.seed.xp}/result`)).body;
+/**
+ * Local fixture: a dairy swap stored before v4.6 closed swaps to new starts. It keeps its whole
+ * lifecycle (weekly check, adding back, pause and resume), so those screens are still tested.
+ */
+async function legacySwap(c: Ctx) {
+  await readyForExperiments(c);
+  c.seed.xp = sql(`insert into public.experiments (user_id, type, key, food_group, phase, started_on, swap_ends_on) values ('${userId(c)}', 'swap', 'swap_lactose_free_dairy', 'TAG-01', 'RUNNING', '${c.today}'::date, '${c.today}'::date + 13) returning id`).split("\n")[0]!.trim();
+}
 /** Local fixture: the running swap started 7 days ago, so the weekly check and adding back are due. */
 const ageSwap = (c: Ctx) => sql(`update public.experiments set started_on = started_on - 7 where id = '${c.seed.xp}'`);
 async function endedEpisode(c: Ctx) {
@@ -225,10 +232,10 @@ const ACTIONS: Action[] = [
   },
   {
     name: "Log a bowel movement (Pro)", role: "pro",
-    open: async (c) => { await c.page.goto("/today"); await chooseLog(c.page, "Bowel movement"); await dialog(c, "Log bowel movement").getByRole("radio", { name: "Smooth and soft, like a sausage" }).click(); },
+    open: async (c) => { await c.page.goto("/today"); await chooseLog(c.page, "Bowel movement"); await dialog(c, "Log bowel movement").getByRole("radio", { name: "Usual for me" }).click(); },
     submit: (c) => dialog(c, "Log bowel movement").getByRole("button", { name: /^(Save|Retry)$/ }),
     write: { method: "POST", path: /\/v1\/bowel$/ },
-    changed: async (c) => (await day(c)).bowel.length === 1,
+    changed: async (c) => { const b = (await day(c)).bowel; return b.length === 1 && b[0].consistency === "usual_for_me" && b[0].scale_version === 2 && b[0].stool_type === null; },
     after: async (c) => { await c.page.goto(`/day/${c.today}`); await expect(c.page.getByText("Bowel and exercise", { exact: false }).first()).toBeVisible(); },
   },
   {
@@ -322,14 +329,6 @@ const ACTIONS: Action[] = [
     write: { method: "PUT", path: /\/v1\/health\/conditions$/ },
     changed: async (c) => (await c.api("GET", "/v1/health/conditions")).body.conditions.some((x: any) => x.condition === "ibs"),
     after: async (c) => { await expect(c.page.getByRole("checkbox", { name: "IBS", exact: true })).toHaveAttribute("aria-checked", "true"); },
-  },
-  {
-    name: "Add a health test (Pro)", role: "pro",
-    open: async (c) => { await c.page.goto("/health"); await c.page.getByRole("radiogroup", { name: "Test" }).getByRole("radio").first().click(); },
-    submit: (c) => c.page.getByRole("button", { name: "Add test" }),
-    write: { method: "POST", path: /\/v1\/health\/tests$/ },
-    changed: async (c) => (await c.api("GET", "/v1/health/conditions")).body.tests.length === 1,
-    after: async (c) => { await expect(c.page.getByRole("button", { name: "Remove" })).toHaveCount(1); },
   },
   {
     name: "Make a doctor report (Pro)", role: "pro",
@@ -452,7 +451,7 @@ const ACTIONS: Action[] = [
   },
   {
     name: "Weekly check during a food swap (Pro)", role: "pro",
-    setup: async (c) => { await startExperiment(c, "swap_lactose_free_dairy"); ageSwap(c); },
+    setup: async (c) => { await legacySwap(c); ageSwap(c); },
     open: async (c) => {
       await c.page.goto(`/experiments/${c.seed.xp}`);
       await expect(c.page.getByText("A quick weekly check")).toBeVisible();
@@ -466,7 +465,7 @@ const ACTIONS: Action[] = [
   },
   {
     name: "Finish a swap and start adding back (Pro)", role: "pro",
-    setup: async (c) => { await startExperiment(c, "swap_lactose_free_dairy"); ageSwap(c); },
+    setup: async (c) => { await legacySwap(c); ageSwap(c); },
     open: async (c) => { await c.page.goto(`/experiments/${c.seed.xp}`); },
     submit: (c) => c.page.getByRole("button", { name: "Finish the swap and start adding back" }),
     write: { method: "POST", path: /\/v1\/experiments\/[^/]+\/add-back$/ },
@@ -475,7 +474,7 @@ const ACTIONS: Action[] = [
   },
   {
     name: "Resume a paused swap (Pro)", role: "pro",
-    setup: async (c) => { await startExperiment(c, "swap_lactose_free_dairy"); ageSwap(c); expect((await c.api("POST", `/v1/experiments/${c.seed.xp}/wellbeing`, { wb01: "yes", wb02: "no" })).body.paused).toBe(true); },
+    setup: async (c) => { await legacySwap(c); ageSwap(c); expect((await c.api("POST", `/v1/experiments/${c.seed.xp}/wellbeing`, { wb01: "yes", wb02: "no" })).body.paused).toBe(true); },
     open: async (c) => { await c.page.goto(`/experiments/${c.seed.xp}`); },
     submit: (c) => c.page.getByRole("button", { name: "Resume" }),
     write: { method: "POST", path: /\/v1\/experiments\/[^/]+\/resume$/ },
@@ -611,12 +610,33 @@ const ACTIONS: Action[] = [
     after: async (c) => { await expect(c.page.getByRole("button", { name: "Switch on" })).toBeVisible(); },
   },
   {
-    name: "Remove a health test (Pro)", role: "pro",
-    setup: async (c) => { expect((await c.api("POST", "/v1/health/tests", { test: "lactose_breath_test" })).status).toBeLessThan(300); },
+    // Tests are no longer collected (v4.6); one stored earlier can still be removed.
+    name: "Remove an earlier health test (Pro)", role: "pro",
+    setup: async (c) => { sql(`insert into public.health_tests (user_id, test) values ('${userId(c)}', 'lactose_breath_test')`); },
     open: async (c) => { await c.page.goto("/health"); await c.page.getByRole("button", { name: "Remove" }).click(); },
     submit: (c) => c.page.getByRole("button", { name: "Confirm remove" }),
     write: { method: "DELETE", path: /\/v1\/health\/tests$/ },
-    changed: async (c) => (await c.api("GET", "/v1/health/conditions")).body.tests.length === 0,
+    changed: async (c) => (await c.api("GET", "/v1/health/conditions")).body.earlier.tests.length === 0,
+    after: async (c) => { await expect(c.page.getByRole("button", { name: "Remove" })).toHaveCount(0); },
+  },
+  {
+    // Family history is no longer collected (v4.6); an earlier answer can still be removed.
+    name: "Remove an earlier family history answer (Pro)", role: "pro",
+    setup: async (c) => { sql(`insert into public.question_responses (user_id, question_id, question_version, value, status, answered_at) values ('${userId(c)}', 'FH-01', '4.3', '["coeliac_disease"]', 'answered', now())`); },
+    open: async (c) => { await c.page.goto("/health"); await c.page.getByRole("button", { name: "Remove" }).click(); },
+    submit: (c) => c.page.getByRole("button", { name: "Confirm remove" }),
+    write: { method: "DELETE", path: /\/v1\/health\/family$/ },
+    changed: async (c) => (await c.api("GET", "/v1/health/conditions")).body.earlier.family_history === null,
+    after: async (c) => { await expect(c.page.getByRole("button", { name: "Remove" })).toHaveCount(0); },
+  },
+  {
+    // The lactose breath test is no longer collected (v4.6); an earlier answer can still be removed.
+    name: "Remove an earlier breath test answer (Pro)", role: "pro",
+    setup: async (c) => { sql(`insert into public.lactose_details (user_id, breath_test, after_dairy) values ('${userId(c)}', 'positive', '{gas}')`); },
+    open: async (c) => { await c.page.goto("/health"); await c.page.getByRole("button", { name: "Remove" }).click(); },
+    submit: (c) => c.page.getByRole("button", { name: "Confirm remove" }),
+    write: { method: "PUT", path: /\/v1\/health\/lactose$/ },
+    changed: async (c) => { const b = (await c.api("GET", "/v1/health/conditions")).body; return b.earlier.breath_test === null && b.lactose.after_dairy.join() === "gas"; },
     after: async (c) => { await expect(c.page.getByRole("button", { name: "Remove" })).toHaveCount(0); },
   },
   {
@@ -850,18 +870,26 @@ const ACTIONS: Action[] = [
     after: async (c) => { await expect(c.page.getByText("All done. There are no more meals from the last 7 days to go through.")).toBeVisible(); },
   },
   {
-    name: "Answer the safety questions before a food swap (Pro)", role: "pro",
+    // v4.6: food swaps take no new starts; the person picks something to observe and writes a plan.
+    name: "Start your own observation (Pro)", role: "pro",
     setup: (c) => readyForExperiments(c),
     open: async (c) => {
       await c.page.goto("/experiments");
-      await c.page.getByRole("button", { name: "Answer the safety questions" }).click();
-      const d = dialog(c, "Before a food swap");
-      for (const g of await d.getByRole("group").all()) await g.getByRole("radio", { name: "No", exact: true }).click();
+      await c.page.getByRole("radio", { name: "How much I eat at a meal" }).click();
+      await c.page.getByLabel("Your plan, in your own words").fill("Smaller plate at dinner");
     },
-    submit: (c) => dialog(c, "Before a food swap").getByRole("button", { name: "Continue" }),
-    write: { method: "POST", path: /\/v1\/experiments\/checks$/ },
-    changed: async (c) => (await c.api("GET", "/v1/experiments")).body.swap_check?.needed === false,
-    after: async (c) => { await expect(c.page.getByRole("button", { name: "Answer the safety questions" })).toHaveCount(0); },
+    submit: (c) => c.page.locator("section", { has: c.page.getByText("Your own observation") }).getByRole("button", { name: "Start today" }),
+    write: { method: "POST", path: /\/v1\/experiments$/ },
+    changed: async (c) => { const a = (await c.api("GET", "/v1/experiments")).body.active; return a?.type === "observation" && a?.plan_text === "Smaller plate at dinner"; },
+    after: async (c) => { await expect(c.page.getByText("Your plan: Smaller plate at dinner")).toBeVisible(); },
+  },
+  {
+    name: "Save a health note (Pro)", role: "pro",
+    open: async (c) => { await c.page.goto("/health"); await c.page.getByLabel("Notes").fill("Synthetic note for the test"); },
+    submit: (c) => c.page.getByRole("button", { name: /^(Save|Retry)$/ }),
+    write: { method: "PUT", path: /\/v1\/health\/notes$/ },
+    changed: async (c) => (await c.api("GET", "/v1/health/conditions")).body.notes === "Synthetic note for the test",
+    after: async (c) => { await expect(c.page.getByLabel("Notes")).toHaveValue("Synthetic note for the test"); },
   },
   {
     name: "Mark today's card Not relevant (Pro)", role: "pro",

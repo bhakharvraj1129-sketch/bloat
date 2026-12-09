@@ -109,7 +109,10 @@ function Report({ d: raw, name }: { d: DoctorSnapshot; name: string }) {
           <Row k="With straining" v={sec.bowel.strained} />
           <Row k="Felt incomplete" v={sec.bowel.incomplete} />
           <Row k="Days reported with none" v={sec.bowel.days_without} />
+          {"rushed" in sec.bowel && <Row k="Needed to rush" v={sec.bowel.rushed} />}
+          {"relief" in sec.bowel && <Row k="Noticed relief afterward" v={sec.bowel.relief} />}
           {sec.bowel.descriptions.map((x) => <Row key={x.label} k={x.label} v={`${x.times} times`} />)}
+          {(sec.bowel.earlier_descriptions ?? []).map((x) => <Row key={`e-${x.label}`} k={`${x.label} (earlier description)`} v={`${x.times} times`} />)}
         </>)}
         {sec.habits && (<>
           <Text style={s.h2}>Habits and exercise</Text>
@@ -126,6 +129,7 @@ function Report({ d: raw, name }: { d: DoctorSnapshot; name: string }) {
         {sec.health && (<>
           <Text style={s.h2}>Health background (entered by the person)</Text>
           {sec.health.conditions.length ? sec.health.conditions.map((c) => <Row key={c.label} k={c.label} v={[c.status, c.year].filter(Boolean).join(", ")} />) : <Text>None recorded.</Text>}
+          {sec.health.notes && <Text>Notes: {sec.health.notes}</Text>}
         </>)}
         {sec.family && (<><Text style={s.h2}>Family history (parent, brother or sister)</Text><Text>{sec.family.join(", ")}</Text></>)}
         {sec.tests && (<>

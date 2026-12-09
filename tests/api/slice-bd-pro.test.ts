@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { randomUUID } from "node:crypto";
-import { addDays, asUser, at, BASE, call, exact, logDay, makePro, NY, onboarded, proUser, srvRpc, webhook, type User } from "./helpers";
+import { addDays, asUser, at, BASE, call, exact, legacyHealthRecords, logDay, makePro, NY, onboarded, proUser, srvRpc, webhook, type User } from "./helpers";
 
 const START = "2026-09-01";
 const day = (i: number) => addDays(START, i);
@@ -72,11 +72,11 @@ describe("Slice B: plan entitlement and Pro locking", () => {
     }
   });
 
-  it("Q105 stool type 'watery' logged three times: counted, never labelled, no alert", async () => {
+  it("Q105 (v4.6 scale) 'Watery' logged three times: counted, never labelled, no alert", async () => {
     const u = await proUser();
     const now = at(day(0), "20:00", NY);
     for (const t of ["08:00", "12:00", "18:00"]) {
-      const r = await call(u, "POST", "/v1/bowel", { occurred: exact(day(0), t), stool_type: "watery_no_solid_pieces", strain: "no", complete: "yes" }, { now });
+      const r = await call(u, "POST", "/v1/bowel", { occurred: exact(day(0), t), consistency: "watery", urgency: "yes", strain: "no", complete: "yes" }, { now });
       expect(r.status).toBe(201);
       expect(JSON.stringify(r.body).toLowerCase()).not.toMatch(/diarrh|abnormal|alert|warning|see a doctor/);
     }
@@ -234,8 +234,11 @@ describe("Slice D: insights, reports and the doctor PDF, end to end", () => {
     const u = await proUser("US", { answers: [{ question_id: "ON-08", value: "3_12_months", answered_at: new Date().toISOString() }], medicines: [{ name: "Iron tablets", type: "supplement", med_group: "iron" }] });
     const now = await fizzyFortnight(u);
     await call(u, "PUT", "/v1/health/conditions", { conditions: [{ condition: "reflux", status: "diagnosed_by_a_doctor", year: 2020 }] }, { now });
-    await call(u, "PUT", "/v1/health/family", { value: ["coeliac_disease"] }, { now });
-    await call(u, "POST", "/v1/health/tests", { test: "anaemia_found", date: "2026-08-01", result_text: "Mild, iron started" }, { now });
+    // v4.6: family history and tests are no longer collected. Earlier records stay out of new reports.
+    expect((await call(u, "PUT", "/v1/health/family", { value: ["coeliac_disease"] }, { now })).body.error.code).toBe("NO_LONGER_COLLECTED");
+    expect((await call(u, "POST", "/v1/health/tests", { test: "anaemia_found", date: "2026-08-01" }, { now })).body.error.code).toBe("NO_LONGER_COLLECTED");
+    await legacyHealthRecords(u, { family: ["coeliac_disease"], test: { test: "anaemia_found", date: "2026-08-01", result_text: "Mild, iron started" } });
+    expect((await call(u, "PUT", "/v1/health/notes", { note: "Iron since August" }, { now })).status).toBe(200);
     const r = await call(u, "POST", "/v1/reports", { kind: "doctor", from: day(0), to: day(13), questions: "Could this be linked to my iron tablets?" }, { now });
     expect(r.status).toBe(201);
     const s = r.body.snapshot;
@@ -243,14 +246,18 @@ describe("Slice D: insights, reports and the doctor PDF, end to end", () => {
     expect(s.summary.patterns.find((p: any) => p.label === "Fizzy drinks")).toMatchObject({ with_days: 7, without_days: 7 });
     expect(s.summary.medicines[0]).toMatchObject({ name: "Iron tablets", group: "Iron" });
     for (const k of ["symptoms", "meals", "bowel", "habits", "medicines", "health", "family", "tests", "experiments", "missing"]) expect(s.sections, k).toHaveProperty(k);
-    expect(s.sections.family).toEqual(["Coeliac disease"]);
-    expect(s.sections.tests[0]).toMatchObject({ result: "Mild, iron started" });
+    expect(s.sections.family).toBeNull();
+    expect(s.sections.tests).toBeNull();
+    expect(s.included).not.toContain("family");
+    expect(s.included).not.toContain("tests");
+    expect(JSON.stringify(s)).not.toMatch(/coeliac|Mild, iron started/i);
     expect(s.sections.health.conditions[0]).toMatchObject({ label: "Reflux", year: 2020 });
+    expect(s.sections.health.notes).toBe("Iron since August");
     // The screen sends only the sections that are switched off (often none). Both shapes must be accepted.
     expect((await call(u, "POST", "/v1/reports", { kind: "doctor", from: day(0), to: day(13), sections: {} }, { now })).status).toBe(201);
-    const fewer = await call(u, "POST", "/v1/reports", { kind: "doctor", from: day(0), to: day(13), sections: { family: false } }, { now });
+    const fewer = await call(u, "POST", "/v1/reports", { kind: "doctor", from: day(0), to: day(13), sections: { habits: false } }, { now });
     expect(fewer.status).toBe(201);
-    expect(fewer.body.snapshot.sections.family).toBeNull();
+    expect(fewer.body.snapshot.sections.habits).toBeNull();
     expect(fewer.body.snapshot.sections.symptoms).not.toBeNull();
     expect(s.notice).toContain("self-reported");
     expect(s.versions).toMatchObject({ metric: "daily_worst_v1", insights: "insights_v1" });

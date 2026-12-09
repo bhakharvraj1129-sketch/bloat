@@ -1,0 +1,93 @@
+{
+  "version": "4.6-proposed-2026-12-09",
+  "date": "2026-12-09",
+  "authority": "Owner's functional upgrade brief of 9 Dec 2026, recorded as proposed Master Plan amendment v4.6 (docs/upgrade-2026-12/C-master-plan-amendment-v4.6.md). Applied on top of Bloat_Questions_v4.3.json, which stays as extracted. Wording marked proposed waits for the owner's approval before any public launch.",
+  "retired": [
+    { "id": "FH-01", "reason": "Family history is no longer collected (brief 6.2; plan A13). Earlier answers stay exportable and deletable and are left out of new reports." },
+    { "id": "HC-04", "reason": "Medical tests are no longer collected (brief 6.3). Earlier entries stay exportable and deletable and are left out of new reports." }
+  ],
+  "retired_fields": [
+    { "id": "HC-03", "field": "breath_test", "reason": "The lactose breath test is no longer collected (brief 6.3). An earlier answer stays exportable and can be removed; it is left out of new reports." }
+  ],
+  "questions": [
+    {
+      "id": "BW-05", "version": "4.6", "prompt": "What was it like?", "scope": "bowel", "plan": "pro", "required": false,
+      "input": { "type": "single", "options": [
+        { "value": "hard", "label": "Hard" },
+        { "value": "usual_for_me", "label": "Usual for me" },
+        { "value": "soft", "label": "Soft" },
+        { "value": "loose", "label": "Loose" },
+        { "value": "watery", "label": "Watery" },
+        { "value": "not_sure", "label": "Not sure" },
+        { "value": "skip", "label": "Skip" }
+      ] },
+      "behaviour": "Replaces BW-02 for new entries (scale 2). Own wording. Never labelled normal, constipated or diarrhoea; no alerts. Earlier BW-02 answers are kept with scale 1 and never converted."
+    },
+    {
+      "id": "BW-06", "version": "4.6", "prompt": "Did you need to rush to the toilet?", "scope": "bowel", "plan": "pro", "required": false,
+      "input": { "type": "single", "options": [
+        { "value": "yes", "label": "Yes" }, { "value": "no", "label": "No" }, { "value": "not_sure", "label": "Not sure" }, { "value": "skip", "label": "Skip" }
+      ] },
+      "behaviour": "Optional. Never alerted on."
+    },
+    {
+      "id": "BW-07", "version": "4.6", "prompt": "Did you notice relief afterward?", "scope": "bowel", "plan": "pro", "required": false,
+      "input": { "type": "single", "options": [
+        { "value": "yes", "label": "Yes" }, { "value": "no", "label": "No" }, { "value": "not_sure", "label": "Not sure" }, { "value": "skip", "label": "Skip" }
+      ] },
+      "behaviour": "Optional. A record of what the person noticed, never a result."
+    },
+    {
+      "id": "DC-01", "version": "4.6", "prompt": "Hours of sleep last night", "scope": "daily_check", "plan": "all", "required": false,
+      "input": { "type": "number", "min": 0, "max": 16, "step": 0.5 },
+      "behaviour": "Optional. Blank stays unknown."
+    },
+    {
+      "id": "DC-02", "version": "4.6", "prompt": "How did you sleep?", "scope": "daily_check", "plan": "all", "required": false,
+      "input": { "type": "single", "options": [
+        { "value": "good", "label": "Well" }, { "value": "okay", "label": "Okay" }, { "value": "poor", "label": "Poorly" }, { "value": "not_sure", "label": "Not sure" }
+      ] }
+    },
+    {
+      "id": "DC-03", "version": "4.6", "prompt": "Your mood today", "scope": "daily_check", "plan": "all", "required": false,
+      "input": { "type": "single", "options": [
+        { "value": "good", "label": "Good" }, { "value": "okay", "label": "Okay" }, { "value": "low", "label": "Low" }, { "value": "not_sure", "label": "Not sure" }
+      ] }
+    },
+    {
+      "id": "DC-04", "version": "4.6", "prompt": "Your energy today", "scope": "daily_check", "plan": "all", "required": false,
+      "input": { "type": "single", "options": [
+        { "value": "good", "label": "Good" }, { "value": "okay", "label": "Okay" }, { "value": "low", "label": "Low" }, { "value": "not_sure", "label": "Not sure" }
+      ] }
+    },
+    {
+      "id": "DC-05", "version": "4.6", "prompt": "Any fizzy drinks today?", "scope": "daily_check", "plan": "all", "required": false,
+      "input": { "type": "single", "options": [
+        { "value": "yes", "label": "Yes" }, { "value": "no", "label": "No" }, { "value": "not_sure", "label": "Not sure" }
+      ] }
+    },
+    {
+      "id": "OB-01", "version": "4.6", "prompt": "What would you like to observe?", "scope": "experiment", "plan": "pro", "required": true,
+      "input": { "type": "single", "options": [
+        { "value": "meal_timing", "label": "When I eat" },
+        { "value": "portion", "label": "How much I eat at a meal" },
+        { "value": "eating_speed", "label": "How fast I eat" },
+        { "value": "after_meal", "label": "Walking or resting after meals" },
+        { "value": "preparation", "label": "How I prepare a food" }
+      ] },
+      "behaviour": "The person chooses the observation and writes their own plan (OB-02). Bloat Buddy gives no instruction, food swap or add-back programme."
+    },
+    {
+      "id": "OB-02", "version": "4.6", "prompt": "Your plan, in your own words", "scope": "experiment", "plan": "pro", "required": true,
+      "input": { "type": "text", "max_chars": 200 },
+      "behaviour": "Private. Shown only to the person. Never analysed and never sent to AI."
+    },
+    {
+      "id": "PROFILE-PERIODS", "version": "4.6", "prompt": "Show period tracking", "scope": "profile", "plan": "all", "required": false,
+      "input": { "type": "single", "options": [
+        { "value": "yes", "label": "Yes" }, { "value": "no", "label": "No" }
+      ] },
+      "behaviour": "Voluntary. Offered when the optional gender answer is not Man. Turning it off hides period tracking without deleting any record."
+    }
+  ]
+}

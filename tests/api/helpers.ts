@@ -89,6 +89,20 @@ export async function srvRpc<T = any>(fn: string, args: Record<string, unknown>)
   return data as T;
 }
 
+/**
+ * Health records stored before the v4.6 amendment stopped collecting them: a family history answer
+ * (FH-01), a test (HC-04) and a lactose breath test. The API no longer accepts new ones, so tests
+ * that check how earlier records are handled write them directly.
+ */
+export async function legacyHealthRecords(u: User, o: { family?: string[]; test?: { test: string; date?: string; result_text?: string }; breath_test?: string; after_dairy?: string[] }) {
+  const ops: Array<Record<string, unknown>> = [];
+  if (o.family) ops.push({ op: "insert", table: "question_responses", row: { question_id: "FH-01", question_version: "4.3", value: o.family, status: "answered", answered_at: new Date().toISOString() } });
+  if (o.test) ops.push({ op: "insert", table: "health_tests", row: { test: o.test.test, date: o.test.date ?? null, result_text: o.test.result_text ?? null } });
+  if (o.breath_test) ops.push({ op: "upsert", table: "lactose_details", row: { breath_test: o.breath_test, after_dairy: o.after_dairy ?? [] }, conflict: ["user_id"] });
+  const done = await srvRpc<Array<{ row: { id?: string } }>>("srv_tx", { p_user: u.id, p_ops: ops });
+  return done.map((d) => d.row);
+}
+
 /** Local wall-clock helpers in a zone, for fixed-clock tests. */
 export function at(date: string, time: string, offset: string): string {
   return new Date(`${date}T${time}:00${offset}`).toISOString();

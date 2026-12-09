@@ -147,25 +147,32 @@ export function BowelSheet({ open, onOpenChange, onSaved, entryDay }: Props) {
   const [look, setLook] = useState<string | null>(null);
   const [strain, setStrain] = useState<string | null>(null);
   const [complete, setComplete] = useState<string | null>(null);
+  const [urgency, setUrgency] = useState<string | null>(null);
+  const [relief, setRelief] = useState<string | null>(null);
   const save = useSave<{ bowel_movement: { id: string } }>();
   return (
     <Sheet open={open} onOpenChange={onOpenChange} title="Log bowel movement"
-      dirty={when.mode !== "now" || !!look || !!strain || !!complete}
+      dirty={when.mode !== "now" || !!look || !!strain || !!complete || !!urgency || !!relief}
       busy={save.saving}
       footer={<>
         <SaveStatus quiet id="bowel-save-status" state={save.state} error={save.error} />
         <SaveButton state={save.state} error={save.error} disabled={timeMissing(when)} describedBy="bowel-save-status"
           onCheck={async () => { const result = await save.check(); if (result.ok) { onSaved(result.value?.bowel_movement.id); onOpenChange(false); } }} onSave={async () => {
           const occurred = when.mode === "now" || when.mode === "unknown" ? { mode: "now", zone } : when;
-          const ok = await save.run("POST", "/v1/bowel", { occurred, ...(look ? { stool_type: look } : {}), ...(strain ? { strain } : {}), ...(complete ? { complete } : {}) });
+          const ok = await save.run("POST", "/v1/bowel", {
+            occurred, ...(look ? { consistency: look } : {}), ...(strain ? { strain } : {}), ...(complete ? { complete } : {}),
+            ...(urgency ? { urgency } : {}), ...(relief ? { relief_after: relief } : {}),
+          });
           if (ok) { onSaved(ok.bowel_movement.id); onOpenChange(false); }
         }}>Save</SaveButton>
       </>}
     >
       <div className="flex flex-col gap-3"><p className="t-body-strong">When?</p><TimePick name="When?" value={when} onChange={setWhen} day={entryDay} /></div>
-      <QuestionField id="BW-02" value={look} onChange={(v) => setLook(v as string | null)} hide={["skip"]} />
+      <QuestionField id="BW-05" value={look} onChange={(v) => setLook(v as string | null)} hide={["skip"]} />
       <QuestionField id="BW-03" value={strain} onChange={(v) => setStrain(v as string | null)} hide={["skip"]} />
       <QuestionField id="BW-04" value={complete} onChange={(v) => setComplete(v as string | null)} hide={["skip"]} />
+      <QuestionField id="BW-06" value={urgency} onChange={(v) => setUrgency(v as string | null)} hide={["skip"]} />
+      <QuestionField id="BW-07" value={relief} onChange={(v) => setRelief(v as string | null)} hide={["skip"]} />
     </Sheet>
   );
 }

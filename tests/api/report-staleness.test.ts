@@ -1,5 +1,5 @@
 import { beforeAll, describe, expect, it } from "vitest";
-import { addDays, asUser, at, BASE, call, exact, logDay, NY, proUser, type User } from "./helpers";
+import { addDays, asUser, at, BASE, call, exact, legacyHealthRecords, logDay, NY, proUser, type User } from "./helpers";
 
 // Defect R1 (History and editing review, 26 Nov 2026). The plan (B05: "Record deleted or corrected:
 // recompute; flag dependent reports; revoke shares"; doctor PDF: "Record deleted after the report:
@@ -138,13 +138,14 @@ describe("R2: correcting or deleting an undated record the doctor report shows f
     for (let i = 0; i < 3; i++) await logDay(u, day(i), { score: 3, episode: { start: "09:00", end: "10:00", strength: 3 } });
     const setup = [
       await call(u, "POST", "/v1/medicines", { name: "Test iron", type: "supplement", med_group: "iron", started_precision: "not_sure" }, { now: NOW }),
-      await call(u, "POST", "/v1/health/tests", { test: "full_blood_count", date_precision: "not_sure" }, { now: NOW }),
       await call(u, "PUT", "/v1/health/conditions", { conditions: [{ condition: "ibs" }, { condition: "lactose_intolerance" }] }, { now: NOW }),
-      await call(u, "PUT", "/v1/health/lactose", { breath_test: "positive", after_dairy: ["gas"] }, { now: NOW }),
-      await call(u, "PUT", "/v1/health/family", { value: ["coeliac_disease"] }, { now: NOW }),
+      await call(u, "PUT", "/v1/health/lactose", { after_dairy: ["gas"] }, { now: NOW }),
+      await call(u, "PUT", "/v1/health/notes", { note: "Synthetic note" }, { now: NOW }),
       await call(u, "PATCH", "/v1/me/profile", { answers: { "ON-14": "30_39" } }, { now: NOW }),
     ];
     for (const r of setup) expect(r.status, JSON.stringify(r.body)).toBeLessThan(300);
+    // A test, a breath test and a family history answer stored before v4.6 stopped collecting them.
+    await legacyHealthRecords(u, { family: ["coeliac_disease"], test: { test: "full_blood_count" }, breath_test: "positive", after_dairy: ["gas"] });
   });
 
   it("control: adding a medicine is new information and leaves the report and its link alone", async () => {
@@ -162,15 +163,27 @@ describe("R2: correcting or deleting an undated record the doctor report shows f
 
   it("a test deleted", async () => {
     const rep = await share(u, day(0), day(2));
-    const test = (await call(u, "GET", "/v1/health/conditions", undefined, { now: NOW })).body.tests[0];
+    const test = (await call(u, "GET", "/v1/health/conditions", undefined, { now: NOW })).body.earlier.tests[0];
     expect((await call(u, "DELETE", `/v1/health/tests?id=${test.id}`, undefined, { now: NOW })).status).toBe(204);
     await expectRevoked(u, rep, "test deleted");
   });
 
+  it("an earlier breath test removed", async () => {
+    const rep = await share(u, day(0), day(2));
+    expect((await call(u, "PUT", "/v1/health/lactose", { breath_test: null, after_dairy: ["gas"] }, { now: NOW })).status).toBe(200);
+    await expectRevoked(u, rep, "breath test removed");
+  });
+
   it("lactose details changed", async () => {
     const rep = await share(u, day(0), day(2));
-    expect((await call(u, "PUT", "/v1/health/lactose", { breath_test: "negative", after_dairy: ["gas"] }, { now: NOW })).status).toBe(200);
+    expect((await call(u, "PUT", "/v1/health/lactose", { after_dairy: ["gas", "pain"] }, { now: NOW })).status).toBe(200);
     await expectRevoked(u, rep, "lactose details changed");
+  });
+
+  it("the health note changed", async () => {
+    const rep = await share(u, day(0), day(2));
+    expect((await call(u, "PUT", "/v1/health/notes", { note: "Synthetic note, corrected" }, { now: NOW })).status).toBe(200);
+    await expectRevoked(u, rep, "note changed");
   });
 
   it("a health condition removed", async () => {
@@ -179,10 +192,10 @@ describe("R2: correcting or deleting an undated record the doctor report shows f
     await expectRevoked(u, rep, "condition removed");
   });
 
-  it("family history changed", async () => {
+  it("an earlier family history answer removed", async () => {
     const rep = await share(u, day(0), day(2));
-    expect((await call(u, "PUT", "/v1/health/family", { value: null }, { now: NOW })).status).toBe(200);
-    await expectRevoked(u, rep, "family history changed");
+    expect((await call(u, "DELETE", "/v1/health/family", undefined, { now: NOW })).status).toBe(204);
+    await expectRevoked(u, rep, "family history removed");
   });
 
   it("an optional context answer changed (age range)", async () => {

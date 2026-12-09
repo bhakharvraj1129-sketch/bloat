@@ -145,7 +145,7 @@ describe.skipIf(!OFF)("first acceptance round: experiments switched off, other P
     const doc = await ok("POST", "/v1/reports", { kind: "doctor", from: day(0), to: day(9) }, [201]);
     expect(doc.body.snapshot).toBeTruthy();
     await ok("POST", `/v1/reports/${doc.body.id}/shares`, { recipient: "GP", purpose: "appointment", expires_in_days: 7, consent: true }, [201]);
-    await ok("POST", "/v1/bowel", { occurred: exact(day(9), "08:00"), stool_type: "watery_no_solid_pieces", strain: "no", complete: "yes" }, [201]);
+    await ok("POST", "/v1/bowel", { occurred: exact(day(9), "08:00"), consistency: "watery", strain: "no", complete: "yes" }, [201]);
     await ok("POST", "/v1/exercise", { type: "walking", started: exact(day(9), "18:00"), minutes: 20 }, [201]);
     await ok("GET", "/v1/health/conditions", undefined, [200]);
     await ok("GET", "/v1/medicines", undefined, [200]);

@@ -10,9 +10,9 @@ import { addDays, diffDays, isDate } from "@/lib/time";
 import { question } from "@/lib/registry";
 import type { State } from "@/components/today/types";
 import { DoctorReportView } from "@/components/report/doctor-report";
-import { DOCTOR_SECTIONS, DOCTOR_SECTION_NAMES } from "@/lib/domain/report-privacy";
+import { COLLECTED_DOCTOR_SECTIONS, DOCTOR_SECTION_NAMES } from "@/lib/domain/report-privacy";
 
-const SECTIONS: Array<[string, string]> = DOCTOR_SECTIONS.map((k) => [k, DOCTOR_SECTION_NAMES[k]]);
+const SECTIONS: Array<[string, string]> = COLLECTED_DOCTOR_SECTIONS.map((k) => [k, DOCTOR_SECTION_NAMES[k]]);
 type Made = { id: string; snapshot: Parameters<typeof DoctorReportView>[0]["snapshot"]; pdf_url: string };
 type Share = { url: string; expires_at: string; share_id: string; note: string };
 

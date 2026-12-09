@@ -40,7 +40,10 @@ export type Medicine = {
 export type MedicineChange = { id: string; medicine_id: string; change: string; date: string | null; date_precision: string };
 export type Bowel = {
   id: string; occurred_at: string; zone: string; offset_min: number; time_precision: string;
-  stool_type: string | null; strain: string | null; complete: string | null; revision: number;
+  /** 1: the earlier shape descriptions (BW-02, stool_type); 2: the consistency scale (BW-05). */
+  scale_version?: number; stool_type: string | null; consistency?: string | null;
+  urgency?: string | null; relief_after?: string | null;
+  strain: string | null; complete: string | null; revision: number;
 };
 export type Exercise = {
   id: string; type: string; started_at: string; zone: string; offset_min: number; time_precision: string;

@@ -13,6 +13,8 @@ export const EXPORT_TABLES = [
   // Added 26 Nov 2026 (defect X1): owner-visible but missing before. Share links you made, the
   // ingredient suggestions saved for your dishes, the product events about your account, and your exports.
   "report_shares", "food_suggestions", "product_events", "export_jobs",
+  // Added 9 Dec 2026 (v4.6 amendment): health notes, the optional daily check and reminder times.
+  "health_notes", "daily_checks", "reminders",
 ] as const;
 
 /** Columns left out of the file: hashes of link tokens are of no use to the person and stay on the server. */
@@ -37,6 +39,7 @@ const EXPORT_KEYS: Record<(typeof EXPORT_TABLES)[number], string[]> = {
   health_tests: ["id"], reports: ["id"], experiments: ["id"], experiment_checks: ["id"], wellbeing_checks: ["id"],
   card_events: ["id"], activity_responses: ["id"],
   report_shares: ["id"], food_suggestions: ["id"], product_events: ["id"], export_jobs: ["id"],
+  health_notes: [], daily_checks: ["date"], reminders: ["kind"],
 };
 
 export const EXPORT_PAGE_SIZE = 1000;

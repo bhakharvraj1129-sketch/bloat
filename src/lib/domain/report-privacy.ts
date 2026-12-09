@@ -5,6 +5,12 @@
 
 export const DOCTOR_SECTIONS = ["symptoms", "meals", "bowel", "habits", "medicines", "health", "family", "tests", "experiments", "missing"] as const;
 export type DoctorSection = (typeof DOCTOR_SECTIONS)[number];
+/**
+ * Sections no longer collected (v4.6 amendment, 9 Dec 2026): new reports leave them out and the
+ * report options no longer offer them. Older stored reports that include them still show them.
+ */
+export const RETIRED_DOCTOR_SECTIONS: readonly DoctorSection[] = ["family", "tests"];
+export const COLLECTED_DOCTOR_SECTIONS = DOCTOR_SECTIONS.filter((k) => !RETIRED_DOCTOR_SECTIONS.includes(k));
 
 export const DOCTOR_SECTION_NAMES: Record<DoctorSection, string> = {
   symptoms: "Symptoms", meals: "Meals and food groups", bowel: "Bowel record", habits: "Habits and exercise", medicines: "Medicines",

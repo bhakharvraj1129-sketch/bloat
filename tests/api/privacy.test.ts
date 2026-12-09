@@ -13,6 +13,7 @@ const TABLES = [
   "exercise_records", "bowel_movements", "medicines", "medicine_changes", "health_conditions", "lactose_details", "health_tests", "reports",
   "report_shares", "focus_state", "nudge_state", "experiments", "experiment_days", "experiment_checks", "wellbeing_checks", "card_events",
   "hidden_cards", "activity_responses", "command_log", "product_events", "export_jobs",
+  "health_notes", "daily_checks", "reminders",
 ];
 const SERVER_ONLY = ["billing_events", "ai_usage", "review_queue", "audit_log"];
 
@@ -21,6 +22,12 @@ async function seed() {
   const ep = await call(u, "POST", "/v1/episodes", { strength: 6, started: exact(D, "13:00"), warning_signs: ["vomiting"] }, { now });
   const meal = await call(u, "POST", "/v1/meals", { save_key: randomUUID(), dish_text: "private lunch", eaten: exact(D, "12:00") }, { now });
   await call(u, "PUT", "/v1/days/2026-11-09/review", { worst: 3, whole_day: "yes" }, { now });
+  // v4.6 tables: a health note, a daily check and a reminder time, so the wall is tested on real rows.
+  await srvRpc("srv_tx", { p_user: u.id, p_ops: [
+    { op: "insert", table: "health_notes", row: { note: "private note" } },
+    { op: "insert", table: "daily_checks", row: { date: "2026-11-09", sleep_hours: 6.5, mood: "low" } },
+    { op: "insert", table: "reminders", row: { kind: "evening", local_time: "21:00" } },
+  ] });
   return { u, episodeId: ep.body.episode.id as string, mealId: meal.body.meal.id as string };
 }
 

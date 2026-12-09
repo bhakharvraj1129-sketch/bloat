@@ -24,7 +24,12 @@ type Ep = {
   samples: Array<{ strength: number; observed_at: string }>; warning_signs: string[]; symptoms: string[];
 };
 type MealRow = { id: string; eaten_at: string; time_precision: string; source: string; dish_text: string; portion: string | null; ai_check_status: string; revision: number; ingredients: Array<{ id: string; name: string; group_label: string; answer: string; source: string }> };
-type BowelRow = { id: string; revision: number; occurred_at: string; stool_type: string | null; strain: string | null; complete: string | null };
+type BowelRow = {
+  id: string; revision: number; occurred_at: string; scale_version?: number; stool_type: string | null; consistency?: string | null;
+  urgency?: string | null; relief_after?: string | null; strain: string | null; complete: string | null;
+};
+/** The person's own description: the consistency scale, or an earlier entry's shape description, never converted. */
+const bowelLook = (b: BowelRow) => b.consistency ? optionLabel("BW-05", b.consistency) : b.stool_type ? `${optionLabel("BW-02", b.stool_type)} (earlier description)` : null;
 type ExerciseRow = { id: string; revision: number; started_at: string; type: string; minutes: number; intensity: string | null; meal_relation: string | null };
 type ActivityEdit = { kind: "bowel"; record: BowelRow } | { kind: "exercise"; record: ExerciseRow };
 type Deletion = { path: string; what: string; rev?: number; habit?: string; note?: string };
@@ -201,7 +206,7 @@ export function DayDetailContent({ date, load, embedded = false, compact = false
           <Card className="px-4 py-1"><ul>
             {data.bowel.map((b) => (
               <li key={b.id} id={`entry-${b.id}`} data-diary-entry={b.id} tabIndex={-1} className="flex scroll-mt-5 flex-wrap items-center justify-between gap-3 border-b border-line py-2 last:border-0">
-                <span>Bowel movement{b.stool_type ? `: ${optionLabel("BW-02", b.stool_type).toLowerCase()}` : ""} <span className="t-caption">· {clock(b.occurred_at)}</span></span>
+                <span>Bowel movement{bowelLook(b) ? `: ${bowelLook(b)!.toLowerCase()}` : ""} <span className="t-caption">· {clock(b.occurred_at)}</span></span>
                 {data.plan === "pro" && <button type="button" className="min-h-11 px-2 font-semibold" aria-label="Edit bowel record" onClick={() => setEditActivity({ kind: "bowel", record: b })}>Edit</button>}
                 <button type="button" className="min-h-11 px-2 font-semibold text-alert" onClick={() => setConfirm({ path: `/v1/bowel/${b.id}`, what: "this bowel record" })}>Delete</button>
               </li>
@@ -284,7 +289,7 @@ function DiaryRows({ data, onEpisode, onMeal, onActivity, onDelete, onView }: {
     })),
     ...data.bowel.map((bowel): Row => ({
       id: bowel.id, cat: "bowel", label: "Bowel movement", at: bowel.occurred_at,
-      detail: bowel.stool_type ? optionLabel("BW-02", bowel.stool_type) : "Recorded",
+      detail: bowelLook(bowel) ?? "Recorded",
       edit: data.plan === "pro" ? () => onActivity({ kind: "bowel", record: bowel }) : undefined,
       deletion: { path: `/v1/bowel/${bowel.id}`, what: "this bowel record" },
     })),
@@ -455,9 +460,11 @@ function ActivityRecordEdit({ edit, zone, clock, onClose, onSaved }: {
   edit: ActivityEdit; zone: string; clock: (iso: string) => string; onClose: () => void; onSaved: () => void;
 }) {
   const fields = edit.kind === "bowel" ? [
-    { id: "BW-02", key: "stool_type", value: edit.record.stool_type, skip: ["skip"] },
+    { id: "BW-05", key: "consistency", value: edit.record.consistency ?? null, skip: ["skip"] },
     { id: "BW-03", key: "strain", value: edit.record.strain, skip: ["skip"] },
     { id: "BW-04", key: "complete", value: edit.record.complete, skip: ["skip"] },
+    { id: "BW-06", key: "urgency", value: edit.record.urgency ?? null, skip: ["skip"] },
+    { id: "BW-07", key: "relief_after", value: edit.record.relief_after ?? null, skip: ["skip"] },
   ] : [
     { id: "EX-01", key: "type", value: edit.record.type, required: true },
     { id: "EX-04", key: "intensity", value: edit.record.intensity, skip: ["skip"] },
@@ -478,6 +485,8 @@ function ActivityRecordEdit({ edit, zone, clock, onClose, onSaved }: {
     if (!dirty || !validMinutes || timeMissing(when) || save.saving) return;
     const body = Object.fromEntries(changed.map((field) => [field.key, values[field.key] || null])) as Record<string, unknown>;
     if (changedMinutes) body.minutes = Number(minutes);
+    // Choosing a new description for an earlier entry replaces its earlier one, as the note says.
+    if (edit.kind === "bowel" && edit.record.stool_type && body.consistency) body.stool_type = null;
     if (when) body[edit.kind === "bowel" ? "occurred" : "started"] = { ...when, ...(offset === undefined ? {} : { offset_min: offset }) };
     if (await save.run("PATCH", `/v1/${edit.kind}/${edit.record.id}`, body, { ifMatch: edit.record.revision })) onSaved();
   }
@@ -492,6 +501,9 @@ function ActivityRecordEdit({ edit, zone, clock, onClose, onSaved }: {
           onCheck={async () => { if ((await save.check()).ok) onSaved(); }}>Save changes</SaveButton>
       </>}>
       <SavedTimePick name="When" saved={original} savedText={clock(original)} zone={zone} value={when} onChange={setWhen} />
+      {edit.kind === "bowel" && edit.record.stool_type && (
+        <Caption>Earlier description: {optionLabel("BW-02", edit.record.stool_type).toLowerCase()}. Choosing an answer for &ldquo;{question("BW-05").prompt}&rdquo; replaces it.</Caption>
+      )}
       {fields.map((field) => (
         <Field key={field.key} label={question(field.id).prompt}>
           <select className={inputClass} value={values[field.key]} onChange={(e) => setValues({ ...values, [field.key]: e.target.value })}>

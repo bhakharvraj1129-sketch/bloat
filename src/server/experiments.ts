@@ -3,7 +3,7 @@ import type { Db } from "./supabase";
 import type { UserCtx } from "./userdata";
 import type { Bundle } from "./insights";
 import { tx } from "./db";
-import { advance, BLOCKING_CONDITIONS, EXPERIMENTS, type Exp, type ExperimentDef } from "@/lib/domain/experiments";
+import { advance, BLOCKING_CONDITIONS, EXPERIMENTS, OBSERVATIONS, type Exp, type ExperimentDef } from "@/lib/domain/experiments";
 import { thresholds } from "@/lib/registry";
 import { addDays } from "@/lib/time";
 import type { Target } from "@/lib/domain/insights";
@@ -45,7 +45,7 @@ export async function eligibility(db: Db, userId: string, u: UserCtx, b: Bundle)
   };
 }
 
-export type Offer = { key: string; name: string; type: "habit" | "swap"; offered: boolean; reason: string | null };
+export type Offer = { key: string; name: string; type: ExperimentDef["type"]; offered: boolean; reason: string | null };
 
 export function offerFor(def: ExperimentDef, e: Eligibility): Offer {
   let reason: string | null = null;
@@ -67,7 +67,7 @@ export function offerFor(def: ExperimentDef, e: Eligibility): Offer {
 
 export async function experimentOffers(db: Db, userId: string, u: UserCtx, b: Bundle) {
   const e = await eligibility(db, userId, u, b);
-  const list = EXPERIMENTS.map((d) => ({ def: d, offer: offerFor(d, e) }));
+  const list = [...EXPERIMENTS, ...OBSERVATIONS].map((d) => ({ def: d, offer: offerFor(d, e) }));
   return {
     eligibility: e, list,
     /** "Try an experiment" on a result: only when a matching experiment exists and is open to this user. */

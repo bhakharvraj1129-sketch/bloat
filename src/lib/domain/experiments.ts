@@ -1,21 +1,25 @@
 // Experiments (plan A15): seven habit experiments and five like-for-like swaps. Fixed instructions,
 // fixed result templates, and cautious eligibility. Wheat and multi-group programmes are never offered.
-import { config, helpline, thresholds } from "../registry";
+// v4.6 amendment (owner's brief, 9 Dec 2026): swap and add-back programmes take no new starts. In
+// their place the person may choose an observation (OB-01) and write their own plan (OB-02).
+import { config, helpline, options, thresholds } from "../registry";
 import { addDays, diffDays } from "../time";
 import { mean, round1, type DaySummary } from "./day";
 
 export type ExperimentDef = {
-  key: string; type: "habit" | "swap"; name: string; instruction: string; source: string; days: number;
+  key: string; type: "habit" | "swap" | "observation"; name: string; instruction: string; source: string; days: number;
   food_group?: string; swap?: string; target?: { kind: "food" | "habit"; id: string }; needs_no_allergy?: boolean; warning?: string;
   /** Set while an experiment is under review: it is shown as not offered and the server refuses to start it. */
   paused?: string;
 };
 
 export const PAUSED_FOR_REVIEW = "Paused for now while its instructions are reviewed.";
+/** Swap and add-back programmes are closed to new starts; earlier ones stay readable and can be ended. */
+export const SWAPS_RETIRED = "Food swap programmes are no longer offered. You can choose your own observation instead.";
 
 const swapText = (group: string) => config.swap_experiments.find((s) => s.group === group)!.swap;
 
-export const EXPERIMENTS: ExperimentDef[] = [
+export const EXPERIMENTS: ExperimentDef[] = ([
   { key: "eat_more_slowly", type: "habit", name: "Eat more slowly", instruction: "Sit down for main meals; fork down between bites; about 20 minutes per meal.", source: "NIDDK", days: 7, target: { kind: "habit", id: "ACT-01" } },
   { key: "no_gum_or_hard_candy", type: "habit", name: "No gum or hard candy", instruction: "None for the week.", source: "NIDDK", days: 7, target: { kind: "habit", id: "ACT-03" } },
   { key: "no_straws", type: "habit", name: "No straws", instruction: "Drink from the glass or cup.", source: "NIDDK", days: 7, target: { kind: "habit", id: "ACT-04" } },
@@ -31,9 +35,14 @@ export const EXPERIMENTS: ExperimentDef[] = [
   { key: "swap_beans_and_lentils", type: "swap", name: "Swap: beans and lentils", instruction: `Swap beans and lentils for: ${swapText("TAG-04")}.`, source: "NIDDK, NHS", days: 14, food_group: "TAG-04", swap: swapText("TAG-04"), target: { kind: "food", id: "TAG-04" } },
   { key: "swap_sugar_free_sweets_and_gum", type: "swap", name: "Swap: sugar-free sweets and gum", instruction: `Swap sugar-free sweets and gum for: ${swapText("TAG-06")}.`, source: "NIDDK", days: 14, food_group: "TAG-06", swap: swapText("TAG-06"), target: { kind: "food", id: "TAG-06" } },
   { key: "swap_apples_pears_and_honey", type: "swap", name: "Swap: apples, pears and honey", instruction: `Swap apples, pears and honey for: ${swapText("TAG-05")}.`, source: "NIDDK", days: 14, food_group: "TAG-05", swap: swapText("TAG-05"), target: { kind: "food", id: "TAG-05" } },
-];
+] satisfies ExperimentDef[]).map((def): ExperimentDef => (def.type === "swap" ? { ...def, paused: SWAPS_RETIRED } : def));
 
-export const experimentDef = (key: string) => EXPERIMENTS.find((e) => e.key === key) ?? null;
+/** Observations the person chooses (OB-01). No instruction from Bloat Buddy: the plan is their own words. */
+export const OBSERVATIONS: ExperimentDef[] = options("OB-01").map((o) => ({
+  key: `observe_${o.value}`, type: "observation", name: o.label, instruction: "", source: "Your own plan", days: 7,
+}));
+
+export const experimentDef = (key: string) => [...EXPERIMENTS, ...OBSERVATIONS].find((e) => e.key === key) ?? null;
 
 /** Keys that look like a wheat, grain, FODMAP or multi-group programme: always NOT_OFFERED. */
 export function isNeverOffered(key: string, groups?: string[]): boolean {
@@ -60,7 +69,7 @@ export function fxResult(a: FxAnswers, country: string) {
 }
 
 export type Exp = {
-  id: string; type: "habit" | "swap"; key: string; food_group: string | null;
+  id: string; type: "habit" | "swap" | "observation"; key: string; food_group: string | null; plan_text?: string | null;
   phase: "RUNNING" | "ADDING_BACK" | "PAUSED" | "COMPLETED" | "ENDED_EARLY"; paused_from: "RUNNING" | "ADDING_BACK" | null;
   started_on: string; swap_ends_on: string | null; add_back_ends_on: string | null; ended_on: string | null; end_reason: string | null;
   result: Record<string, unknown> | null; created_at?: string;
@@ -71,7 +80,7 @@ export type Exp = {
  * add-back is required before any result; a habit experiment completes after its 7 days.
  */
 export function advance(e: Exp, today: string): Partial<Exp> | null {
-  if (e.phase === "RUNNING" && e.type === "habit") {
+  if (e.phase === "RUNNING" && e.type !== "swap") {
     const last = addDays(e.started_on, 6);
     if (today > last) return { phase: "COMPLETED", ended_on: last };
   }
@@ -85,7 +94,7 @@ export function advance(e: Exp, today: string): Partial<Exp> | null {
 }
 
 export function dayNumber(e: Exp, today: string): { day: number; of: number } {
-  if (e.type === "habit") return { day: Math.min(7, diffDays(today, e.started_on) + 1), of: 7 };
+  if (e.type !== "swap") return { day: Math.min(7, diffDays(today, e.started_on) + 1), of: 7 };
   if (e.phase === "ADDING_BACK" && e.swap_ends_on) return { day: Math.min(7, diffDays(today, e.swap_ends_on)), of: 7 };
   const of = e.swap_ends_on ? diffDays(e.swap_ends_on, e.started_on) + 1 : 14;
   return { day: Math.min(of, diffDays(today, e.started_on) + 1), of };
@@ -114,7 +123,7 @@ export function result(e: Exp, summaries: DaySummary[], yesDays: number): ExpRes
     text: `There aren't enough days to compare yet. You logged a confirmed score on ${n} of ${total} days.`,
   });
   if (yesDays < thresholds.experiment_yes_days_min || during.n < min || before.n < min) return notEnough(during.n, during.total);
-  if (e.type === "habit") {
+  if (e.type !== "swap") {
     return {
       kind: "habit", help_link: false, numbers: { during: during.avg, during_days: during.n, before: before.avg, before_days: before.n },
       text: `During the experiment your average Bloat Score was ${fmt(during.avg!)} (${during.n} days). In the 7 days before it was ${fmt(before.avg!)} (${before.n} days). This is a pattern in your own records, not proof that the change caused it.`,

@@ -203,6 +203,38 @@ test.describe("edge cases (phone in Asia/Tokyo, account America/New_York)", () =
   });
 });
 
+test("v4.6: a bowel record with the earlier description keeps it until the person chooses a new one", async ({ context }) => {
+  const { page, api } = await account(context, "America/New_York");
+  expect((await api("POST", "/v1/billing/mock-purchase", { interval: "annual" })).status).toBe(200);
+  const made = await api("POST", "/v1/bowel", { occurred: { mode: "now" }, consistency: "soft" });
+  expect(made.status).toBe(201);
+  const id = made.body.bowel_movement.id;
+  // Local fixture: turn it into a record saved before v4.6 (old scale, old description).
+  execFileSync("docker", ["exec", "supabase_db_bloat", "psql", "-U", "postgres", "-tAc",
+    `update public.bowel_movements set scale_version = 1, consistency = null, stool_type = 'lumpy_and_sausage_shaped' where id = '${id}'`]);
+  const today = (await api("GET", "/v1/me/state")).body.today.date;
+  await page.goto(`/day/${today}`);
+  await expect(page.getByText(/\(earlier description\)/).first()).toBeVisible();
+
+  await page.getByRole("button", { name: "Edit bowel record" }).click();
+  const edit = page.getByRole("dialog", { name: "Edit bowel record" });
+  // Changing only the straining answer keeps the earlier description untouched.
+  await edit.getByRole("combobox").nth(1).selectOption("no");
+  await edit.getByRole("button", { name: "Save changes" }).click();
+  await expect(edit).toBeHidden();
+  let row = (await api("GET", `/v1/days/${today}`)).body.bowel[0];
+  expect(row).toMatchObject({ scale_version: 1, stool_type: "lumpy_and_sausage_shaped", consistency: null, strain: "no" });
+
+  // Choosing a new description replaces the earlier one, by the person's choice only.
+  await page.getByRole("button", { name: "Edit bowel record" }).click();
+  await edit.getByRole("combobox").nth(0).selectOption("loose");
+  await edit.getByRole("button", { name: "Save changes" }).click();
+  await expect(edit).toBeHidden();
+  row = (await api("GET", `/v1/days/${today}`)).body.bowel[0];
+  expect(row).toMatchObject({ scale_version: 2, stool_type: null, consistency: "loose", strain: "no" });
+  await expect(page.getByText(/\(earlier description\)/)).toHaveCount(0);
+});
+
 test("Pro can correct bowel and exercise details without changing their saved times", async ({ context }) => {
   const { page, api } = await account(context, "America/New_York");
   expect((await api("POST", "/v1/billing/mock-purchase", { interval: "annual" })).status).toBe(200);

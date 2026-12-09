@@ -13,7 +13,7 @@ import { phase } from "@/lib/domain/focus";
 import { activity, label, METRIC_VERSION, REGISTRY_VERSION, tagLabel } from "@/lib/registry";
 import { addDays, analysisDate, localParts, weekStart, zoneForDate } from "@/lib/time";
 import { COMPARISON_LINE, INTENDED_USE, MEDICINE_LINE, TRIGGERS_FOOTER } from "@/lib/wording";
-import { DOCTOR_SECTIONS, privateDoctorSnapshot, type DoctorSection } from "@/lib/domain/report-privacy";
+import { COLLECTED_DOCTOR_SECTIONS, DOCTOR_SECTIONS, privateDoctorSnapshot, type DoctorSection } from "@/lib/domain/report-privacy";
 
 export const REPORT_VERSIONS = { metric: METRIC_VERSION, insights: INSIGHTS_VERSION, registry: REGISTRY_VERSION, report: "report_v1" };
 
@@ -149,13 +149,14 @@ export async function doctorSnapshot(db: Db, userId: string, u: UserCtx, now: nu
   const epIds = eps.map((e) => e.id);
   const strengths = b.view.data.samples.filter((s) => epIds.includes(s.episode_id)).map((s) => s.strength);
   const lengths = eps.filter((e) => e.ended_at).map((e) => (Date.parse(e.ended_at!) - Date.parse(e.started_at)) / 60000);
-  const [warn, sym, cond, lact, tests, fam] = await Promise.all([
+  // Family history (FH-01), tests (HC-04) and the lactose breath test are no longer collected
+  // (v4.6 amendment): earlier answers stay in the export but are never read into a new report.
+  const [warn, sym, cond, lact, notes] = await Promise.all([
     epIds.length ? db.from("warning_signs").select("episode_id,code").eq("user_id", userId).in("episode_id", epIds) : Promise.resolve({ data: [] }),
     epIds.length ? db.from("episode_symptoms").select("episode_id,code").eq("user_id", userId).in("episode_id", epIds) : Promise.resolve({ data: [] }),
     db.from("health_conditions").select("condition,status,year").eq("user_id", userId),
-    db.from("lactose_details").select("breath_test,after_dairy").eq("user_id", userId).maybeSingle(),
-    db.from("health_tests").select("test,date,result_text").eq("user_id", userId).order("date"),
-    db.from("question_responses").select("value,status").eq("user_id", userId).eq("question_id", "FH-01").order("answered_at", { ascending: false }).limit(1),
+    db.from("lactose_details").select("after_dairy").eq("user_id", userId).maybeSingle(),
+    db.from("health_notes").select("note").eq("user_id", userId).maybeSingle(),
   ]);
   const tally = (rows: Array<{ code: unknown }>, q: string) => {
     const m = new Map<string, number>();
@@ -190,7 +191,7 @@ export async function doctorSnapshot(db: Db, userId: string, u: UserCtx, now: nu
 
   const snapshot = {
     kind: "doctor" as const, from: o.from, to: o.to, time_zone: u.profile.analysis_time_zone, generated_at: new Date(now).toISOString(),
-    included: DOCTOR_SECTIONS.filter((k) => on(k)) as DoctorSection[],
+    included: COLLECTED_DOCTOR_SECTIONS.filter((k) => on(k)) as DoctorSection[],
     notice: "This report was made by the person named on it from their own Bloat Buddy diary. Everything in it is self-reported.",
     intended_use: INTENDED_USE,
     summary: {
@@ -227,12 +228,22 @@ export async function doctorSnapshot(db: Db, userId: string, u: UserCtx, now: nu
         hours: hourPattern(eps, u.periods),
       } : null,
       meals: on("meals") ? { meals: meals.length, groups: [...groupDays.entries()].map(([g, set]) => ({ label: tagLabel(g), days: set.size })).sort((a, b2) => a.label.localeCompare(b2.label)), triggers: { examined: t.examined, no_clear_difference: t.no_clear_difference.map(slim), not_enough_data: t.not_enough_data.length } } : null,
-      bowel: on("bowel") ? { entries: bowel.length, strained: bowel.filter((x) => x.strain === "yes").length, incomplete: bowel.filter((x) => x.complete === "no").length, days_without: inRange(b.view.data.reviews, o.from, o.to).filter((r) => r.bowel_answer === "no").length, descriptions: [...new Set(bowel.map((x) => x.stool_type).filter(Boolean))].map((s) => ({ label: label("BW-02", s!), times: bowel.filter((x) => x.stool_type === s).length })) } : null,
+      bowel: on("bowel") ? {
+        entries: bowel.length, strained: bowel.filter((x) => x.strain === "yes").length, incomplete: bowel.filter((x) => x.complete === "no").length,
+        days_without: inRange(b.view.data.reviews, o.from, o.to).filter((r) => r.bowel_answer === "no").length,
+        rushed: bowel.filter((x) => x.urgency === "yes").length, relief: bowel.filter((x) => x.relief_after === "yes").length,
+        // Each entry keeps the scale it was made with; the two are listed apart and never merged.
+        descriptions: [...new Set(bowel.map((x) => x.consistency).filter(Boolean))].map((v) => ({ label: label("BW-05", v!), times: bowel.filter((x) => x.consistency === v).length })),
+        earlier_descriptions: [...new Set(bowel.map((x) => x.stool_type).filter(Boolean))].map((s) => ({ label: label("BW-02", s!), times: bowel.filter((x) => x.stool_type === s).length })),
+      } : null,
       habits: on("habits") ? { logged: [...new Set(obs.filter((x) => x.answer === "yes").map((x) => x.activity_id))].map((id) => ({ label: activity(id)?.label ?? id, days: obs.filter((x) => x.activity_id === id && x.answer === "yes").length })).sort((a, b2) => a.label.localeCompare(b2.label)), exercise: { sessions: exercise.length, minutes: exercise.reduce((s, x) => s + x.minutes, 0) } } : null,
       medicines: on("medicines") ? medicineViews(b.extras.medicines, b.extras.medicineChanges, b.view.summaries, u.today) : null,
-      health: on("health") ? { conditions: (cond.data ?? []).map((c) => ({ label: label("HC-01", c.condition as string), status: c.status ? label("HC-02", c.status as string) : null, year: c.year })), lactose: lact.data ?? null } : null,
-      family: on("family") && fam.data?.[0]?.status === "answered" ? (fam.data[0].value as string[]).map((v) => label("FH-01", v)) : null,
-      tests: on("tests") ? (tests.data ?? []).map((x) => ({ label: label("HC-04", x.test as string) === x.test ? String(x.test).replace(/_/g, " ") : label("HC-04", x.test as string), date: x.date, result: x.result_text })) : null,
+      health: on("health") ? {
+        conditions: (cond.data ?? []).map((c) => ({ label: label("HC-01", c.condition as string), status: c.status ? label("HC-02", c.status as string) : null, year: c.year })),
+        lactose: lact.data ? { after_dairy: (lact.data.after_dairy ?? []) as string[] } : null, notes: (notes.data?.note as string | undefined) ?? null,
+      } : null,
+      family: null as string[] | null,
+      tests: null as Array<{ label: string; date: string | null; result: string | null }> | null,
       experiments: on("experiments") ? exps : null,
       missing: on("missing") ? missing : null,
     },

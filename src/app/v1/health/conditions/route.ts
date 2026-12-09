@@ -15,13 +15,19 @@ const body = z.strictObject({
 // Health background (Pro): a record only. Used for swap-experiment eligibility, published
 // exclusions and the doctor PDF. Never used to suggest a condition.
 export const GET = route({ feature: "health_background" }, async (ctx) => {
-  const [c, l, t, f] = await Promise.all([
+  const [c, l, t, f, n] = await Promise.all([
     ctx.db.from("health_conditions").select("condition,status,year").eq("user_id", ctx.userId),
     ctx.db.from("lactose_details").select("breath_test,after_dairy").eq("user_id", ctx.userId).maybeSingle(),
     ctx.db.from("health_tests").select("id,test,date,date_precision,result_text").eq("user_id", ctx.userId).order("created_at"),
     ctx.db.from("question_responses").select("value,status").eq("user_id", ctx.userId).eq("question_id", "FH-01").order("answered_at", { ascending: false }).limit(1),
+    ctx.db.from("health_notes").select("note").eq("user_id", ctx.userId).maybeSingle(),
   ]);
-  return ok({ conditions: c.data ?? [], lactose: l.data ?? null, tests: t.data ?? [], family_history: f.data?.[0]?.status === "answered" ? f.data[0].value : null });
+  // Tests, the breath test and family history are no longer collected: they are returned only so the
+  // person can see and remove what they entered earlier (`earlier`).
+  return ok({
+    conditions: c.data ?? [], lactose: l.data ? { after_dairy: l.data.after_dairy ?? [] } : null, notes: n.data?.note ?? null,
+    earlier: { breath_test: l.data?.breath_test ?? null, tests: t.data ?? [], family_history: f.data?.[0]?.status === "answered" ? f.data[0].value : null },
+  });
 });
 
 export const PUT = route({ body, mutation: true, feature: "health_background" }, async (ctx) => {

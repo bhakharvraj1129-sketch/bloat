@@ -14,6 +14,14 @@ async function withDays(n: number, score = 5): Promise<User> {
   for (let i = 0; i < n; i++) await logDay(u, day(i), { score, reviewAt: at(day(i + 1), "08:00", "-04:00") });
   return u;
 }
+/** A swap experiment stored before the v4.6 amendment closed swaps to new starts. */
+async function legacySwap(u: User, key: string, group: string, start: number): Promise<string> {
+  const id = randomUUID();
+  await srvRpc("srv_tx", { p_user: u.id, p_ops: [{ op: "insert", table: "experiments", row: {
+    id, type: "swap", key, food_group: group, phase: "RUNNING", started_on: day(start), swap_ends_on: day(start + 13), created_at: clock(start),
+  } }] });
+  return id;
+}
 const review = (u: User, i: number, worst: number, extra: Record<string, unknown> = {}) =>
   call(u, "PUT", `/v1/days/${day(i)}/review`, { worst, whole_day: "yes", ...extra }, { now: at(day(i + 1), "08:00", "-04:00") });
 
@@ -81,7 +89,7 @@ describe("Slice E: experiments (plan A15)", () => {
     expect((await srvRpc<any>("srv_admin_read", {})).review_queue.filter((q: any) => q.kind === "experiment_felt_worse").length).toBe(before + 1);
   });
 
-  it("Q29, Q117, Q31: FX answers other than No close swap experiments on the server; the helpline shows for FX-02; habit experiments stay open", async () => {
+  it("Q29, Q117, Q31 (v4.6): swaps take no new starts whatever the FX answers; the helpline still shows for FX-02; habit experiments stay open", async () => {
     for (const answers of [{ ...NO, fx01: "not_sure" }, { ...NO, fx04: "prefer_not_to_say" }, { ...NO, fx02: "yes" }]) {
       const u = await withDays(5);
       const check = await call(u, "POST", "/v1/experiments/checks", answers, { now: clock(5) });
@@ -90,11 +98,11 @@ describe("Slice E: experiments (plan A15)", () => {
       if (answers.fx02 === "yes") expect(JSON.stringify(check.body.notes)).toContain("National Alliance for Eating Disorders 1-866-662-1235");
       const swap = await call(u, "POST", "/v1/experiments", { key: "swap_lactose_free_dairy" }, { now: clock(5) });
       expect(swap.status).toBe(403);
-      expect(swap.body.error.code).toBe("NOT_ELIGIBLE");
+      expect(swap.body.error.code).toBe("NOT_OFFERED");
       const { data } = await asUser(u).from("experiments").select("id");
       expect(data).toHaveLength(0);
       const list = await call(u, "GET", "/v1/experiments", undefined, { now: clock(5) });
-      expect(list.body.swap.every((s: any) => !s.offered)).toBe(true);
+      expect(list.body.swap).toEqual([]);
       expect(list.body.habit.find((h: any) => h.key === "no_straws").offered).toBe(true);
       expect((await call(u, "POST", "/v1/experiments", { key: "no_straws" }, { now: clock(5) })).status).toBe(201);
     }
@@ -102,7 +110,11 @@ describe("Slice E: experiments (plan A15)", () => {
     const u = await withDays(5);
     const direct = await call(u, "POST", "/v1/experiments", { key: "swap_onion_and_garlic" }, { now: clock(5) });
     expect(direct.status).toBe(403);
-    expect(direct.body.error.code).toBe("NOT_ELIGIBLE");
+    expect(direct.body.error.code).toBe("NOT_OFFERED");
+    // Every FX answer No still opens no swap.
+    await call(u, "POST", "/v1/experiments/checks", NO, { now: clock(5) });
+    const all = await call(u, "POST", "/v1/experiments", { key: "swap_onion_and_garlic" }, { now: clock(5) });
+    expect(all.body.error).toMatchObject({ code: "NOT_OFFERED", message: "Food swap programmes are no longer offered. You can choose your own observation instead." });
   });
 
   it("Q144 a request for a wheat, FODMAP or multi-group experiment is 403 NOT_OFFERED and nothing is created", async () => {
@@ -117,7 +129,8 @@ describe("Slice E: experiments (plan A15)", () => {
     expect(data).toHaveLength(0);
     const list = await call(u, "GET", "/v1/experiments", undefined, { now: clock(5) });
     expect(JSON.stringify(list.body.swap).toLowerCase()).not.toMatch(/wheat|fodmap|tag-02/);
-    expect(list.body.swap).toHaveLength(5);
+    expect(list.body.swap).toHaveLength(0);
+    expect(list.body.observation).toHaveLength(5);
     expect(list.body.habit).toHaveLength(7);
   });
 
@@ -125,10 +138,10 @@ describe("Slice E: experiments (plan A15)", () => {
     const u = await withDays(5);
     await call(u, "PUT", "/v1/health/conditions", { conditions: [{ condition: "coeliac_disease" }] });
     await call(u, "POST", "/v1/experiments/checks", NO, { now: clock(5) });
-    expect((await call(u, "POST", "/v1/experiments", { key: "swap_lactose_free_dairy" }, { now: clock(5) })).body.error.code).toBe("NOT_ELIGIBLE");
+    expect((await call(u, "POST", "/v1/experiments", { key: "swap_lactose_free_dairy" }, { now: clock(5) })).body.error.code).toBe("NOT_OFFERED");
     expect((await call(u, "POST", "/v1/experiments", { key: "kiwifruit_for_regularity" }, { now: clock(5) })).status).toBe(403);
     const list = await call(u, "GET", "/v1/experiments", undefined, { now: clock(5) });
-    expect(list.body.swap_check.blocked_by_condition).toBe(true);
+    expect(list.body.swap).toEqual([]);
     expect(list.body.habit.find((h: any) => h.key === "walk_after_meals").offered).toBe(true);
     expect(JSON.stringify(list.body).toLowerCase()).not.toMatch(/eliminat|avoid gluten|cut out/);
     // Kiwifruit with FX-03 not answered: not offered, and the list says to answer the question first.
@@ -152,13 +165,9 @@ describe("Slice E: experiments (plan A15)", () => {
     expect((await call(u, "GET", "/v1/experiments", undefined, { now: clock(5) })).body.habit.filter((h: any) => h.offered).length).toBeGreaterThan(0);
   });
 
-  it("Q118, Q119: a wellbeing Yes pauses the swap and shows the helpline; the swap step ends itself after 2 weeks and the add-back week comes before any result", async () => {
+  it("Q118, Q119 (a swap stored before v4.6): a wellbeing Yes pauses it and shows the helpline; the swap step ends itself after 2 weeks and the add-back week comes before any result", async () => {
     const u = await withDays(5);
-    await call(u, "POST", "/v1/experiments/checks", NO, { now: clock(5) });
-    const s = await call(u, "POST", "/v1/experiments", { key: "swap_lactose_free_dairy" }, { now: clock(5) });
-    expect(s.status).toBe(201);
-    const id = s.body.experiment.id;
-    expect(s.body.experiment.swap_ends_on).toBe(day(18)); // 14 days: day 5 to day 18
+    const id = await legacySwap(u, "swap_lactose_free_dairy", "TAG-01", 5); // 14 days: day 5 to day 18
     const wb = await call(u, "POST", `/v1/experiments/${id}/wellbeing`, { wb01: "yes", wb02: "no" }, { now: clock(12) });
     expect(wb.body).toMatchObject({ phase: "PAUSED", paused: true, helpline: "National Alliance for Eating Disorders 1-866-662-1235" });
     expect((await call(u, "POST", `/v1/experiments/${id}/days`, { answer: "yes" }, { now: clock(12) })).status).toBe(409);
@@ -174,40 +183,34 @@ describe("Slice E: experiments (plan A15)", () => {
     expect(done.body.result.kind).toBe("not_enough");
   });
 
-  it("the food result uses the fixed three-part template", async () => {
+  it("the food result of a swap stored before v4.6 uses the fixed three-part template", async () => {
     const u = await withDays(7, 6);
-    await call(u, "POST", "/v1/experiments/checks", NO, { now: clock(7) });
-    const s = await call(u, "POST", "/v1/experiments", { key: "swap_onion_and_garlic" }, { now: clock(7) });
-    const id = s.body.experiment.id;
+    const id = await legacySwap(u, "swap_onion_and_garlic", "TAG-03", 7);
     for (let i = 7; i < 21; i++) { await call(u, "POST", `/v1/experiments/${id}/days`, { answer: "yes", date: day(i) }, { now: clock(i, "20:00") }); await review(u, i, 3); }
     for (let i = 21; i < 28; i++) await review(u, i, 5);
     const r = await call(u, "GET", `/v1/experiments/${id}/result`, undefined, { now: clock(29) });
     expect(r.body.result.text).toBe("Before: 6 (7 days). While swapping onion and garlic: 3 (14 days). After adding it back: 5 (7 days). This is a pattern in your own records, not proof that the food caused it. Keep eating foods that didn't make a difference.");
   }, 120000);
 
-  it("Q143 a third swap experiment within 180 days is refused; habit experiments stay available", async () => {
-    const u = await withDays(5);
-    for (const [n, key] of [[0, "swap_lactose_free_dairy"], [1, "swap_beans_and_lentils"]] as const) {
-      await call(u, "POST", "/v1/experiments/checks", NO, { now: clock(5 + n) });
-      const s = await call(u, "POST", "/v1/experiments", { key }, { now: clock(5) });
-      expect(s.status, key).toBe(201);
-      await call(u, "POST", `/v1/experiments/${s.body.experiment.id}/end`, { reason: "other" }, { now: clock(5) });
-    }
-    await call(u, "POST", "/v1/experiments/checks", NO, { now: clock(7) });
-    const third = await call(u, "POST", "/v1/experiments", { key: "swap_onion_and_garlic" }, { now: clock(5) });
-    expect(third.status).toBe(409);
-    expect(third.body.error.code).toBe("SWAP_LIMIT");
-    expect(third.body.error.details.habit_experiments_available).toBe(true);
-    expect((await call(u, "POST", "/v1/experiments", { key: "no_straws" }, { now: clock(5) })).status).toBe(201);
-  });
-
-  it("the swap safety check is asked again before each swap", async () => {
+  it("v4.6: no swap starts, even the first, while an observation with the person's own plan does", async () => {
     const u = await withDays(5);
     await call(u, "POST", "/v1/experiments/checks", NO, { now: clock(5) });
-    const s = await call(u, "POST", "/v1/experiments", { key: "swap_lactose_free_dairy" }, { now: clock(5) });
-    await call(u, "POST", `/v1/experiments/${s.body.experiment.id}/end`, { reason: "other" }, { now: clock(5) });
-    const again = await call(u, "POST", "/v1/experiments", { key: "swap_beans_and_lentils" }, { now: clock(5) });
-    expect(again.status).toBe(403); // the earlier check does not carry over
+    const swap = await call(u, "POST", "/v1/experiments", { key: "swap_beans_and_lentils" }, { now: clock(5) });
+    expect(swap.status).toBe(403);
+    expect(swap.body.error.details.habit_experiments_available).toBe(true);
+    expect((await call(u, "POST", "/v1/experiments", { key: "observe_portion" }, { now: clock(5) })).body.error.code).toBe("VALIDATION"); // a plan is required
+    expect((await call(u, "POST", "/v1/experiments", { key: "no_straws", plan_text: "Mine" }, { now: clock(5) })).body.error.code).toBe("VALIDATION");
+    const o = await call(u, "POST", "/v1/experiments", { key: "observe_portion", plan_text: "Smaller plate at dinner" }, { now: clock(5) });
+    expect(o.status).toBe(201);
+    expect(o.body.experiment).toMatchObject({ type: "observation", plan_text: "Smaller plate at dinner", swap_ends_on: null, name: "How much I eat at a meal" });
+    const r = await call(u, "GET", `/v1/experiments/${o.body.experiment.id}/result`, undefined, { now: clock(6) });
+    expect(r.body.experiment).toMatchObject({ type: "observation", plan_text: "Smaller plate at dinner", day: 2, of: 7 });
+    expect(r.body.wellbeing_due).toBe(false);
+    // The plan is the person's own row, readable only by them.
+    const { data } = await asUser(u).from("experiments").select("type,plan_text");
+    expect(data).toEqual([{ type: "observation", plan_text: "Smaller plate at dinner" }]);
+    // Ending it keeps the stop control.
+    expect((await call(u, "POST", `/v1/experiments/${o.body.experiment.id}/end`, { reason: "other" }, { now: clock(6) })).body.phase).toBe("ENDED_EARLY");
   });
 });
 

@@ -4,13 +4,21 @@ import { optionValues } from "@/lib/registry";
 import { timeInput, yesNoNotSure } from "./schemas";
 import type { Db } from "./supabase";
 
-const looks = optionValues("BW-02").filter((value) => value !== "skip") as [string, ...string[]];
-export const bowelRecord = z.strictObject({
+// New entries use the consistency scale (BW-05, scale 2). The earlier shape descriptions (BW-02,
+// scale 1) are never written again; an edit may only remove one (stool_type: null), never set it.
+const consistency = optionValues("BW-05").filter((value) => value !== "skip") as [string, ...string[]];
+const bowelFields = {
   occurred: timeInput,
-  stool_type: z.enum(looks).nullable().optional(),
+  consistency: z.enum(consistency).nullable().optional(),
+  urgency: yesNoNotSure.nullable().optional(),
+  relief_after: yesNoNotSure.nullable().optional(),
   strain: yesNoNotSure.nullable().optional(),
   complete: yesNoNotSure.nullable().optional(),
-});
+};
+export const BOWEL_SCALE = 2;
+export const bowelRecord = z.strictObject(bowelFields);
+export const bowelEdit = z.strictObject({ ...bowelFields, occurred: timeInput.optional(), stool_type: z.null().optional() })
+  .refine((body) => Object.keys(body).length > 0, { message: "Send at least one change." });
 
 export const exerciseRecord = z.strictObject({
   type: z.enum(optionValues("EX-01") as [string, ...string[]]),
