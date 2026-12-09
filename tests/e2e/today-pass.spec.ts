@@ -144,10 +144,11 @@ test.describe("Today card on an empty day (real local backend)", () => {
     await expect(card(c)).toContainText("No bloating entry yet.");
     const names = ["Log bloating", "Add meal", "Add activity", "No bloating so far"];
     for (const name of names) await expect(card(c).getByRole("button", { name, exact: true })).toBeVisible();
-    // Order: the actions come before the (still empty) day.
-    const tileTop = (await card(c).getByRole("button", { name: "Log bloating", exact: true }).boundingBox())!.y;
-    const dayTop = (await card(c).getByText("Today so far", { exact: true }).boundingBox())!.y;
-    expect(tileTop).toBeLessThan(dayTop);
+    // Full redesign (9 Dec 2026): a genuinely empty day has nothing to draw, so the card shows the actions only:
+    // no blank chart and no zero-count legend.
+    await expect(card(c).getByText("Today so far", { exact: true })).toHaveCount(0);
+    await expect(ribbon(c)).toHaveCount(0);
+    await expect(card(c).getByText(/^0 meals|^0 activit/)).toHaveCount(0);
     // Log bloating opens the right sheet; closing it brings focus back.
     await card(c).getByRole("button", { name: "Log bloating", exact: true }).click();
     await expect(c.page.getByRole("dialog", { name: "Log bloating" })).toBeVisible();
@@ -201,6 +202,38 @@ async function everyControlReachable(page: Page) {
   });
   expect(blocked).toEqual([]);
 }
+
+test.describe("Today card with meals and an activity but no bloating (real local backend)", () => {
+  test("the ribbon stays; marks logged together keep their real time in separate lanes, and every entry is in the table", async ({ context }) => {
+    const c = await account(context);
+    // Two meals and an activity saved within the same minute: their marks would cover each other.
+    for (const dish of ["Sample toast", "Sample tea"]) {
+      expect((await c.api("POST", "/v1/meals", { save_key: crypto.randomUUID(), dish_text: dish, eaten: { mode: "now" } })).status).toBeLessThan(300);
+    }
+    expect((await c.api("PUT", `/v1/days/${c.today}/activities`, { taps: [{ activity_id: "ACT-08" }] })).status).toBeLessThan(300);
+    await c.page.goto("/today");
+    await expect(card(c)).toContainText("No bloating entry yet.");
+    await expect(card(c).getByText("Today so far", { exact: true })).toBeVisible();
+    await expect(ribbon(c)).toHaveAccessibleName(/2 meals\. 1 activity\.$/);
+    // Same x (the real time), three different lanes.
+    const marks = await ribbon(c).locator("[data-mark]").evaluateAll((els) => els.map((e) => {
+      const r = e.getBoundingClientRect();
+      return { kind: e.getAttribute("data-mark"), lane: e.getAttribute("data-lane"), x: Math.round(r.left + r.width / 2), title: e.querySelector("title")?.textContent };
+    }));
+    expect(marks.map((m) => m.kind).sort()).toEqual(["activity", "meal", "meal"]);
+    expect(new Set(marks.map((m) => m.lane)).size).toBe(3);
+    expect(Math.max(...marks.map((m) => m.x)) - Math.min(...marks.map((m) => m.x))).toBeLessThanOrEqual(2);
+    for (const m of marks) expect(m.title).toMatch(/^(Meal|Activity), \d/);
+    // The key counts only what is there, and the table lists every entry with its time.
+    await expect(card(c).getByText("2 meals", { exact: true })).toBeVisible();
+    await expect(card(c).getByText("1 activity", { exact: true })).toBeVisible();
+    await card(c).getByRole("button", { name: "Show as a table" }).click();
+    const rows = card(c).getByRole("table").locator("tbody tr");
+    await expect(rows).toHaveCount(3);
+    await expect(rows.filter({ hasText: "Meal" })).toHaveCount(2);
+    await expect(rows.filter({ hasText: "Activity" })).toHaveCount(1);
+  });
+});
 
 test.describe("Room and wrapping on a small phone", () => {
   test.use({ viewport: { width: 390, height: 844 } });

@@ -35,7 +35,7 @@ test.describe("motion spec", () => {
     const box = (await button.boundingBox())!;
     await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
     await page.mouse.down();
-    await expect.poll(() => button.evaluate(el => new DOMMatrix(getComputedStyle(el).transform).a), { timeout: 1000 }).toBeCloseTo(.96, 2);
+    await expect.poll(() => button.evaluate(el => new DOMMatrix(getComputedStyle(el).transform).a), { timeout: 1000 }).toBeCloseTo(.97, 2); // CLAUDE.md: buttons shrink to 0.97 when pressed (full redesign, 9 Dec 2026; was .96)
     await page.mouse.up();
     const tokens = await page.evaluate(() => {
       const st = getComputedStyle(document.documentElement);

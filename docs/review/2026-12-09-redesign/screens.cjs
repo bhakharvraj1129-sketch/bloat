@@ -197,19 +197,30 @@ async function publicScreens(browser, acct, dir, opts) {
   await s.ctx.close();
 }
 
+/** What a person sees without scrolling on a 390 by 844 phone: the Today card's last action against the bar. */
+async function fold(page, dir, name) {
+  await page.evaluate(() => window.scrollTo(0, 0));
+  const bar = await page.getByRole("navigation", { name: "Main" }).boundingBox();
+  const acts = await page.locator(".today-card :is(.today-actions, .today-tiles) :is(button, a)").evaluateAll((els) =>
+    els.map((e) => { const r = e.getBoundingClientRect(); return { name: (e.textContent || "").trim().replace(/\s+/g, " "), bottom: Math.round(r.bottom) }; }));
+  const last = acts.reduce((m, a) => Math.max(m, a.bottom), 0);
+  console.log(`fold ${name}: bar top ${Math.round(bar.y)}, last card action bottom ${last}, room ${Math.round(bar.y) - last} px;`, acts.map((a) => `${a.name} ${a.bottom}`).join(", "));
+  await shot(page, dir, `${name}-fold`);
+}
+
 /** Today in its four states on a phone, plus History and Patterns after the day changes. */
 async function states(browser, acct, dir) {
   for (const [name, at] of [["today-ongoing", AT.ongoing]]) {
     const { ctx, page } = await open(browser, acct, at);
-    await visit(page, dir, name, "/today", { full: true });
+    await visit(page, dir, name, "/today", { full: true }); await fold(page, dir, name);
     await ctx.close();
   }
   await acct.call("POST", `/v1/episodes/${acct.episodeId}/end`, { ended: exact(T, "15:10") }, `${T}T15:11:00${OFF}`);
-  { const { ctx, page } = await open(browser, acct, AT.ended); await visit(page, dir, "today-ended", "/today", { full: true }); await ctx.close(); }
-  { const { ctx, page } = await open(browser, acct, AT.empty); await visit(page, dir, "today-empty", "/today", { full: true }); await ctx.close(); }
+  { const { ctx, page } = await open(browser, acct, AT.ended); await visit(page, dir, "today-ended", "/today", { full: true }); await fold(page, dir, "today-ended"); await ctx.close(); }
+  { const { ctx, page } = await open(browser, acct, AT.empty); await visit(page, dir, "today-empty", "/today", { full: true }); await fold(page, dir, "today-empty"); await ctx.close(); }
   await acct.call("POST", "/v1/meals", { save_key: randomUUID(), dish_text: "Idli sambar", eaten: exact(NEXT, "12:50") }, `${NEXT}T12:52:00${OFF}`);
   await acct.call("PUT", `/v1/days/${NEXT}/activities`, { taps: [{ activity_id: "ACT-08" }] }, `${NEXT}T13:20:00${OFF}`);
-  { const { ctx, page } = await open(browser, acct, AT.meal); await visit(page, dir, "today-meal-only", "/today", { full: true }); await ctx.close(); }
+  { const { ctx, page } = await open(browser, acct, AT.meal); await visit(page, dir, "today-meal-only", "/today", { full: true }); await fold(page, dir, "today-meal-only"); await ctx.close(); }
 }
 
 (async () => {

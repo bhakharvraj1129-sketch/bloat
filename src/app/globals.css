@@ -570,25 +570,6 @@ details[open]::details-content { block-size: auto; }
   inherits: false;
   initial-value: 0turn;
 }
-.bloating-reading { flex: 1 1 100%; min-width: 0; }
-.bloating-reading h2 { margin-bottom: .8rem; }
-.bloating-reading-main { display: flex; flex-wrap: wrap; align-items: center; gap: clamp(.7rem, 4vw, 1.5rem); }
-.bloating-dial { position: relative; isolation: isolate; display: grid; place-items: center; flex: none; width: clamp(6rem, 30vw, 9rem); aspect-ratio: 1; }
-.bloating-dial-track, .bloating-dial-fill { position: absolute; inset: 0; border-radius: 50%; }
-.bloating-dial-track { background: var(--surface); border: 1px solid var(--edge); box-shadow: inset 0 0 0 .48rem var(--line); }
-.bloating-dial-fill {
-  --dial-progress: var(--reading-angle);
-  background: conic-gradient(from 0turn, var(--diary-plot-accent) 0turn var(--dial-progress), transparent var(--dial-progress) 1turn);
-  mask-image: radial-gradient(farthest-side, transparent calc(100% - .53rem), #000 calc(100% - .5rem));
-  animation: reading-sweep 650ms cubic-bezier(.22,.74,.22,1) both;
-}
-.bloating-dial[data-ongoing="true"] .bloating-dial-track { border-color: var(--diary-plot-accent); }
-.bloating-dial-value { z-index: 1; display: flex; align-items: baseline; color: var(--brand-text); font-weight: 710; line-height: 1; letter-spacing: -.08em; font-size: clamp(2rem, 10vw, 3.4rem); font-variant-numeric: tabular-nums; }
-.bloating-dial-value small { font-size: .33em; letter-spacing: 0; font-weight: 630; margin-left: .2em; }
-.bloating-reading-detail { display: grid; gap: .22rem; min-width: 0; flex: 1 1 7rem; }
-.bloating-reading-status { font-size: 1rem; font-weight: 680; overflow-wrap: anywhere; }
-.diary-current { background: radial-gradient(ellipse at 17% 68%, color-mix(in oklab, var(--diary-plot-accent) 16%, transparent), transparent 66%); }
-@keyframes reading-sweep { from { --dial-progress: 0turn; } to { --dial-progress: var(--reading-angle); } }
 
 .diary-trend { background: linear-gradient(155deg, var(--diary-wash), var(--surface) 54%); }
 .trend-reading-row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .55rem; margin-bottom: .55rem; }
@@ -679,9 +660,10 @@ html:has(.diary-tab-bar) { scroll-padding-bottom: calc(5.5rem + env(safe-area-in
 [data-saved-arrival] { background: var(--diary-wash); box-shadow: inset 3px 0 var(--brand); border-radius: .5rem; }
 
 
-/* Spring-shaped easing from Motion’s stiffness 380 and damping 30. Vaul owns drag position. */
+/* The log drawer opens on the base duration with the shared ease-out. Full redesign (9 Dec 2026): it used a
+   spring-shaped curve that went 2% past its end (1.0227), and the motion rules allow no overshoot. Vaul owns drag position. */
 [data-vaul-drawer][data-log-drawer] {
-  --drawer-ease: linear(0, .0921, .2844, .4925, .6739, .813, .9094, .9697, 1.0032, 1.0185, 1.0227, 1.0209, 1.0167, 1.012, 1.0078, 1.0045, 1);
+  --drawer-ease: var(--ease-out);
   animation-duration: var(--dur-base) !important;
   transition-duration: var(--dur-base) !important;
   animation-timing-function: var(--drawer-ease) !important;
@@ -690,3 +672,44 @@ html:has(.diary-tab-bar) { scroll-padding-bottom: calc(5.5rem + env(safe-area-in
 button[data-motion-press]:active { scale: 1; }
 [data-saved-arrival] { animation: diary-arrival 260ms ease-out; }
 @keyframes diary-arrival { from { opacity: .55; transform: translateY(5px); } }
+
+/* ---------------------------------------------------------------------------------------------------------------
+   Full redesign (9 Dec 2026, DECISIONS.md choice 47). One system for every signed-in screen, from the approved
+   prototype (D43): a floating bottom bar, a tighter Today header, a quiet track for switches. Tokens only.
+   --------------------------------------------------------------------------------------------------------------- */
+
+/* The bottom bar floats above the page with rounded ends, like the prototype. It keeps its five columns and its
+   words; the room left under the page is the bar's height plus its gap, so the last control is never hidden. */
+.app-shell main { padding-bottom: calc(6.25rem + env(safe-area-inset-bottom)); }
+html:has(.diary-tab-bar) { scroll-padding-bottom: calc(6.25rem + env(safe-area-inset-bottom)); }
+.diary-tab-bar {
+  inset: auto max(.75rem, env(safe-area-inset-right)) max(.75rem, env(safe-area-inset-bottom)) max(.75rem, env(safe-area-inset-left));
+  max-width: 30rem; margin-inline: auto; padding: .3125rem .25rem;
+  border: 1px solid var(--line); border-radius: 1.5rem; background: var(--surface); box-shadow: var(--sh-float);
+}
+.diary-tab-bar ul { grid-template-columns: repeat(2, minmax(0, 1fr)) 3.5rem repeat(2, minmax(0, 1fr)); }
+.diary-tab { -webkit-tap-highlight-color: transparent; }
+.diary-tab:hover:not([aria-current]) { color: var(--ink); }
+.diary-tab-icon { position: relative; isolation: isolate; display: grid; place-items: center; width: 3.25rem; max-width: 100%; height: 1.75rem; }
+.diary-tab-icon .tab-pill { position: absolute; inset: 0; z-index: -1; border-radius: var(--radius-pill); background: var(--brand-tint); }
+/* The words never break inside a word (they did at 200% text: "Patte-rns"). They keep a phone-tab size, as on
+   iOS and Android tab bars; the icon and the word together name each tab. */
+.diary-tab-bar .diary-nav-label { font-size: min(.75rem, 13px); line-height: 1.15; overflow-wrap: normal; word-break: keep-all; white-space: nowrap; max-width: 100%; overflow: hidden; text-overflow: clip; }
+.diary-log-button { width: 3.125rem; }
+
+/* Switches (Chart / Calendar / List, Trend / Bars, ranges): a quiet track with a raised thumb, the look of the
+   21st.dev Segmented Control reference. The working buttons, keys and names stay as they were. */
+.selection-pills { background: var(--subtle); border: 1px solid var(--line); padding: .1875rem; border-radius: .875rem; }
+.selection-pills [aria-pressed="true"] { color: var(--ink); }
+.selection-marker { background: var(--surface); border: 1px solid var(--line); box-shadow: var(--sh-card); }
+.pattern-pills { border: 1px solid var(--line); }
+
+/* Today: the title and the greeting share one line, the week strip is shorter, so the card's two actions sit
+   above the bottom bar on a 390 by 844 phone. Facts under the reading are left-aligned, so times line up. */
+.today-page .diary-week-head { flex-wrap: wrap; align-items: baseline; justify-content: flex-start; gap: .25rem .75rem; padding-block: .625rem .5rem; }
+.today-page .diary-week-head h1 { font-size: clamp(1.625rem, 7vw, 2rem); letter-spacing: -.04em; }
+.today-page .diary-greeting { font-size: .9375rem; }
+.today-page .diary-week-date { min-height: 3.875rem; }
+.today-now { align-items: flex-start; }
+.today-now-facts { text-align: left; font-variant-numeric: tabular-nums; }
+.today-support { font-variant-numeric: tabular-nums; }

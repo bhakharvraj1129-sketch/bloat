@@ -251,8 +251,9 @@ export function Today() {
       {!!state.consents_due?.length && <Reconfirm due={state.consents_due} onDone={() => { savedToast("Confirmed. Thank you."); reload(); }} />}
       <div className="workspace-canvas today-page">
         <div className="diary-week">
+          {/* Full redesign (9 Dec 2026): title and greeting share one line, so the card's actions sit higher. */}
           <div className="diary-week-head">
-            <div>{name && <p className="diary-greeting">Hi, {name}</p>}<h1>Today</h1></div>
+            <h1>Today</h1>{name && <p className="diary-greeting">Hi, {name}</p>}
           </div>
           <WeekStrip state={state} selected={selected} select={selectDate} oldest={oldest} />
           {!viewingToday && <m.div key={selected} className="diary-week-feed" initial={{opacity:reduced?1:.45}} animate={{opacity:1}} transition={{duration:reduced?0:.18}}>

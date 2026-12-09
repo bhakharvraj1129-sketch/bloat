@@ -25,4 +25,9 @@ export function reducedMotion(): boolean {
   return !!window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 }
 
-export const SELECTION_SPRING = { type: "spring", stiffness: 380, damping: 30 } as const;
+/**
+ * Selection moves (a sliding marker, a pill, the week strip's ring). Full redesign (9 Dec 2026): this was a spring
+ * with stiffness 380 and damping 30, which overshoots its target by about 2% (damping ratio 0.77). The motion rules
+ * allow no overshoot, so it is now a plain ease-out over the base duration. The name is kept for its callers.
+ */
+export const SELECTION_SPRING = { type: "tween", duration: DUR.base, ease: EASE_OUT } as const;

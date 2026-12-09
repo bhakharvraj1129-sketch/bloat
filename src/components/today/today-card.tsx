@@ -9,7 +9,7 @@
 // unknown: no strength is ever shown for a record without one, and an end that was not logged is never made up.
 import type { ReactNode } from "react";
 import * as m from "motion/react-m";
-import { Button, SaveStatus, cx } from "@/components/ui";
+import { Button, SaveStatus } from "@/components/ui";
 import { CatTile, type Cat } from "@/components/cat";
 import { formatClock } from "@/lib/time";
 import { notifyDiarySave, useDiaryLog, type LogKind } from "@/lib/client/diary-log";
@@ -133,10 +133,12 @@ export function TodayCard({ state, ribbon }: { state: State; ribbon: ReactNode }
       {mode === "empty" && actions}
       {(mode === "empty" || mode === "waiting") && none.state !== "idle" && none.state !== "saved" && <SaveStatus state={none.state} error={none.error}
         onCheck={async () => { if ((await none.check()).ok) { savedToast("Noted: no bloating so far today."); notifyDiarySave({ date: today.date }); } }} />}
-      <div className={cx("today-day", mode === "empty" && "today-day-quiet")}>
+      {/* A genuinely empty day has nothing to draw: no blank ribbon and no zero counts, only the actions above.
+          As soon as a meal or an activity is logged the ribbon comes back, with or without bloating. */}
+      {mode !== "empty" && <div className="today-day">
         <p className="today-label">Today so far</p>
         {ribbon}
-      </div>
+      </div>}
       {supporting}
       {mode !== "empty" && actions}
     </section>

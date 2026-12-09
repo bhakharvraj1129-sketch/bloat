@@ -27,11 +27,15 @@ function useOwner(): Owner | null {
 function TabLink({ id, href, label, icon: Icon, on }: (typeof TABS)[number] & { on: boolean }) {
   return (
     <Link href={href} data-press aria-current={on ? "page" : undefined}
-      className={cx("relative flex min-h-12 min-w-0 flex-col items-center justify-center gap-[3px] rounded-sm px-1 text-[0.75rem] select-none no-underline", on ? "font-bold text-brand-text" : "font-medium text-ink-muted hover:bg-subtle")}
+      className={cx("diary-tab relative flex min-h-12 min-w-0 flex-col items-center justify-center gap-[2px] rounded-md px-0.5 select-none no-underline", on ? "font-bold text-brand-text" : "font-medium text-ink-muted")}
       data-tab={id}>
-      {/* Design v3: the current tab gets a short bar above its icon, which grows in from the middle (250ms). */}
-      {on && <span aria-hidden className="tab-pill absolute top-0 h-0.5 w-5 rounded-pill bg-brand" />}
-      <Icon size={22} strokeWidth={on ? 2.4 : 1.9} aria-hidden />
+      {/* Full redesign (9 Dec 2026): the current tab's icon sits on a soft brand-tint pill, which grows in from the
+          middle (base duration, no overshoot). The pill idea comes from the 21st.dev Bottom Nav Bar reference; the
+          labels stay visible on every tab (docs/review/2026-12-09-redesign/SOURCES.md). */}
+      <span className="diary-tab-icon">
+        {on && <span aria-hidden className="tab-pill" />}
+        <Icon size={22} strokeWidth={on ? 2.4 : 1.9} aria-hidden />
+      </span>
       <span className="diary-nav-label">{label}</span>
     </Link>
   );
@@ -46,7 +50,7 @@ export function TabBar() {
       {TABS.slice(0, 2).map(tab => <li key={tab.id}><TabLink {...tab} on={owner === tab.id} /></li>)}
       <li className="flex justify-center">
         <m.button data-motion-press type="button" data-focus-key="log-main" aria-label="Log something" aria-haspopup="dialog"
-          className="diary-log-button" whileTap={reduced ? undefined : { scale: .96 }}
+          className="diary-log-button" whileTap={reduced ? undefined : { scale: .97 }}
           onClick={() => {
             const path = window.location.pathname;
             const date = path === "/today" || path === "/history"
