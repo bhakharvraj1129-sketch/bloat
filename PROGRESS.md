@@ -1,5 +1,17 @@
 # Progress
 
+## Remaining design work (later on 9 Dec 2026), not yet published
+
+Same working branch; app code commit `5d6e699`. Your three answers are in place: charts stay free (CLAUDE.md and DECISIONS.md now say so, and
+the Pro page no longer lists charts as Pro); the sidebar on computers is built; preferred name, health details and
+setup's last step use the new Save button. Also done: the Patterns switch sits under the title on every screen size,
+the food comparison opens on a group with figures (not on Alcohol), and date fields show the app's focus ring on the
+calendar button. The floating bar was checked with emulated phone edges; a look on a real phone is still needed
+(`docs/beta/real-phone-checklist.md`, section 7b). Decision record: DECISIONS.md choice 48. Checks and pictures: the
+review's [Follow-up](docs/review/2026-12-09-redesign/REVIEW.md#follow-up-the-remaining-design-work-later-on-9-dec)
+section; test counts in [TEST_RESULTS.md](TEST_RESULTS.md) (first section). **Not on the preview yet:** publishing
+needs your separate yes.
+
 ## Full redesign (9 Dec 2026)
 
 Working branch `claude/bloat-continuation-9mjd46`; the last app-code commit is `3e7f306` (later commits change only

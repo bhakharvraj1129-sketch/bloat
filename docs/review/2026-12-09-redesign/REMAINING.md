@@ -4,6 +4,8 @@ A short report for the owner. It covers what is live now, what needs your answer
 the product and launch work. Status words: **Done**, **Awaiting you** (only you can decide or supply it), **Not
 started**, **Deferred** (on purpose, until later).
 
+Updated later on 9 Dec 2026, after your three answers and the remaining design work (DECISIONS.md choice 48).
+
 Sources: `REVIEW.md` in this folder, `DECISIONS.md` ("Open decisions"), `PROGRESS.md` ("What remains") and
 `docs/beta/owner-setup-2026-11-30.md`.
 
@@ -19,8 +21,10 @@ Sources: `REVIEW.md` in this folder, `DECISIONS.md` ("Open decisions"), `PROGRES
     with the beta settings. "Skipped" means the test needs the beta settings; each one ran and passed on the second
     server, where no skip is allowed.
   - On the live preview: 6 of 6 hosted checks passed, both before and after the switch.
-- **Your answers needed now:** 3 questions from this pass (section 1).
-- **Design work left:** 6 items (section 2). The biggest is a sidebar layout for computers.
+- **Your three answers (9 Dec):** charts stay free; build the sidebar; use the new Save button. All three are done
+  (section 1), on the working branch, not yet on the preview.
+- **Design work:** the five items are done in code and checked here (section 2). The bottom bar still needs a look on
+  a real phone, which only you or a tester can do.
 - **Product and launch work left:** email, AI, backups, legal text, company details, payments, and tests on real
   phones (section 3). None of it changed in this pass.
 - **Recommended next steps:** section 4.
@@ -29,20 +33,20 @@ Sources: `REVIEW.md` in this folder, `DECISIONS.md` ("Open decisions"), `PROGRES
 
 | # | Question | What the app does now | Status |
 |---|---|---|---|
-| 1 | **Charts on Free, and "Hide charts".** Your change of 4 Dec (`78964d9`) shows charts on Free and ignores a saved "Hide charts". The project rules (CLAUDE.md, DECISIONS.md choice 36) still say charts are Pro only and "Hide charts" hides them all. Which is right? | Follows your 4 Dec change | Awaiting you |
-| 2 | **A sidebar on computers.** The approved design (D43) has a sidebar on wide screens. Should it be built next? | Computers use the same floating bottom bar as phones | Awaiting you |
-| 3 | **Three settings forms keep the older Save button:** preferred name, health details and setup's last step. Should they move to the new button? Health details saves in three steps, so the new button would need a change to say "Saved" only after the last step. | Older button. It has the same Saving, Retry and "Check save status" states | Awaiting you |
+| 1 | **Charts on Free, and "Hide charts".** Your answer: "charts stay free" | Charts for everyone, no "Hide charts". CLAUDE.md and DECISIONS.md now say the same. The Pro page no longer lists charts as Pro | Done |
+| 2 | **A sidebar on computers.** Your answer: "yes build the approved sidebar" | Built (DECISIONS.md choice 48) | Done, not yet published |
+| 3 | **The new Save button on three forms.** Your answer: "yes do the new save button also" | Preferred name, health details (says Saved only after its third save) and setup's last step | Done, not yet published |
 
 ## 2. Remaining design work
 
 | Item | Where | Why it matters | Size | Status |
 |---|---|---|---|---|
-| Sidebar layout for computers | Every signed-in screen, wide screens | Matches the approved design; uses the space on a computer | Medium | Awaiting you (question 2) |
-| Patterns switch placement on computers | Patterns | On a computer, the Patterns / Your journey / Reports switch sits above the title (as before this pass) | Small | Not started |
-| Food comparison starts on Alcohol | Patterns, food comparison | With AI off, food groups come only from entries made by hand, so a new diary can open on "Not enough records yet". Correct, but starting on a group with records would be friendlier | Small | Not started |
-| Focus ring on two date fields | Doctor report | Keyboard focus on the calendar button shows the browser's thin black ring, not the app's green one. It is visible, but it does not match | Small | Not started |
-| Older Save button on three forms | Preferred name, health details, setup | See question 3 | Small | Awaiting you (question 3) |
-| Bottom bar on real phones | Every signed-in screen | Checked only on emulated screens (a computer imitating a phone). A real phone's home bar and browser toolbar may sit differently | Needs a phone | Not started |
+| Sidebar layout for computers | Every signed-in screen, 1024 px and wider | Matches the approved design; uses the space on a computer | Medium | Done, not yet published |
+| Patterns switch placement | Patterns, Your journey, Reports | The switch now sits under the title on every screen size, as in the prototype | Small | Done, not yet published |
+| Food comparison starts on Alcohol | Patterns, food comparison | It now opens on a group with figures, or else the group with the most recorded days. Every group stays in the list | Small | Done, not yet published |
+| Focus ring on date fields | Doctor report (and every date or time field) | The whole field shows the app's ring whichever part has focus, the calendar button included | Small | Done, not yet published |
+| Older Save button on three forms | Preferred name, health details, setup | Moved to the new button (question 3) | Small | Done, not yet published |
+| Bottom bar on real phones | Every signed-in screen | Checked with emulated phone edges (notch, home-screen line, gesture bar, sideways): all passed. A real phone is still needed: `docs/beta/real-phone-checklist.md`, section 7b | Needs a phone | Awaiting you or a tester |
 
 ## 3. Product and launch work
 
@@ -113,15 +117,14 @@ Each has a recommended default in `DECISIONS.md`. The app works as described unt
 
 ## 4. Recommended order
 
-1. Answer the three questions in section 1. Question 1 matters most, because the rules and the app now disagree.
+1. Say yes or no to publishing the finished design work to the test preview.
 2. Go through the main journeys on your own phone with `docs/beta/real-phone-checklist.md`, on
-   https://bloat-preview.vercel.app. This is the biggest gap in testing.
+   https://bloat-preview.vercel.app, including section 7b (the floating bar). This is the biggest gap in testing.
 3. Before anyone enters real health data: D27 (backups) and D29 (leaked-password protection), then D11 and D12
    (company details, Terms and Privacy).
 4. When you want to invite people without creating accounts by hand: D45 (email sender).
 5. When you want the meal checks: D46 (AI key and limit), then the accuracy test.
-6. Design work next: the computer sidebar (if you say yes), then the small items in section 2.
-7. Later: D19 (business and payments) and the live project.
+6. Later: D19 (business and payments) and the live project.
 
 Nothing in this list changes the preview by itself. Each step needs your yes, and publishing still goes only through
 the Preview workflow.

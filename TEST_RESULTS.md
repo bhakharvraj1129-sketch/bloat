@@ -1,8 +1,55 @@
 # Test results
 
-Latest: 9 Dec 2026 (the full redesign, app code `3e7f306`, release commit `4bc29c7`, published by Preview run 71 as `dpl_CqwhawehhVUBmaJpePsJidKWSu59`; first section). Before that: 8 Dec 2026 (the Today pass, build `75e5f91`, local only, not published). Before that: 8 Dec 2026 (21st.dev redesign, first pass, `c1fdf29`). Before that: 1 Dec 2026 (Codex continuation, candidate `f332331`, below). Before that: 1 Dec 2026 (the approved design built into the app, candidate `58eee4b`, working branch, local only; see the first section). Before that: 30 Nov 2026 (the complete prototype and the agreed missing features, working branch, local only). Before that: 29 Nov 2026 (the integrated candidate's second verification round, commit `04c3fa7`, local only, not published; see the first section). Before that: 29 Nov 2026 (the integrated review candidate: charts, motion and app experience, local only on branch `patterns-charts`, not published; see the first section). Before that: 29 Nov 2026 (Balloons on Possible triggers, local only on branch `patterns-charts`, not published; see the first section). Before that: 28 Nov 2026 (the outside review checked and fixed, the interface review and the stronger gate, commit `96c31de`, published by run 26 as `dpl_DnksGeN4cRVvviFHtwyeAW1vQwdL`). Before that: charts, graphs and pattern diagrams, commit `0bfa329`, published by run 25 as `dpl_7aBmbLFDaUjXm6WBcfqWm2XKDKG1`. Before that: the animated start page with before-and-after and flip cards, commit `0fc6d11`, published by run 24 as `dpl_9ZxDR1j2tSNyrWqDRtqT1RB6CV9C` (run 23 did not publish). Before that: the motion and design pass, commit `7953a6a`, published by run 22 as `dpl_FCsJjMaBkxJ87uNHu8tKyK8MUvGK`. Before that: 27 Nov 2026 (the owner's answers D33 to D35 and the state list, commit `c91169c`, published by run 21 as `dpl_9Gxh4m9E7Pf4d3nqvDoRnauck6R9`). Before that: design v2, commit `3120a26`, run 20. Before that: the first invited acceptance round, commit `35c947b`. The newest results are first; older sections follow. Local, CI and hosted results are kept apart below. Synthetic accounts and mock billing everywhere; labelled mock AI in local tests only (the candidate has AI off).
+Latest: 9 Dec 2026, later (the remaining design work, app code `5d6e699`, local only, not yet published; first section). Before that: 9 Dec 2026 (the full redesign, app code `3e7f306`, release commit `4bc29c7`, published by Preview run 71 as `dpl_CqwhawehhVUBmaJpePsJidKWSu59`). Before that: 8 Dec 2026 (the Today pass, build `75e5f91`, local only, not published). Before that: 8 Dec 2026 (21st.dev redesign, first pass, `c1fdf29`). Before that: 1 Dec 2026 (Codex continuation, candidate `f332331`, below). Before that: 1 Dec 2026 (the approved design built into the app, candidate `58eee4b`, working branch, local only; see the first section). Before that: 30 Nov 2026 (the complete prototype and the agreed missing features, working branch, local only). Before that: 29 Nov 2026 (the integrated candidate's second verification round, commit `04c3fa7`, local only, not published; see the first section). Before that: 29 Nov 2026 (the integrated review candidate: charts, motion and app experience, local only on branch `patterns-charts`, not published; see the first section). Before that: 29 Nov 2026 (Balloons on Possible triggers, local only on branch `patterns-charts`, not published; see the first section). Before that: 28 Nov 2026 (the outside review checked and fixed, the interface review and the stronger gate, commit `96c31de`, published by run 26 as `dpl_DnksGeN4cRVvviFHtwyeAW1vQwdL`). Before that: charts, graphs and pattern diagrams, commit `0bfa329`, published by run 25 as `dpl_7aBmbLFDaUjXm6WBcfqWm2XKDKG1`. Before that: the animated start page with before-and-after and flip cards, commit `0fc6d11`, published by run 24 as `dpl_9ZxDR1j2tSNyrWqDRtqT1RB6CV9C` (run 23 did not publish). Before that: the motion and design pass, commit `7953a6a`, published by run 22 as `dpl_FCsJjMaBkxJ87uNHu8tKyK8MUvGK`. Before that: 27 Nov 2026 (the owner's answers D33 to D35 and the state list, commit `c91169c`, published by run 21 as `dpl_9Gxh4m9E7Pf4d3nqvDoRnauck6R9`). Before that: design v2, commit `3120a26`, run 20. Before that: the first invited acceptance round, commit `35c947b`. The newest results are first; older sections follow. Local, CI and hosted results are kept apart below. Synthetic accounts and mock billing everywhere; labelled mock AI in local tests only (the candidate has AI off).
 
 Each result is one of: **passed** (it ran and the outcome was right), **expected failure** (marked to fail until a known defect is fixed; never counted as passed), **skipped** (did not run), **failed**, or **not performed** (nobody has run it).
+
+## Remaining design work (later on 9 Dec 2026): app code `5d6e699`, local only, not yet published
+
+Branch `claude/bloat-continuation-9mjd46`. The computer sidebar, the Patterns title order, the food comparison's
+start group, the date fields' focus ring and the Save button on the last three forms (DECISIONS.md choice 48).
+
+Where it ran:
+
+- Local Supabase in Docker.
+- The app on port 3100, built at 11:21 UTC from the working tree after the last code change (11:20). That tree's app
+  code was then committed unchanged as `5d6e699`; `/v1/version` answered `522b0b04b51a`, the commit it was built on.
+- The same build with the gate's settings on port 3200 (beta settings) and port 3300 (typed meal review with the mock
+  provider, then password reset). Mail capture was local only.
+
+None of this ran on a real phone, in Safari, or with a screen reader. Nothing was published.
+
+| Suite | Result |
+|---|---|
+| Typecheck | passed (re-run at 12:20 UTC on the final code) |
+| Lint | 0 errors, 4 warnings (the same four as before, in lines this pass did not change) |
+| Rule tests | 140 passed (16 files; re-run at 12:20 UTC) |
+| API tests | 192 passed, 0 failed, 10 skipped (they run only on the beta-settings server) |
+| Browser tests, phone (Pixel 7), first run | 371 passed, **3 failed**, 12 skipped (22.1 min) |
+| Re-run of the two fixed test files | 34 passed, 0 failed (24 in `mutations.spec.ts`, 10 in `today-pass.spec.ts`) |
+| Beta-settings API checks (port 3200) | 10 passed |
+| Beta-settings browser checks (port 3200, the seven gate files) | 63 passed, 0 failed, 0 skipped (62 before; the new food start test adds one) |
+| Typed meal review, mock provider (port 3300, `launch-review.spec.ts`) | 4 passed |
+| Password reset (port 3300) | 1 passed |
+| `follow-up.cjs` (sidebar, keyboard, title order, food start, date focus, Save buttons, emulated phone edges) | 125 passed, 0 failed |
+| `widths.cjs` (17 pages, 320 to 1440 px, light and dark) | 764 passed, 0 failed |
+
+The 12 skipped browser tests each ran, and passed, on the server they need (7 beta settings, 4 typed review, 1
+password reset).
+
+**The three browser failures** in the first run were all in the tests, not the app:
+
+- `today-pass.spec.ts`, "the bottom bar leaves room for every control" and "at 200% text the card wraps": both
+  measured the first `nav[aria-label="Main"]` in the page. There are now two, the sidebar (hidden on a phone) and the
+  bottom bar, and the first is the hidden sidebar. The tests now measure the visible one.
+- `mutations.spec.ts`, "Save health background (Pro): a server failure is shown, nothing changes, and the same button
+  then saves": it looked for a button named "Save", but after a failure the adapted Save button reads "Retry", as on
+  every other form. The test now accepts Save or Retry; it still checks that nothing changed and that the same button
+  then saves.
+
+`widths.cjs` ran 764 checks, fewer than the 820 on `3e7f306`: its "nothing under the bottom bar at the end of the page"
+check runs only where the bar shows, and at 1024 px and wider the sidebar replaces it. Its exception for the date
+fields' ring was removed; the app's ring now shows there.
 
 ## Full redesign (9 Dec 2026): app code `3e7f306`; release commit `4bc29c7`, published by Preview run 71
 

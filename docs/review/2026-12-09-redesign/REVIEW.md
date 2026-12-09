@@ -135,7 +135,10 @@ All numbers on charts are figures the server already sends; no new number, judge
   - The fixed test, 20 times: 20 passed.
   - The original test, unchanged, 20 times: 19 passed and 1 failed, with the same error at the same line.
 
-## Needs your input
+## Needs your input (answered later on 9 Dec)
+
+Your answers: (1) "charts stay free"; (2) "yes build the approved sidebar"; (3) "yes do the new save button also".
+All three are done; see [Follow-up](#follow-up-the-remaining-design-work-later-on-9-dec). The questions as asked:
 
 1. **Charts for Free, and Hide charts.** Your change of 4 Dec (`78964d9`) shows charts on Free and ignores a saved "Hide
    charts" choice. The test `chart-preference.spec.ts` now checks exactly that. CLAUDE.md and DECISIONS.md choice 36
@@ -152,11 +155,11 @@ All numbers on charts are figures the server already sends; no new number, judge
 
 A fuller list with every open decision, its status and a recommended order: [REMAINING.md](REMAINING.md).
 
-**UI work (not done in this pass)**
+**UI work (not done in this pass; all done in the follow-up below, except a look on a real phone)**
 - A sidebar layout for computers (above).
 - Patterns on a computer puts the Patterns / Your journey / Reports switch above the title (as before this pass).
 - The food comparison opens on the first food group, Alcohol. With AI off, food groups come only from manual entry, so a new diary can show "Not enough records yet" there. This is honest, but a group with records would be a friendlier start.
-- On the doctor report's two date fields, keyboard focus on the calendar button shows the browser's own thin black ring instead of the app's green one. It is visible, but it does not match.
+- On the doctor report's two date fields, keyboard focus on the calendar button shows the browser's own thin black ring instead of the app's ring. It is visible, but it does not match.
 - Real-device checks of the floating bar against phone home indicators and browser toolbars.
 
 **Product and launch work (unchanged by this pass)**
@@ -219,3 +222,51 @@ Published on 9 Dec 2026, with your approval, through the existing gated Preview 
   account, no email, no paid AI and no payment was touched. No hosted account was made: the hosted checks need none.
 - **Not checked on the preview:** signed-in screens. That needs a hosted test account, which needs your separate
   approval; the signed-in flows were checked locally and in the workflow against a local database.
+
+## Follow-up: the remaining design work (later on 9 Dec)
+
+Your request: "complete the remaining design work", with your three answers (charts stay free; build the approved
+sidebar; do the new Save button too). All of it is built and checked on this computer. It is **not yet published**:
+publishing needs your separate yes. The full record is DECISIONS.md choice 48.
+
+**What changed**
+
+| Item | Before | Now |
+|---|---|---|
+| Computers (1024 px and wider) | the phone's floating bottom bar | a sidebar: Bloat Buddy, "Log something", Today, History, Patterns, Reports, You, then "When to get medical help" and your profile. A "Skip to content" link comes first for keyboards. At 200% text on a computer, and below 1024 px, the bottom bar stays. |
+| Patterns, Your journey and Reports | on computers the switch sat above the title | the title first, then the switch, on every screen size |
+| Food comparison | opened on the first group, Alcohol, even with no records | opens on a group that can be compared, or else the one with the most recorded days. Every group stays in the list, and your own choice wins. |
+| Doctor report date fields | the browser's thin black ring on the calendar button | the app's ring and green border, whichever part of the field has focus |
+| Save button | preferred name, health details and setup's last step kept the older button | the same adapted Save button as the other forms: Saving, Saved, Retry and "Check save status". Health details saves in three steps, so it shows Saving until the last step answers. |
+| Charts | CLAUDE.md said Pro, with a Hide charts setting | CLAUDE.md now says charts are free for everyone, with no Hide charts setting (your change of 4 Dec already did this in the app). The Pro page no longer says "Charts:". |
+
+Judgement calls you can reverse easily: Reports has its own place in the sidebar; the medical-help link is in it;
+Experiments and Learn are not, as they are off for the beta.
+
+**Pictures** (made-up diary, app code `5d6e699`; the pictures were taken on the same code before it was committed):
+
+- `follow-up-sidebar.png`: the sidebar at 1280 by 800 on Today, History, Patterns, Reports and You, in light and dark,
+  plus the "Skip to content" link and the "Log something" choice.
+- `follow-up-details.png`: the Patterns title order on a phone and a computer; the food comparison opening on Onion and
+  garlic; date focus in light and dark; the Save button (Retry, Saved, health's Saving, setup's last step); and the
+  floating bar with emulated phone edges.
+
+On the preferred name, the Save button is full width, like the other forms, so "Clear name" sits under it.
+
+**Checks** (all on this computer, Chromium only):
+
+- `follow-up.cjs`: 125 passed, 0 failed. It checks the sidebar at 1024, 1280 and 1440 px and in dark; the current
+  place on each page; keyboard order, the skip link, and focus going back to "Log something" after the choice closes;
+  the bottom bar at 200% text; the Patterns title order; the food start group (with a second diary that has food
+  groups marked by hand); date focus; the three Save buttons; and the bar with emulated phone edges (notch,
+  home-screen line, gesture bar, three Android buttons, sideways).
+- `widths.cjs`, 17 pages from 320 to 1440 px: 764 passed, 0 failed. The earlier exception for the date fields' ring
+  is gone, because the app's ring now shows there. (There are fewer checks than the 820 before: the "nothing under
+  the bottom bar" check runs only where the bar shows, and at 1024 px and wider the sidebar replaces it.)
+- The full suites, including the gate's extra servers: see TEST_RESULTS.md, first section. The first browser run had
+  3 failures, all in the tests, not the app: two picked the hidden sidebar instead of the visible bottom bar, and one
+  expected "Save" where the button now, correctly, says "Retry" after a failure. The tests were fixed and passed
+  on re-run.
+
+**Not checked:** a real phone (checklist section 7b, `docs/beta/real-phone-checklist.md`, is ready for you or a
+tester), Safari, a screen reader, and the hosted preview with these changes.
