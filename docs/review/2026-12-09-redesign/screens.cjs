@@ -129,8 +129,15 @@ async function shot(page, dir, name, { full = false } = {}) {
   if (pin) await pin.evaluate((el) => el.remove());
   console.log("shot", path.relative(out, path.join(dir, name)));
 }
+// Closing a sheet removes its history entry a moment later, which cancels a page load started before then
+// (the same wait as tests/e2e/sheet-history.ts).
+async function sheetsSettled(page) {
+  await page.getByRole("dialog").first().waitFor({ state: "detached", timeout: 5000 }).catch(() => {});
+  await page.waitForFunction(() => !(history.state && history.state.bloatSheet), null, { timeout: 5000 }).catch(() => {});
+}
 async function visit(page, dir, name, url, opts = {}) {
   if (process.env.ONLY && !new RegExp(process.env.ONLY).test(name)) return; // ONLY="05|06": shoot just those
+  await sheetsSettled(page);
   await page.goto(url); await settle(page);
   if (opts.before) await opts.before(page).catch((e) => console.log("note:", name, "action not available:", e.message.split("\n")[0].slice(0, 90)));
   await shot(page, dir, name, opts);
@@ -201,7 +208,12 @@ async function publicScreens(browser, acct, dir, opts) {
   await visit(s.page, dir, "41-setup", "/setup", { full });
   // The steps after the country, with the step line (choosing a country only moves on; nothing is saved until the end).
   await visit(s.page, dir, "42-setup-steps", "/setup", { full, before: async (p) => {
-    await p.getByText("India", { exact: true }).click(); await p.getByRole("button", { name: "Continue" }).click(); await p.waitForTimeout(900); } });
+    await p.getByText("India", { exact: true }).click(); await p.getByRole("button", { name: "Continue" }).click();
+    // The country leads to When to get medical help; "I've read this" goes on to sign-in, where a person who is
+    // already signed in only confirms their age before the setup steps.
+    await p.getByRole("button", { name: /read this/ }).click(); await p.waitForURL(/\/(setup|sign-in)/);
+    if (!/\/setup/.test(p.url())) { await p.getByLabel("I am 18 or older").check(); await p.getByRole("button", { name: "Continue" }).click(); await p.waitForURL(/\/setup/); }
+    await p.getByText(/^Step \d+ of \d+$/).waitFor({ timeout: 10000 }); await p.waitForTimeout(600); } });
   await s.ctx.close();
 }
 
