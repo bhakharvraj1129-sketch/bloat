@@ -1,10 +1,10 @@
 # Test results
 
-Latest: 9 Dec 2026 (the full redesign, app code `3e7f306`; first section). Before that: 8 Dec 2026 (the Today pass, build `75e5f91`, local only, not published). Before that: 8 Dec 2026 (21st.dev redesign, first pass, `c1fdf29`). Before that: 1 Dec 2026 (Codex continuation, candidate `f332331`, below). Before that: 1 Dec 2026 (the approved design built into the app, candidate `58eee4b`, working branch, local only; see the first section). Before that: 30 Nov 2026 (the complete prototype and the agreed missing features, working branch, local only). Before that: 29 Nov 2026 (the integrated candidate's second verification round, commit `04c3fa7`, local only, not published; see the first section). Before that: 29 Nov 2026 (the integrated review candidate: charts, motion and app experience, local only on branch `patterns-charts`, not published; see the first section). Before that: 29 Nov 2026 (Balloons on Possible triggers, local only on branch `patterns-charts`, not published; see the first section). Before that: 28 Nov 2026 (the outside review checked and fixed, the interface review and the stronger gate, commit `96c31de`, published by run 26 as `dpl_DnksGeN4cRVvviFHtwyeAW1vQwdL`). Before that: charts, graphs and pattern diagrams, commit `0bfa329`, published by run 25 as `dpl_7aBmbLFDaUjXm6WBcfqWm2XKDKG1`. Before that: the animated start page with before-and-after and flip cards, commit `0fc6d11`, published by run 24 as `dpl_9ZxDR1j2tSNyrWqDRtqT1RB6CV9C` (run 23 did not publish). Before that: the motion and design pass, commit `7953a6a`, published by run 22 as `dpl_FCsJjMaBkxJ87uNHu8tKyK8MUvGK`. Before that: 27 Nov 2026 (the owner's answers D33 to D35 and the state list, commit `c91169c`, published by run 21 as `dpl_9Gxh4m9E7Pf4d3nqvDoRnauck6R9`). Before that: design v2, commit `3120a26`, run 20. Before that: the first invited acceptance round, commit `35c947b`. The newest results are first; older sections follow. Local, CI and hosted results are kept apart below. Synthetic accounts and mock billing everywhere; labelled mock AI in local tests only (the candidate has AI off).
+Latest: 9 Dec 2026 (the full redesign, app code `3e7f306`, release commit `4bc29c7`, published by Preview run 71 as `dpl_CqwhawehhVUBmaJpePsJidKWSu59`; first section). Before that: 8 Dec 2026 (the Today pass, build `75e5f91`, local only, not published). Before that: 8 Dec 2026 (21st.dev redesign, first pass, `c1fdf29`). Before that: 1 Dec 2026 (Codex continuation, candidate `f332331`, below). Before that: 1 Dec 2026 (the approved design built into the app, candidate `58eee4b`, working branch, local only; see the first section). Before that: 30 Nov 2026 (the complete prototype and the agreed missing features, working branch, local only). Before that: 29 Nov 2026 (the integrated candidate's second verification round, commit `04c3fa7`, local only, not published; see the first section). Before that: 29 Nov 2026 (the integrated review candidate: charts, motion and app experience, local only on branch `patterns-charts`, not published; see the first section). Before that: 29 Nov 2026 (Balloons on Possible triggers, local only on branch `patterns-charts`, not published; see the first section). Before that: 28 Nov 2026 (the outside review checked and fixed, the interface review and the stronger gate, commit `96c31de`, published by run 26 as `dpl_DnksGeN4cRVvviFHtwyeAW1vQwdL`). Before that: charts, graphs and pattern diagrams, commit `0bfa329`, published by run 25 as `dpl_7aBmbLFDaUjXm6WBcfqWm2XKDKG1`. Before that: the animated start page with before-and-after and flip cards, commit `0fc6d11`, published by run 24 as `dpl_9ZxDR1j2tSNyrWqDRtqT1RB6CV9C` (run 23 did not publish). Before that: the motion and design pass, commit `7953a6a`, published by run 22 as `dpl_FCsJjMaBkxJ87uNHu8tKyK8MUvGK`. Before that: 27 Nov 2026 (the owner's answers D33 to D35 and the state list, commit `c91169c`, published by run 21 as `dpl_9Gxh4m9E7Pf4d3nqvDoRnauck6R9`). Before that: design v2, commit `3120a26`, run 20. Before that: the first invited acceptance round, commit `35c947b`. The newest results are first; older sections follow. Local, CI and hosted results are kept apart below. Synthetic accounts and mock billing everywhere; labelled mock AI in local tests only (the candidate has AI off).
 
 Each result is one of: **passed** (it ran and the outcome was right), **expected failure** (marked to fail until a known defect is fixed; never counted as passed), **skipped** (did not run), **failed**, or **not performed** (nobody has run it).
 
-## Full redesign (9 Dec 2026): app code `3e7f306`, local; published only through the Preview workflow
+## Full redesign (9 Dec 2026): app code `3e7f306`; release commit `4bc29c7`, published by Preview run 71
 
 Branch `claude/bloat-continuation-9mjd46`. The suites ran on build `92370cc`, whose app code is the same as `3e7f306`:
 `92370cc` changed only a review script. Commits after it change only review files, notes and one test (below).
@@ -16,9 +16,8 @@ Where it ran:
 - The same build with the gate's settings on port 3200 (beta settings) and port 3300 (password reset, then the typed
   meal review with the mock provider). Mail capture was local only.
 
-None of this ran on a real phone, in Safari, or with a screen reader. The Preview workflow runs the same suites again
-in CI on the release commit before publishing; its result is in the review (`docs/review/2026-12-09-redesign/REVIEW.md`,
-"Publishing").
+None of this ran on a real phone, in Safari, or with a screen reader. The Preview workflow ran the same suites again
+on the release commit before publishing ("In the workflow", below).
 
 | Suite | Result on `92370cc` (app code `3e7f306`) |
 |---|---|
@@ -80,6 +79,31 @@ layout check on `92370cc`, the same app code):
       The page cannot read that ring (a picture confirms it is there), and it is not the app's green ring.
   - After the check learned both cases: **820 passed, 0 failed**.
   - The date-field ring is listed as a small follow-up in the review.
+
+**In the workflow** ([Preview run 71](https://github.com/bhakharvraj1129-sketch/bloat/actions/runs/48251090035), release
+commit `4bc29c7`, 9 Dec 07:19 to 07:55 UTC). This ran on GitHub's machine, with a fresh local Supabase and the same
+build on two servers. It is CI, not a phone. Every step passed:
+
+| Suite | Passed | Failed | Skipped |
+|---|---|---|---|
+| Typecheck, lint | passed | | |
+| Rule tests | 140 | 0 | 0 |
+| API tests (normal server) | 192 | 0 | 10 |
+| Browser tests, phone screen (normal server) | 373 | 0 | 12 |
+| Typed meal review and episode outcomes (mock provider) | passed | | |
+| API, beta settings (second server) | 10 | 0 | 0 |
+| Browser, beta settings and password sign-in (second server) | 62 | 0 | 0 |
+
+- The skips are the same expected ones as locally. Each skipped test ran on the server that has its settings, where
+  the workflow allows no skip.
+- 373 browser passes here against 372 locally: the recall test that failed locally passes with the corrected test.
+
+**Hosted** (account-free `@smoke` checks; no hosted account was made):
+
+- On the new deployment before publishing: 6 passed, 0 failed, 0 skipped.
+- On https://bloat-preview.vercel.app after the switch: 6 passed, 0 failed, 0 skipped.
+- The workflow and this session both read `/v1/version` there as `4bc29c78a1b22ef72f73be3e9b61a5377ee82894`.
+- Signed-in screens were not checked on the preview, because that needs a hosted test account (separate approval).
 
 ## Today pass (8 Dec 2026): build `75e5f91`, local only, not published
 

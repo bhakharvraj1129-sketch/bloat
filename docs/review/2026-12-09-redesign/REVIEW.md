@@ -11,12 +11,12 @@ database with made-up accounts. The decision record is DECISIONS.md choice 47; s
 | Working branch | `claude/bloat-continuation-9mjd46` |
 | Last app-code commit | `3e7f306` (every later commit changes only review files and notes) |
 | Started from | `ce9dca4`, the tested publishing build, plus the Today pass (`75e5f91`, choice 46) |
-| Publishing | Approved by the owner on 9 Dec for the test preview only, through the gated Preview workflow, once every check passes. Outcome: see "Publishing" at the end |
+| Publishing | Approved by the owner on 9 Dec for the test preview only. Release commit `4bc29c7`, published by Preview run 71 as `dpl_CqwhawehhVUBmaJpePsJidKWSu59`; every check passed. Details: "Publishing" at the end |
 
 How to open it:
 
-- **On the test preview**, once published: https://bloat-preview.vercel.app (sign in with your usual test account;
-  `/v1/version` names the commit it serves).
+- **On the test preview**: https://bloat-preview.vercel.app (sign in with your usual test account;
+  `/v1/version` names the commit it serves, now `4bc29c7…`).
 - **On a computer**, locally: `pnpm db:start`, then `./scripts/serve.sh`, then open http://127.0.0.1:3100 in a
   browser set to a phone size (390 by 844).
 
@@ -173,4 +173,47 @@ show the app's existing switched-off or mock states, which are labelled as they 
 
 ## Publishing
 
-Pending: the release commit goes to `claude/bloat-software-build-uxzoru`, and the Preview workflow runs every check again before it moves https://bloat-preview.vercel.app. The run, the deployment and the checks after publishing are recorded here once it has finished.
+Published on 9 Dec 2026, with your approval, through the existing gated Preview workflow only.
+
+- **Release commit:** `4bc29c78a1b22ef72f73be3e9b61a5377ee82894` (`4bc29c7`). The publishing branch
+  `claude/bloat-software-build-uxzoru` moved forward from `ce9dca4` to it (no merge, nothing rewritten). Its app code is
+  the same as `3e7f306`; the commits after that change only review files, notes and one test.
+- **Workflow run:** [Preview run 71](https://github.com/bhakharvraj1129-sketch/bloat/actions/runs/48251090035), started
+  by the push at 07:19 UTC. Every step passed:
+
+  | Step | Result | Time (UTC) |
+  |---|---|---|
+  | Checks (block publishing) | passed | 07:19 to 07:51 |
+  | Build on Vercel (not yet published) | passed | 07:51 to 07:53 |
+  | Hosted checks on the new build | 6 passed, 0 failed, 0 skipped | 07:53 to 07:54 |
+  | Publish to the beta preview address | passed | 07:54 |
+  | Hosted checks on the public address | 6 passed, 0 failed, 0 skipped, and the address answered this commit | 07:54 to 07:55 |
+
+- **Checks in the workflow** (GitHub's machine, a fresh local Supabase, the same build on two servers):
+
+  | Suite | Passed | Failed | Skipped |
+  |---|---|---|---|
+  | Typecheck, lint | passed | | |
+  | Rule tests | 140 | 0 | 0 |
+  | API tests (normal server) | 192 | 0 | 10 |
+  | Browser tests, phone screen (normal server) | 373 | 0 | 12 |
+  | Typed meal review and episode outcomes (mock provider) | passed | | |
+  | API, beta settings (second server) | 10 | 0 | 0 |
+  | Browser, beta settings and password sign-in (second server) | 62 | 0 | 0 |
+
+  The skips are expected: those tests need the beta settings, password sign-in or the typed-review server, and they
+  ran on the server that has them, where the workflow allows no skip.
+- **Deployment:** `dpl_CqwhawehhVUBmaJpePsJidKWSu59` (`bloat-nd3tk2iq7-typeshi2.vercel.app`). Vercel reports that
+  https://bloat-preview.vercel.app serves it, and `/v1/version` there answers `4bc29c78a1b22ef72f73be3e9b61a5377ee82894`
+  (read from this session after the run, too).
+- **The six hosted checks**, before and after the switch: a private screen sends a signed-out visitor to sign in; Back
+  works; empty forms explain what is missing; the preview opens with no Vercel login; signed-out requests and direct
+  database calls cannot read or change private records; nobody can create an account and the old test login is gone
+  (`BLOAT_TEST_LOGIN=0`).
+- **Rollback target:** `dpl_D2hwnxojijjp2QfdzuyeproEsyHg` (run 70, commit `ce9dca4`), the build the preview served
+  before.
+- **Unchanged:** the three main addresses still serve `dpl_DoAEN2q7gxKTrfvL9pZw1nGGEekn` (`83fe4da`), read from Vercel
+  after the run. No Vercel setting or variable, no hosted database setting or migration, no tester or participant
+  account, no email, no paid AI and no payment was touched. No hosted account was made: the hosted checks need none.
+- **Not checked on the preview:** signed-in screens. That needs a hosted test account, which needs your separate
+  approval; the signed-in flows were checked locally and in the workflow against a local database.

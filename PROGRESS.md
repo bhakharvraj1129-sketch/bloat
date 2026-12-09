@@ -8,8 +8,10 @@ Patterns, Your journey and the Weekly report, every logging sheet and edit, the 
 reports and the public pages, in light, dark and on computers. No rule, threshold, price, safety wording, API or
 database change. Decision record: DECISIONS.md choice 47. Review with before and after pictures from the same diary,
 a video, the checks against the API and what needs your input: [the review](docs/review/2026-12-09-redesign/REVIEW.md).
-Test counts: [TEST_RESULTS.md](TEST_RESULTS.md) (first section). You approved publishing it to the test preview once
-every check passes; the publishing outcome is at the end of the review.
+Test counts: [TEST_RESULTS.md](TEST_RESULTS.md) (first section). **Published** with your approval to the
+[test preview](https://bloat-preview.vercel.app): Preview run 71 built release commit `4bc29c7` as
+`dpl_CqwhawehhVUBmaJpePsJidKWSu59`; every check passed, and the six hosted checks passed before and after the switch.
+The main addresses stay on `83fe4da`. Details at the end of the review.
 
 ## Today pass (8 Dec 2026), carried into the full redesign
 
