@@ -1,11 +1,12 @@
 "use client";
+import { SaveButton } from "@/components/save-button";
 import { PERIOD_PROFILE_QUESTION, PROFILE_GENDER_OPTIONS } from "@/lib/domain/periods";
 import { savedToast } from "@/lib/client/feedback";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useId, useState } from "react";
 import { BookOpen, Check, CreditCard, ChevronRight, CircleHelp, HeartPulse, Lock, ShieldCheck, SlidersHorizontal, Target, UserRound, type LucideIcon } from "lucide-react";
-import { Button, Caption, Card, Chip, ErrorState, Field, Label, Loading, ProTag, SaveStatus, saveActionLabel, Screen, Segmented, Sheet, inputClass } from "@/components/ui";
+import { Button, Caption, Card, Chip, ErrorState, Field, Label, Loading, ProTag, SaveStatus, Screen, Segmented, Sheet, inputClass } from "@/components/ui";
 import { HealthConditions } from "../health/health";
 import { QuestionField } from "@/components/question";
 import { MotionSwitch, ThemeSwitch } from "@/components/theme-switch";
@@ -740,20 +741,24 @@ function NameField({ value, onSaved }: { value: string; onSaved: () => void }) {
   const changed = draft.trim() !== value.trim();
   const done = () => { setDraft(draft.trim()); savedToast("Preferred name saved."); onSaved(); };
 
+  const submit = async () => {
+    if (!changed || save.saving || save.state === "unknown") return;
+    if ((await save.run("PATCH", "/v1/me/profile", { preferred_name: draft.trim() || null })) !== null) done();
+  };
+
+  // The adapted Save button (owner, 9 Dec 2026): Saving, Saved only after the server answers, Retry, Check save status.
   return (
-    <form className="flex flex-col gap-2" onSubmit={async (event) => {
-      event.preventDefault();
-      if (!changed || save.saving || save.state === "unknown") return;
-      if ((await save.run("PATCH", "/v1/me/profile", { preferred_name: draft.trim() || null })) !== null) done();
-    }}>
+    <form className="flex flex-col gap-2" onSubmit={(event) => { event.preventDefault(); void submit(); }}>
       <label className="t-body-strong" htmlFor="preferred-name">Preferred name (optional)</label>
       <input id="preferred-name" className={inputClass} name="given-name" autoComplete="given-name" maxLength={40} value={draft}
         disabled={save.saving || save.state === "unknown"} onChange={(event) => setDraft(event.target.value)} />
-      <div className="flex flex-wrap gap-2">
-        <Button type="submit" full={false} variant="secondary" disabled={!changed || save.saving || save.state === "unknown"}>{saveActionLabel(save, "Save")}</Button>
+      <SaveStatus quiet id="name-save-status" state={save.state} error={save.error} />
+      <div className="name-actions flex flex-wrap gap-2">
+        <SaveButton variant="secondary" state={save.state} error={save.error} describedBy="name-save-status"
+          disabled={!changed && save.state !== "unknown"} onSave={submit}
+          onCheck={async () => { if ((await save.check()).ok) done(); }}>Save</SaveButton>
         {draft && <Button type="button" full={false} variant="quiet" disabled={save.saving || save.state === "unknown"} onClick={() => setDraft("")}>Clear name</Button>}
       </div>
-      <SaveStatus state={save.state === "saved" ? "idle" : save.state} error={save.error} onCheck={async () => { if ((await save.check()).ok) done(); }} />
     </form>
   );
 }

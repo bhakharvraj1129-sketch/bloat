@@ -1,5 +1,6 @@
 "use client";
 
+import { PatternsNav } from "@/components/patterns-nav";
 import Link from "next/link";
 import { ChevronRight, CalendarDays, FileText, Link2, LockKeyhole } from "lucide-react";
 import { useState } from "react";
@@ -20,7 +21,7 @@ export function Reports() {
   const profile = state.data?.profile;
 
   return (
-    <Screen title="Reports">
+    <Screen title="Reports" tabs={<PatternsNav current="report" />}>
       {state.error ? <ErrorState error={state.error} onRetry={state.reload} /> : state.loading && !state.data ? <Loading /> : state.data && (
         <section className="report-choices" aria-label="Available reports">
           <Link href={state.data.plan === "pro" ? "/report" : "/upgrade"} className="report-choice" aria-labelledby="weekly-choice" aria-describedby="weekly-choice-detail" data-press>

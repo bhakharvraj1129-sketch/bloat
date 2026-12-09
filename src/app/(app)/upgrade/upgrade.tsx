@@ -15,7 +15,8 @@ type Ent = {
 type Recall = { offered: boolean; meals: Array<{ id: string; dish_text: string }> };
 const ADDS = [
   "Ingredient check for typed dishes and photos, and saved dishes",
-  "Chart, 7-day average and time-of-day pattern",
+  // Charts are free for everyone (owner, 9 Dec 2026), so the chart itself is not listed as part of Pro.
+  "7-day average and time-of-day pattern",
   "Possible triggers, with day counts on every result",
   "Habit and food-swap experiments",
   "Weekly report, Your journey and the doctor PDF",
@@ -74,7 +75,7 @@ export function Upgrade({ testMode }: { testMode: boolean }) {
     <Screen title="Bloat Buddy Pro" back="/me">
       {progress && (
         <Card className="bg-brand-tint">
-          <p>You have {progress.confirmed_days} confirmed {progress.confirmed_days === 1 ? "day" : "days"} and {progress.days_logged} {progress.days_logged === 1 ? "day" : "days"} logged. Pro shows your chart and compares your days once there are enough of them.</p>
+          <p>You have {progress.confirmed_days} confirmed {progress.confirmed_days === 1 ? "day" : "days"} and {progress.days_logged} {progress.days_logged === 1 ? "day" : "days"} logged. Pro compares your days once there are enough of them.</p>
         </Card>
       )}
       <section className="flex flex-col gap-2" aria-labelledby="adds">

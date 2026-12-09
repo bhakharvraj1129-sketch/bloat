@@ -1,5 +1,6 @@
 "use client";
 
+import { PatternsNav } from "@/components/patterns-nav";
 import Link from "next/link";
 import { Activity, CalendarDays, Utensils } from "lucide-react";
 import { SelectionPills } from "@/components/selection-pills";
@@ -129,7 +130,13 @@ function MealScene({ timing }: { timing: boolean }) {
   const d = daily.data;
   const items = d ? [...d.worth_watching, ...d.no_clear_difference, ...d.not_enough_data, ...d.daily_food]
     .filter(item => item.target.kind === "food") : [];
-  const selected = items.find(item => item.target.id === food) ?? items[0];
+  // Until the person picks one, open on a group that can be compared (both averages known), or else the group with the
+  // most recorded days, so a new diary does not open on an empty group (it used to open on the first group, Alcohol).
+  // Only the starting choice changes: every group stays in the list with its own figures.
+  const comparable = items.find(item => item.mean_with != null && item.mean_without != null);
+  const recorded = items.reduce<(typeof items)[number] | undefined>((best, item) =>
+    item.with_days + item.without_days > (best ? best.with_days + best.without_days : 0) ? item : best, undefined);
+  const selected = items.find(item => item.target.id === food) ?? comparable ?? recorded ?? items[0];
   return <>
     {timing && <form className="comparison-inputs" onSubmit={event => { event.preventDefault(); setQuery(ingredient.trim()); }}>
       <label>Ingredient<input value={ingredient} onChange={event => setDraft(event.target.value)} maxLength={60} placeholder="e.g. Onion" /></label>
@@ -225,6 +232,7 @@ export function Patterns({ mealTiming }: { mealTiming: boolean }) {
   return <Screen title="" bare width="wide">
     <div className="comparison-page">
       <header className="comparison-page-head"><h1>Patterns</h1></header>
+      <PatternsNav current="triggers" />
       <SelectionPills label="Pattern views" scope="pattern-views" value={tab} select={setTab} appearance="pattern-pills"
         choices={tabs.filter(name => name !== "Periods" || available).map(name => { const Icon = tabIcons[name]; return { value: name, label: name, icon: <Icon size={17} aria-hidden /> }; })} />
       <m.div key={tab} className="comparison-panel" initial={reduced ? false : { opacity: .5, y: 6 }}

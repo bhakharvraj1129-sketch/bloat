@@ -186,7 +186,8 @@ test.describe("Today card on an empty day (real local backend)", () => {
  *  moving down the page with a keyboard does, and must then sit wholly above the bottom bar with nothing on top of it. */
 async function everyControlReachable(page: Page) {
   const blocked = await page.evaluate(async () => {
-    const bar = document.querySelector('nav[aria-label="Main"]')!.getBoundingClientRect();
+    // The visible "Main" navigation: the bottom bar on a phone (the computer sidebar is in the page too, hidden).
+    const bar = Array.from(document.querySelectorAll('nav[aria-label="Main"]')).find((n) => n.getClientRects().length)!.getBoundingClientRect();
     const out: string[] = [];
     for (const el of Array.from(document.querySelectorAll("main :is(button, a[href], summary, [role=radio])")) as HTMLElement[]) {
       const box0 = el.getBoundingClientRect();

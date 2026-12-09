@@ -113,3 +113,28 @@ test("a record count does not imply there is enough data for a comparison", asyn
   await expect(c.page.getByText(/^16 confirmed days/)).toBeVisible();
   await expect(c.page.getByRole("region", { name: "Diary comparisons" })).toHaveCount(0);
 });
+
+test("the food comparison opens on a group with records, not on the first group in the list", async ({ context }) => {
+  // Before 9 Dec 2026 it opened on the first group (Alcohol) even when Alcohol had no records at all.
+  const c = await account(context);
+  const base = (await c.api("GET", "/v1/insights/triggers")).body;
+  const food = (id: string, label: string, withDays: number, withoutDays: number) => ({
+    target: { id, kind: "food", label }, state: withDays + withoutDays ? "SPARSE" : "NO_ELIGIBLE_DATA", section: "not_enough_data",
+    with_days: withDays, without_days: withoutDays, mean_with: null, mean_without: null, difference: null, first_half: null, second_half: null,
+    needed_with: Math.max(0, 5 - withDays), needed_without: Math.max(0, 5 - withoutDays), mostly_days: 0, recalled_days: 0,
+    confounding_note: null, conflict_dates: [], with_dates: [], without_dates: [], your_suspicion: false, experiment: null,
+  });
+  await c.page.route("**/v1/insights/triggers", (route) => route.fulfill({ json: {
+    ...base, worth_watching: [], no_clear_difference: [], daily_food: [],
+    not_enough_data: [food("TAG-12", "Alcohol", 0, 0), food("TAG-04", "Beans, peas and lentils", 1, 0), food("TAG-03", "Onion and garlic", 3, 2)],
+  } }));
+  await c.page.goto("/insights");
+  const picker = c.page.getByRole("combobox", { name: "Food group" });
+  await expect(picker).toHaveValue("TAG-03");
+  await expect(c.page.getByRole("heading", { name: "Onion and garlic" })).toBeVisible();
+  await expect(c.page.getByText("3 records", { exact: true })).toBeVisible();
+  // Every group stays in the list, and the person's own choice wins.
+  await expect(picker.getByRole("option")).toHaveText(["Alcohol", "Beans, peas and lentils", "Onion and garlic"]);
+  await picker.selectOption("TAG-12");
+  await expect(c.page.getByRole("heading", { name: "Alcohol" })).toBeVisible();
+});

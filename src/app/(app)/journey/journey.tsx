@@ -1,4 +1,5 @@
 "use client";
+import { PatternsNav } from "@/components/patterns-nav";
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { Caption, Card, Label, LinkButton } from "@/components/ui";
@@ -35,7 +36,7 @@ function Fig({ label, value, note }: { label: string; value: string; note: strin
 export function Journey() {
   const load = useLoad<Data>("/v1/journey");
   return (
-    <ProScreen title="Your journey" load={load}>
+    <ProScreen title="Your journey" load={load} tabs={<PatternsNav current="journey" />}>
       {(d) => {
         const range = formatRange(d.from, d.to, d.date_format); // null: no finished day yet
         const doctorButton = <LinkButton href={`/doctor?from=${d.doctor_report.from}&to=${d.doctor_report.to}`}>Make doctor report</LinkButton>;

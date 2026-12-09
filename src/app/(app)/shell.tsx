@@ -1,18 +1,14 @@
 "use client";
 
 import dynamic from "next/dynamic";
-import { usePathname } from "next/navigation";
-import { PatternsNav } from "@/components/patterns-nav";
 import { useCallback, useState, type ReactNode } from "react";
-import { TabBar } from "@/components/tabs";
+import { SideNav, TabBar } from "@/components/tabs";
 import { ConnectionBanner } from "@/components/pwa";
 import { DiaryLogContext, type LogKind } from "@/lib/client/diary-log";
 
 const LogDrawer = dynamic(() => import("@/components/today/log-drawer").then(module => module.LogDrawer));
 
 export function DiaryShell({ children }: { children: ReactNode }) {
-  const path = usePathname();
-  const analysis = path === "/insights" ? "triggers" : path === "/journey" ? "journey" : path === "/reports" ? "report" : null;
   const [log, setLog] = useState<{ kind: LogKind; date: string | null } | null>(null);
   const open = useCallback((kind: LogKind = "choose", date: string | null = null) => {
     setLog(current => current ?? { kind, date });
@@ -21,8 +17,9 @@ export function DiaryShell({ children }: { children: ReactNode }) {
 
   return <DiaryLogContext.Provider value={open}>
     <div className="app-shell">
-      {analysis && <div className="insight-scope"><PatternsNav current={analysis} /></div>}
-      {children}
+      {/* Computers: the sidebar first (with a skip link); phones: the bottom bar after the page. Only one shows. */}
+      <SideNav />
+      <div id="app-content" tabIndex={-1} className="app-content">{children}</div>
       <TabBar />
       <ConnectionBanner />
       {log && <LogDrawer {...log} close={close} />}

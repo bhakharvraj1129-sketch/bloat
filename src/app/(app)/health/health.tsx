@@ -1,4 +1,5 @@
 "use client";
+import { SaveButton } from "@/components/save-button";
 import { useState } from "react";
 import { Button, Caption, Card, Chip, ErrorState, Field, Label, Loading, SaveStatus, Segmented, inputClass } from "@/components/ui";
 import { QuestionField } from "@/components/question";
@@ -23,6 +24,9 @@ export function HealthConditions() {
   const [testDate, setTestDate] = useState("");
   const [testResult, setTestResult] = useState("");
   const save = useSave();
+  // The adapted Save button (owner, 9 Dec 2026) shows the three saves below as one: Saving until the last one has
+  // answered, then Saved. A failure or a lost reply on any of them shows at once (Retry, Check save status).
+  const [allSaving, setAllSaving] = useState(false);
   const tests = useSave();
   const [removeId, setRemoveId] = useState<string | null>(null);
   const today = new Date().toISOString().slice(0, 10);
@@ -42,6 +46,10 @@ export function HealthConditions() {
   // Conditions, lactose details and family history save one after another. Each is a full
   // replace, so "Save" again after a failure is always safe, and nothing says "Saved" until all three are.
   const saveAll = async () => {
+    setAllSaving(true);
+    try { await saveSteps(); } finally { setAllSaving(false); }
+  };
+  const saveSteps = async () => {
     if ((await save.run("PUT", "/v1/health/conditions", { conditions: list.map((c) => ({ condition: c.condition, ...(c.status ? { status: c.status } : {}), ...(c.year && c.year >= 1900 ? { year: c.year } : {}) })) })) === null) return;
     if (has("lactose_intolerance") && (await save.run("PUT", "/v1/health/lactose", { breath_test: breath, after_dairy: after })) === null) return;
     if ((await save.run("PUT", "/v1/health/family", { value: family })) === null) return;
@@ -80,8 +88,10 @@ export function HealthConditions() {
         </Card>
       )}
       <Card><QuestionField id="FH-01" value={family} onChange={(v) => setFamily(v as string[] | null)} /><Caption className="mt-3">Shown only in your doctor report.</Caption></Card>
-      <SaveStatus state={save.state} error={save.error} onCheck={async () => { if ((await save.check()).ok) await saveAll(); }} />
-      <Button disabled={save.saving} onClick={saveAll}>{save.saving ? "Saving…" : "Save"}</Button>
+      <SaveStatus quiet id="health-save-status" state={save.state} error={save.error} />
+      <SaveButton state={allSaving && save.state !== "error" && save.state !== "unknown" ? "saving" : save.state} error={save.error}
+        describedBy="health-save-status" onSave={saveAll}
+        onCheck={async () => { if ((await save.check()).ok) await saveAll(); }}>Save</SaveButton>
 
       <section className="flex flex-col gap-3" aria-labelledby="tests">
         <Label id="tests">{question("HC-04").prompt}</Label>

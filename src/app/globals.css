@@ -643,8 +643,6 @@ html:has(.diary-tab-bar) { scroll-padding-bottom: calc(5.5rem + env(safe-area-in
 [data-log-drawer] .journal-sheet-title { scroll-margin-top: 1rem; }
 [data-log-drawer] [tabindex="-1"]:focus { outline: none; }
 
-.insight-scope { margin-inline: auto; max-width: 49rem; padding: max(.5rem, env(safe-area-inset-top)) 1rem 0; }
-.app-shell:has(.insight-scope) main { padding-top: .65rem; }
 .insight-underline { position: absolute; bottom: -1px; inset-inline: .35rem; height: 3px; border-radius: 3px; background: var(--brand); }
 .selection-pills { min-width: 0; display: flex; flex-wrap: wrap; align-items: stretch; gap: .18rem; padding: .12rem; border-radius: .8rem; background: var(--surface); }
 .selection-pills button { position: relative; isolation: isolate; display: inline-flex; align-items: center; justify-content: center; min-height: 44px; gap: .25rem; padding: .3rem .55rem; font-size: .82rem; font-weight: 650; color: var(--ink-muted); border-radius: .69rem; }
@@ -762,3 +760,41 @@ html:has(.diary-tab-bar) { scroll-padding-bottom: calc(6.25rem + env(safe-area-i
 .setup-stepper-dot { display: grid; width: min(24px, 6.4vw); height: min(24px, 6.4vw); place-items: center; border-radius: 50%; border: 1.5px solid color-mix(in oklab, var(--journal-on-panel) 45%, transparent); font-size: min(11px, 3vw); font-weight: 700; line-height: 1; color: color-mix(in oklab, var(--journal-on-panel) 80%, transparent); font-variant-numeric: tabular-nums; transition: background-color var(--dur-base) var(--ease-out), color var(--dur-base) var(--ease-out); }
 .setup-stepper [data-state="done"] .setup-stepper-dot { background: var(--journal-on-panel); border-color: var(--journal-on-panel); color: var(--journal-panel); }
 .setup-stepper [data-state="current"] .setup-stepper-dot { background: var(--journal-on-panel); border-color: var(--journal-on-panel); color: var(--journal-panel); box-shadow: 0 0 0 3px color-mix(in oklab, var(--journal-on-panel) 30%, transparent); }
+
+/* ---------------------------------------------------------------------------------------------------------------
+   Computers: the sidebar (the owner's answer of 9 Dec 2026, from the approved prototype D43). From 64rem wide the
+   sidebar replaces the bottom bar; at 200% text on a computer the width in rem falls below that, so the bottom bar
+   comes back. Tokens only.
+   --------------------------------------------------------------------------------------------------------------- */
+.diary-side-nav { display: none; }
+.skip-link { position: absolute; left: .75rem; top: .75rem; z-index: 50; padding: .5rem .875rem; border-radius: .75rem; background: var(--ink); color: var(--ground); font-weight: 600; text-decoration: none; transform: translateY(-300%); }
+.skip-link:focus-visible { transform: none; }
+.app-content:focus { outline: none; }
+@media (min-width: 64rem) {
+  .app-shell { display: grid; grid-template-columns: 15rem minmax(0, 1fr); align-items: start; }
+  .app-shell > :not(.diary-side-nav) { grid-column: 2; }
+  .diary-side-nav { grid-column: 1; grid-row: 1; position: sticky; top: 0; display: flex; flex-direction: column; gap: .25rem; height: 100dvh; overflow-y: auto; padding: 1.25rem .75rem; border-right: 1px solid var(--line); background: var(--surface); }
+  .diary-tab-bar { display: none; }
+  .app-shell main { padding-bottom: 4rem; }
+  html:has(.diary-tab-bar) { scroll-padding-bottom: 1rem; }
+}
+.diary-side-logo { display: flex; align-items: center; gap: .625rem; padding: .25rem .5rem 1rem; font-size: 1.0625rem; font-weight: 700; letter-spacing: -.01em; color: var(--ink); }
+.diary-side-log { display: inline-flex; align-items: center; justify-content: center; gap: .5rem; min-height: 2.75rem; margin-bottom: .75rem; padding-inline: 1rem; border-radius: var(--radius-pill); background: var(--brand); color: var(--on-brand); font-weight: 600; box-shadow: var(--sh-card); }
+.diary-side-log:hover { background: var(--brand-strong); }
+.diary-side-main { display: flex; flex: 1; flex-direction: column; gap: .125rem; }
+.diary-side-main ul { display: flex; flex-direction: column; gap: .125rem; padding: 0; }
+.diary-side-link { display: flex; align-items: center; gap: .75rem; min-height: 2.75rem; padding-inline: .75rem; border-radius: .75rem; font-weight: 600; color: var(--ink-muted); transition: background-color var(--dur-fast) var(--ease-out), color var(--dur-fast) var(--ease-out); }
+.diary-side-link:hover { background: var(--subtle); color: var(--ink); }
+.diary-side-link.is-current { background: var(--brand-tint); color: var(--brand-text); }
+.diary-side-foot { display: flex; flex-direction: column; gap: .25rem; margin-top: auto; padding-top: 1rem; }
+.diary-side-foot .diary-side-link { font-weight: 500; color: var(--ink); }
+.diary-side-profile { display: flex; align-items: center; gap: .625rem; min-height: 2.75rem; padding: .5rem; border-radius: .875rem; color: var(--ink); }
+.diary-side-profile:hover { background: var(--subtle); }
+.diary-side-avatar { display: inline-grid; flex: none; place-items: center; width: 2.25rem; height: 2.25rem; border-radius: 50%; background: var(--brand); color: var(--on-brand); font-weight: 700; }
+
+/* Date fields: Chromium moves keyboard focus inside the field (day, month, year, then the calendar button), and on
+   the calendar button the field matches neither :focus nor :focus-visible (only :focus-within), so the browser drew
+   its own thin ring there. The whole field now shows the app's ring and green border whichever part has focus. */
+input:is([type="date"], [type="time"], [type="datetime-local"]):focus-within { outline: 3px solid var(--ink); outline-offset: 3px; border-color: var(--brand); }
+.comparison-page input:is([type="date"], [type="time"]):focus-within { outline: 2px solid var(--brand-text); outline-offset: 2px; }
+::-webkit-calendar-picker-indicator:focus, ::-webkit-calendar-picker-indicator:focus-visible { outline: none; }

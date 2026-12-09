@@ -65,7 +65,10 @@ export function SaveButton({ state, error = null, onSave, onCheck, children, sav
 
   return (
     <>
-      <Button size="lg" variant={variant} busy={false} onClick={tap} disabled={disabled} data-save-state={face}
+      {/* type="button": inside a form a tap saves once, through tap() and its guard, never also as a form submit.
+          While it says "Saved" it keeps its full colour, even where the form now has nothing left to save (a settings
+          field): a tap then still does nothing. */}
+      <Button type="button" size="lg" variant={variant} busy={false} onClick={tap} disabled={disabled && face !== "saved"} data-save-state={face}
         aria-busy={working || undefined} aria-disabled={working || undefined} aria-describedby={describedBy}>
         <span key={face} className="fade-in inline-flex items-center justify-center gap-2">{content[face]}</span>
       </Button>

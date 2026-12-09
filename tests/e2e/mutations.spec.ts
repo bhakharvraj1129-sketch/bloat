@@ -317,7 +317,8 @@ const ACTIONS: Action[] = [
   {
     name: "Save health background (Pro)", role: "pro",
     open: async (c) => { await c.page.goto("/health"); await c.page.getByRole("checkbox", { name: "IBS", exact: true }).click(); },
-    submit: (c) => c.page.getByRole("button", { name: "Save", exact: true }),
+    // The adapted Save button (9 Dec 2026): after a failure the same button reads Retry, as on every other form.
+    submit: (c) => c.page.getByRole("button", { name: /^(Save|Retry)$/ }),
     write: { method: "PUT", path: /\/v1\/health\/conditions$/ },
     changed: async (c) => (await c.api("GET", "/v1/health/conditions")).body.conditions.some((x: any) => x.condition === "ibs"),
     after: async (c) => { await expect(c.page.getByRole("checkbox", { name: "IBS", exact: true })).toHaveAttribute("aria-checked", "true"); },

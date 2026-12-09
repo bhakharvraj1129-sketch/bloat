@@ -243,7 +243,9 @@ async function states(browser, acct, dir) {
   { const { ctx, page } = await open(browser, acct, AT.meal); await visit(page, dir, "today-meal-only", "/today", { full: true }); await fold(page, dir, "today-meal-only"); await ctx.close(); }
 }
 
-(async () => {
+// follow-up.cjs reuses the diary and the page helpers; run directly, this makes every picture.
+module.exports = { seed, account, open, settle, exact, addDays, AT, OFF, ZONE };
+if (require.main === module) (async () => {
   fs.mkdirSync(out, { recursive: true });
   const acct = await seed();
   const browser = await chromium.launch();

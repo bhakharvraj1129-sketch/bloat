@@ -87,6 +87,22 @@ Do the whole list once on an **iPhone with Safari** and once on an **Android pho
 | 7.7 | Pro: open a day that has bloating, then "Show as a table" under The day at a glance | The table opens, scrolls sideways inside its frame if needed, and closes again | |
 | 7.8 | India account: You, type a PIN code, then quickly change it to another | The state shown is the one for the PIN now in the box | |
 
+## 7b. The floating bottom bar (added 9 Dec 2026)
+
+The bar at the bottom floats above the page with rounded ends. A browser pretending to be a phone cannot show the
+home-screen line on an iPhone, the Android gesture bar, a notch or the keyboard, so these need a real phone.
+
+| # | Do this | Expect | Result |
+|---|---|---|---|
+| 7b.1 | Open Today in the browser | The bar floats with a gap all round; it does not touch the home-screen line (iPhone) or the gesture bar (Android) | |
+| 7b.2 | The same, opened from the home screen | The same gap; nothing hidden behind the bottom edge or the notch at the top | |
+| 7b.3 | On a long screen (History, You), scroll to the very end | The last button or link sits fully above the bar and can be tapped | |
+| 7b.4 | Tap each of the four places and the round Log button | The green pill moves to the place you tapped; Log opens the choice of what to log | |
+| 7b.5 | You, Edit profile: tap the preferred name box so the keyboard opens | The bar does not cover the box or the Save button while you type (it may hide behind the keyboard) | |
+| 7b.6 | Turn the phone sideways | The bar stays clear of the notch and the rounded corners; every word is readable | |
+| 7b.7 | Make the text larger in the phone's settings | Every place keeps its word on one line and nothing overlaps | |
+| 7b.8 | Android with three-button navigation (if the phone has it) | The bar sits above the buttons, not under them | |
+
 ## 8. Screen reader (separate from the list above)
 
 Only with **VoiceOver** (iPhone) or **TalkBack** (Android) switched on. Not done yet.
