@@ -12,6 +12,8 @@ Test counts: [TEST_RESULTS.md](TEST_RESULTS.md) (first section). **Published** w
 [test preview](https://bloat-preview.vercel.app): Preview run 71 built release commit `4bc29c7` as
 `dpl_CqwhawehhVUBmaJpePsJidKWSu59`; every check passed, and the six hosted checks passed before and after the switch.
 The main addresses stay on `83fe4da`. Details at the end of the review.
+What remains (your questions, design work, product and launch work, recommended order):
+[REMAINING.md](docs/review/2026-12-09-redesign/REMAINING.md).
 
 ## Today pass (8 Dec 2026), carried into the full redesign
 

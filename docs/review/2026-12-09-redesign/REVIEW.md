@@ -150,6 +150,8 @@ All numbers on charts are figures the server already sends; no new number, judge
 
 ## What remains
 
+A fuller list with every open decision, its status and a recommended order: [REMAINING.md](REMAINING.md).
+
 **UI work (not done in this pass)**
 - A sidebar layout for computers (above).
 - Patterns on a computer puts the Patterns / Your journey / Reports switch above the title (as before this pass).
