@@ -6,6 +6,7 @@
 // the server's data.
 import { expect, test, type BrowserContext, type Page, type Request } from "@playwright/test";
 import { execFileSync } from "node:child_process";
+import { sheetHistorySettled } from "./sheet-history";
 
 const HELP_VERSION = "nhs-bloating-2026-11-07";
 type Api = (method: string, url: string, body?: unknown) => Promise<{ status: number; body: any }>;
@@ -132,6 +133,7 @@ test.describe("Today card during an episode (real local backend)", () => {
     await expect(sheet).toBeHidden();
     await expect(card(c)).toContainText("7 / 10");
     expect(samples(c)).toBe("3,7"); // never a duplicate 7
+    await sheetHistorySettled(c.page); // the closed sheet steps the history back; a load sent before that is cancelled
     await c.page.reload();
     await expect(card(c)).toContainText("7 / 10");
   });

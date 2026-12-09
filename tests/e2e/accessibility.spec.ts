@@ -278,6 +278,7 @@ test.describe("200% browser zoom (1280 x 800 window)", () => {
     await expect(mealSave).toBeInViewport();
     await mealSave.click();
     await expect(meal).toBeHidden({ timeout: 20000 });
+    await sheetHistorySettled(page); // the closed sheet steps the history back; a load sent before that is cancelled
     await page.goto(`/day/${today}`);
     const row = page.locator("div, li, article").filter({ hasText: "Zoom lunch" }).filter({ has: page.getByRole("button", { name: "Edit", exact: true }) }).last();
     await row.getByRole("button", { name: "Edit", exact: true }).click();

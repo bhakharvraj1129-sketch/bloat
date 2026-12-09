@@ -8,6 +8,7 @@
 import { expect, test, type BrowserContext, type Page, type Request } from "@playwright/test";
 import { execFileSync } from "node:child_process";
 import { chooseLog } from "./log-chooser";
+import { sheetHistorySettled } from "./sheet-history";
 
 const HELP_VERSION = "nhs-bloating-2026-11-07";
 type Api = (method: string, url: string, body?: unknown, at?: string) => Promise<{ status: number; body: any }>;
@@ -132,6 +133,7 @@ test.describe("Save button on Log bloating (real local backend)", () => {
     await expect(sheet).toBeHidden();
     expect(writes).toBe(0); // the check asked; it did not send the save again
     expect(count(c, "episodes")).toBe(1);
+    await sheetHistorySettled(c.page); // the closed sheet steps the history back; a load sent before that is cancelled
     await c.page.reload();
     await expect(nowCard(c)).toContainText("Ongoing");
     await expect(nowCard(c)).toContainText("5");

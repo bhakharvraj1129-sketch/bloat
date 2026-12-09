@@ -1,4 +1,5 @@
 import { expect, test, type BrowserContext, type Page } from "@playwright/test";
+import { sheetHistorySettled } from "./sheet-history";
 
 // History and editing review (26 Nov 2026). LOCAL stack, synthetic accounts only.
 //
@@ -40,6 +41,7 @@ test("H1: a habit tapped by mistake can be deleted on the day screen, and it bec
   await confirm.getByRole("button", { name: "Delete", exact: true }).click();
   await expect(confirm).toBeHidden({ timeout: 20000 });
   await expect(habits.getByText("Ate quickly")).toHaveCount(0);
+  await sheetHistorySettled(page); // the closed sheet steps the history back; a load sent before that is cancelled
   await page.reload();
   await expect(page.getByRole("heading", { name: "Habits" })).toBeVisible();
   await expect(page.getByText("Ate quickly")).toHaveCount(0);

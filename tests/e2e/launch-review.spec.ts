@@ -1,5 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
 import { chooseLog } from "./log-chooser";
+import { sheetHistorySettled } from "./sheet-history";
 
 test.skip(process.env.BLOAT_TYPED_REVIEW_E2E !== "1", "Runs against the typed-review mock server.");
 
@@ -59,6 +60,7 @@ test("reviews a typed meal, reuses its recipe and keeps the action outcome after
   await bloating.getByRole("button", { name: "Save", exact: true }).click();
   await expect(bloating).toBeHidden();
   const state = await (await page.request.get("/v1/me/state")).json();
+  await sheetHistorySettled(page); // the closed sheet steps the history back; a load sent before that is cancelled
   await page.goto(`/day/${state.today.date}`);
   const diary = await (await page.request.get(`/v1/days/${state.today.date}`)).json();
   expect(diary.meals).toHaveLength(2);

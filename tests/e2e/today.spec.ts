@@ -1,6 +1,7 @@
 import { chooseLog } from "./log-chooser";
 import { expect, test, type BrowserContext, type Locator, type Page } from "@playwright/test";
 import { execFileSync } from "node:child_process";
+import { sheetHistorySettled } from "./sheet-history";
 
 // Today and logging review (26 Nov 2026). LOCAL stack, synthetic accounts only.
 //
@@ -105,6 +106,7 @@ test.describe("T1: every save started on Today says what was saved", () => {
     await expect(act).toBeHidden({ timeout: 20000 });
     await expect(notice(page, "add")).toHaveText("Activity saved.");
     // The message is not shown before the server confirms: reload shows the saved records, no message.
+    await sheetHistorySettled(page); // the closed sheet steps the history back; a load sent before that is cancelled
     await page.reload();
     await expect(page.getByText("toast with butter")).toBeVisible();
   });
@@ -227,6 +229,7 @@ test.describe("T4: a typed time that is empty cannot be sent, and the field says
     await meal.getByRole("button", { name: "Save meal" }).click();
     await expect(meal).toBeHidden({ timeout: 20000 });
 
+    await sheetHistorySettled(page); // the closed sheet steps the history back; a load sent before that is cancelled
     await page.goto(`/day/${c.today}`);
     await page.getByRole("button", { name: "Edit", exact: true }).click();
     const edit = page.getByRole("dialog", { name: "Edit meal" });
@@ -302,6 +305,7 @@ test.describe("Redesign: log button, week strip, theme and Patterns progress", (
     await expect(log).toBeHidden({ timeout: 20000 });
     await expect(notice(page, "bloating")).toHaveText("Bloating saved.");
 
+    await sheetHistorySettled(page); // the closed sheet steps the history back; a load sent before that is cancelled
     await page.goto("/today");
     // The week strip names today for screen readers; today never shows a score.
     const week = page.getByRole("navigation", { name: "This week" });
