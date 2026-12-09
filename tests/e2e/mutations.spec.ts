@@ -837,7 +837,7 @@ const ACTIONS: Action[] = [
       await c.page.getByRole("radiogroup", { name: `Did you have ${c.seed.items[0]}?` }).getByRole("radio", { name: "Had", exact: true }).click();
       await c.page.getByRole("radiogroup", { name: `Did you have ${c.seed.items[1]}?` }).getByRole("radio", { name: "Didn't have" }).click();
     },
-    submit: (c) => c.page.getByRole("button", { name: "Save and next" }),
+    submit: (c) => c.page.getByRole("button", { name: /^(Save and next|Retry)$/ }),
     write: { method: "PUT", path: /\/v1\/meals\/[^/]+\/ingredients$/ },
     changed: async (c) => {
       const m = (await day(c)).meals.find((x: any) => x.dish_text === "Matrix chana masala");

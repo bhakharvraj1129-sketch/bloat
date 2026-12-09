@@ -1,6 +1,17 @@
 # Progress
 
-## Today pass (8 Dec 2026), waiting for the owner's visual review
+## Full redesign (9 Dec 2026)
+
+Working branch `claude/bloat-continuation-9mjd46`; the last app-code commit is `3e7f306` (later commits change only
+review files and notes). One design system on every screen, built on the Today pass: Today, History and the day page,
+Patterns, Your journey and the Weekly report, every logging sheet and edit, the morning review, sign-in and setup, You,
+reports and the public pages, in light, dark and on computers. No rule, threshold, price, safety wording, API or
+database change. Decision record: DECISIONS.md choice 47. Review with before and after pictures from the same diary,
+a video, the checks against the API and what needs your input: [the review](docs/review/2026-12-09-redesign/REVIEW.md).
+Test counts: [TEST_RESULTS.md](TEST_RESULTS.md) (first section). You approved publishing it to the test preview once
+every check passes; the publishing outcome is at the end of the review.
+
+## Today pass (8 Dec 2026), carried into the full redesign
 
 Branch `claude/bloat-today-pass`, final code commit `75e5f91`, local only, **not published**. It starts from the tested
 publishing build `ce9dca4` and keeps the working Save feedback, the publishing branch's History controls and the

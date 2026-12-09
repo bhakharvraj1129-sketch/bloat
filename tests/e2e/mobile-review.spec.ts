@@ -175,7 +175,7 @@ test("Tracking setup and Preferences show saved choices after refresh", async ({
   await first.click();
   await sheet.getByRole("button", { name: "Save", exact: true }).click();
   await expect(sheet).toBeHidden();
-  // A reload sent here, before the closed sheet's history step, was cancelled once (net::ERR_ABORTED, 9 Dec 2026,
+  // A reload sent here, before the closed sheet's history step, was cancelled once (net::ERR_ABORTED, 8 Dec 2026,
   // TEST_RESULTS.md): wait for that step, as the other sheet tests do.
   await sheetHistorySettled(page);
   await page.reload();
