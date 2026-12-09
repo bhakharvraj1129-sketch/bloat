@@ -1,6 +1,13 @@
+// v4.6 (owner's brief of 9 Dec 2026) adds slow breathing, a smaller next meal and a medicine taken.
+// A medicine is a record of what the person did: it is never suggested, and it is left out of every
+// action summary, so no screen or report works out whether a medicine helped.
 export const ACTIONS = {
-  walk: "Walking", rest: "Resting", position: "Changing position", warmth: "Applying warmth", other: "Other", none: "Nothing tried",
+  walk: "Walking", rest: "Resting", position: "Changing position", warmth: "Applying warmth",
+  breathing: "Slow breathing", smaller_meal: "A smaller next meal", medicine: "Took a medicine",
+  other: "Other", none: "Nothing tried",
 } as const;
+export const RECORD_ONLY_ACTIONS: ReadonlySet<string> = new Set(["medicine"]);
+export const MEDICINE_ACTION_NOTE = "Saved in your diary only. Bloat Buddy never suggests a medicine and doesn't work out whether one helped.";
 export const FEELINGS = { better: "Better", same: "About the same", worse: "Worse", not_sure: "Not sure" } as const;
 
 type Timed = { id: string; episode_id: string; zone: string; offset_min: number; precision: "exact" | "approximate"; revision: number };
@@ -13,7 +20,7 @@ export function eligibleFollowups(action: EpisodeAction, followups: ActionFollow
 }
 
 export function actionSummary(actions: EpisodeAction[], followups: ActionFollowup[]) {
-  return Object.keys(ACTIONS).flatMap((kind) => {
+  return Object.keys(ACTIONS).filter((kind) => !RECORD_ONLY_ACTIONS.has(kind)).flatMap((kind) => {
     const records = actions.filter((action) => action.kind === kind);
     let better = 0, same = 0, worse = 0, answered = 0, uncertain = 0, missing = 0, overlap = 0, followupCount = 0;
     for (const action of records) {

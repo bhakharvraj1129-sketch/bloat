@@ -3,7 +3,7 @@
 import { SaveButton } from "@/components/save-button";
 import Link from "next/link";
 import { useRef, useState } from "react";
-import { ACTIONS, FEELINGS, type EpisodeAction, type ActionFollowup, type actionSummary } from "@/lib/domain/action-outcomes";
+import { ACTIONS, FEELINGS, MEDICINE_ACTION_NOTE, RECORD_ONLY_ACTIONS, type EpisodeAction, type ActionFollowup, type actionSummary } from "@/lib/domain/action-outcomes";
 import { useLoad, useSave } from "@/lib/client/hooks";
 import { formatClock, localParts } from "@/lib/time";
 import { Button, Caption, ErrorState, Field, Loading, SaveStatus, inputClass } from "@/components/ui";
@@ -52,9 +52,9 @@ export function EpisodeActions({ episodeId, started, past, zone, units, samples 
             ...samples.map((row, index) => ({ time: row.observed_at, key: `reading-${index}`, text: <>Bloating rating {row.strength}/10</> })),
             ...load.data.actions.map((row) => ({ time: row.tried_at, key: row.id, text: <>
               <strong>{ACTIONS[row.kind]}</strong>{row.duration_minutes ? ` · ${row.duration_minutes} min` : ""}{row.note && <p className="whitespace-pre-wrap break-words">{row.note}</p>}
-              {!load.data!.followups.some((reply) => reply.action_id === row.id) && <Caption>Follow-up pending</Caption>}
+              {!RECORD_ONLY_ACTIONS.has(row.kind) && !load.data!.followups.some((reply) => reply.action_id === row.id) && <Caption>Follow-up pending</Caption>}
               <div className="flex flex-wrap gap-1">
-                <Button variant="quiet" full={false} onClick={() => setEdit({ type: "followup", actionId: row.id })}>Add a follow-up</Button>
+                {!RECORD_ONLY_ACTIONS.has(row.kind) && <Button variant="quiet" full={false} onClick={() => setEdit({ type: "followup", actionId: row.id })}>Add a follow-up</Button>}
                 <Button variant="quiet" full={false} onClick={() => setEdit({ type: "action", record: row })}>Edit action</Button>
                 <Button variant="quiet" full={false} onClick={() => setRemove({ type: "action", id: row.id, revision: row.revision })}>Delete action</Button>
               </div>
@@ -143,6 +143,7 @@ function ActionEditor({ edit, path, zone, past, started, done, cancel }: {
       <Field label="What did you try?"><select className={inputClass} value={kind} onChange={(event) => setKind(event.target.value as keyof typeof ACTIONS)} required>
         <option value="">Choose an action</option>{Object.entries(ACTIONS).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
       </select></Field>
+      {kind === "medicine" && <Caption>{MEDICINE_ACTION_NOTE}</Caption>}
       <Field label="Duration in minutes (optional)"><input className={inputClass} type="number" min={1} max={1440} value={duration} onChange={(event) => setDuration(event.target.value)} /></Field>
       <Field label="Notes (optional)"><textarea className={inputClass} maxLength={500} value={note} onChange={(event) => setNote(event.target.value)} /></Field>
     </> : <>

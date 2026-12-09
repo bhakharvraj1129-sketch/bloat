@@ -28,3 +28,17 @@ describe("period tracking visibility", () => {
     }
   });
 });
+
+describe("relief actions", () => {
+  it("a medicine is never part of an action summary, even with follow-ups", async () => {
+    const { actionSummary } = await import("@/lib/domain/action-outcomes");
+    const base = { episode_id: "e", zone: "UTC", offset_min: 0, precision: "exact" as const, revision: 1, duration_minutes: null, note: null };
+    const actions = [
+      { ...base, id: "a1", kind: "medicine" as const, tried_at: "2026-11-01T10:00:00Z" },
+      { ...base, id: "a2", kind: "breathing" as const, tried_at: "2026-11-02T10:00:00Z", episode_id: "f" },
+    ];
+    const followups = [{ ...base, id: "f1", action_id: "a1", checked_at: "2026-11-01T11:00:00Z", feeling: "better" as const, rating: null }];
+    const kinds = actionSummary(actions, followups).map((g) => g.kind);
+    expect(kinds).toEqual(["breathing"]);
+  });
+});

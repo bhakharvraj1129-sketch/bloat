@@ -1,7 +1,7 @@
 import { execFileSync } from "node:child_process";
 import { randomUUID } from "node:crypto";
 import { describe, expect, it } from "vitest";
-import { addDays, asUser, at, call, logDay, newUser, NY, onboarded, onboardingBody, proUser, webhook, type User } from "./helpers";
+import { addDays, asUser, at, call, exact, logDay, newUser, NY, onboarded, onboardingBody, proUser, webhook, type User } from "./helpers";
 
 // v4.6 amendment, P1 (owner's brief of 9 Dec 2026): the optional daily check (DC-01 to DC-03) adds
 // only what no habit tap or food group already records: hours of sleep, mood and energy. It is Pro,
@@ -153,5 +153,31 @@ describe("period tracking is a choice, never offered with the answer Man (PROFIL
     const rep = await call(u, "POST", "/v1/reports", { kind: "doctor", from: "2026-11-01", to: "2026-11-03" }, { now });
     expect(rep.status, JSON.stringify(rep.body)).toBe(201);
     expect(JSON.stringify(rep.body.snapshot.summary.context)).not.toContain("Periods logged");
+  });
+});
+
+describe("relief actions (v4.6): slow breathing, a smaller next meal, and a medicine as a record only", () => {
+  it("saves the new kinds; a medicine takes no follow-up and is left out of every summary", async () => {
+    const u = await onboarded();
+    const when = "2026-11-28T18:00:00.000Z";
+    const ep = await call(u, "POST", "/v1/episodes", { strength: 5, started: exact("2026-11-28", "11:00") }, { now: when });
+    expect(ep.status).toBe(201);
+    const path = `/v1/episodes/${ep.body.episode.id}/actions`;
+    const ids: Record<string, string> = {};
+    for (const [kind, time] of [["breathing", "11:10"], ["smaller_meal", "11:20"], ["medicine", "11:30"]] as const) {
+      const r = await call(u, "POST", path, { type: "action", kind, at: exact("2026-11-28", time) }, { now: when });
+      expect(r.status, JSON.stringify(r.body)).toBe(201);
+      ids[kind] = r.body.id;
+    }
+    const refused = await call(u, "POST", path, { type: "followup", action_id: ids.medicine, feeling: "better", at: { mode: "now" } }, { now: when });
+    expect(refused.status).toBe(422);
+    expect(refused.body.error.code).toBe("RECORD_ONLY");
+    expect((await call(u, "POST", path, { type: "followup", action_id: ids.breathing, feeling: "better", at: { mode: "now" } }, { now: when })).status).toBe(201);
+    const read = await call(u, "GET", path, undefined, { now: when });
+    expect(read.body.actions.map((a: { kind: string }) => a.kind)).toEqual(["breathing", "smaller_meal", "medicine"]);
+    const patterns = await call(u, "GET", "/v1/insights/action-outcomes", undefined, { now: when });
+    const kinds = patterns.body.groups.map((g: { kind: string }) => g.kind);
+    expect(kinds).toContain("breathing");
+    expect(kinds).not.toContain("medicine");
   });
 });

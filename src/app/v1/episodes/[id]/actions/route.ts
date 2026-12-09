@@ -1,6 +1,6 @@
 import { randomUUID } from "node:crypto";
 import { z } from "zod";
-import { ACTIONS, FEELINGS, actionSummary, type EpisodeAction, type ActionFollowup } from "@/lib/domain/action-outcomes";
+import { ACTIONS, FEELINGS, RECORD_ONLY_ACTIONS, actionSummary, type EpisodeAction, type ActionFollowup } from "@/lib/domain/action-outcomes";
 import { getEpisode } from "@/server/episodes";
 import { ApiError, notFound, ok, route, type Ctx } from "@/server/http";
 import { ifMatch, timeInput } from "@/server/schemas";
@@ -75,6 +75,8 @@ async function write(ctx: Ctx<Input>, editing: boolean) {
   const time = body.at ? resolveTime(body.at, await loadUser(ctx.db, ctx.userId, ctx.now), ctx.now) : null;
   const action = body.type === "followup" ? actions.find((row) => row.id === body.action_id) : null;
   if (body.type === "followup" && !action) notFound("Action");
+  // A medicine is a record only: no "how did you feel afterward" is asked or stored for it.
+  if (!editing && action && RECORD_ONLY_ACTIONS.has(action.kind)) throw new ApiError(422, "RECORD_ONLY", "A medicine is kept as a record only, without a follow-up.");
   if (current && "action_id" in current && current.action_id !== action?.id) throw new ApiError(422, "VALIDATION", "A follow-up stays with the action it was recorded for.");
   const iso = time?.iso ?? (current && ("tried_at" in current ? current.tried_at : current.checked_at));
   if (!iso) throw new ApiError(422, "VALIDATION", "Choose a time.");
