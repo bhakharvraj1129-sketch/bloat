@@ -2,12 +2,13 @@
 
 import { useId, useRef, useState } from "react";
 import * as m from "motion/react-m";
-import { Area, Bar, CartesianGrid, Cell, ComposedChart, Line, Rectangle, ResponsiveContainer, XAxis, YAxis } from "recharts";
+import { Area, Bar, CartesianGrid, ComposedChart, Line, Rectangle, ResponsiveContainer, XAxis, YAxis } from "recharts";
 import { SelectionPills } from "@/components/selection-pills";
 import { SELECTION_SPRING } from "@/lib/motion";
 import { useReduceMotion } from "@/lib/client/motion-pref";
 import { ChartColumn, ChevronLeft, ChevronRight, TrendingUp } from "lucide-react";
 import { addDays, diffDays, formatDate } from "@/lib/time";
+import { scoreFill, scoreOutline } from "@/components/chart-kit";
 
 type DiaryDay = { date: string; score: number | null; status: string };
 type Props = { days: DiaryDay[]; today: string; end: string; firstAvailable: string; range: number; selected: string; select: (date: string) => void; setRange: (range: number) => void; goToRange: (end: string) => void; dateFormat: "MM/DD" | "DD/MM" };
@@ -74,7 +75,7 @@ export function TrendDiary({ days, today, end, firstAvailable, range, selected, 
       <m.div className="diary-trend-canvas" key={`${view}-${range}-${end}`}
         initial={reduced ? false : { opacity: 0, y: 5 }} animate={{ opacity: 1, y: 0 }} transition={reduced ? { duration: 0 } : SELECTION_SPRING}>
         <ResponsiveContainer width="100%" height="100%">
-          <ComposedChart accessibilityLayer={false} data={chart} margin={{ left: 0, right: 16, top: 15, bottom: 10 }}
+          <ComposedChart accessibilityLayer={false} data={chart} margin={{ left: 0, right: 16, top: 20, bottom: 10 }}
             barCategoryGap="35%">
             <defs><linearGradient id={gradient} x1="0" y1="0" x2="0" y2="1">
               <stop offset="0%" stopColor="var(--diary-plot-accent)" stopOpacity={.32} />
@@ -96,11 +97,22 @@ export function TrendDiary({ days, today, end, firstAvailable, range, selected, 
                   : <g key={payload?.date ?? dotIndex} />} activeDot={false} />
             </> : <Bar xAxisId="days" dataKey="score" maxBarSize={27} radius={[5, 5, 0, 0]}
               isAnimationActive={!reduced} animationDuration={250} minPointSize={value => value === 0 ? 3 : 0}
-              shape={props => typeof props.payload?.score === "number"
-                ? <Rectangle {...props} data-day-bar={props.payload.date} data-value={props.payload.score} />
-                : <g />}>
-              {chart.map((day, i) => <Cell key={day.date} fill="var(--diary-plot-accent)" opacity={i === index ? 1 : .53} />)}
-            </Bar>}
+              shape={props => {
+                // Full redesign (9 Dec 2026), chart rules: each bar is in the score ramp with its number printed
+                // above it (7 and 14 days; at 30 days the chosen day's number, and the table has them all). Light
+                // steps keep their control-colour outline; the chosen day gets an ink outline. No score is a gap.
+                const score = props.payload?.score;
+                if (typeof score !== "number") return <g />;
+                const picked = props.payload.date === current.date;
+                const outline = scoreOutline(score);
+                const cx = Number(props.x) + Number(props.width) / 2;
+                return <g>
+                  <Rectangle {...props} fill={scoreFill(score)} stroke={picked ? "var(--ink)" : outline === "none" ? "none" : outline}
+                    strokeWidth={picked ? 1.75 : 1} data-day-bar={props.payload.date} data-value={score} />
+                  {(range <= 14 || picked) && <text x={cx} y={Number(props.y) - 5} textAnchor="middle" fill="var(--ink)" fontSize={11.5}
+                    fontWeight={picked ? 750 : 600} className="tabular" aria-hidden>{score}</text>}
+                </g>;
+              }} />}
           </ComposedChart>
         </ResponsiveContainer>
       </m.div>

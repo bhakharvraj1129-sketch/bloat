@@ -1,7 +1,7 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
-import { Bar, BarChart, CartesianGrid, Cell, LabelList, Line, LineChart, ReferenceArea, ReferenceDot, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
+import { Bar, BarChart, CartesianGrid, Cell, LabelList, Line, LineChart, ReferenceArea, ReferenceDot, ReferenceLine, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import { LazyMotion, domAnimation, m } from "motion/react";
 import { useReduceMotion } from "@/lib/client/motion-pref";
 import { ChevronLeft, ChevronRight, Clock } from "lucide-react";
@@ -167,16 +167,22 @@ function SelectedMark({ d }: { d: DayRow }) {
 const WEEKDAYS = ["M", "T", "W", "T", "F", "S", "S"];
 
 /** A month at a glance: each day coloured by its Bloat Score, with the number printed. Tap a day to open it. */
-export function MonthCalendar({ days, today, dateFormat, context, bare = false }: { days: DayRow[]; today: string; dateFormat: "MM/DD" | "DD/MM"; context: Array<{ from: string; to: string; kind: string }>; bare?: boolean }) {
+/** `onPick`: History's own selection. A day then opens in place (the link still works with a modifier key or a new tab). */
+export function MonthCalendar({ days, today, dateFormat, context, bare = false, onPick, picked }: { days: DayRow[]; today: string; dateFormat: "MM/DD" | "DD/MM"; context: Array<{ from: string; to: string; kind: string }>; bare?: boolean; onPick?: (date: string) => void; picked?: string }) {
   const byDate = new Map(days.map((d) => [d.date, d]));
   const months = [...new Set(days.map((d) => d.date.slice(0, 7)))].sort();
   if (!months.includes(today.slice(0, 7))) months.push(today.slice(0, 7));
   const [at, setAt] = useState(() => {
     const month = typeof window === "undefined" ? null : new URLSearchParams(window.location.search).get("month");
-    return month && months.includes(month) ? months.indexOf(month) : months.length - 1;
+    const pickedMonth = picked?.slice(0, 7);
+    return month && months.includes(month) ? months.indexOf(month) : pickedMonth && months.includes(pickedMonth) ? months.indexOf(pickedMonth) : months.length - 1;
   });
-  const [selectedDate, setSelectedDate] = useState(() => typeof window === "undefined" ? null : new URLSearchParams(window.location.search).get("date"));
+  const [chosen, setSelectedDate] = useState(() => typeof window === "undefined" ? null : new URLSearchParams(window.location.search).get("date"));
+  const selectedDate = picked ?? chosen;
   const openDay = (date: string) => { setSelectedDate(date); keepHistoryChoice("date", date); };
+  const navigate = (date: string) => (event: { preventDefault: () => void }) => {
+    if (onPick) { event.preventDefault(); onPick(date); } else openDay(date);
+  };
   const selectMonth = (index: number) => {
     setAt(index);
     keepHistoryChoice("month", months[index]!);
@@ -223,7 +229,7 @@ export function MonthCalendar({ days, today, dateFormat, context, bare = false }
             : { background: "var(--surface)", borderColor: scoreFill(v) === "var(--score-mild)" ? "var(--control)" : scoreFill(v), borderStyle: d.status === "LATE" ? "solid" as const : "dashed" as const, color: "var(--ink)" };
           return (
             <li key={date}>
-              <Link href={`/day/${date}`} onNavigate={() => openDay(date)} data-press title={`${formatDate(date, dateFormat)}: ${dayText(d)}`} aria-label={`${formatDate(date, dateFormat)}: ${dayText(d)}${d.status !== "CONFIRMED" && d.status !== "PROVISIONAL" && !unknown ? `, ${STATUS[d.status].toLowerCase()}` : ""}${inContext(date) ? ", context logged" : ""}`}
+              <Link href={`/day/${date}`} onNavigate={navigate(date)} aria-current={date === selectedDate ? "date" : undefined} data-press title={`${formatDate(date, dateFormat)}: ${dayText(d)}`} aria-label={`${formatDate(date, dateFormat)}: ${dayText(d)}${d.status !== "CONFIRMED" && d.status !== "PROVISIONAL" && !unknown ? `, ${STATUS[d.status].toLowerCase()}` : ""}${inContext(date) ? ", context logged" : ""}`}
                 className={cx("relative flex aspect-square flex-col items-center justify-center rounded-sm border-2 no-underline transition-[outline-color] hover:outline-2 hover:outline-offset-1 hover:outline-ink", (date === today || date === selectedDate) && "outline-2 outline-offset-1 outline-brand")}
                 style={style}>
                 <span className="absolute left-1 top-0.5 text-[0.625rem] leading-none opacity-80">{n}</span>
@@ -243,7 +249,7 @@ export function MonthCalendar({ days, today, dateFormat, context, bare = false }
           const unknown = d.status === "UNKNOWN" || v === null;
           return (
             <li key={date} className="border-b border-line last:border-0">
-              <Link href={`/day/${date}`} onNavigate={() => openDay(date)} className="flex min-h-11 flex-wrap items-center gap-x-2 gap-y-0.5 py-1.5 text-ink no-underline">
+              <Link href={`/day/${date}`} onNavigate={navigate(date)} aria-current={date === selectedDate ? "date" : undefined} className="flex min-h-11 flex-wrap items-center gap-x-2 gap-y-0.5 py-1.5 text-ink no-underline">
                 <span className="font-semibold">{formatDate(date, dateFormat)}{date === today ? " · today" : ""}</span>
                 <span className="text-sm">{unknown ? "No score" : `${d.score !== null ? "Score" : "Highest"} ${v}`}{d.status !== "CONFIRMED" ? ` · ${STATUS[d.status].toLowerCase()}` : ""}{inContext(date) ? " · context logged" : ""}</span>
               </Link>
@@ -375,7 +381,8 @@ export function HourChart({ hours }: { hours: number[] }) {
 }
 
 /** Weekly average Bloat Score as a line. A week without scores is a real gap (the line stops), marked "?", never a zero. */
-export function TrendLine({ points }: { points: Array<{ label: string; value: number | null; days?: number }> }) {
+/** `usual`: the server's "your usual" score, drawn as a dashed level line with its name and number (prototype D43). */
+export function TrendLine({ points, usual = null }: { points: Array<{ label: string; value: number | null; days?: number }>; usual?: number | null }) {
   const motion = useChartMotion();
   const known = points.filter((p) => p.value !== null);
   if (known.length < 2) return <Caption>A trend line appears once two weeks have scored days.</Caption>;
@@ -386,7 +393,7 @@ export function TrendLine({ points }: { points: Array<{ label: string; value: nu
   const ticks = data.filter((d) => (data.length - 1 - d.i) % step === 0).map((d) => d.i);
   return (
     <div className="flex flex-col gap-2">
-      <div role="img" aria-label={`Weekly average Bloat Score: ${known.map((p) => `${p.label} ${p.value!.toFixed(1)}`).join(", ")}.`} className="h-[160px] w-full">
+      <div role="img" aria-label={`Weekly average Bloat Score: ${known.map((p) => `${p.label} ${p.value!.toFixed(1)}`).join(", ")}.${usual !== null ? ` Your usual: ${usual}.` : ""}`} className="h-[180px] w-full">
         <ResponsiveContainer width="100%" height="100%">
           <LineChart data={data} margin={{ top: 16, right: 28, left: 0, bottom: 0 }} accessibilityLayer={false}>
             <CartesianGrid vertical={false} stroke="var(--line)" />
@@ -394,14 +401,16 @@ export function TrendLine({ points }: { points: Array<{ label: string; value: nu
             <XAxis dataKey="i" tickLine={false} axisLine={{ stroke: "var(--line)" }} ticks={ticks} interval="preserveStartEnd" minTickGap={8} tick={AXIS_TICK} tickFormatter={(i: number) => data[i]?.label ?? ""} />
             <Tooltip cursor={{ stroke: "var(--control)", strokeWidth: 1 }} isAnimationActive={false}
               content={({ active, payload }) => { const p = active ? (payload?.[0]?.payload as (typeof data)[number] | undefined) : undefined; return p ? <TipCard title={`Week of ${p.label}`} rows={[{ value: p.value === null ? "–" : p.value.toFixed(1), label: p.value === null ? "no scored days" : `average${p.days ? ` · ${p.days} ${p.days === 1 ? "day" : "days"}` : ""}`, mark: "var(--brand)" }]} /> : null; }} />
+            {usual !== null && <ReferenceLine y={usual} stroke="var(--ink-muted)" strokeDasharray="4 4" strokeWidth={1.25} ifOverflow="extendDomain"
+              label={{ value: `Your usual ${usual}`, position: "insideTopLeft", offset: 6, fill: "var(--ink-muted)", fontSize: 11, fontWeight: 600 }} />}
             {data.filter((d) => d.value === null).map((d) => <ReferenceDot key={`gap-${d.i}`} x={d.i} y={0} r={0} ifOverflow="visible" label={{ value: "?", position: "top", offset: 6, fill: "var(--ink-muted)", fontSize: 12 }} />)}
-            <Line type="linear" dataKey="value" stroke="var(--brand)" strokeWidth={2} connectNulls={false}
-              dot={{ r: 4, fill: "var(--brand)", stroke: "var(--surface)", strokeWidth: 2 }} activeDot={{ r: 5, fill: "var(--brand)", stroke: "var(--surface)", strokeWidth: 2 }}
+            <Line type="linear" dataKey="value" stroke="var(--brand)" strokeWidth={2.5} strokeLinecap="round" connectNulls={false}
+              dot={{ r: 4.5, fill: "var(--brand)", stroke: "var(--surface)", strokeWidth: 2 }} activeDot={{ r: 5, fill: "var(--brand)", stroke: "var(--surface)", strokeWidth: 2 }}
               label={(p: { x?: number | string; y?: number | string; index?: number }) => p.index === last.i ? <text x={Number(p.x ?? 0) + 8} y={Number(p.y ?? 0) + 4} fontSize={12} fontWeight={700} fill="var(--ink)">{last.value!.toFixed(1)}</text> : <g />} {...motion} />
           </LineChart>
         </ResponsiveContainer>
       </div>
-      {data.some((d) => d.value === null) && <Caption>?: a week with no scored days. The line stops there instead of guessing (it is never 0).</Caption>}
+      {(data.some((d) => d.value === null) || usual !== null) && <Caption>{data.some((d) => d.value === null) ? "?: a week with no scored days. The line stops there instead of guessing (it is never 0). " : ""}{usual !== null ? "Dashed line: your usual daily score." : ""}</Caption>}
       <TableView caption="Weekly average Bloat Score" head={["Week of", "Average", "Days"]} rows={data.map((d) => [d.label, d.value === null ? "No scored days" : d.value.toFixed(1), d.days ?? "–"])} />
     </div>
   );
@@ -413,7 +422,7 @@ export function TrendLine({ points }: { points: Array<{ label: string; value: nu
  * How finished days ended, as a doughnut: confirmed, late review, and no score yet. The three groups are
  * the server's own counts: they do not overlap and together make every finished day of the stated period.
  * "No score yet" covers days not confirmed, days that need a check and days with nothing logged, so it is
- * never called "not logged". Percentages show only from 10 days up; with no finished day there is no ring.
+ * never called "not logged". Each count is shown "of" the total (no percentages); with no finished day there is no ring.
  */
 export function CoverageDonut({ confirmed, late, days, period, label = "Your finished days" }: { confirmed: number; late: number; days: number; period: string | null; label?: string }) {
   const reduce = useReduceMotion();
@@ -426,10 +435,10 @@ export function CoverageDonut({ confirmed, late, days, period, label = "Your fin
     { key: "late", label: "Late review", note: "", value: late, fill: "var(--brand-tint)", stroke: "var(--brand)", dash: undefined },
     { key: "none", label: "No score yet", note: "not confirmed, needs a check, or nothing logged", value: none, fill: "var(--surface)", stroke: "var(--control)", dash: "3 2.5" },
   ];
-  const R = 46, r = 30, C = 60, GAP = parts.filter((p) => p.value > 0).length > 1 ? 0.035 : 0; // radians of space between slices
-  // Percentages are a presentation choice: shown from 10 days up, rounded so the three always add up to 100.
-  const shares = sharesOf100(parts.map((p) => p.value), days);
-  const pct = (i: number) => (days >= 10 ? ` · ${shares[i]}%` : "");
+  // Full redesign (9 Dec 2026), after the Marmo UI donut (MIT, ideas only; SOURCES.md): a thinner ring, a 2 px
+  // surface gap between slices, the total in the centre, and legend rows that give each count "of" the total.
+  // No percentage is shown: the server gives counts, and a count of days reads plainly.
+  const R = 46, r = 35, C = 60, GAP = parts.filter((p) => p.value > 0).length > 1 ? 2 / R : 0; // radians of space between slices
   let a0 = -Math.PI / 2;
   const arcs = parts.filter((p) => p.value > 0).map((p) => {
     const sweep = (p.value / days) * Math.PI * 2;
@@ -442,20 +451,21 @@ export function CoverageDonut({ confirmed, late, days, period, label = "Your fin
   });
   return (
     <LazyMotion features={domAnimation} strict>
-      <div className="flex flex-wrap items-center gap-x-6 gap-y-3">
+      <div className="donut-wrap flex flex-wrap items-center gap-x-6 gap-y-3">
         <m.svg width={120} height={120} viewBox="0 0 120 120" role="img" aria-label={`${label}${period ? `, ${period}` : ""}: ${days} days. ${parts.map((p) => `${p.label} ${p.value}`).join(", ")}.`}
           initial={reduce ? false : { opacity: 0, scale: 0.96 }} animate={{ opacity: 1, scale: 1 }} transition={{ duration: reduce ? 0 : DUR.fast, ease: EASE_OUT }} className="shrink-0">
           {arcs.map((a) => <path key={a.key} d={a.d} fillRule="evenodd" fill={a.fill} stroke={a.stroke} strokeWidth={a.key === "confirmed" ? 0 : 1.25} strokeDasharray={a.dash} />)}
           <text x={C} y={C + 2} textAnchor="middle" className="font-display" fontSize={22} fontWeight={800} fill="var(--ink)">{days}</text>
           <text x={C} y={C + 17} textAnchor="middle" fontSize={10} fill="var(--ink-muted)">days</text>
         </m.svg>
-        <div className="flex min-w-0 flex-col gap-2">
+        <div className="flex min-w-0 grow basis-48 flex-col gap-2">
           {period && <p className="t-caption">{period}</p>}
-          <ul className="m-0 flex list-none flex-col gap-1.5 p-0 text-sm">
-            {parts.map((p, i) => (
+          <ul className="donut-legend m-0 flex list-none flex-col p-0 text-sm">
+            {parts.map((p) => (
               <li key={p.key} className="flex items-start gap-2">
                 <span aria-hidden className="mt-[3px] h-3 w-3 shrink-0 rounded-[3px] border" style={{ background: p.fill, borderColor: p.stroke, borderStyle: p.dash ? "dashed" : "solid" }} />
-                <span className="text-ink"><strong className="font-semibold tabular">{p.value}</strong> {p.label.toLowerCase()}{pct(i)}{p.note && <span className="block text-xs text-ink-muted">{p.note}</span>}</span>
+                <span className="min-w-0 grow text-ink">{p.label}{p.note && <span className="block text-xs text-ink-muted">{p.note}</span>}</span>
+                <span className="shrink-0 text-ink-muted tabular"><strong className="font-semibold text-ink">{p.value}</strong> of {days}</span>
               </li>
             ))}
           </ul>

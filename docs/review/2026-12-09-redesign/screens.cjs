@@ -122,10 +122,15 @@ async function settle(page) {
 }
 async function shot(page, dir, name, { full = false } = {}) {
   fs.mkdirSync(dir, { recursive: true });
+  // A full-page capture would draw the fixed bottom bar where the phone's screen ended (mid-page); for those, the bar
+  // is pinned to the foot of the page instead. Captures of one screen ("-fold") show it where a person sees it.
+  const pin = full ? await page.addStyleTag({ content: "html{position:relative} .diary-tab-bar{position:absolute !important}" }) : null;
   await page.screenshot({ path: path.join(dir, `${name}.png`), fullPage: full });
+  if (pin) await pin.evaluate((el) => el.remove());
   console.log("shot", path.relative(out, path.join(dir, name)));
 }
 async function visit(page, dir, name, url, opts = {}) {
+  if (process.env.ONLY && !new RegExp(process.env.ONLY).test(name)) return; // ONLY="05|06": shoot just those
   await page.goto(url); await settle(page);
   if (opts.before) await opts.before(page).catch((e) => console.log("note:", name, "action not available:", e.message.split("\n")[0].slice(0, 90)));
   await shot(page, dir, name, opts);

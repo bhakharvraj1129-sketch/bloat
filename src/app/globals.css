@@ -162,7 +162,7 @@ button:not(:disabled), a[data-press], [data-press] {
   transition-property: color, background-color, border-color, opacity, scale;
   transition-duration: var(--dur-fast); transition-timing-function: var(--ease-out);
 }
-button:not(:disabled):active, a[data-press]:active, [data-press]:active { scale: 0.96; }
+button:not(:disabled):active, a[data-press]:active, [data-press]:active { scale: 0.97; } /* CLAUDE.md: 0.97 (was 0.96 until the full redesign, 9 Dec 2026) */
 
 /* Share the short entrance between the drawer and its backdrop. */
 [data-vaul-drawer], [data-vaul-overlay] {
@@ -525,9 +525,10 @@ details[open]::details-content { block-size: auto; }
 .comparison-control { font-weight: 650; }
 .diary-trend-plot:focus-visible, .comparison-page :is(button, a, input, select, summary):focus-visible { outline: 2px solid var(--brand-text); outline-offset: 2px; }
 .diary-range-controls { display: flex; align-items: center; max-width: 100%; }
-.diary-range-controls button { display: grid; width: 44px; min-height: 44px; place-items: center; }
-.diary-range-controls button:disabled { opacity: .38; }
-@media (max-width: 380px) { .diary-range-controls button { width: 44px; } }
+/* Only the two arrows are 44 px squares; the range buttons between them keep their own width (they were squeezed to
+   44 px each, so "14 days30 days" ran together; fixed in the full redesign, 9 Dec 2026). */
+.diary-range-controls > button { display: grid; width: 44px; min-height: 44px; place-items: center; }
+.diary-range-controls > button:disabled { opacity: .38; }
 .diary-greeting { color: var(--ink-muted); font-size: .86rem; font-weight: 630; overflow-wrap: anywhere; }
 .diary-week-nav { display: grid; grid-template-columns: 2.75rem minmax(0, 1fr) 2.75rem; min-width: 0; align-items: center; } /* rem: the arrows' columns grow with larger text, so the date never covers them */
 .diary-week-nav > :first-child { grid-area: 1 / 1; }
@@ -713,3 +714,39 @@ html:has(.diary-tab-bar) { scroll-padding-bottom: calc(6.25rem + env(safe-area-i
 .today-now { align-items: flex-start; }
 .today-now-facts { text-align: left; font-variant-numeric: tabular-nums; }
 .today-support { font-variant-numeric: tabular-nums; }
+
+/* History (full redesign): figures, the NHS note, one switch for Chart / Calendar / List, then the chosen day. */
+.history-stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 6.5rem), 1fr)); gap: .625rem; }
+@container (max-width: 20rem) { .history-stats { grid-template-columns: minmax(0, 1fr); } }
+.history-stats > * { padding: .875rem; }
+.history-views { display: flex; }
+.history-view-pills { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); width: 100%; max-width: 26rem; }
+.history-view-card { display: flex; flex-direction: column; gap: .75rem; }
+.history-list { display: flex; flex-direction: column; margin: 0; padding: 0; list-style: none; }
+.history-list li + li { border-top: 1px solid var(--line); }
+.history-list button { display: flex; width: 100%; min-height: 3.5rem; align-items: center; gap: .75rem; padding: .5rem .375rem; border-radius: var(--radius-sm); text-align: left; color: var(--ink); }
+.history-list button:hover { background: var(--subtle); }
+.history-list button[aria-current="date"] { background: var(--brand-tint); box-shadow: inset 3px 0 var(--brand); }
+.history-list-text { display: flex; min-width: 0; flex: 1 1 auto; flex-direction: column; overflow-wrap: anywhere; }
+.history-list-counts { flex: none; text-align: right; }
+@container (max-width: 22rem) { .history-list button { flex-wrap: wrap; } .history-list-counts { flex-basis: 100%; padding-left: 3rem; text-align: left; } }
+.history-view-card { container-type: inline-size; }
+.history-selected { scroll-margin-top: 1rem; }
+.history-day { display: flex; flex-direction: column; gap: .75rem; padding: 1rem clamp(.875rem, 4vw, 1.25rem); border: 1px solid var(--line); border-radius: var(--radius-lg); background: var(--surface); box-shadow: var(--sh-card); }
+.history-day-head { display: grid; grid-template-columns: 2.75rem minmax(0, 1fr) 2.75rem; align-items: center; gap: .25rem; }
+.history-day-head h2 { text-align: center; overflow-wrap: anywhere; }
+.history-day-head h2:focus { outline: none; }
+.history-day-step { display: grid; width: 2.75rem; min-height: 2.75rem; place-items: center; border-radius: 50%; color: var(--ink); }
+.history-day-step:hover:not(:disabled) { background: var(--subtle); }
+.history-day-step:disabled { opacity: .35; }
+.history-day-summary { display: flex; min-width: 0; flex-wrap: wrap; align-items: center; gap: .5rem .875rem; padding: .75rem; border-radius: var(--radius-md); background: var(--subtle); }
+.history-day-summary > .min-w-0 { flex: 1 1 12rem; }
+.history-day-score { font-weight: 650; color: var(--ink); }
+.history-day-score b { font-family: var(--font-display); font-size: 1.375rem; }
+
+/* Patterns, Your journey, Reports: one segmented track (full redesign). */
+.insight-track { padding: .1875rem; border: 1px solid var(--line); border-radius: .875rem; background: var(--subtle); }
+.insight-track .insight-underline { inset: 0; bottom: 0; height: auto; z-index: -1; border-radius: inherit; background: var(--surface); border: 1px solid var(--line); box-shadow: var(--sh-card); }
+/* The coverage doughnut's legend: one row per group, the count "of" the total at the end (Marmo UI idea). */
+.donut-legend li { padding-block: .4375rem; }
+.donut-legend li + li { border-top: 1px solid var(--line); }

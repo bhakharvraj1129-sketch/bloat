@@ -21,7 +21,7 @@ export function SelectionPills<T extends string | number>({ label, scope, value,
       event.currentTarget.querySelectorAll("button")[next]?.focus();
     }}>
       {choices.map(choice => <m.button data-motion-press type="button" key={choice.value} aria-pressed={value === choice.value}
-        whileTap={reduced ? undefined : { scale: .96 }} transition={SELECTION_SPRING} onClick={() => select(choice.value)}>
+        whileTap={reduced ? undefined : { scale: .97 }} transition={SELECTION_SPRING} onClick={() => select(choice.value)}>
         {value === choice.value && <m.span aria-hidden="true" className="selection-marker"
           layoutId={reduced ? undefined : "selection"} transition={SELECTION_SPRING} />}
         {choice.icon}<span>{choice.label}</span>

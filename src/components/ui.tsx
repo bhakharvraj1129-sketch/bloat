@@ -33,7 +33,7 @@ export function Button({ variant = "primary", size = "md", full = true, busy, cl
   const reduced = useReduceMotion();
   const working = busy ?? (rest["aria-busy"] === true || (typeof children === "string" && /^(Saving|Checking|Signing|Deleting|Sending|Loading|Creating|Opening|Keeping).*…$/.test(children)));
   return (
-    <m.button data-motion-press {...(rest as Pick<React.ComponentProps<typeof m.button>, keyof typeof rest>)} type={type} whileTap={rest.disabled || reduced ? undefined : { scale: .96 }} transition={SELECTION_SPRING} aria-busy={working || rest["aria-busy"] || undefined}
+    <m.button data-motion-press {...(rest as Pick<React.ComponentProps<typeof m.button>, keyof typeof rest>)} type={type} whileTap={rest.disabled || reduced ? undefined : { scale: .97 }} transition={SELECTION_SPRING} aria-busy={working || rest["aria-busy"] || undefined}
       className={cx(buttonBase, "app-button select-none", size === "lg" ? "min-h-14 text-[1.03rem]" : "min-h-12", full && "w-full", buttonTone[variant], className)}>
       {working && <LoaderCircle size={17} strokeWidth={2.2} className="shrink-0 animate-spin" aria-hidden />}
       {children}
@@ -68,7 +68,7 @@ type ChipProps = { selected?: boolean; onClick?: () => void; children: ReactNode
 export function Chip({ selected = false, onClick, children, tone = "brand", disabled, role = "checkbox", title }: ChipProps) {
   const reduced = useReduceMotion();
   return (
-    <m.button data-motion-press whileTap={disabled || reduced ? undefined : { scale: .96 }} transition={SELECTION_SPRING}
+    <m.button data-motion-press whileTap={disabled || reduced ? undefined : { scale: .97 }} transition={SELECTION_SPRING}
       type="button" role={role} aria-checked={selected} disabled={disabled} onClick={onClick} title={title}
       className={cx(
         // Design v3: a single choice is a tile that fills when chosen; a multiple choice is a pill that tints.

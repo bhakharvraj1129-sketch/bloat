@@ -65,7 +65,8 @@ export function Journey() {
                 </div>}>
                   <div className="journey-chart flex flex-col gap-1">
                     <p className="t-body-strong">Weekly average Bloat Score</p>
-                    <TrendLine points={d.since.trend.map((w) => ({ label: formatDate(w.week_start, d.date_format, false), value: w.value, days: w.days }))} />
+                    <TrendLine points={d.since.trend.map((w) => ({ label: formatDate(w.week_start, d.date_format, false), value: w.value, days: w.days }))}
+                      usual={d.your_usual.available ? d.your_usual.usual : null} />
                   </div>
                   <div className="journey-chart flex flex-col gap-1.5">
                     <p className="t-body-strong">How your finished days ended</p>

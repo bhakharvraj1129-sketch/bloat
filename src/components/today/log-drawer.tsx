@@ -66,7 +66,7 @@ export function LogDrawer({ kind, date, close }: { kind: LogKind; date: string |
           {options.map(([cat, label, next], index) => <m.button data-motion-press key={label} type="button" onClick={() => setStep(next)}
             initial={reduced ? false : { y: 12, opacity: 0 }} animate={{ y: 0, opacity: 1 }}
             transition={{ ...SELECTION_SPRING, delay: reduced ? 0 : index * .035 }}
-            whileTap={reduced ? undefined : { scale: .96 }}
+            whileTap={reduced ? undefined : { scale: .97 }}
             className="flex min-h-16 min-w-0 select-none items-center gap-2 rounded-md border border-line bg-subtle p-3 text-left font-semibold text-ink hover:border-control hover:bg-surface">
             <CatTile cat={cat} />{label}
           </m.button>)}
