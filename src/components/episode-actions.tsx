@@ -1,7 +1,8 @@
 "use client";
 
+import { SaveButton } from "@/components/save-button";
 import Link from "next/link";
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { ACTIONS, FEELINGS, type EpisodeAction, type ActionFollowup, type actionSummary } from "@/lib/domain/action-outcomes";
 import { useLoad, useSave } from "@/lib/client/hooks";
 import { formatClock, localParts } from "@/lib/time";
@@ -126,6 +127,7 @@ function ActionEditor({ edit, path, zone, past, started, done, cancel }: {
   const [time, setTime] = useState<TimeValue>(() => !existing && past && edit.type === "action" ? initialTime(started, zone) : { mode: "now", zone });
   const [keepTime, setKeepTime] = useState(!!existing);
   const save = useSave();
+  const form = useRef<HTMLFormElement>(null);
   async function submit(offset?: number) {
     const at = time.mode === "exact" || time.mode === "approximate" ? { ...time, ...(offset === undefined ? {} : { offset_min: offset }) } : time;
     const values = edit.type === "action" ? { kind, note, duration_minutes: duration ? Number(duration) : null }
@@ -135,7 +137,8 @@ function ActionEditor({ edit, path, zone, past, started, done, cancel }: {
       { ifMatch: existing?.revision })) done();
   }
 
-  return <form aria-label={edit.type === "action" ? "Action details" : "Follow-up details"} onSubmit={(event) => { event.preventDefault(); void submit(); }} className="flex flex-col gap-2 rounded-lg border border-line p-3">
+  // The Save button sends the save (Enter in a field presses it too); the browser's own check of required fields runs first.
+  return <form ref={form} aria-label={edit.type === "action" ? "Action details" : "Follow-up details"} onSubmit={(event) => event.preventDefault()} className="flex flex-col gap-2 rounded-lg border border-line p-3">
     {edit.type === "action" ? <>
       <Field label="What did you try?"><select className={inputClass} value={kind} onChange={(event) => setKind(event.target.value as keyof typeof ACTIONS)} required>
         <option value="">Choose an action</option>{Object.entries(ACTIONS).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
@@ -154,8 +157,10 @@ function ActionEditor({ edit, path, zone, past, started, done, cancel }: {
       setKeepTime(false);
     }}>Change recorded time</Button> : <TimePick value={time} onChange={setTime} zone={time.mode === "unknown" ? zone : time.zone} name={edit.type === "action" ? "When did you try it?" : "When did you check in?"} />}
     <AmbiguousChoice error={save.error} onChoose={(offset) => submit(offset)} />
-    <SaveStatus state={save.state} error={save.error?.code === "AMBIGUOUS_TIME" ? null : save.error} onCheck={async () => { if ((await save.check()).ok) done(); }} />
-    <Button type="submit" disabled={save.saving || (!keepTime && timeMissing(time))}>{edit.type === "action" ? "Save action" : "Save follow-up"}</Button>
+    <SaveStatus quiet id="episode-edit-save-status" state={save.state} error={save.error?.code === "AMBIGUOUS_TIME" ? null : save.error} />
+    <SaveButton state={save.state} error={save.error} disabled={!keepTime && timeMissing(time)} describedBy="episode-edit-save-status"
+      onSave={() => (form.current?.reportValidity() ?? true) ? submit() : undefined}
+      onCheck={async () => { if ((await save.check()).ok) done(); }}>{edit.type === "action" ? "Save action" : "Save follow-up"}</SaveButton>
     <Button type="button" variant="quiet" onClick={cancel}>Cancel</Button>
   </form>;
 }

@@ -1,5 +1,6 @@
 "use client";
 
+import { SaveButton } from "@/components/save-button";
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { PERIOD_FLOW, PERIOD_LEVELS, PERIOD_OBSERVATIONS, type PeriodRecord, type comparePeriods } from "@/lib/domain/periods";
@@ -7,7 +8,7 @@ import { addDays, diffDays, formatDate, isDate } from "@/lib/time";
 import { api } from "@/lib/client/api";
 import { useDateRail } from "@/lib/client/date-rail";
 import { useLoad, useSave } from "@/lib/client/hooks";
-import { Button, Caption, Card, ErrorState, Field, inputClass, Loading, SaveStatus, saveActionLabel, Screen } from "@/components/ui";
+import { Button, Caption, Card, ErrorState, Field, inputClass, Loading, SaveStatus, Screen } from "@/components/ui";
 import { ComparisonValues, Evidence } from "@/components/evidence";
 
 type Data = {
@@ -82,10 +83,8 @@ function RecordForm({ date, today, kind, record, done }: {
   const headers = record ? { ifMatch: record.revision } : undefined;
   return <Card className="flex flex-col gap-3">
     <h2 className="t-section">{record ? "Edit " + kinds[kind].toLowerCase() : kinds[kind]}</h2>
-    <form className="flex flex-col gap-3" onSubmit={async (event) => {
-      event.preventDefault();
-      if (await save.run(record ? "PATCH" : "POST", path, { kind, date: chosenDate, precision, flow, observations: Object.fromEntries(Object.entries(observations).filter(([, value]) => value)) }, headers)) done();
-    }}>
+    {/* The Save button below sends the save; pressing Enter in a field reaches it too (the browser presses the form's first button). */}
+    <form className="flex flex-col gap-3" onSubmit={(event) => event.preventDefault()}>
       <Field label="Record date"><input type="date" required max={today} min={addDays(today, -3650)} value={chosenDate} onChange={(event) => setDate(event.target.value)} className={inputClass} /></Field>
       <Field label="How sure are you of the date?"><select className={inputClass} value={precision} onChange={(event) => setPrecision(event.target.value as typeof precision)}>
         <option value="exact">Certain</option><option value="approximate">Approximate</option>
@@ -100,8 +99,11 @@ function RecordForm({ date, today, kind, record, done }: {
           </select>
         </Field>)}
       </>}
-      <SaveStatus state={save.state} error={save.error} onCheck={async () => { if ((await save.check()).ok) done(); }} />
-      <Button type="submit" disabled={save.saving || remove.saving || save.state === "unknown" || (kind === "daily" && !flow && !Object.values(observations).some(Boolean))}>{saveActionLabel(save, "Save period record")}</Button>
+      <SaveStatus quiet id="period-save-status" state={save.state} error={save.error} />
+      <SaveButton state={save.state} error={save.error} describedBy="period-save-status"
+        disabled={remove.saving || (kind === "daily" && !flow && !Object.values(observations).some(Boolean))}
+        onSave={async () => { if (await save.run(record ? "PATCH" : "POST", path, { kind, date: chosenDate, precision, flow, observations: Object.fromEntries(Object.entries(observations).filter(([, value]) => value)) }, headers)) done(); }}
+        onCheck={async () => { if ((await save.check()).ok) done(); }}>Save period record</SaveButton>
     </form>
     {record && (confirm ? <>
       <Caption>Delete this record? It will be removed from future comparisons.</Caption>

@@ -3,7 +3,7 @@ import { canSeePeriods, PERIOD_PROFILE_QUESTION } from "@/lib/domain/periods";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { Lock } from "lucide-react";
+import { Check, Lock } from "lucide-react";
 import { Button, Caption, Card, Chip, Field, Label, Loading, ProTag, SaveStatus, saveActionLabel, Segmented, inputClass } from "@/components/ui";
 import { QuestionField } from "@/components/question";
 import { Logo } from "@/components/logo";
@@ -128,10 +128,14 @@ export function Setup() {
     <main className="mx-auto flex min-h-dvh max-w-[38rem] flex-col gap-6 px-5 pb-12 pt-8 md:pt-14">
       <Logo />
       <header className="journal-hero flex flex-col gap-3">
-        {/* Design v3 (D43): one segment per step, filled up to this one, with the step named in words. */}
-        <div className="flex gap-1.5" aria-hidden>
-          {STEPS.map((_, i) => <span key={i} className={`h-1.5 flex-1 rounded-pill transition-colors duration-150 ${i <= step ? "bg-white" : "bg-white/25"}`} />)}
-        </div>
+        {/* Full redesign (9 Dec 2026), after the shadcnspace Stepper 01 (MIT, ideas only; SOURCES.md): numbered steps on
+            a line that fills up to this one, a tick on each finished step. It only shows where you are: steps are not
+            buttons, so nothing can be skipped (Back and the phone's Back button still return to earlier steps). */}
+        <ol className="setup-stepper" aria-hidden>
+          {STEPS.map((_, i) => <li key={i} data-state={i < step ? "done" : i === step ? "current" : "next"}>
+            <span className="setup-stepper-dot">{i < step ? <Check size={12} strokeWidth={3} aria-hidden /> : i + 1}</span>
+          </li>)}
+        </ol>
         <p className="journal-hero-label font-semibold">Step {step + 1} of {STEPS.length}</p>
         <h1 ref={top} tabIndex={-1} className="t-headline outline-none">{STEPS[step]}</h1>
       </header>

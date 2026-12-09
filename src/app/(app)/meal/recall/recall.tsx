@@ -1,4 +1,5 @@
 "use client";
+import { SaveButton } from "@/components/save-button";
 import Link from "next/link";
 import { useState } from "react";
 import { Button, Caption, Card, Segmented, SaveStatus } from "@/components/ui";
@@ -69,11 +70,12 @@ export function Recall() {
                     <Segmented label={`Did you have ${i.name}?`} value={answers[i.name] ?? "not_sure"} onChange={(v) => setAnswers((a) => ({ ...a, [i.name]: v }))} options={[{ value: "had", label: "Had" }, { value: "didnt_have", label: "Didn't have" }, { value: "not_sure", label: "Not sure" }]} />
                   </li>
                 ))}</ul>
-                <SaveStatus state={save.state === "saved" ? "idle" : save.state} error={save.error} onCheck={async () => { if ((await save.check()).ok) next(); }} />
-                <Button disabled={save.saving} onClick={async () => {
+                <SaveStatus quiet id="recall-save-status" state={save.state === "saved" ? "idle" : save.state} error={save.error} />
+                <SaveButton state={save.state} error={save.error} describedBy="recall-save-status"
+                  onCheck={async () => { if ((await save.check()).ok) next(); }} onSave={async () => {
                   const ok = await save.run("PUT", `/v1/meals/${meal.id}/ingredients`, { mode: "marked", recalled: true, ingredients: items.map((i) => ({ name: i.name, answer: answers[i.name] ?? "not_sure", kind: "listed" })) });
                   if (ok !== null) next();
-                }}>{save.saving ? "Saving…" : "Save and next"}</Button>
+                }}>Save and next</SaveButton>
               </>
             )}
             <Button variant="quiet" disabled={save.saving || busy} onClick={() => { setNeedConsent(false); agree.reset(); next(); }}>Skip this meal</Button>

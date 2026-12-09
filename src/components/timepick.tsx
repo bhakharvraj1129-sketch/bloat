@@ -86,7 +86,7 @@ export function AmbiguousChoice({ error, onChoose }: { error: ApiFailure | null;
     <div className="flex flex-col gap-2 rounded-lg border border-line p-4">
       <p className="t-body-strong">That time happened twice</p>
       <Caption>The clocks went back that night. Which one do you mean?</Caption>
-      {choices.map((c, i) => <Button key={c} variant="secondary" onClick={() => { setDone(true); onChoose(c); }}>{i === 0 ? "The first one (before the clocks changed)" : "The second one (after the clocks changed)"}</Button>)}
+      {choices.map((c, i) => <Button key={c} type="button" variant="secondary" onClick={() => { setDone(true); onChoose(c); }}>{i === 0 ? "The first one (before the clocks changed)" : "The second one (after the clocks changed)"}</Button>)}
     </div>
   );
 }

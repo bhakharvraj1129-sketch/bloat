@@ -750,3 +750,13 @@ html:has(.diary-tab-bar) { scroll-padding-bottom: calc(6.25rem + env(safe-area-i
 /* The coverage doughnut's legend: one row per group, the count "of" the total at the end (Marmo UI idea). */
 .donut-legend li { padding-block: .4375rem; }
 .donut-legend li + li { border-top: 1px solid var(--line); }
+
+/* Setup steps (full redesign; shadcnspace Stepper 01 idea): numbered dots on a line that fills as you go. Sizes are
+   in px and vw so nine steps fit a 320 px phone at any text size; the words "Step 2 of 9" carry the meaning. */
+.setup-stepper { display: flex; align-items: center; margin: 0; padding: 0; list-style: none; }
+.setup-stepper li { position: relative; display: flex; flex: 1 1 0; align-items: center; justify-content: center; }
+.setup-stepper li + li::before { content: ""; position: absolute; top: 50%; right: calc(50% + min(12px, 3.2vw)); left: calc(-50% + min(12px, 3.2vw)); height: 2px; border-radius: 2px; background: color-mix(in oklab, var(--journal-on-panel) 25%, transparent); transform: translateY(-50%); transition: background-color var(--dur-base) var(--ease-out); }
+.setup-stepper li:is([data-state="done"], [data-state="current"])::before { background: color-mix(in oklab, var(--journal-on-panel) 90%, transparent); }
+.setup-stepper-dot { display: grid; width: min(24px, 6.4vw); height: min(24px, 6.4vw); place-items: center; border-radius: 50%; border: 1.5px solid color-mix(in oklab, var(--journal-on-panel) 45%, transparent); font-size: min(11px, 3vw); font-weight: 700; line-height: 1; color: color-mix(in oklab, var(--journal-on-panel) 80%, transparent); font-variant-numeric: tabular-nums; transition: background-color var(--dur-base) var(--ease-out), color var(--dur-base) var(--ease-out); }
+.setup-stepper [data-state="done"] .setup-stepper-dot { background: var(--journal-on-panel); border-color: var(--journal-on-panel); color: var(--journal-panel); }
+.setup-stepper [data-state="current"] .setup-stepper-dot { background: var(--journal-on-panel); border-color: var(--journal-on-panel); color: var(--journal-panel); box-shadow: 0 0 0 3px color-mix(in oklab, var(--journal-on-panel) 30%, transparent); }

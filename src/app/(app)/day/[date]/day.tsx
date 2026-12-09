@@ -1,10 +1,11 @@
 "use client";
+import { SaveButton } from "@/components/save-button";
 import Link from "next/link";
 import { highlightDiaryEntry, useDiaryLog, useDiarySave } from "@/lib/client/diary-log";
 import dynamic from "next/dynamic";
 import { EpisodeActions } from "@/components/episode-actions";
 import { useEffect, useState } from "react";
-import { Button, Caption, Card, Empty, ErrorState, Field, Label, Loading, SaveStatus, saveActionLabel, ScoreBadge, Screen, Sheet, inputClass } from "@/components/ui";
+import { Button, Caption, Card, Empty, ErrorState, Field, Label, Loading, SaveStatus, ScoreBadge, Screen, Sheet, inputClass } from "@/components/ui";
 import { TimePick, AmbiguousChoice, timeMissing, type TimeValue } from "@/components/timepick";
 import { useLoad, useSave, type Load } from "@/lib/client/hooks";
 import { api, deviceZone } from "@/lib/client/api";
@@ -374,9 +375,10 @@ function EpisodeEdit({ ep, zone, clock, onClose, onSaved }: { ep: Ep; zone: stri
       <div className="flex flex-col gap-3"><p className="t-body-strong">{question("EP-06").prompt}</p>
         <SavedTimePick name="End" saved={ep.ended_at} savedText={ep.ended_at ? `${about(ep.end_precision)}${clock(ep.ended_at)}` : "not known"} zone={zone} value={end} onChange={setEnd} allowUnknown /></div>
       <AmbiguousChoice error={save.error} onChoose={(o) => submit(o)} />
-      <SaveStatus state={save.state} error={save.error?.code === "AMBIGUOUS_TIME" ? null : save.error} onCheck={async () => { if ((await save.check()).ok) onSaved(); }} />
+      <SaveStatus quiet id="times-save-status" state={save.state} error={save.error?.code === "AMBIGUOUS_TIME" ? null : save.error} />
       {save.error?.code === "REVISION_CONFLICT" && <Button variant="secondary" onClick={onSaved}>Reload this day</Button>}
-      <Button onClick={() => submit()} disabled={timeMissing(start) || timeMissing(end) || save.saving}>{saveActionLabel(save, "Save changes")}</Button>
+      <SaveButton state={save.state} error={save.error} onSave={() => submit()} disabled={timeMissing(start) || timeMissing(end)} describedBy="times-save-status"
+        onCheck={async () => { if ((await save.check()).ok) onSaved(); }}>Save changes</SaveButton>
     </Sheet>
   );
 }
@@ -441,9 +443,10 @@ function MealEdit({ meal, pro, zone, clock, onClose, onSaved }: { meal: MealRow;
         <NamedIngredients value={added} onChange={setAdded} />
       </details>}
       <AmbiguousChoice error={save.error} onChoose={(o) => submit(o)} />
-      <SaveStatus state={save.state} error={save.error?.code === "AMBIGUOUS_TIME" ? null : save.error} onCheck={async () => { if ((await save.check()).ok) onSaved(); }} />
+      <SaveStatus quiet id="meal-edit-save-status" state={save.state} error={save.error?.code === "AMBIGUOUS_TIME" ? null : save.error} />
       {save.error?.code === "REVISION_CONFLICT" && <Button variant="secondary" onClick={onSaved}>Reload this day</Button>}
-      <Button disabled={!text.trim() || timeMissing(when) || save.saving} onClick={() => submit()}>{saveActionLabel(save, "Save changes")}</Button>
+      <SaveButton state={save.state} error={save.error} onSave={() => submit()} disabled={!text.trim() || timeMissing(when)} describedBy="meal-edit-save-status"
+        onCheck={async () => { if ((await save.check()).ok) onSaved(); }}>Save changes</SaveButton>
     </Sheet>
   );
 }
@@ -483,9 +486,10 @@ function ActivityRecordEdit({ edit, zone, clock, onClose, onSaved }: {
     <Sheet open onOpenChange={(open) => { if (!open) onClose(); }} title={edit.kind === "bowel" ? "Edit bowel record" : "Edit exercise record"}
       dirty={dirty} busy={save.saving}
       footer={<>
-        <SaveStatus state={save.state} error={save.error?.code === "AMBIGUOUS_TIME" ? null : save.error} onCheck={async () => { if ((await save.check()).ok) onSaved(); }} />
+        <SaveStatus quiet id="record-edit-save-status" state={save.state} error={save.error?.code === "AMBIGUOUS_TIME" ? null : save.error} />
         {save.error?.code === "REVISION_CONFLICT" && <Button variant="secondary" onClick={onSaved}>Reload this day</Button>}
-        <Button disabled={!dirty || !validMinutes || timeMissing(when) || save.saving} onClick={() => submit()}>{saveActionLabel(save, "Save changes")}</Button>
+        <SaveButton state={save.state} error={save.error} onSave={() => submit()} disabled={!dirty || !validMinutes || timeMissing(when)} describedBy="record-edit-save-status"
+          onCheck={async () => { if ((await save.check()).ok) onSaved(); }}>Save changes</SaveButton>
       </>}>
       <SavedTimePick name="When" saved={original} savedText={clock(original)} zone={zone} value={when} onChange={setWhen} />
       {fields.map((field) => (

@@ -544,7 +544,7 @@ const ACTIONS: Action[] = [
       await c.page.getByRole("button", { name: "Continue" }).click();
       await c.page.getByRole("button", { name: "Continue" }).click();
     },
-    submit: (c) => c.page.getByRole("button", { name: "Finish" }),
+    submit: (c) => c.page.getByRole("button", { name: /^(Finish|Retry)$/ }),
     write: { method: "PUT", path: /\/v1\/days\/[^/]+\/review$/ },
     changed: async (c) => (await c.api("GET", `/v1/days/${yesterday(c)}`)).body.review?.worst === 4,
     after: async (c) => { await c.page.goto(`/day/${yesterday(c)}`); await expect(c.page.getByText(/4/).first()).toBeVisible(); },

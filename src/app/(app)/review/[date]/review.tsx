@@ -2,6 +2,7 @@
 import Link from "next/link";
 import { useState } from "react";
 import { Button, Caption, Card, Chip, ErrorState, Loading, SaveStatus, ScoreBadge, Screen, Segmented, StrengthScale } from "@/components/ui";
+import { SaveButton } from "@/components/save-button";
 import { QuestionField } from "@/components/question";
 import { useLoad, useSave } from "@/lib/client/hooks";
 import { activity, question, tagLabel } from "@/lib/registry";
@@ -145,8 +146,12 @@ export function Review({ date }: { date: string }) {
             </Card>
           )}
           <Caption>Anything you leave blank stays unknown. It is never saved as &quot;No&quot;.</Caption>
-          <SaveStatus state={save.state} error={save.error} onCheck={async () => { const r = await save.check(); if (r.value) setResult(r.value); }} />
-          <Button onClick={finish} disabled={save.saving}>{save.saving ? "Saving…" : "Finish"}</Button>
+          {/* Full redesign (9 Dec 2026): the same Save button as the logging sheets (adapted 21st.dev Loading Button):
+              it stays in place, shows working and done, ignores a second tap, reads Retry after a failure and offers
+              Check save status when the reply was lost. The review screen appears only after the server's reply. */}
+          <SaveStatus quiet id="review-save-status" state={save.state} error={save.error} />
+          <SaveButton state={save.state} error={save.error} onSave={finish} describedBy="review-save-status"
+            onCheck={async () => { const r = await save.check(); if (r.value) setResult(r.value); }}>Finish</SaveButton>
           <Button variant="quiet" onClick={() => setStep(2)}>Back</Button>
         </>
       )}
