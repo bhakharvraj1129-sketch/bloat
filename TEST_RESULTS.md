@@ -1,8 +1,85 @@
 # Test results
 
-Latest: 8 Dec 2026 (the Today pass, build `75e5f91`, local only, not published; first section). Before that: 8 Dec 2026 (21st.dev redesign, first pass, `c1fdf29`). Before that: 1 Dec 2026 (Codex continuation, candidate `f332331`, below). Before that: 1 Dec 2026 (the approved design built into the app, candidate `58eee4b`, working branch, local only; see the first section). Before that: 30 Nov 2026 (the complete prototype and the agreed missing features, working branch, local only). Before that: 29 Nov 2026 (the integrated candidate's second verification round, commit `04c3fa7`, local only, not published; see the first section). Before that: 29 Nov 2026 (the integrated review candidate: charts, motion and app experience, local only on branch `patterns-charts`, not published; see the first section). Before that: 29 Nov 2026 (Balloons on Possible triggers, local only on branch `patterns-charts`, not published; see the first section). Before that: 28 Nov 2026 (the outside review checked and fixed, the interface review and the stronger gate, commit `96c31de`, published by run 26 as `dpl_DnksGeN4cRVvviFHtwyeAW1vQwdL`). Before that: charts, graphs and pattern diagrams, commit `0bfa329`, published by run 25 as `dpl_7aBmbLFDaUjXm6WBcfqWm2XKDKG1`. Before that: the animated start page with before-and-after and flip cards, commit `0fc6d11`, published by run 24 as `dpl_9ZxDR1j2tSNyrWqDRtqT1RB6CV9C` (run 23 did not publish). Before that: the motion and design pass, commit `7953a6a`, published by run 22 as `dpl_FCsJjMaBkxJ87uNHu8tKyK8MUvGK`. Before that: 27 Nov 2026 (the owner's answers D33 to D35 and the state list, commit `c91169c`, published by run 21 as `dpl_9Gxh4m9E7Pf4d3nqvDoRnauck6R9`). Before that: design v2, commit `3120a26`, run 20. Before that: the first invited acceptance round, commit `35c947b`. The newest results are first; older sections follow. Local, CI and hosted results are kept apart below. Synthetic accounts and mock billing everywhere; labelled mock AI in local tests only (the candidate has AI off).
+Latest: 9 Dec 2026 (the full redesign, app code `3e7f306`; first section). Before that: 8 Dec 2026 (the Today pass, build `75e5f91`, local only, not published). Before that: 8 Dec 2026 (21st.dev redesign, first pass, `c1fdf29`). Before that: 1 Dec 2026 (Codex continuation, candidate `f332331`, below). Before that: 1 Dec 2026 (the approved design built into the app, candidate `58eee4b`, working branch, local only; see the first section). Before that: 30 Nov 2026 (the complete prototype and the agreed missing features, working branch, local only). Before that: 29 Nov 2026 (the integrated candidate's second verification round, commit `04c3fa7`, local only, not published; see the first section). Before that: 29 Nov 2026 (the integrated review candidate: charts, motion and app experience, local only on branch `patterns-charts`, not published; see the first section). Before that: 29 Nov 2026 (Balloons on Possible triggers, local only on branch `patterns-charts`, not published; see the first section). Before that: 28 Nov 2026 (the outside review checked and fixed, the interface review and the stronger gate, commit `96c31de`, published by run 26 as `dpl_DnksGeN4cRVvviFHtwyeAW1vQwdL`). Before that: charts, graphs and pattern diagrams, commit `0bfa329`, published by run 25 as `dpl_7aBmbLFDaUjXm6WBcfqWm2XKDKG1`. Before that: the animated start page with before-and-after and flip cards, commit `0fc6d11`, published by run 24 as `dpl_9ZxDR1j2tSNyrWqDRtqT1RB6CV9C` (run 23 did not publish). Before that: the motion and design pass, commit `7953a6a`, published by run 22 as `dpl_FCsJjMaBkxJ87uNHu8tKyK8MUvGK`. Before that: 27 Nov 2026 (the owner's answers D33 to D35 and the state list, commit `c91169c`, published by run 21 as `dpl_9Gxh4m9E7Pf4d3nqvDoRnauck6R9`). Before that: design v2, commit `3120a26`, run 20. Before that: the first invited acceptance round, commit `35c947b`. The newest results are first; older sections follow. Local, CI and hosted results are kept apart below. Synthetic accounts and mock billing everywhere; labelled mock AI in local tests only (the candidate has AI off).
 
 Each result is one of: **passed** (it ran and the outcome was right), **expected failure** (marked to fail until a known defect is fixed; never counted as passed), **skipped** (did not run), **failed**, or **not performed** (nobody has run it).
+
+## Full redesign (9 Dec 2026): app code `3e7f306`, local; published only through the Preview workflow
+
+Branch `claude/bloat-continuation-9mjd46`. The suites ran on build `92370cc`, whose app code is the same as `3e7f306`:
+`92370cc` changed only a review script. Commits after it change only review files, notes and one test (below).
+
+Where it ran:
+
+- Local Supabase in Docker.
+- The app on port 3100 (`/v1/version` answered `92370cc111e2`).
+- The same build with the gate's settings on port 3200 (beta settings) and port 3300 (password reset, then the typed
+  meal review with the mock provider). Mail capture was local only.
+
+None of this ran on a real phone, in Safari, or with a screen reader. The Preview workflow runs the same suites again
+in CI on the release commit before publishing; its result is in the review (`docs/review/2026-12-09-redesign/REVIEW.md`,
+"Publishing").
+
+| Suite | Result on `92370cc` (app code `3e7f306`) |
+|---|---|
+| Typecheck | passed |
+| Lint | 0 errors, 4 warnings (all in lines unchanged since `ce9dca4`) |
+| Rule tests | 140 passed (16 files) |
+| API tests | 192 passed, 0 failed, 10 skipped (they run only on the beta-settings server) |
+| Browser tests, phone (Pixel 7) | 372 passed, **1 failed**, 12 skipped (19.6 min) |
+| Beta-settings API checks (port 3200) | 10 passed |
+| Beta-settings browser checks (port 3200, the seven gate files) | 62 passed, 0 failed, 0 skipped |
+| Password reset (port 3300) | 1 passed |
+| Typed meal review, mock provider (port 3300, `launch-review.spec.ts`) | 4 passed, 0 skipped |
+
+The 12 skipped browser tests each ran, and passed, on the server they need:
+
+- 7 that need the beta-settings server.
+- 4 that need the typed-review server.
+- 1 that needs the password-reset server.
+
+**The one browser failure** was `mutations.spec.ts`, "Add ingredients to an earlier meal on the recall screen (Pro), a
+server failure is shown, nothing changes, and the same button then saves". After a simulated refused save, the test
+looked for the button "Save and next". This pass changed that button to the adapted Save button, which reads "Retry"
+after a failure, as every other logging save already does. The test was updated to accept "Save and next" or
+"Retry", the same change as the other logging saves. No app code changed. Rerun of that group on the same build: 3
+passed (save and refresh, failure then Retry, double tap).
+
+**Preferences reload** (`mobile-review.spec.ts`, "Tracking setup and Preferences show saved choices after refresh"):
+
+- **Original failure**, kept as it happened: on `75e5f91`, 8 Dec, in the full browser run, `page.reload` was cancelled
+  (`net::ERR_ABORTED`) straight after a save in the Food preferences sheet.
+- **Evidence:** closing a sheet removes its history entry with `history.back()` a moment later
+  (`src/lib/client/nav.ts`), and a page load started before that step is cancelled by it. This is the same race that
+  cancelled 4 of 20 loads in other sheet tests on 29 Nov. The other sheet tests wait for that step
+  (`tests/e2e/sheet-history.ts`); this test did not. No file for You or Preferences changed since `ce9dca4`.
+- **Fix:** the test now waits for the sheet's history step before reloading, as the other sheet tests do. The app was
+  not changed: the step takes a fraction of a second, and only an automated reload starts that soon.
+- **Reruns**, reported separately from the original failure, on build `92370cc`, one test at a time as in the suite:
+  - The test as it is now, 20 times: **20 passed**.
+  - The test exactly as it was on `75e5f91` (without the wait), 20 times, as a reproduction attempt: **19 passed, 1
+    failed**. The failure was the same error at the same line: `page.reload: net::ERR_ABORTED; maybe frame was
+    detached?` straight after the sheet closed. The cause is confirmed.
+
+**Other checks** (review scripts in `docs/review/2026-12-09-redesign/`; values, video and pictures on build `3e7f306`, the
+layout check on `92370cc`, the same app code):
+
+- `values.cjs`, chart values against the page's own API reply: 11 passed, 0 failed.
+- `walk-video.cjs`, the review video: both saves answered 201 from the real server. Take 1's first save was refused by
+  a simulated failure, labelled on screen, then saved with Retry.
+- `screens.cjs`: 166 pictures, no errors (one earlier attempt stopped on a cancelled page load after a sheet closed;
+  the script now waits for the sheet's history step, as the tests do).
+- `widths.cjs`, layout from 320 to 1440 px wide: 17 pages at 320, 360, 390, 430, 768, 1024, 1280 and 1440 px in
+  light, and at 360 and 1280 px in dark, with the phone's reduce-motion setting on. It checks four things on each:
+  sideways scrolling, controls left under the bar at the end of the page, a visible ring on the first 12 keyboard
+  stops, and no running animation.
+  - First run: 800 passed, 20 failed. Both causes were in the check itself, not the app:
+    - On Observations, "Change habits" sits inside the closed "How comparisons work" section. It is laid out but not
+      shown, and the last visible control ends 26 px above the bar.
+    - On the doctor report, keyboard focus on a date field's calendar button shows the browser's own thin black ring.
+      The page cannot read that ring (a picture confirms it is there), and it is not the app's green ring.
+  - After the check learned both cases: **820 passed, 0 failed**.
+  - The date-field ring is listed as a small follow-up in the review.
 
 ## Today pass (8 Dec 2026): build `75e5f91`, local only, not published
 

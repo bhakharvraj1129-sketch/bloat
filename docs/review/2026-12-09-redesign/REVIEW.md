@@ -114,10 +114,11 @@ All numbers on charts are figures the server already sends; no new number, judge
   - Keep an eye on it: switched on through the mutation suite.
   - Beta settings (AI off; Learn, daily cards and experiments off; password sign-in): 10 API checks and 7 browser files on a second server, none skipped.
 - **Privacy:** `tests/api/privacy.test.ts` and the report privacy tests pass. No client writes were added.
+- **Layout from 320 to 1440 px** (`widths.cjs`, 17 pages, light at eight widths and dark at two, reduce motion on): 820 passed, 0 failed. It checks for sideways scrolling, controls left under the bar at the end of a page, a visible focus ring on the first 12 keyboard stops, and animations still running. The first run reported 20 failures that came from the check itself (TEST_RESULTS.md explains both).
 
 ## Devices and what could not be checked
 
-- **Emulated only.** Everything ran in Chromium on Linux, using phone and computer sizes and the browser's light, dark and reduce-motion settings: Pixel 7 for the browser tests, 390 by 844 for the pictures, and 320 to 1440 px wide for `widths.cjs`. "Large text" is the page's text set to 200%.
+- **Emulated only.** Everything ran in Chromium on Linux, using phone and computer sizes and the browser's light, dark and reduce-motion settings: Pixel 7 for the browser tests, 390 by 844 for the pictures, and 320 to 1440 px wide for `widths.cjs`. "Large text" is the page's text set to 200%. The System theme follows the browser's light or dark setting, which is how light and dark were set here.
 - **Not checked here:**
   - No real phone, Safari, iOS or Android browser.
   - No screen reader.
@@ -127,9 +128,12 @@ All numbers on charts are figures the server already sends; no new number, judge
 
 ## The Preferences reload failure
 
-The original failure was on `75e5f91` (8 Dec), in `mobile-review.spec.ts`, "Tracking setup and Preferences show saved
-choices after refresh": `page.reload: net::ERR_ABORTED` straight after a save in the Preferences sheet. That failed run
-is kept in TEST_RESULTS.md. Evidence and outcome: see TEST_RESULTS.md (first section, "Preferences reload").
+- **What failed:** on `75e5f91` (8 Dec), `mobile-review.spec.ts`, "Tracking setup and Preferences show saved choices after refresh", failed with `page.reload: net::ERR_ABORTED` straight after a save in the Food preferences sheet. That failed run is kept in TEST_RESULTS.md.
+- **Cause:** closing a sheet removes its history entry a moment later, and the test's reload started before that step, so the step cancelled it. The other sheet tests already wait for that step; this one did not.
+- **Fix:** the test now waits too. The app was not changed.
+- **Evidence**, on the final build, reported apart from the original failure:
+  - The fixed test, 20 times: 20 passed.
+  - The original test, unchanged, 20 times: 19 passed and 1 failed, with the same error at the same line.
 
 ## Needs your input
 
@@ -150,6 +154,7 @@ is kept in TEST_RESULTS.md. Evidence and outcome: see TEST_RESULTS.md (first sec
 - A sidebar layout for computers (above).
 - Patterns on a computer puts the Patterns / Your journey / Reports switch above the title (as before this pass).
 - The food comparison opens on the first food group, Alcohol. With AI off, food groups come only from manual entry, so a new diary can show "Not enough records yet" there. This is honest, but a group with records would be a friendlier start.
+- On the doctor report's two date fields, keyboard focus on the calendar button shows the browser's own thin black ring instead of the app's green one. It is visible, but it does not match.
 - Real-device checks of the floating bar against phone home indicators and browser toolbars.
 
 **Product and launch work (unchanged by this pass)**
@@ -165,3 +170,7 @@ is kept in TEST_RESULTS.md. Evidence and outcome: see TEST_RESULTS.md (first sec
 
 No mock flows were added. Future flows that have no implementation (real email delivery, real AI checks, payments)
 show the app's existing switched-off or mock states, which are labelled as they were before.
+
+## Publishing
+
+Pending: the release commit goes to `claude/bloat-software-build-uxzoru`, and the Preview workflow runs every check again before it moves https://bloat-preview.vercel.app. The run, the deployment and the checks after publishing are recorded here once it has finished.

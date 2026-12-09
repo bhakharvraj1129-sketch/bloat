@@ -2,8 +2,8 @@
 // with the same made-up diary as screens.cjs (one disposable synthetic account, fixed clock). For every page and width:
 //   1. no sideways scrolling (the page is never wider than the window);
 //   2. bottom-bar clearance: scrolled to the end, no button, link or field in the page sits under the floating bar;
-//   3. keyboard focus: the first 12 Tab stops each show a visible focus ring (outline or ring shadow) and none is hidden
-//      under the bar once the browser scrolls it into view;
+//   3. keyboard focus: the first 12 Tab stops each show a visible focus ring (outline or ring shadow; on a date field's
+//      calendar button, the browser's own ring, listed separately) and none is hidden under the bar;
 //   4. reduced motion (the phone setting): once the page has settled, no animation is running.
 // Light theme at every width; dark at 360 and 1280 (themes change colours, not layout). Writes widths.json.
 // Usage: node widths.cjs <base url> <out dir>   Exit 1 if any check fails.
@@ -66,8 +66,9 @@ async function context(browser, acct, width, dark) {
         const bar = document.querySelector(".diary-tab-bar");
         if (!bar || getComputedStyle(bar).display === "none") return { bar: false, hidden: [] };
         const b = bar.getBoundingClientRect();
+        // Only what a person can see: content inside a closed section is laid out but not shown.
         const hidden = [...document.querySelectorAll("main a, main button, main input, main select, main textarea, main summary")]
-          .filter((el) => !bar.contains(el) && el.getClientRects().length && getComputedStyle(el).visibility !== "hidden")
+          .filter((el) => !bar.contains(el) && el.checkVisibility({ contentVisibilityAuto: true, opacityProperty: true, visibilityProperty: true }))
           .map((el) => ({ el, r: el.getBoundingClientRect() }))
           .filter(({ r }) => r.height > 0 && r.bottom > b.top + 1 && r.top < b.bottom - 1 && r.right > b.left && r.left < b.right)
           .map(({ el }) => (el.getAttribute("aria-label") || el.textContent || el.tagName).trim().slice(0, 40));
@@ -84,17 +85,21 @@ async function context(browser, acct, width, dark) {
           if (!el || el === document.body) return null;
           const s = getComputedStyle(el);
           const ring = (s.outlineStyle !== "none" && parseFloat(s.outlineWidth) > 0) || (s.boxShadow && s.boxShadow !== "none");
+          // A date field's calendar button is inside the browser's own control: the browser draws its own thin ring
+          // there, which the page cannot read. Counted as visible and listed separately.
+          const native = !ring && el.matches('input[type="date"]') && !el.matches(":focus-visible");
           const r = el.getBoundingClientRect();
           const bar = document.querySelector(".diary-tab-bar");
           const b = bar && !bar.contains(el) ? bar.getBoundingClientRect() : null;
           const covered = !!b && r.bottom > b.top + 1 && r.top < b.bottom - 1 && r.right > b.left && r.left < b.right;
-          return { name: (el.getAttribute("aria-label") || el.textContent || el.tagName).trim().slice(0, 30), ring, covered };
+          return { name: (el.getAttribute("aria-label") || el.labels?.[0]?.textContent || el.textContent || el.tagName).trim().slice(0, 30), ring: ring || native, native, covered };
         });
         if (f) focus.push(f);
       }
       const noRing = focus.filter((f) => !f.ring).map((f) => f.name);
       const covered = focus.filter((f) => f.covered).map((f) => f.name);
-      check(where, "keyboard focus is visible", focus.length > 0 && noRing.length === 0, `${focus.length} stops; without a ring: ${noRing.join(" | ") || "none"}`);
+      const native = focus.filter((f) => f.native).map((f) => f.name);
+      check(where, "keyboard focus is visible", focus.length > 0 && noRing.length === 0, `${focus.length} stops; without a ring: ${noRing.join(" | ") || "none"}${native.length ? `; the browser's own ring on a date field's calendar button: ${native.join(" | ")}` : ""}`);
       check(where, "focused control is not under the bar", covered.length === 0, covered.join(" | ") || "none");
     }
     await ctx.close();
