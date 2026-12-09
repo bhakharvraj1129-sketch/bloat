@@ -10,7 +10,22 @@ export const PROFILE_GENDER_OPTIONS = [
   { value: "prefer_not_to_say", label: "Prefer not to say" },
 ] as const;
 
+// v4.6 (owner's brief of 9 Dec 2026): period tracking is a voluntary choice (PROFILE-PERIODS).
+// It is never offered or shown when the gender answer is Man, whatever was chosen before. Anyone
+// else may choose it. With no choice made, accounts answering Woman keep what they had before v4.6
+// (shown); everyone else starts hidden. Turning it off hides it without deleting any record.
+// No fertility, ovulation or prediction feature exists or is offered.
+export const PERIOD_CHOICE_QUESTION = "PROFILE-PERIODS";
+
+export function periodChoiceOffered(answers: Readonly<Record<string, unknown>>): boolean {
+  return answers[PERIOD_PROFILE_QUESTION] !== "man";
+}
+
 export function canSeePeriods(answers: Readonly<Record<string, unknown>>): boolean {
+  if (!periodChoiceOffered(answers)) return false;
+  const choice = answers[PERIOD_CHOICE_QUESTION];
+  if (choice === "yes") return true;
+  if (choice === "no") return false;
   return answers[PERIOD_PROFILE_QUESTION] === "woman";
 }
 

@@ -1,4 +1,4 @@
-import { canSeePeriods, PERIOD_PROFILE_QUESTION } from "@/lib/domain/periods";
+import { canSeePeriods, PERIOD_CHOICE_QUESTION, PERIOD_PROFILE_QUESTION, periodChoiceOffered } from "@/lib/domain/periods";
 import { z } from "zod";
 import { ApiError, route } from "@/server/http";
 import type { Op } from "@/server/db";
@@ -8,7 +8,7 @@ import { checkAnswer, country as countryCfg, COUNTRIES, optionValues, PRO_ACTIVI
 import { isValidZone } from "@/lib/time";
 import { CONSENT_VERSION, HELP_PAGE_VERSION } from "@/lib/wording";
 
-const ONBOARDING_IDS = ["ON-03", "ON-04", "ON-05", "ON-06", "ON-07", "ON-08", "ON-09", "ON-10", "ON-11", "ON-12", "ON-14", "ON-15", "ON-16", PERIOD_PROFILE_QUESTION];
+const ONBOARDING_IDS = ["ON-03", "ON-04", "ON-05", "ON-06", "ON-07", "ON-08", "ON-09", "ON-10", "ON-11", "ON-12", "ON-14", "ON-15", "ON-16", PERIOD_PROFILE_QUESTION, PERIOD_CHOICE_QUESTION];
 
 const body = z.strictObject({
   age_18_or_older: z.enum(["yes", "no"]),
@@ -71,8 +71,12 @@ export const POST = route({ body, mutation: true }, async (ctx) => {
       row: { question_id: a.question_id, question_version: question(a.question_id).version ?? REGISTRY_VERSION, value: skipped ? null : a.value, status: skipped ? "skipped" : "answered", answered_at: a.answered_at },
     });
   }
-  const gender = b.answers.find((answer) => answer.question_id === PERIOD_PROFILE_QUESTION && !answer.skipped)?.value;
-  const showPeriods = canSeePeriods({ [PERIOD_PROFILE_QUESTION]: gender });
+  const given = (id: string) => b.answers.find((answer) => answer.question_id === id && !answer.skipped)?.value;
+  const periodAnswers = { [PERIOD_PROFILE_QUESTION]: given(PERIOD_PROFILE_QUESTION), [PERIOD_CHOICE_QUESTION]: given(PERIOD_CHOICE_QUESTION) };
+  if (periodAnswers[PERIOD_CHOICE_QUESTION] === "yes" && !periodChoiceOffered(periodAnswers)) {
+    throw new ApiError(422, "VALIDATION", "Period tracking isn't offered with that profile answer.");
+  }
+  const showPeriods = canSeePeriods(periodAnswers);
   const on16 = (profile.goals as string[]) ?? [];
   if (on16.includes("whether_my_cycle_plays_a_part") && !showPeriods) {
     throw new ApiError(422, "VALIDATION", "That goal is available when Periods is shown in your profile.");

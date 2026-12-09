@@ -1,6 +1,6 @@
 "use client";
 import { SaveButton } from "@/components/save-button";
-import { PERIOD_PROFILE_QUESTION, PROFILE_GENDER_OPTIONS } from "@/lib/domain/periods";
+import { canSeePeriods, PERIOD_CHOICE_QUESTION, PERIOD_PROFILE_QUESTION, periodChoiceOffered, PROFILE_GENDER_OPTIONS } from "@/lib/domain/periods";
 import { savedToast } from "@/lib/client/feedback";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -231,6 +231,15 @@ export function Me({ section = "menu", testMode = false, passwordSignIn = false 
               {PROFILE_GENDER_OPTIONS.map(({ value, label }) => <option key={value} value={value}>{label}</option>)}
             </select>
           </Field>
+          {/* v4.6: a voluntary choice, never offered with the answer Man. Off hides period records without deleting them. */}
+          {periodChoiceOffered({ [PERIOD_PROFILE_QUESTION]: s.profile.gender }) && !(s.unavailable ?? []).includes("cycle_logging") && (
+            <label className="flex min-h-11 items-center gap-3">
+              <input type="checkbox" className="h-6 w-6 shrink-0 accent-(--brand)" disabled={profile.saving || profile.state === "unknown"}
+                checked={canSeePeriods({ [PERIOD_PROFILE_QUESTION]: s.profile.gender, [PERIOD_CHOICE_QUESTION]: (pending.base === st.data ? (pending.body.answers as Record<string, unknown> | undefined)?.[PERIOD_CHOICE_QUESTION] : undefined) ?? s.profile.periods_choice })}
+                onChange={(event) => void patch({ answers: { [PERIOD_CHOICE_QUESTION]: event.target.checked ? "yes" : "no" } })} />
+              <span>Show period tracking <span className="t-caption">(off hides period records; it doesn&apos;t delete them)</span></span>
+            </label>
+          )}
           {switchStatus(["answers"])}
       </section>
       <section className="journal-section flex flex-col gap-3" aria-labelledby="sign-in-management">

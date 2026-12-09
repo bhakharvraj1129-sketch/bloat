@@ -271,11 +271,14 @@ test("Period calendar supports touch viewport, keyboard date selection and histo
   await page.getByRole("button", { name: "Daily observations" }).click();
   await page.getByLabel("Flow").selectOption("spotting");
   await page.getByLabel("Cramps").selectOption("moderate");
+  // Each save closes the form once the server has replied; Edit is pressed after that, not during the save.
   await page.getByRole("button", { name: "Save period record" }).click();
+  await expect(page.getByRole("button", { name: "Close editor" })).toHaveCount(0);
   await page.getByRole("button", { name: "Edit daily observations" }).click();
   await expect(page.getByLabel("Flow")).toHaveValue("spotting");
   await page.getByLabel("Flow").selectOption("light");
   await page.getByRole("button", { name: "Save period record" }).click();
+  await expect(page.getByRole("button", { name: "Close editor" })).toHaveCount(0);
   await page.getByRole("button", { name: "Edit daily observations" }).click();
   await expect(page.getByLabel("Flow")).toHaveValue("light");
 });

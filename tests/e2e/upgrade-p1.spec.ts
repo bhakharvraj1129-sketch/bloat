@@ -5,7 +5,7 @@ import { expect, test, type BrowserContext } from "@playwright/test";
 // the day page. Synthetic accounts only.
 const HELP_VERSION = "nhs-bloating-2026-11-07";
 
-async function account(context: BrowserContext, pro: boolean) {
+async function account(context: BrowserContext, pro: boolean, gender?: string) {
   const page = await context.newPage();
   await page.goto("/");
   const email = `p1-${Date.now()}-${Math.floor(Math.random() * 1e6)}@example.com`;
@@ -18,7 +18,7 @@ async function account(context: BrowserContext, pro: boolean) {
   expect((await api("POST", "/v1/onboarding/commit", {
     age_18_or_older: "yes", country: "US", time_zone: "America/New_York", units: "us",
     help: { viewed_at: new Date().toISOString(), page_version: HELP_VERSION }, consents: ["terms_privacy", "health_data", "wellness_ack"],
-    answers: [], medicines: [], followed: [],
+    answers: gender ? [{ question_id: "PROFILE-GENDER", value: gender, answered_at: new Date().toISOString() }] : [], medicines: [], followed: [],
   })).status).toBe(201);
   if (pro) expect((await api("POST", "/v1/billing/mock-purchase", { interval: "three_month" })).status).toBe(200);
   const today = (await api("GET", "/v1/me/state")).body.today.date as string;
@@ -64,4 +64,28 @@ test("Free: the daily check is a locked row and the sheet has no sleep field", a
   const sheet = page.getByRole("dialog", { name: "Add activity" });
   await expect(sheet.getByText("Sleep, mood and energy", { exact: true })).toBeVisible();
   await expect(sheet.getByLabel("Hours of sleep last night")).toHaveCount(0);
+});
+
+test("You: period tracking is a choice for anyone not answering Man, and is never offered to Man", async ({ context, browser }) => {
+  const { page } = await account(context, false, "another_identity");
+  await page.goto("/me/profile");
+  const box = page.getByRole("checkbox", { name: /Show period tracking/ });
+  await expect(box).not.toBeChecked();
+  const saved = () => page.waitForResponse((r) => r.url().endsWith("/v1/me/profile") && r.request().method() === "PATCH" && r.ok());
+  await Promise.all([saved(), box.check()]);
+  await expect(box).toBeChecked();
+  await page.goto("/periods");
+  await expect(page).toHaveURL(/\/periods$/);
+  await page.goto("/me/profile");
+  await Promise.all([saved(), page.getByRole("checkbox", { name: /Show period tracking/ }).uncheck()]);
+  await expect(page.getByRole("checkbox", { name: /Show period tracking/ })).not.toBeChecked();
+  await page.goto("/periods");
+  await expect(page).toHaveURL(/\/insights/);
+
+  const other = await browser.newContext();
+  const man = await account(other, false, "man");
+  await man.page.goto("/me/profile");
+  await expect(man.page.getByLabel("Gender (optional)")).toHaveValue("man");
+  await expect(man.page.getByRole("checkbox", { name: /Show period tracking/ })).toHaveCount(0);
+  await other.close();
 });

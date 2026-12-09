@@ -211,7 +211,7 @@ export async function doctorSnapshot(db: Db, userId: string, u: UserCtx, now: nu
       })),
       context: !on("health") ? [] : [
         ...(on10.includes("perimenopause_or_menopause") ? ["Perimenopause or menopause"] : []), ...(on10.includes("pregnancy") ? ["Pregnancy"] : []),
-        ...(on10.includes("breastfeeding") ? ["Breastfeeding"] : []), ...(on10.includes("cycle_context") ? [`Periods logged: ${b.extras.cycle.filter((c) => c.kind === "start" && c.date >= o.from && c.date <= o.to).length}`] : []),
+        ...(on10.includes("breastfeeding") ? ["Breastfeeding"] : []), ...(b.focus.cycleContext && on10.includes("cycle_context") ? [`Periods logged: ${b.extras.cycle.filter((c) => c.kind === "start" && c.date >= o.from && c.date <= o.to).length}`] : []),
         ...(b.answers["ON-14"] && b.answers["ON-14"] !== "prefer_not_to_say" ? [`Age range: ${label("ON-14", b.answers["ON-14"] as string)}`] : []),
       ],
       warning_signs: on("symptoms") ? tally((warn.data ?? []) as Array<{ code: unknown }>, "EP-08a") : [],

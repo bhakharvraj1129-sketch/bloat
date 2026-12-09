@@ -1,4 +1,4 @@
-import { PERIOD_PROFILE_QUESTION } from "@/lib/domain/periods";
+import { PERIOD_CHOICE_QUESTION, PERIOD_PROFILE_QUESTION } from "@/lib/domain/periods";
 import { periodsAvailable } from "@/server/periods";
 import { ok, route } from "@/server/http";
 import { loadAnswers, loadUser } from "@/server/userdata";
@@ -94,6 +94,7 @@ export const GET = route({}, async (ctx) => {
     paused: isPaused(ctx.entitlement, ctx.now),
     profile: {
       gender: answers[PERIOD_PROFILE_QUESTION] ?? null,
+      periods_choice: answers[PERIOD_CHOICE_QUESTION] ?? null,
       preferred_name: u.profile.preferred_name ?? null,
       // False until D44 adds the column. Profile explains the unavailable editor.
       name_available: "preferred_name" in u.profile, country: u.profile.residence_country, region: u.profile.region, time_zone: u.profile.time_zone, analysis_time_zone: u.profile.analysis_time_zone,

@@ -79,7 +79,7 @@ export async function loadExtras(db: Db, userId: string) {
 
 /** Latest answer per onboarding or profile question. Skipped answers are unknown. */
 export async function loadAnswers(db: Db, userId: string): Promise<Record<string, unknown>> {
-  const rows = must(await db.from("question_responses").select("question_id,value,status,answered_at").eq("user_id", userId).order("answered_at"));
+  const rows = must(await db.from("question_responses").select("question_id,value,status,answered_at").eq("user_id", userId).order("answered_at").order("received_at"));
   const out: Record<string, unknown> = {};
   for (const r of rows as Array<{ question_id: string; value: unknown; status: string }>) {
     if (r.status === "answered") out[r.question_id] = r.value;

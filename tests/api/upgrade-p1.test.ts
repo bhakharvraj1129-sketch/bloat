@@ -1,7 +1,7 @@
 import { execFileSync } from "node:child_process";
 import { randomUUID } from "node:crypto";
 import { describe, expect, it } from "vitest";
-import { addDays, asUser, at, call, logDay, NY, onboarded, proUser, webhook } from "./helpers";
+import { addDays, asUser, at, call, logDay, newUser, NY, onboarded, onboardingBody, proUser, webhook, type User } from "./helpers";
 
 // v4.6 amendment, P1 (owner's brief of 9 Dec 2026): the optional daily check (DC-01 to DC-03) adds
 // only what no habit tap or food group already records: hours of sleep, mood and energy. It is Pro,
@@ -96,5 +96,62 @@ describe("daily check (DC-01 to DC-03)", () => {
     await call(u, "PUT", path(), { sleep_hours: 4, mood: "low", energy: "low" }, { now });
     const props = sql(`select props::text from public.product_events where user_id = '${u.id}' and name = 'daily_check_saved'`);
     expect(JSON.parse(props)).toEqual({ count: 3 });
+  });
+});
+
+describe("period tracking is a choice, never offered with the answer Man (PROFILE-PERIODS)", () => {
+  const answered_at = new Date().toISOString();
+  const gender = (value: string) => ({ question_id: "PROFILE-GENDER", value, answered_at });
+  const choice = (value: string) => ({ question_id: "PROFILE-PERIODS", value, answered_at });
+  const state = async (u: User) => (await call(u, "GET", "/v1/me/state", undefined, { now })).body;
+  const start = (u: User, date = "2026-11-01") => call(u, "POST", "/v1/periods", { kind: "start", date, precision: "exact" }, { now });
+
+  // Profile answers are saved on the real clock here: setup stored them at the real time, and the
+  // latest answer wins.
+  it("setup and You refuse the choice with the answer Man, and a man never sees period tracking", async () => {
+    const man = await onboarded("US", { answers: [gender("man")] });
+    expect((await state(man)).periods_available).toBe(false);
+    const patch = await call(man, "PATCH", "/v1/me/profile", { answers: { "PROFILE-PERIODS": "yes" } });
+    expect(patch.status).toBe(422);
+    expect((await start(man)).status).toBe(403);
+    // Setup refuses the same pairing.
+    const both = await call(await newUser(), "POST", "/v1/onboarding/commit", onboardingBody("US", { answers: [gender("man"), choice("yes")] }));
+    expect(both.status).toBe(422);
+  });
+
+  it("another identity starts hidden, can choose to show it, and turning it off hides records without deleting them", async () => {
+    const u = await onboarded("US", { answers: [gender("another_identity")] });
+    expect((await state(u)).periods_available).toBe(false);
+    expect((await start(u)).status).toBe(403);
+    expect((await call(u, "PATCH", "/v1/me/profile", { answers: { "PROFILE-PERIODS": "yes" } })).status).toBe(200);
+    const s = await state(u);
+    expect(s.periods_available).toBe(true);
+    expect(s.profile.periods_choice).toBe("yes");
+    expect((await start(u)).status).toBe(201);
+    expect((await call(u, "PATCH", "/v1/me/profile", { answers: { "PROFILE-PERIODS": "no" } })).status).toBe(200);
+    expect((await state(u)).periods_available).toBe(false);
+    expect((await call(u, "GET", "/v1/periods", undefined, { now })).body).toMatchObject({ enabled: false, records: [] });
+    expect((await start(u, "2026-11-05")).status).toBe(403);
+    const { data } = await asUser(u).from("cycle_events").select("id");
+    expect(data).toHaveLength(1);
+    // Changing the answer to Man hides it again, whatever was chosen.
+    await call(u, "PATCH", "/v1/me/profile", { answers: { "PROFILE-PERIODS": "yes" } });
+    await call(u, "PATCH", "/v1/me/profile", { answers: { "PROFILE-GENDER": "man" } });
+    expect((await state(u)).periods_available).toBe(false);
+  });
+
+  it("an account answering Woman keeps period tracking until it chooses No", async () => {
+    const u = await onboarded("US", { answers: [gender("woman")] });
+    expect((await state(u)).periods_available).toBe(true);
+    await call(u, "PATCH", "/v1/me/profile", { answers: { "PROFILE-PERIODS": "no" } });
+    expect((await state(u)).periods_available).toBe(false);
+  });
+
+  it("a new doctor report leaves the period count out when period tracking is hidden", async () => {
+    const u = await proUser("US", { answers: [gender("man"), { question_id: "ON-10", value: ["cycle_context"], answered_at }] });
+    for (let i = 0; i < 3; i++) await logDay(u, addDays("2026-11-01", i), { score: 3, episode: { start: "09:00", end: "10:00", strength: 3 } });
+    const rep = await call(u, "POST", "/v1/reports", { kind: "doctor", from: "2026-11-01", to: "2026-11-03" }, { now });
+    expect(rep.status, JSON.stringify(rep.body)).toBe(201);
+    expect(JSON.stringify(rep.body.snapshot.summary.context)).not.toContain("Periods logged");
   });
 });

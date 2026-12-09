@@ -1,6 +1,6 @@
 "use client";
 import { SaveButton } from "@/components/save-button";
-import { canSeePeriods, PERIOD_PROFILE_QUESTION } from "@/lib/domain/periods";
+import { canSeePeriods, PERIOD_CHOICE_QUESTION, PERIOD_PROFILE_QUESTION, periodChoiceOffered } from "@/lib/domain/periods";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useRef, useState } from "react";
@@ -97,7 +97,9 @@ export function Setup() {
 
   const set = (id: string) => (value: string | string[] | null) => setAnswers((a) => ({ ...a, [id]: { value, at: new Date().toISOString() } }));
   const val = (id: string) => answers[id]?.value ?? null;
-  const showPeriods = canSeePeriods({ [PERIOD_PROFILE_QUESTION]: val(PERIOD_PROFILE_QUESTION) });
+  const periodAnswers = { [PERIOD_PROFILE_QUESTION]: val(PERIOD_PROFILE_QUESTION), [PERIOD_CHOICE_QUESTION]: val(PERIOD_CHOICE_QUESTION) };
+  const choiceOffered = periodChoiceOffered(periodAnswers);
+  const showPeriods = canSeePeriods(periodAnswers);
   const cuisines = (val("ON-04") as string[] | null) ?? [];
   const cuisineOrder = useMemo(() => (country === "IN" ? ["south_asian"] : ["north_american"]), [country]);
   const subOptions = ((question("ON-04").subcuisines?.south_asian as Array<{ value: string; label: string }> | undefined) ?? []);
@@ -105,10 +107,10 @@ export function Setup() {
 
   async function finish() {
     const now = new Date().toISOString();
-    const ids = ["ON-04", "ON-05", "ON-06", "ON-07", "ON-08", "ON-09", "ON-10", "ON-11", "ON-12", "ON-14", "ON-15", "ON-16", PERIOD_PROFILE_QUESTION];
+    const ids = ["ON-04", "ON-05", "ON-06", "ON-07", "ON-08", "ON-09", "ON-10", "ON-11", "ON-12", "ON-14", "ON-15", "ON-16", PERIOD_PROFILE_QUESTION, PERIOD_CHOICE_QUESTION];
     const goalAnswer = answers["ON-16"];
     const eligible: Record<string, Answer | undefined> = showPeriods ? answers : {
-      ...answers, "ON-15": undefined,
+      ...answers, "ON-15": undefined, ...(choiceOffered ? {} : { [PERIOD_CHOICE_QUESTION]: undefined }),
       "ON-16": goalAnswer && { ...goalAnswer, value: (goalAnswer.value as string[] | null)?.filter(goal => goal !== "whether_my_cycle_plays_a_part") ?? null },
     };
     const out = await save.run("POST", "/v1/onboarding/commit", {
@@ -234,6 +236,7 @@ export function Setup() {
             )}
           </Card>
           <Card><QuestionField id={PERIOD_PROFILE_QUESTION} value={val(PERIOD_PROFILE_QUESTION)} onChange={set(PERIOD_PROFILE_QUESTION)} /></Card>
+          {choiceOffered && <Card><QuestionField id={PERIOD_CHOICE_QUESTION} value={val(PERIOD_CHOICE_QUESTION)} onChange={set(PERIOD_CHOICE_QUESTION)} /></Card>}
           <Card><QuestionField id="ON-10" value={val("ON-10")} onChange={set("ON-10")} hide={["skip", "cycle_context"]} /></Card>
           <Card><QuestionField id="ON-14" value={val("ON-14")} onChange={set("ON-14")} /></Card>
           {showPeriods && <Card><QuestionField id="ON-15" value={val("ON-15")} onChange={set("ON-15")} /></Card>}
