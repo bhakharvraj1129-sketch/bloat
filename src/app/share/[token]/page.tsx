@@ -1,5 +1,6 @@
 import { createHash } from "node:crypto";
-import { Caption } from "@/components/ui";
+import { Card, Caption } from "@/components/ui";
+import { AuthPage, Wordmark } from "@/components/public";
 import { DoctorReportView } from "@/components/report/doctor-report";
 import { privateDoctorSnapshot } from "@/lib/domain/report-privacy";
 import { srv } from "@/server/db";
@@ -14,17 +15,22 @@ export default async function Shared({ params }: { params: Promise<{ token: stri
   const hash = createHash("sha256").update(token).digest("hex");
   const row = await srv<{ snapshot: DoctorSnapshot; expires_at: string } | null>("srv_share_lookup", { p_token_hash: hash }).catch(() => null);
   if (!row) {
+    // The same frame as the other entry pages (an expired sign-in link looks the same).
     return (
-      <main className="mx-auto flex min-h-dvh max-w-md flex-col justify-center gap-4 px-4">
-        <h1 className="t-headline">This link no longer works</h1>
-        <p>It has expired or was withdrawn by the person who shared it. Ask them for a new link.</p>
-      </main>
+      <AuthPage title="This link no longer works" eyebrow="Shared report">
+        <Card><p>It has expired or was withdrawn by the person who shared it. Ask them for a new link.</p></Card>
+      </AuthPage>
     );
   }
+  // A report read by someone else, often printed: the name of the app, a plain title and the report itself,
+  // with no menu or dark panels (a printer leaves backgrounds out).
   return (
     <main className="mx-auto flex max-w-2xl flex-col gap-6 px-4 py-8">
-      <h1 className="t-headline">Bloating diary summary</h1>
-      <Caption>Shared until {row.expires_at.slice(0, 10)}</Caption>
+      <Wordmark />
+      <div className="flex flex-col gap-1.5 border-b border-line pb-4">
+        <h1 className="t-headline">Bloating diary summary</h1>
+        <Caption>Shared until {row.expires_at.slice(0, 10)}</Caption>
+      </div>
       <DoctorReportView snapshot={privateDoctorSnapshot(row.snapshot)} />
     </main>
   );

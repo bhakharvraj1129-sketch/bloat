@@ -91,7 +91,7 @@ async function seed() {
   await call("PATCH", "/v1/me/profile", { preferred_name: "Alex" }, `${T}T14:30:00${OFF}`).catch((e) => console.log("preferred name not saved:", e.message.slice(0, 80)));
   // A doctor report with a share link, for the report and the public shared page.
   const rep = await call("POST", "/v1/reports", { kind: "doctor", from: "2026-11-01", to: "2026-11-29" }, AT.ongoing);
-  const share = await call("POST", `/v1/reports/${rep.id}/shares`, { recipient: "Dr Rao", purpose: "Appointment on 4 Dec", expires_in_days: 7, consent: true }, AT.ongoing);
+  const share = await call("POST", `/v1/reports/${rep.id}/shares`, { recipient: "Dr Rao", purpose: "Appointment on 4 Dec", expires_in_days: 30, consent: true }, AT.ongoing);
   console.log("seeded", a.email.replace(/@.*/, "@…"));
   return { ...a, episodeId: ep.episode.id, reportId: rep.id, shareUrl: share.url };
 }

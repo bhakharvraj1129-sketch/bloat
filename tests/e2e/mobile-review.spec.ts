@@ -1,6 +1,7 @@
 import { expect, test, type BrowserContext, type Page } from "@playwright/test";
 import { execFileSync } from "node:child_process";
 import { anon, srvRpc } from "../api/helpers";
+import { sheetHistorySettled } from "./sheet-history";
 
 const password = "synthetic-password-1";
 
@@ -174,6 +175,9 @@ test("Tracking setup and Preferences show saved choices after refresh", async ({
   await first.click();
   await sheet.getByRole("button", { name: "Save", exact: true }).click();
   await expect(sheet).toBeHidden();
+  // A reload sent here, before the closed sheet's history step, was cancelled once (net::ERR_ABORTED, 9 Dec 2026,
+  // TEST_RESULTS.md): wait for that step, as the other sheet tests do.
+  await sheetHistorySettled(page);
   await page.reload();
   await expect(page.getByText(value, { exact: false }).first()).toBeVisible();
   await page.getByRole("button", { name: "Edit food preferences" }).click();
