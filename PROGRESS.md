@@ -1,5 +1,25 @@
 # Progress
 
+## Functional upgrade v4.6, P0 to P2 (9 and 10 Dec 2026), local only, not published
+
+Same working branch. Your brief of 9 Dec ("complete functional upgrade"). Built and tested locally:
+- **P0:** bowel movements use a plain consistency scale (Hard to Watery) with "rush" and "relief afterward"; earlier
+  records keep their old description. Family history, medical tests and the breath test are no longer asked; earlier
+  answers stay in the export and leave new doctor reports. An optional health note in your own words. Food swap
+  programmes take no new starts; people choose something to observe instead. Warning signs: a review for an adviser,
+  nothing changed. Legal drafts with placeholders.
+- **P1:** an optional daily check (hours of sleep, mood, energy); period tracking as a choice, never offered with the
+  answer Man; relief actions "Slow breathing", "A smaller next meal" and "Took a medicine" (a record only); optional
+  reminders shown on Today in your own time zone, no streaks; 30 dish names with Hinglish spellings and typo help.
+- **P2:** comparisons for bowel records, mood and energy, using the same rules as Possible triggers, behind the
+  existing exploratory switch (off on the preview) and waiting for your decision D54. No new threshold.
+
+Not built (specified only): several items in one meal, a preparation question, a water amount. The six documents
+are in [docs/upgrade-2026-12/](docs/upgrade-2026-12/): A audit, B matrix, C amendment v4.6, D analytical spec,
+E implementation record, F release readiness. Open decisions D46 to D54 are in DECISIONS.md. **Not published:**
+the preview still serves `0c1e378`. Publishing needs your yes twice: first to apply migration `20261209120000` to
+`bloat-test` (D48), then to run the Preview workflow.
+
 ## Remaining design work (later on 9 Dec 2026), published by Preview run 73
 
 Same working branch; app code commit `5d6e699`. Your three answers are in place: charts stay free (CLAUDE.md and DECISIONS.md now say so, and

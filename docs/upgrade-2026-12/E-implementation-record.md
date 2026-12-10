@@ -1,0 +1,72 @@
+# E. Implementation record: functional upgrade v4.6 (P0 to P2)
+
+Branch `claude/bloat-continuation-9mjd46`. Baseline: `0c1e378`, the build the preview serves since Preview run 73. Nothing in this record has been published: the preview still serves `0c1e378`, the main addresses still serve `83fe4da`, and the hosted test database (`bloat-test`) has not been changed.
+
+## 1. Commits
+
+| Commit | What |
+|---|---|
+| `6f065c2` | A (audit) and B (reconciliation matrix) |
+| `39f2ddb` | P0: new bowel scale, family history and tests retired, health note, observations instead of swap programmes, migration `20261209120000` |
+| `52c0eb3` | P0: nested photo folders removed on account deletion, warning-signs review, legal drafts |
+| `fb9c102` | P1: daily check (hours of sleep, mood, energy) |
+| `9952ec5` | P1: period tracking as a choice, never offered with the answer Man; latest-answer tie-break |
+| `3582ede` | P1: relief actions (slow breathing, a smaller next meal, a medicine as a record only) |
+| `b5c03ad`, `e95c6b2` | P1: optional in-app reminders; lint fix |
+| `6d3f52d` | P1: dish-name suggestions v2 (Hinglish spellings, typo tolerance, provenance) |
+| `2d0dfba` | P2: bowel and daily-check comparisons behind the exploratory switch; D |
+| `a32ae88` | C, and per-measurement detail in D |
+
+## 2. Files changed (source, 0c1e378 to the head of this branch)
+
+- **New API routes:** `v1/days/[date]/check`, `v1/health/notes`, `v1/insights/factors`, `v1/reminders`.
+- **Changed API routes:** `account/delete`, `bowel`, `bowel/[id]`, `days/[date]`, `episodes/[id]/actions`, `experiments`, `health/conditions`, `health/family`, `health/lactose`, `health/tests`, `me/profile`, `me/state`, `onboarding/commit`.
+- **New rules:** `lib/domain/factor-patterns.ts`, `lib/domain/reminders.ts`.
+- **Changed rules:** `lib/dish-catalogue.ts`, `lib/domain/action-outcomes.ts`, `experiments.ts`, `insights.ts` (a "factor" target kind only), `periods.ts`, `report-privacy.ts`, `types.ts`, `lib/registry.ts`, `lib/wording.ts`.
+- **Server:** `activity-records.ts`, `experiments.ts`, `export.ts`, `pdf/doctor.tsx`, `reports.ts`, `userdata.ts`.
+- **Screens and components:** day page, doctor report, experiments, health background, You, Today, setup; new `reminder-settings.tsx`, `today/reminders-card.tsx`; changed `episode-actions.tsx`, `report/doctor-report.tsx`, `today/activity.tsx`, `today/types.ts`.
+- **Data:** `docs/data/Bloat_Questions_v4.6_amendments.json` (new; the v4.3 files are unchanged); migration `supabase/migrations/20261209120000_functional_upgrade.sql`.
+- **Tests:** new `unit/upgrade-p0` (8), `unit/upgrade-p1` (10), `unit/factor-patterns` (3), `api/upgrade-p0` (9), `api/upgrade-p1` (16), `api/factor-patterns` (2), `e2e/upgrade-p1` (5); changed `api/acceptance-round`, `helpers`, `photo-cleanup`, `privacy`, `report-privacy`, `report-staleness`, `slice-bd-pro`, `slice-ef`, `e2e/experience`, `mobile-review`, `mutations`, `navigation`, `time-edits`, `unit/rules`.
+
+## 3. Features
+
+| Kind | Features |
+|---|---|
+| Retained unchanged | Bloat Score and every existing threshold; meals save first; V5 saved recipes and versions; Had / Didn't have / Not sure answers; Possible triggers; meal timing (still behind its switch); cycle and medicine views; warning-sign routing and the NHS-adapted text; doctor report, export and sharing; charts; plans and prices; AI gates (off on the preview) |
+| Added | Daily check (DC-01 to DC-03); health note; observations (OB-01, OB-02); period tracking choice (PROFILE-PERIODS); relief actions "Slow breathing", "A smaller next meal", "Took a medicine"; reminders; 20 dish names and spelling help; bowel and daily-check comparisons (behind the switch) |
+| Modified | Bowel log uses the new consistency scale (BW-05) with rush (BW-06) and relief afterward (BW-07); period visibility follows the choice and is never offered with Man; latest profile answer wins on a tie by arrival time; account deletion finds photos in nested folders |
+| Removed from collection | Family history (FH-01), medical tests (HC-04), the lactose breath test field; new starts of food swap programmes |
+
+## 4. Database migration and earlier records
+
+One forward-only migration, `20261209120000_functional_upgrade.sql`. It adds columns and tables and rewrites no row:
+
+- `bowel_movements`: `scale_version` (1 for every existing row, 2 for new ones), `consistency`, `urgency`, `relief_after`, and a check that a row uses one scale only.
+- New tables, each with row-level security (read own rows only) and writes through `srv_tx`: `health_notes`, `daily_checks`, `reminders`.
+- `episode_actions`: the three new action kinds. `experiments`: the observation type and `plan_text`.
+
+Earlier records: bowel records keep their earlier description; family history, test and breath-test answers stay in the export, can be removed, and are left out of new doctor reports; swap programmes keep their lifecycle. Applied to the local database only. Applying it to `bloat-test` needs the owner's approval (D48), and the next publish needs it first.
+
+## 5. Test results
+
+Filled in from the runs of 10 Dec 2026; see section 5 of F for the full list, including what was skipped and why.
+
+## 6. Known limitations
+
+- Several items in one meal, a preparation question and a water quantity are specified (C) but not built.
+- Bowel and daily-check comparisons have no screen yet and stay off until D54; hours of sleep are not compared.
+- Reminders show only inside the app: there are no push messages or emails.
+- The dish-name list is 30 names written for the app, not a full catalogue; no external food database is used.
+- Real AI stays off (D46); the mock is not evidence of accuracy.
+- Everything was checked on emulated phone screens in Chromium only, not on real phones or with screen readers.
+
+## 7. Owner decisions still open
+
+D46 (AI key and spending limit), D47 (warning-sign routing), D48 (apply the migration to `bloat-test`), D49 (wording of every new line), D50 (legal drafts), D51 (daily check on Pro), D52 (period default for Woman), D53 (reminders Free and in-app), D54 (bowel and daily-check comparisons, a sleep cut-off), and the unnumbered items in C section 15.
+
+## 8. Reviews needed from outside the project
+
+- **Legal:** the privacy notice and terms drafts (`legal/`), after the business details are filled in (D50, D12).
+- **Regulatory:** whether the fixed warning-sign sentences stay within a general wellness product (`urgency-review.md`, D47).
+- **Statistical:** the comparison rules are deliberately simple (7 days per group, both halves, a 1.0 difference, no correction for many comparisons). A statistician could review whether the wording and minimums are proportionate before public launch.
+- **Language:** the Hinglish and South Indian dish spellings were written by the project and not checked by native speakers.
