@@ -1,79 +1,72 @@
 import { execFileSync } from "node:child_process";
 import { randomUUID } from "node:crypto";
 import { describe, expect, it } from "vitest";
-import { addDays, asUser, at, call, exact, logDay, newUser, NY, onboarded, onboardingBody, proUser, webhook, type User } from "./helpers";
+import { addDays, asUser, at, call, exact, logDay, newUser, NY, onboarded, onboardingBody, proUser, type User } from "./helpers";
 
-// v4.6 amendment, P1 (owner's brief of 9 Dec 2026): the optional daily check (DC-01 to DC-03) adds
-// only what no habit tap or food group already records: hours of sleep, mood and energy. It is Pro,
-// like the sleep and stress taps, and a blank answer stays unknown.
+// v4.6 amendment, P1, revised by the owner's brief of 10 Dec 2026 (D51): an optional sleep record for
+// the night before a date (SL-01 hours and minutes, SL-02 quality). Free for everyone. Mood and energy
+// are no longer asked. A blank answer stays unknown, never zero.
 const D = "2026-11-10";
 const now = at(D, "20:00", NY);
-const path = (d = D) => `/v1/days/${d}/check`;
+const path = (d = D) => `/v1/days/${d}/sleep`;
 // LOCAL stack only: product events are not readable by the person, so the check reads the database.
 const sql = (q: string) => execFileSync("docker", ["exec", "supabase_db_bloat", "psql", "-U", "postgres", "-v", "ON_ERROR_STOP=1", "-tAc", q], { encoding: "utf8" }).trim();
 
-describe("daily check (DC-01 to DC-03)", () => {
-  it("is Pro: a Free account can neither read nor save it", async () => {
-    const u = await onboarded();
-    expect((await call(u, "GET", path(), undefined, { now })).status).toBe(403);
-    const put = await call(u, "PUT", path(), { mood: "good" }, { now });
-    expect(put.status).toBe(403);
-    expect(put.body.error.code).toBe("PLAN_REQUIRED");
-    const { data } = await asUser(u).from("daily_checks").select("id");
-    expect(data).toEqual([]);
-  });
-
-  it("saves only the answers sent, keeps the others, and shows them on the day", async () => {
-    const u = await proUser();
-    const first = await call(u, "PUT", path(), { sleep_hours: 7.5, mood: "not_sure" }, { now });
-    expect(first.status, JSON.stringify(first.body)).toBe(200);
-    expect(first.body.check).toEqual({ sleep_hours: 7.5, mood: "not_sure", energy: null, revision: 1 });
-    // "Not sure" is kept as "not sure", and an unanswered field stays unknown, never "low".
-    const second = await call(u, "PUT", path(), { energy: "low" }, { now });
-    expect(second.body.check).toEqual({ sleep_hours: 7.5, mood: "not_sure", energy: "low", revision: 2 });
-    const same = await call(u, "PUT", path(), { energy: "low" }, { now });
-    expect(same.body.check.revision).toBe(2);
-    const day = await call(u, "GET", `/v1/days/${D}`, undefined, { now });
-    expect(day.body.daily_check).toMatchObject({ sleep_hours: 7.5, mood: "not_sure", energy: "low" });
+describe("sleep record (SL-01, SL-02)", () => {
+  it("is Free: a Free account saves, reads and clears it", async () => {
+    const u = await onboarded("US");
+    const put = await call(u, "PUT", path(), { duration: { hours: 7, minutes: 30 }, quality: "fair" }, { now });
+    expect(put.status, JSON.stringify(put.body)).toBe(200);
+    expect(put.body.sleep).toEqual({ minutes: 450, quality: "fair", revision: 1 });
     const read = await call(u, "GET", path(), undefined, { now });
-    expect(read.body.check).toMatchObject({ sleep_hours: 7.5 });
+    expect(read.status).toBe(200);
+    expect(read.body.sleep).toEqual({ minutes: 450, quality: "fair", revision: 1 });
+    expect((await call(u, "PUT", path(), { duration: null, quality: null }, { now })).body.sleep).toBeNull();
   });
 
-  it("refuses answers outside the question: quarter hours, more than 16 hours, unknown words, empty bodies, future or old days", async () => {
-    const u = await proUser();
-    for (const body of [{ sleep_hours: 7.25 }, { sleep_hours: 17 }, { sleep_hours: -1 }, { mood: "great" }, { energy: "skip" }, {}, { stress: "low" }]) {
+  it("saves only the answers sent, keeps the other, and shows them on the day", async () => {
+    const u = await onboarded("US");
+    const first = await call(u, "PUT", path(), { duration: { hours: 6, minutes: 45 } }, { now });
+    expect(first.body.sleep).toEqual({ minutes: 405, quality: null, revision: 1 });
+    const second = await call(u, "PUT", path(), { quality: "not_sure" }, { now });
+    expect(second.body.sleep).toEqual({ minutes: 405, quality: "not_sure", revision: 2 });
+    const same = await call(u, "PUT", path(), { quality: "not_sure" }, { now });
+    expect(same.body.sleep.revision).toBe(2);
+    const day = await call(u, "GET", `/v1/days/${D}`, undefined, { now });
+    expect(day.body.sleep).toEqual({ minutes: 405, quality: "not_sure", revision: 2 });
+    // Zero hours is a real answer, not a blank.
+    expect((await call(u, "PUT", path(), { duration: { hours: 0, minutes: 0 } }, { now })).body.sleep.minutes).toBe(0);
+  });
+
+  it("refuses answers outside the question: more than 16 hours, 60 minutes, fractions, unknown words, mood, energy, empty bodies, future or old days", async () => {
+    const u = await onboarded("US");
+    for (const body of [
+      { duration: { hours: 17, minutes: 0 } }, { duration: { hours: 16, minutes: 1 } }, { duration: { hours: 7, minutes: 60 } },
+      { duration: { hours: 7.5, minutes: 0 } }, { duration: { hours: -1, minutes: 0 } }, { duration: { hours: 7 } },
+      { quality: "great" }, { quality: "skip" }, { mood: "low" }, { energy: "low" }, { sleep_hours: 7 }, {},
+    ]) {
       const r = await call(u, "PUT", path(), body, { now });
       expect(r.status, JSON.stringify(body)).toBe(422);
     }
-    expect((await call(u, "PUT", path(addDays(D, 1)), { mood: "good" }, { now })).status).toBe(422);
-    expect((await call(u, "PUT", path(addDays(D, -93)), { mood: "good" }, { now })).status).toBe(422);
-    const { data } = await asUser(u).from("daily_checks").select("id");
+    expect((await call(u, "PUT", path(addDays(D, 1)), { quality: "good" }, { now })).status).toBe(422);
+    expect((await call(u, "PUT", path(addDays(D, -93)), { quality: "good" }, { now })).status).toBe(422);
+    const { data } = await asUser(u).from("sleep_records").select("id");
     expect(data).toEqual([]);
+    // The withdrawn daily check is gone, not hidden.
+    expect((await call(u, "PUT", `/v1/days/${D}/check`, { mood: "good" }, { now })).status).toBe(404);
   });
 
-  it("clearing every answer deletes the row, so the day goes back to unknown", async () => {
-    const u = await proUser();
-    await call(u, "PUT", path(), { sleep_hours: 6, mood: "okay" }, { now });
-    const one = await call(u, "PUT", path(), { mood: null }, { now });
-    expect(one.body.check).toMatchObject({ sleep_hours: 6, mood: null });
-    const all = await call(u, "PUT", path(), { sleep_hours: null, mood: null, energy: null }, { now });
+  it("clearing every answer deletes the row, so the night goes back to unknown", async () => {
+    const u = await onboarded("US");
+    await call(u, "PUT", path(), { duration: { hours: 6, minutes: 0 }, quality: "poor" }, { now });
+    const one = await call(u, "PUT", path(), { quality: null }, { now });
+    expect(one.body.sleep).toMatchObject({ minutes: 360, quality: null });
+    const all = await call(u, "PUT", path(), { duration: null }, { now });
     expect(all.status).toBe(200);
-    expect(all.body.check).toBeNull();
-    const { data } = await asUser(u).from("daily_checks").select("id");
+    expect(all.body.sleep).toBeNull();
+    const { data } = await asUser(u).from("sleep_records").select("id");
     expect(data).toEqual([]);
-    expect((await call(u, "GET", `/v1/days/${D}`, undefined, { now })).body.daily_check).toBeNull();
-  });
-
-  it("after moving back to Free, earlier answers can still be cleared but not changed", async () => {
-    const u = await proUser();
-    await call(u, "PUT", path(), { mood: "good", energy: "okay" }, { now });
-    const refund = { provider: "mock", event_id: `evt_${randomUUID()}`, user_id: u.id, type: "refunded", occurred_at: new Date().toISOString() };
-    expect((await webhook(refund)).body.applied).toBe(true);
-    expect((await call(u, "PUT", path(), { mood: "low" }, { now })).status).toBe(403);
-    const cleared = await call(u, "PUT", path(), { mood: null, energy: null }, { now });
-    expect(cleared.status, JSON.stringify(cleared.body)).toBe(200);
-    const { data } = await asUser(u).from("daily_checks").select("id");
-    expect(data).toEqual([]);
+    expect((await call(u, "GET", `/v1/days/${D}`, undefined, { now })).body.sleep).toBeNull();
   });
 
   it("correcting an earlier answer flags the stored reports that cover the day; adding a first answer does not", async () => {
@@ -81,21 +74,30 @@ describe("daily check (DC-01 to DC-03)", () => {
     const start = "2026-10-01";
     for (let i = 0; i < 4; i++) await logDay(u, addDays(start, i), { score: 3, episode: { start: "09:00", end: "10:00", strength: 3 } });
     const later = at(addDays(start, 6), "10:00", NY);
-    await call(u, "PUT", path(addDays(start, 1)), { sleep_hours: 8 }, { now: later });
+    await call(u, "PUT", path(addDays(start, 1)), { duration: { hours: 8, minutes: 0 } }, { now: later });
     const rep = await call(u, "POST", "/v1/reports", { kind: "doctor", from: start, to: addDays(start, 3) }, { now: later });
     expect(rep.status, JSON.stringify(rep.body)).toBe(201);
     const stale = async () => (await asUser(u).from("reports").select("stale").eq("id", rep.body.id).single()).data!.stale;
-    await call(u, "PUT", path(addDays(start, 2)), { mood: "good" }, { now: later });
+    await call(u, "PUT", path(addDays(start, 2)), { quality: "good" }, { now: later });
     expect(await stale()).toBe(false);
-    await call(u, "PUT", path(addDays(start, 1)), { sleep_hours: 5.5 }, { now: later });
+    await call(u, "PUT", path(addDays(start, 1)), { duration: { hours: 5, minutes: 30 } }, { now: later });
     expect(await stale()).toBe(true);
   });
 
   it("the product event holds a count, never the answers", async () => {
+    const u = await onboarded("US");
+    await call(u, "PUT", path(), { duration: { hours: 4, minutes: 10 }, quality: "poor" }, { now });
+    const props = sql(`select props::text from public.product_events where user_id = '${u.id}' and name = 'sleep_record_saved'`);
+    expect(JSON.parse(props)).toEqual({ count: 2 });
+  });
+
+  it("keeps the habit tap for poor or short sleep separate: neither answer fills the other", async () => {
     const u = await proUser();
-    await call(u, "PUT", path(), { sleep_hours: 4, mood: "low", energy: "low" }, { now });
-    const props = sql(`select props::text from public.product_events where user_id = '${u.id}' and name = 'daily_check_saved'`);
-    expect(JSON.parse(props)).toEqual({ count: 3 });
+    await call(u, "PUT", path(), { quality: "poor" }, { now });
+    const day = await call(u, "GET", `/v1/days/${D}`, undefined, { now });
+    expect(day.body.activities.filter((a: { activity_id: string }) => a.activity_id === "ACT-11")).toEqual([]);
+    await call(u, "PUT", `/v1/days/${D}/activities`, { taps: [{ activity_id: "ACT-11" }] }, { now });
+    expect((await call(u, "GET", path(), undefined, { now })).body.sleep).toMatchObject({ quality: "poor", minutes: null });
   });
 });
 
@@ -156,7 +158,7 @@ describe("period tracking is a choice, never offered with the answer Man (PROFIL
   });
 });
 
-describe("relief actions (v4.6): slow breathing, a smaller next meal, and a medicine as a record only", () => {
+describe("relief actions (v4.6): slow breathing, stretching, drinking water, and a medicine as a record only", () => {
   it("saves the new kinds; a medicine takes no follow-up and is left out of every summary", async () => {
     const u = await onboarded();
     const when = "2026-11-28T18:00:00.000Z";
@@ -164,7 +166,7 @@ describe("relief actions (v4.6): slow breathing, a smaller next meal, and a medi
     expect(ep.status).toBe(201);
     const path = `/v1/episodes/${ep.body.episode.id}/actions`;
     const ids: Record<string, string> = {};
-    for (const [kind, time] of [["breathing", "11:10"], ["smaller_meal", "11:20"], ["medicine", "11:30"]] as const) {
+    for (const [kind, time] of [["breathing", "11:10"], ["stretching", "11:15"], ["water", "11:20"], ["medicine", "11:30"]] as const) {
       const r = await call(u, "POST", path, { type: "action", kind, at: exact("2026-11-28", time) }, { now: when });
       expect(r.status, JSON.stringify(r.body)).toBe(201);
       ids[kind] = r.body.id;
@@ -174,7 +176,7 @@ describe("relief actions (v4.6): slow breathing, a smaller next meal, and a medi
     expect(refused.body.error.code).toBe("RECORD_ONLY");
     expect((await call(u, "POST", path, { type: "followup", action_id: ids.breathing, feeling: "better", at: { mode: "now" } }, { now: when })).status).toBe(201);
     const read = await call(u, "GET", path, undefined, { now: when });
-    expect(read.body.actions.map((a: { kind: string }) => a.kind)).toEqual(["breathing", "smaller_meal", "medicine"]);
+    expect(read.body.actions.map((a: { kind: string }) => a.kind)).toEqual(["breathing", "stretching", "water", "medicine"]);
     const patterns = await call(u, "GET", "/v1/insights/action-outcomes", undefined, { now: when });
     const kinds = patterns.body.groups.map((g: { kind: string }) => g.kind);
     expect(kinds).toContain("breathing");
@@ -182,38 +184,115 @@ describe("relief actions (v4.6): slow breathing, a smaller next meal, and a medi
   });
 });
 
-describe("reminders (v4.6): optional, in-app, in the person's own time zone, no streaks", () => {
+describe("reminders (v4.6; D53): optional, Free, in-app, in the person's own time zone, no streaks", () => {
   const day = "2026-11-10";
+  const answered_at = new Date().toISOString();
+  const gender = (value: string) => ({ question_id: "PROFILE-GENDER", value, answered_at });
+  const list = async (u: User) => (await call(u, "GET", "/v1/reminders")).body;
+  const due = async (u: User, time: string) => (await call(u, "GET", "/v1/me/state", undefined, { now: at(day, time, NY) })).body.reminders_due;
+
   it("saves, changes and removes a reminder; refuses times that are not clock times", async () => {
     const u = await onboarded();
-    for (const body of [{ kind: "meals", local_time: "25:00" }, { kind: "meals", local_time: "7pm" }, { kind: "lunch", local_time: "12:00" }]) {
+    expect((await list(u)).reminders).toEqual([]);
+    for (const body of [{ kind: "meals", local_time: "25:00" }, { kind: "meals", local_time: "7pm" }, { kind: "lunch", local_time: "12:00" },
+      { kind: "meals", local_time: "12:00", delay_minutes: 60 }, { kind: "relief_followup", local_time: "12:00" }, { kind: "relief_followup", delay_minutes: 45 },
+      { kind: "medicine", local_time: "09:00" }, { kind: "meals", local_time: "12:00", medicine_id: randomUUID() }]) {
       expect((await call(u, "PUT", "/v1/reminders", body)).status, JSON.stringify(body)).toBe(422);
     }
     const first = await call(u, "PUT", "/v1/reminders", { kind: "meals", local_time: "13:00" });
     expect(first.status, JSON.stringify(first.body)).toBe(200);
     expect(first.body.reminder).toMatchObject({ kind: "meals", local_time: "13:00", enabled: true, revision: 1 });
     expect((await call(u, "PUT", "/v1/reminders", { kind: "meals", local_time: "12:15" })).body.reminder.revision).toBe(2);
-    expect((await call(u, "GET", "/v1/reminders")).body.reminders).toEqual([{ kind: "meals", local_time: "12:15", enabled: true, revision: 2 }]);
+    expect((await list(u)).reminders).toEqual([expect.objectContaining({ kind: "meals", local_time: "12:15", delay_minutes: null, medicine_id: null, enabled: true, revision: 2 })]);
+    // Switched off but kept: the time stays, nothing is due.
+    expect((await call(u, "PUT", "/v1/reminders", { kind: "meals", enabled: false })).body.reminder).toMatchObject({ local_time: "12:15", enabled: false, revision: 3 });
+    expect(await due(u, "23:00")).toEqual([]);
     expect((await call(u, "PUT", "/v1/reminders", { kind: "meals", local_time: null })).body.reminder).toBeNull();
-    expect((await call(u, "GET", "/v1/reminders")).body.reminders).toEqual([]);
+    expect((await list(u)).reminders).toEqual([]);
+  });
+
+  it("every kind is Free, and Free accounts can switch each one on", async () => {
+    const u = await onboarded("US", { answers: [gender("woman")] });
+    for (const body of [{ kind: "meals", local_time: "13:00" }, { kind: "evening", local_time: "20:30" }, { kind: "morning_review", local_time: "09:00" },
+      { kind: "period", local_time: "21:00" }, { kind: "relief_followup", delay_minutes: 90 }]) {
+      const r = await call(u, "PUT", "/v1/reminders", body);
+      expect(r.status, JSON.stringify(r.body)).toBe(200);
+    }
+    const l = await list(u);
+    expect(l.reminders.map((r: { kind: string }) => r.kind).sort()).toEqual(["evening", "meals", "morning_review", "period", "relief_followup"]);
+    expect(l.periods_available).toBe(true);
+    expect(l.relief_delays).toEqual([30, 60, 90, 120]);
   });
 
   it("Today lists a reminder only after its local time and only while its task is open", async () => {
     const u = await onboarded(); // America/New_York
     await call(u, "PUT", "/v1/reminders", { kind: "meals", local_time: "13:00" });
     await call(u, "PUT", "/v1/reminders", { kind: "evening", local_time: "20:30" });
-    const due = async (time: string) => (await call(u, "GET", "/v1/me/state", undefined, { now: at(day, time, NY) })).body.reminders_due;
-    expect(await due("12:59")).toEqual([]);
-    expect(await due("13:00")).toEqual(["meals"]);
-    expect(await due("21:00")).toEqual(["meals", "evening"]);
+    const kinds = async (time: string) => (await due(u, time)).map((d: { kind: string }) => d.kind);
+    expect(await kinds("12:59")).toEqual([]);
+    expect(await kinds("13:00")).toEqual(["meals"]);
+    expect(await kinds("21:00")).toEqual(["meals", "evening"]);
     // 18:30 UTC is 13:30 in New York: the local time decides, not the server's.
-    expect((await call(u, "GET", "/v1/me/state", undefined, { now: `${day}T18:30:00.000Z` })).body.reminders_due).toEqual(["meals"]);
+    expect((await call(u, "GET", "/v1/me/state", undefined, { now: `${day}T18:30:00.000Z` })).body.reminders_due).toEqual([{ kind: "meals" }]);
     const meal = await call(u, "POST", "/v1/meals", { save_key: crypto.randomUUID(), dish_text: "Synthetic soup", eaten: exact(day, "12:00") }, { now: at(day, "21:00", NY) });
     expect(meal.status, JSON.stringify(meal.body)).toBe(201);
-    expect(await due("21:00")).toEqual(["evening"]);
+    expect(await kinds("21:00")).toEqual(["evening"]);
     const ep = await call(u, "POST", "/v1/episodes", { strength: 3, started: exact(day, "19:00") }, { now: at(day, "21:00", NY) });
     expect(ep.status).toBe(201);
-    expect(await due("21:05")).toEqual([]);
+    expect(await kinds("21:05")).toEqual([]);
+  });
+
+  it("a period reminder is never offered or shown with the answer Man, and stops once today has a period record", async () => {
+    const man = await onboarded("US", { answers: [gender("man")] });
+    expect((await call(man, "PUT", "/v1/reminders", { kind: "period", local_time: "21:00" })).status).toBe(403);
+    expect((await list(man)).periods_available).toBe(false);
+    const woman = await onboarded("US", { answers: [gender("woman")] });
+    expect((await call(woman, "PUT", "/v1/reminders", { kind: "period", local_time: "21:00" })).status).toBe(200);
+    expect(await due(woman, "21:05")).toEqual([{ kind: "period" }]);
+    const rec = await call(woman, "POST", "/v1/periods", { kind: "start", date: day, precision: "exact" }, { now: at(day, "21:00", NY) });
+    expect(rec.status, JSON.stringify(rec.body)).toBe(201);
+    expect(await due(woman, "21:05")).toEqual([]);
+    // Turning period tracking off hides the reminder everywhere; the row is kept, not deleted.
+    await call(woman, "PATCH", "/v1/me/profile", { answers: { "PROFILE-PERIODS": "no" } });
+    expect((await list(woman)).reminders).toEqual([]);
+    expect(await due(woman, "21:05")).toEqual([]);
+    const { data } = await asUser(woman).from("reminders").select("kind");
+    expect(data).toEqual([{ kind: "period" }]);
+  });
+
+  it("a medicine reminder names one of the person's own medicines, never a dose, and goes when the medicine goes", async () => {
+    const u = await proUser();
+    const med = await call(u, "POST", "/v1/medicines", { name: "Synthetic peppermint", type: "supplement", started_precision: "not_sure" });
+    expect(med.status).toBe(201);
+    const id = med.body.medicine.id as string;
+    const other = await proUser();
+    const theirs = await call(other, "POST", "/v1/medicines", { name: "Not yours", type: "supplement", started_precision: "not_sure" });
+    expect((await call(u, "PUT", "/v1/reminders", { kind: "medicine", medicine_id: theirs.body.medicine.id, local_time: "09:00" })).status).toBe(404);
+    expect((await call(u, "PUT", "/v1/reminders", { kind: "medicine", medicine_id: id, local_time: "09:00", dose: "1 tablet" })).status).toBe(422);
+    expect((await call(u, "PUT", "/v1/reminders", { kind: "medicine", medicine_id: id, local_time: "09:00" })).status).toBe(200);
+    expect((await list(u)).medicines).toEqual([{ id, name: "Synthetic peppermint" }]);
+    expect(await due(u, "08:59")).toEqual([]);
+    expect(await due(u, "09:30")).toEqual([{ kind: "medicine", medicine_id: id, medicine_name: "Synthetic peppermint" }]);
+    expect((await call(u, "DELETE", `/v1/medicines/${id}`)).status).toBe(204);
+    expect((await list(u)).reminders).toEqual([]);
+    expect(await due(u, "09:30")).toEqual([]);
+  });
+
+  it("a relief follow-up is due after the chosen wait, only for an action without a follow-up, and never for a medicine or Nothing tried", async () => {
+    const u = await onboarded();
+    expect((await call(u, "PUT", "/v1/reminders", { kind: "relief_followup", delay_minutes: 60 })).status).toBe(200);
+    const when = at(day, "10:05", NY);
+    const ep = await call(u, "POST", "/v1/episodes", { strength: 5, started: exact(day, "09:30") }, { now: when });
+    const path = `/v1/episodes/${ep.body.episode.id}/actions`;
+    const walk = await call(u, "POST", path, { type: "action", kind: "walk", at: exact(day, "10:00") }, { now: when });
+    expect(walk.status, JSON.stringify(walk.body)).toBe(201);
+    for (const kind of ["medicine", "none"]) expect((await call(u, "POST", path, { type: "action", kind, at: exact(day, "10:00") }, { now: when })).status).toBe(201);
+    const relief = async (time: string) => (await due(u, time)).filter((d: { kind: string }) => d.kind === "relief_followup");
+    expect(await relief("10:59")).toEqual([]);
+    expect(await relief("11:00")).toEqual([{ kind: "relief_followup", action_id: walk.body.id, episode_id: ep.body.episode.id, action: "Walking", date: day }]);
+    const f = await call(u, "POST", path, { type: "followup", action_id: walk.body.id, feeling: "better", at: exact(day, "11:05") }, { now: at(day, "11:10", NY) });
+    expect(f.status, JSON.stringify(f.body)).toBe(201);
+    expect(await relief("11:15")).toEqual([]);
   });
 
   it("state and export say nothing about missed days", async () => {

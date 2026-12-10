@@ -16,6 +16,8 @@ import { ChartGate } from "@/components/chart-kit";
 import { NamedIngredients, type NamedIngredient } from "@/components/today/named-ingredients";
 import { QuestionField } from "@/components/question";
 import { CatTile, type Cat } from "@/components/cat";
+import { sleepLabel } from "@/lib/domain/sleep";
+import { WaterEdit, waterLabel, type WaterRow } from "@/components/water";
 
 const DayTimeline = dynamic(() => import("@/components/day-timeline").then((module) => module.DayTimeline));
 
@@ -36,11 +38,12 @@ type Deletion = { path: string; what: string; rev?: number; habit?: string; note
 export type DayData = {
   date: string; today: string; plan: string; date_format: "MM/DD" | "DD/MM"; units: "us" | "metric"; zone: string; entry_zone?: string; status: string; score: number | null;
   highest_logged: number | null; provisional_zero: boolean; conflict_reason: string | null; duration_ms: number; duration_partial: boolean;
-  review: null | { worst: number | null; cannot_remember: boolean; whole_day: string | null; food_coverage: string | null; late: boolean };
+  review: null | { worst: number | null; cannot_remember: boolean; whole_day: string | null; food_coverage: string | null; bowel_coverage?: string | null; late: boolean };
   episodes: Ep[]; meals: MealRow[]; activities: Array<{ id: string; activity_id: string; label: string; answer: string; source: string }>;
   actions?: Array<{ id: string; episodeId: string; episodeDate: string; at: string; text: string; approximate: boolean; followup: boolean }>;
   bowel: BowelRow[]; exercise: ExerciseRow[];
-  daily_check?: { sleep_hours: number | null; mood: string | null; energy: string | null; revision: number } | null;
+  sleep?: { minutes: number | null; quality: string | null; revision: number } | null;
+  water?: { id: string; date: string; drank_at: string | null; zone: string | null; offset_min: number | null; amount_ml: number; entered_unit: "ml" | "l"; revision: number }[];
 };
 
 const STATUS: Record<string, string> = { CONFIRMED: "Confirmed", LATE: "Late review", PROVISIONAL: "Provisional", CONFLICT: "Check this day", UNKNOWN: "No score" };
@@ -74,6 +77,7 @@ export function DayDetailContent({ date, load, embedded = false, compact = false
   const [editActivity, setEditActivity] = useState<ActivityEdit | null>(null);
   // What the Delete sheet removes: a record (DELETE path), or a habit answer (removed from the day, so it becomes unknown).
   const [confirm, setConfirm] = useState<Deletion | null>(null);
+  const [editWater, setEditWater] = useState<WaterRow | null>(null);
   const del = useSave();
   const loadedDate = data?.date;
   useEffect(() => {
@@ -201,16 +205,30 @@ export function DayDetailContent({ date, load, embedded = false, compact = false
         </section>
       )}
 
-      {data.daily_check && (
-        <section className="flex flex-col gap-2" aria-labelledby="check">
-          <Label id="check" heading>Sleep, mood and energy</Label>
+      {data.sleep && (
+        <section className="flex flex-col gap-2" aria-labelledby="sleep">
+          <Label id="sleep" heading>Sleep the night before</Label>
           <Card className="px-4 py-1"><ul>
-            {data.daily_check.sleep_hours !== null && <li className="flex items-center justify-between gap-3 border-b border-line py-2 last:border-0"><span>{question("DC-01").prompt}</span><span className="t-body-strong">{data.daily_check.sleep_hours} h</span></li>}
-            {data.daily_check.mood && <li className="flex items-center justify-between gap-3 border-b border-line py-2 last:border-0"><span>{question("DC-02").prompt}</span><span className="t-body-strong">{optionLabel("DC-02", data.daily_check.mood)}</span></li>}
-            {data.daily_check.energy && <li className="flex items-center justify-between gap-3 border-b border-line py-2 last:border-0"><span>{question("DC-03").prompt}</span><span className="t-body-strong">{optionLabel("DC-03", data.daily_check.energy)}</span></li>}
+            {data.sleep.minutes !== null && <li className="flex items-center justify-between gap-3 border-b border-line py-2 last:border-0"><span>{question("SL-01").prompt}</span><span className="t-body-strong">{sleepLabel(data.sleep.minutes)}</span></li>}
+            {data.sleep.quality && <li className="flex items-center justify-between gap-3 border-b border-line py-2 last:border-0"><span>{question("SL-02").prompt}</span><span className="t-body-strong">{optionLabel("SL-02", data.sleep.quality)}</span></li>}
           </ul></Card>
           <button type="button" className="min-h-11 self-start px-2 font-semibold text-alert"
-            onClick={() => setConfirm({ path: `/v1/days/${date}/check`, what: "these answers for this day", body: { sleep_hours: null, mood: null, energy: null }, note: "They become unknown." })}>Delete these answers</button>
+            onClick={() => setConfirm({ path: `/v1/days/${date}/sleep`, what: "this sleep record", body: { duration: null, quality: null }, note: "It becomes unknown." })}>Delete sleep record</button>
+        </section>
+      )}
+
+      {(data.water?.length ?? 0) > 0 && (
+        <section className="flex flex-col gap-2" aria-labelledby="water">
+          <Label id="water" heading>Water</Label>
+          <Card className="px-4 py-1"><ul>
+            {data.water!.map((w) => (
+              <li key={w.id} className="flex flex-wrap items-center justify-between gap-3 border-b border-line py-2 last:border-0">
+                <span>{waterLabel(w.amount_ml, w.entered_unit)}{w.drank_at ? <span className="t-caption"> · {clock(w.drank_at)}</span> : null}</span>
+                <button type="button" className="min-h-11 px-2 font-semibold" aria-label={`Edit water ${waterLabel(w.amount_ml, w.entered_unit)}`} onClick={() => setEditWater(w)}>Edit</button>
+                <button type="button" className="min-h-11 px-2 font-semibold text-alert" aria-label={`Delete water ${waterLabel(w.amount_ml, w.entered_unit)}`} onClick={() => setConfirm({ path: `/v1/water/${w.id}`, what: "this water record" })}>Delete</button>
+              </li>
+            ))}
+          </ul></Card>
         </section>
       )}
 
@@ -243,6 +261,7 @@ export function DayDetailContent({ date, load, embedded = false, compact = false
             <p>Strongest bloating: <strong>{data.review.cannot_remember ? "I can't remember" : data.review.worst}</strong></p>
             <p>Covers the whole day: <strong>{data.review.whole_day ? optionLabel("DY-02", data.review.whole_day) : "Not answered"}</strong></p>
             <p>Food and drink recorded: <strong>{data.review.food_coverage ? optionLabel("DY-03", data.review.food_coverage) : "Not answered"}</strong></p>
+            {data.review.bowel_coverage && <p>Bowel movements recorded: <strong>{optionLabel("BW-08", data.review.bowel_coverage)}</strong></p>}
           </Card>
         </section>
       )}
@@ -251,6 +270,7 @@ export function DayDetailContent({ date, load, embedded = false, compact = false
       {editEp && <EpisodeEdit ep={editEp} zone={data.zone} clock={clock} onClose={() => setEditEp(null)} onSaved={() => { setEditEp(null); reload(); }} />}
       {editMeal && <MealEdit meal={editMeal} pro={data.plan === "pro"} zone={data.zone} clock={clock} onClose={() => setEditMeal(null)} onSaved={() => { setEditMeal(null); reload(); }} />}
 
+      {editWater && <WaterEdit record={editWater} onClose={() => setEditWater(null)} onSaved={() => { setEditWater(null); reload(); }} />}
       {editActivity && <ActivityRecordEdit edit={editActivity} zone={data.zone} clock={clock} onClose={() => setEditActivity(null)} onSaved={() => { setEditActivity(null); reload(); }} />}
 
       <Sheet open={!!confirm} onOpenChange={(o) => { if (!o) { setConfirm(null); del.reset(); } }} title="Delete this?">

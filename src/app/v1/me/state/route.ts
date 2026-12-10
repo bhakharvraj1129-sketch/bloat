@@ -5,7 +5,8 @@ import { loadAnswers, loadUser } from "@/server/userdata";
 import { daysView, mealsOn } from "@/server/days";
 import { dayRows, historyFrom, progressCounter, weekStrip } from "@/server/overview";
 import { addDays, analysisDate, localParts, weekStart, weekday, zoneForDate } from "@/lib/time";
-import { dueReminders, type Reminder } from "@/lib/domain/reminders";
+import { dueReminders, RELIEF_LOOKBACK_HOURS, type PendingAction, type Reminder } from "@/lib/domain/reminders";
+import { ACTIONS } from "@/lib/domain/action-outcomes";
 import { sevenDayAverage } from "@/lib/domain/day";
 import { isPaused } from "@/lib/domain/plan";
 import { thresholds, activity, label } from "@/lib/registry";
@@ -42,7 +43,25 @@ export const GET = route({}, async (ctx) => {
     ctx.plan === "pro" ? ctx.db.from("exercise_records").select("id,started_at,type,minutes").eq("user_id", ctx.userId).gte("started_at", start).lt("started_at", end) : Promise.resolve({ data: [] }),
     diaryActions(ctx, u, u.today),
   ]);
-  const { data: reminderRows } = await ctx.db.from("reminders").select("kind,local_time,enabled").eq("user_id", ctx.userId);
+  const { data: reminderRows } = await ctx.db.from("reminders").select("kind,local_time,delay_minutes,medicine_id,enabled").eq("user_id", ctx.userId);
+  const reminders = ((reminderRows ?? []) as Reminder[]).filter((r) => r.enabled);
+  const periodsOn = periodsAvailable(answers);
+  // Only what a switched-on reminder needs is read; with every reminder off nothing more is loaded.
+  const [medicineRows, pendingActions, periodToday] = await Promise.all([
+    reminders.some((r) => r.kind === "medicine")
+      ? ctx.db.from("medicines").select("id,name").eq("user_id", ctx.userId).then((r) => (r.data ?? []) as Array<{ id: string; name: string }>)
+      : Promise.resolve([]),
+    reminders.some((r) => r.kind === "relief_followup")
+      ? ctx.db.from("episode_actions").select("id,episode_id,kind,tried_at,episode_action_followups(id)").eq("user_id", ctx.userId)
+        .gte("tried_at", new Date(ctx.now - RELIEF_LOOKBACK_HOURS * 3600_000).toISOString()).not("kind", "in", "(none,medicine)")
+        .then((r) => ((r.data ?? []) as Array<{ id: string; episode_id: string; kind: keyof typeof ACTIONS; tried_at: string; episode_action_followups: unknown[] | null }>)
+          .filter((a) => !a.episode_action_followups?.length)
+          .map((a): PendingAction => ({ id: a.id, episode_id: a.episode_id, label: ACTIONS[a.kind] ?? "something you tried", tried_at: a.tried_at, date: analysisDate(Date.parse(a.tried_at), u.periods) })))
+      : Promise.resolve([] as PendingAction[]),
+    periodsOn && reminders.some((r) => r.kind === "period")
+      ? ctx.db.from("cycle_events").select("id").eq("user_id", ctx.userId).eq("date", u.today).limit(1).then((r) => (r.data ?? []).length > 0)
+      : Promise.resolve(true),
+  ]);
   const today = view.summaries[view.summaries.length - 1]!;
   const ySummary = view.summaries.find((s) => s.date === yesterday);
   const open = view.data.episodes.find((e) => e.state === "OPEN") ?? null;
@@ -122,15 +141,17 @@ export const GET = route({}, async (ctx) => {
     open_episode: openEpisode,
     pending_review: !reviewRow && yesterday >= from ? { date: yesterday, highest_logged: ySummary?.highestLogged ?? null } : null,
     // Optional reminders (v4.6): due after the chosen local time, only while their task is still open.
-    reminders_due: dueReminders((reminderRows ?? []) as Reminder[], (({ h, mi }) => ({ hour: h, minute: mi }))(localParts(ctx.now, zoneForDate(u.today, u.periods))), {
+    reminders_due: dueReminders(reminders, (({ h, mi }) => ({ hour: h, minute: mi, ms: ctx.now }))(localParts(ctx.now, zoneForDate(u.today, u.periods))), {
       meals: mealsOn(u.today, u, view.data).length === 0,
       evening: today.episodeCount === 0 && !today.provisionalZero && !open,
       morning_review: !reviewRow && yesterday >= from,
-    }),
+      // Period reminders exist only while period tracking is shown, and stop once today has a record.
+      period: periodsOn && !periodToday,
+    }, medicineRows, pendingActions),
     weekly_impact_due: weekday(u.today) === 1 && !impact,
     followed: (followed ?? []).map((f) => f.activity_id),
     cycle_context: on10.includes("cycle_context"),
-    periods_available: periodsAvailable(answers),
+    periods_available: periodsOn,
     health_context: {
       options: on10,
       age_range: typeof answers["ON-14"] === "string" ? answers["ON-14"] : null,

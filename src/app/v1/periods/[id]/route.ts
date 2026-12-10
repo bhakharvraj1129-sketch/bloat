@@ -3,7 +3,7 @@ import { checkPeriodDate, commitPeriod, periodCorrection, periodInput, periodOpt
 import { zoneForDate } from "@/lib/time";
 import { ifMatch } from "@/server/schemas";
 import { loadUser } from "@/server/userdata";
-import type { PeriodRecord } from "@/lib/domain/periods";
+import { PERIOD_OBSERVATIONS_RETIRED, type PeriodRecord } from "@/lib/domain/periods";
 
 async function currentPeriod(ctx: Ctx<unknown>): Promise<PeriodRecord> {
   const { data, error } = await ctx.db.from("cycle_events").select("id,kind,date,date_precision,revision,zone,flow,observations")
@@ -22,7 +22,9 @@ export const PATCH = route({ feature: "cycle_logging", body: periodInput, mutati
   const { kind, date, precision, flow, observations } = ctx.body;
   checkPeriodDate(date, u.today);
   if (kind !== current.kind) throw new ApiError(422, "VALIDATION", "Add a separate entry to change the type of record.");
-  const set = { date, date_precision: precision, zone: date === current.date ? current.zone : zoneForDate(date, u.periods), flow: flow ?? null, observations: observations ?? {}, revision: current.revision + 1 };
+  // Answers to questions no longer asked (low mood, low energy) are carried over unchanged, never dropped.
+  const kept = Object.fromEntries(Object.entries(current.observations ?? {}).filter(([k]) => k in PERIOD_OBSERVATIONS_RETIRED));
+  const set = { date, date_precision: precision, zone: date === current.date ? current.zone : zoneForDate(date, u.periods), flow: flow ?? null, observations: { ...kept, ...(observations ?? {}) }, revision: current.revision + 1 };
   const boundary = kind !== "daily";
   const lock = boundary ? await prepareBoundaries(ctx, u, [current.id], [{ ...current, ...set }]) : [];
   return commitPeriod(ctx, [

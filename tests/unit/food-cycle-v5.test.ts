@@ -3,6 +3,7 @@ import { LAG_WINDOWS, mealLag, type LagMeal } from "@/lib/domain/meal-lag";
 import { comparePeriods, periodPairs } from "@/lib/domain/periods";
 import { catalogueMatches } from "@/lib/dish-catalogue";
 import { addDays, localDate } from "@/lib/time";
+import { thresholds } from "@/lib/registry";
 
 const hour = 3600000;
 const day = 24 * hour;
@@ -61,12 +62,12 @@ describe("Recorded periods", () => {
       { id: `end-${i}`, kind: "end" as const, date: addDays(date, 3), date_precision: "exact" },
     ]);
     const scores = starts.flatMap((date) => Array.from({ length: 14 }, (_, n) => ({ date: addDays(date, n - 5), score: n === 5 ? 0 : 5 })));
-    const compare = (rows: typeof periods) => comparePeriods(rows, scores, "2026-01-01", "2026-04-30");
+    const compare = (rows: typeof periods) => comparePeriods(rows, scores, "2026-01-01", "2026-04-30", thresholds.cycle);
     expect(compare(periods)).toMatchObject({ state: "ready", usableCycles: 3 });
     const corrected = periods.map((p) => p.id === "end-1" ? { ...p, date_precision: "approximate" } : p);
     expect(compare(corrected)).toMatchObject({ state: "not_enough", usableCycles: 2, uncertainPeriods: 1 });
     expect(periodPairs(periods.slice(1)).unmatched.map((r) => r.id)).toEqual(["end-0"]);
-    expect(comparePeriods(periods, [], "2026-01-01", "2026-04-30").windows.map((w) => w.missing)).toEqual([15, 12, 15]);
+    expect(comparePeriods(periods, [], "2026-01-01", "2026-04-30", thresholds.cycle).windows.map((w) => w.missing)).toEqual([15, 12, 15]);
   });
 
   it("suggests names across regions without filling any confirmed ingredients", () => {

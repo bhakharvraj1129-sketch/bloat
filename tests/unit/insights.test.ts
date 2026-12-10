@@ -292,26 +292,47 @@ describe("Your cycle (0.3 fix 17)", () => {
     expect(cycleView([], starts(["2026-05-10"]), all, "2026-08-29")).toEqual({ state: "off" });
   });
 
-  it("Q165 with 2 complete cycles: not enough data yet, no numbers", () => {
-    const v = cycleView(["cycle_context"], starts(["2026-05-10", "2026-06-07", "2026-07-05"]), all, "2026-08-29");
-    expect(v).toEqual({ state: "not_enough", cycles: 2, needed_cycles: 1 });
+  it("Q165 with 2 recorded periods: not enough data yet, no numbers", () => {
+    const v = cycleView(["cycle_context"], starts(["2026-05-10", "2026-06-07"]), all, "2026-08-29");
+    expect(v).toMatchObject({ state: "not_enough", periods: 2, needed_periods: 1 });
+    if (v.state !== "not_enough") return;
+    expect(v.windows.map((w) => w.mean)).toEqual([null, null, null]);
   });
 
-  it("Q166 with 3+ cycles and 7+ usable days per window: three averages with counts and both halves", () => {
-    const cyc = starts(["2026-05-10", "2026-06-07", "2026-07-05", "2026-08-02"]);
+  // Q166 as amended by the owner's brief of 10 Dec 2026 (section 8): the period engine's windows,
+  // 5 days before the start, during, and 5 days after the end, each with its count. No "other days".
+  it("Q166 with 3+ periods and 7+ scored days per window: before, during and after with counts", () => {
+    const cyc = starts(["2026-05-10", "2026-06-09", "2026-07-03", "2026-08-02"]); // irregular gaps: no 28-day cycle is assumed
+    const ends = cyc.filter((c) => c.kind === "end").map((c) => c.date);
+    const begins = cyc.filter((c) => c.kind === "start").map((c) => c.date);
     const scored = all.map((s) => {
-      const period = cyc.some((c) => c.kind === "start" && s.date >= c.date && s.date <= addDays(c.date, 4));
-      const before = cyc.some((c) => c.kind === "start" && s.date < c.date && s.date >= addDays(c.date, -5));
-      return { ...s, score: period ? 6 : before ? 5 : 3 };
+      const during = begins.some((b, i) => s.date >= b && s.date <= ends[i]!);
+      const before = begins.some((b) => s.date < b && s.date >= addDays(b, -5));
+      const after = ends.some((e) => s.date > e && s.date <= addDays(e, 5));
+      return { ...s, score: during ? 6 : before ? 5 : after ? 4 : 3 };
     });
     const v = cycleView(["cycle_context"], cyc, scored, "2026-08-29");
     expect(v.state).toBe("ready");
     if (v.state !== "ready") return;
-    expect(v.cycles).toBe(3);
-    expect(v.before).toEqual({ mean: 5, days: 20 });
-    expect(v.period).toEqual({ mean: 6, days: 20 });
-    expect(v.other.mean).toBe(3);
-    expect(v.before_vs_other).toMatchObject({ difference: 2, first_half: 2, second_half: 2 });
+    expect(v.periods).toBe(4);
+    expect(v.windows).toEqual([
+      { key: "before", recorded: 20, needed: 0, mean: 5 },
+      { key: "during", recorded: 20, needed: 0, mean: 6 },
+      { key: "after", recorded: 20, needed: 0, mean: 4 },
+    ]);
+    expect(JSON.stringify(v)).not.toMatch(/other/);
+  });
+
+  it("uses only periods with an exact start and end, and never fills a missing score or a missing end", () => {
+    const exact = starts(["2026-05-10", "2026-06-09", "2026-07-03"]);
+    const approximate = starts(["2026-08-02"]).map((c) => ({ ...c, date_precision: "approximate" }));
+    const openStart = [{ id: "s-open", kind: "start" as const, date: "2026-08-20", date_precision: "exact" }];
+    // No score on the during days of the first period: those days stay missing, never 0.
+    const gaps = all.filter((s) => !(s.date >= "2026-05-10" && s.date <= "2026-05-14"));
+    const v = cycleView(["cycle_context"], [...exact, ...approximate, ...openStart], gaps, "2026-08-29");
+    expect(v).toMatchObject({ state: "not_enough", completed_periods: 4, uncertain_periods: 1, periods: 2 });
+    if (v.state !== "not_enough") return;
+    expect(v.windows.find((w) => w.key === "during")).toEqual({ key: "during", recorded: 10, needed: 0, mean: null });
   });
 
   it("Q167 perimenopause or menopause: no cycle comparison is offered", () => {

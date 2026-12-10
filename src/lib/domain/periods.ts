@@ -30,9 +30,14 @@ export function canSeePeriods(answers: Readonly<Record<string, unknown>>): boole
 }
 
 export const PERIOD_OBSERVATIONS = {
-  cramps: "Cramps", digestive: "Digestive discomfort", mood: "Low mood",
-  sleep: "Sleep difficulty", energy: "Low energy",
+  cramps: "Cramps", digestive: "Digestive discomfort", sleep: "Sleep difficulty",
 } as const;
+/**
+ * No longer asked (D51, brief of 10 Dec 2026: mood deferred, energy excluded). Answers saved before
+ * stay as they were: shown, exported, kept through edits and removed only when the person deletes
+ * the record. They are never compared.
+ */
+export const PERIOD_OBSERVATIONS_RETIRED = { mood: "Low mood", energy: "Low energy" } as const;
 export const PERIOD_LEVELS = ["none", "mild", "moderate", "strong", "unknown", "prefer_not_to_say"] as const;
 export const PERIOD_FLOW = ["none", "spotting", "light", "medium", "heavy", "unknown", "prefer_not_to_say"] as const;
 
@@ -44,7 +49,7 @@ export type PeriodRecord = {
   zone: string | null;
   revision: number;
   flow: typeof PERIOD_FLOW[number] | null;
-  observations: Partial<Record<keyof typeof PERIOD_OBSERVATIONS, typeof PERIOD_LEVELS[number]>>;
+  observations: Partial<Record<keyof typeof PERIOD_OBSERVATIONS | keyof typeof PERIOD_OBSERVATIONS_RETIRED, typeof PERIOD_LEVELS[number]>>;
 };
 
 type Boundary = Pick<PeriodRecord, "id" | "kind" | "date"> & { date_precision: string };
@@ -73,14 +78,20 @@ const windows = ["before", "during", "after"] as const;
 type Window = typeof windows[number];
 
 /** Day-level comparison using completed, date-certain records. A nearby day is never coded as no bleeding. */
-export function comparePeriods(records: readonly Boundary[], scores: readonly { date: string; score: number }[], from: string, to: string) {
+/** Config cycle rules (docs/data config: before_period_days, min_cycles, min_usable_days_per_window), passed in by the caller. */
+export type PeriodRules = { before_period_days: number; min_cycles: number; min_usable_days_per_window: number };
+
+export function comparePeriods(records: readonly Boundary[], scores: readonly { date: string; score: number }[], from: string, to: string, rules: PeriodRules) {
   const { pairs, unmatched } = periodPairs(records);
   const exact = pairs.filter(({ start, end }) => start.date_precision === "exact" && end.date_precision === "exact");
   const assignments = new Map<string, Array<{ cycle: string; window: Window }>>();
   const observed = new Map(scores.map((row) => [row.date, row.score]));
+  // 5 days before the recorded start and 5 days after the recorded end (config: cycle.before_period_days;
+  // the owner's brief of 10 Dec 2026 uses the same length after the end). Days further away belong to no window.
+  const side = rules.before_period_days;
   for (const { start, end } of exact) {
-    const first = addDays(start.date, -5);
-    const last = addDays(end.date, 5);
+    const first = addDays(start.date, -side);
+    const last = addDays(end.date, side);
     for (let date = first < from ? from : first; date <= to && date <= last; date = addDays(date, 1)) {
       const window: Window = date < start.date ? "before" : date > end.date ? "after" : "during";
       const entry = { cycle: start.id, window };
@@ -109,7 +120,7 @@ export function comparePeriods(records: readonly Boundary[], scores: readonly { 
     coveredCycles.set(cycle, covered);
   }
   const usableCycles = [...coveredCycles.values()].filter((coverage) => coverage.size === windows.length).length;
-  const ready = usableCycles >= 3 && windows.every((key) => counts[key].recorded >= 7);
+  const ready = usableCycles >= rules.min_cycles && windows.every((key) => counts[key].recorded >= rules.min_usable_days_per_window);
   return {
     method: PERIOD_METHOD, from, to, state: ready ? "ready" as const : "not_enough" as const,
     completedPeriods: pairs.length, uncertainPeriods: pairs.length - exact.length, missingBoundaries: unmatched.length,

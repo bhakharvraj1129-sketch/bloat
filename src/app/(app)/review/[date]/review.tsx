@@ -31,7 +31,7 @@ export function Review({ date }: { date: string }) {
   const [coverage, setCoverage] = useState<string | null>(null);
   const [impact, setImpact] = useState<string | null>(null);
   const [habits, setHabits] = useState<Record<string, YNN>>({});
-  const [bowel, setBowel] = useState<YNN | null>(null);
+  const [bowel, setBowel] = useState<string | null>(null);
   const [watched, setWatched] = useState<Record<string, YNN>>({});
   const [xp, setXp] = useState<"yes" | "partly" | "no" | null>(null);
   const [result, setResult] = useState<Result | null>(null);
@@ -52,7 +52,7 @@ export function Review({ date }: { date: string }) {
     if (coverage) body.food_coverage = coverage;
     if (Object.keys(habits).length) body.habits = habits;
     if (impact) body.weekly_impact = impact;
-    if (pro && bowel) body.bowel = bowel;
+    if (pro && bowel) body.bowel_coverage = bowel;
     if (keepEye && Object.keys(watched).length) body.watched = watched;
     if (running && xp) body.experiment_answer = xp;
     const out = await save.run("PUT", `/v1/days/${date}/review`, body);
@@ -124,8 +124,8 @@ export function Review({ date }: { date: string }) {
           ))}
           {pro && (
             <Card className="flex flex-col gap-2">
-              <p className="t-body-strong">{prompt("BW-01")}</p>
-              <Segmented label="Bowel movement" value={bowel} onChange={setBowel} options={YES_NO} />
+              <p className="t-body-strong">{prompt("BW-08")}</p>
+              <QuestionField id="BW-08" value={bowel} onChange={(v) => setBowel(v as string | null)} showPrompt={false} />
             </Card>
           )}
           {running && (

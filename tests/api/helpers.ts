@@ -118,6 +118,8 @@ export async function logDay(u: User, date: string, o: {
   score: number; coverage?: string; whole?: string; episode?: { start: string; end: string; strength: number };
   meals?: Array<{ time: string; text: string; origin?: string; mode?: string; ingredients?: Array<{ name: string; answer: string; kind: string }>; portion?: string }>;
   habits?: Record<string, string>; watched?: Record<string, string>; reviewAt?: string; taps?: string[];
+  /** BW-08: how many of the day's bowel movements were recorded (Pro). */
+  bowel?: string;
 }) {
   const next = new Date(new Date(`${date}T12:00:00Z`).getTime() + 86400000).toISOString().slice(0, 10);
   const evening = at(date, "23:30", NY);
@@ -149,6 +151,7 @@ export async function logDay(u: User, date: string, o: {
   const r = await call(u, "PUT", `/v1/days/${date}/review`, {
     worst: o.score, whole_day: o.whole ?? "yes", food_coverage: o.coverage ?? "all",
     ...(o.habits ? { habits: o.habits } : {}), ...(o.watched ? { watched: o.watched } : {}),
+    ...(o.bowel ? { bowel_coverage: o.bowel } : {}),
   }, { now: o.reviewAt ?? at(next, "08:00", NY) });
   if (r.status !== 200) throw new Error(`review ${date}: ${JSON.stringify(r.body)}`);
   return r.body;

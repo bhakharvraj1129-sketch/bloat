@@ -13,7 +13,16 @@ describe("v4.6 amendment registry", () => {
     expect(questions).toHaveLength(91);
     expect(question("BW-02").input.options?.map((o) => o.value)).toContain("separate_hard_lumps");
     expect(optionValues("BW-05")).toEqual(["hard", "usual_for_me", "soft", "loose", "watery", "not_sure", "skip"]);
-    for (const id of ["BW-06", "BW-07", "DC-01", "DC-02", "DC-03", "OB-01", "OB-02", "PROFILE-PERIODS"]) expect(question(id).id).toBe(id);
+    for (const id of ["BW-06", "BW-07", "BW-08", "SL-01", "SL-02", "OB-01", "OB-02", "PROFILE-PERIODS"]) expect(question(id).id).toBe(id);
+    // D49 and D51 (brief of 10 Dec 2026): relief is about bloating; sleep is Free; mood and energy are withdrawn.
+    expect(question("BW-07").prompt).toBe("Did you notice relief from bloating afterward?");
+    expect(optionValues("SL-02")).toEqual(["poor", "fair", "good", "not_sure"]);
+    expect([question("SL-01").plan, question("SL-02").plan]).toEqual(["all", "all"]);
+    expect(optionValues("BW-08")).toEqual(["all", "some", "none_recorded", "no_movements", "not_sure"]);
+    for (const id of ["DC-01", "DC-02", "DC-03"]) {
+      expect(isRetired(id)).toBe(true);
+      expect(() => question(id)).toThrow();
+    }
   });
 
   it("marks family history, tests and the breath test as no longer collected, while keeping their labels", () => {
@@ -26,7 +35,7 @@ describe("v4.6 amendment registry", () => {
   });
 
   it("new wording is sentence case, has no emoji and none of the banned phrases", () => {
-    const ids = ["BW-05", "BW-06", "BW-07", "DC-01", "DC-02", "DC-03", "OB-01", "OB-02", "PROFILE-PERIODS"];
+    const ids = ["BW-05", "BW-06", "BW-07", "BW-08", "SL-01", "SL-02", "OB-01", "OB-02", "PROFILE-PERIODS"];
     const texts = ids.flatMap((id) => [question(id).prompt, ...(question(id).input.options ?? []).map((o) => o.label)]);
     for (const t of texts) {
       expect(t[0], t).toBe(t[0]!.toUpperCase());

@@ -1,3 +1,4 @@
+import { thresholds } from "@/lib/registry";
 import { randomUUID } from "node:crypto";
 import { ApiError, ok, route } from "@/server/http";
 import { checkPeriodDate, commitPeriod, periodCorrection, periodInput, periodOptions, periodRecords, prepareBoundaries } from "@/server/periods";
@@ -33,7 +34,7 @@ export const GET = route({ feature: "cycle_logging" }, async (ctx) => {
   return ok({
     enabled, today: u.today, month, records, unmatched: pairing.unmatched.map(({ id, kind, date }) => ({ id, kind, date })),
     comparison: scores && comparePeriods(boundaries, scores.summaries.flatMap((day) =>
-      day.status === "CONFIRMED" && day.score !== null ? [{ date: day.date, score: day.score }] : []), beginning, end),
+      day.status === "CONFIRMED" && day.score !== null ? [{ date: day.date, score: day.score }] : []), beginning, end, thresholds.cycle),
   });
 });
 

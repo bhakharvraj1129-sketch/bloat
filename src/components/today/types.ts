@@ -1,3 +1,4 @@
+import type { DueReminder } from "@/lib/domain/reminders";
 export type State = {
   typed_meal_review?: boolean;
   photo_coming_soon?: boolean;
@@ -24,7 +25,7 @@ export type State = {
     samples: Array<{ strength: number; observed_at: string }>; ask_still_happening: boolean;
   };
   pending_review: null | { date: string; highest_logged: number | null };
-  reminders_due?: Array<"meals" | "evening" | "morning_review">;
+  reminders_due?: DueReminder[];
   weekly_impact_due: boolean;
   followed: string[];
   cycle_context: boolean;

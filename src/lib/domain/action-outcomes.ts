@@ -1,14 +1,15 @@
-// v4.6 (owner's brief of 9 Dec 2026) adds slow breathing, a smaller next meal and a medicine taken.
-// A medicine is a record of what the person did: it is never suggested, and it is left out of every
-// action summary, so no screen or report works out whether a medicine helped.
+// v4.6 (owner's briefs of 9 and 10 Dec 2026): the relief actions the person can record. A medicine is
+// a record of what the person did: it is never suggested, and it is left out of every action
+// summary, so no screen or report works out whether a medicine helped. Nothing here is a
+// recommendation, and no summary says whether an action works.
 export const ACTIONS = {
-  walk: "Walking", rest: "Resting", position: "Changing position", warmth: "Applying warmth",
-  breathing: "Slow breathing", smaller_meal: "A smaller next meal", medicine: "Took a medicine",
-  other: "Other", none: "Nothing tried",
+  walk: "Walking", rest: "Resting", breathing: "Slow breathing", position: "Changing position",
+  warmth: "Applying warmth", stretching: "Stretching", water: "Drinking water",
+  other: "Other personal action", medicine: "Took a medicine", none: "Nothing tried",
 } as const;
 export const RECORD_ONLY_ACTIONS: ReadonlySet<string> = new Set(["medicine"]);
 export const MEDICINE_ACTION_NOTE = "Saved in your diary only. Bloat Buddy never suggests a medicine and doesn't work out whether one helped.";
-export const FEELINGS = { better: "Better", same: "About the same", worse: "Worse", not_sure: "Not sure" } as const;
+export const FEELINGS = { better: "Better", same: "Unchanged", worse: "Worse", not_sure: "Not sure" } as const;
 
 type Timed = { id: string; episode_id: string; zone: string; offset_min: number; precision: "exact" | "approximate"; revision: number };
 export type EpisodeAction = Timed & { kind: keyof typeof ACTIONS; tried_at: string; duration_minutes: number | null; note: string | null };

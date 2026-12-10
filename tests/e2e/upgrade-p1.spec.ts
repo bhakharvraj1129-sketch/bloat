@@ -1,8 +1,8 @@
 import { chooseLog } from "./log-chooser";
 import { expect, test, type BrowserContext } from "@playwright/test";
 
-// v4.6 amendment, P1: the optional daily check (hours of sleep, mood, energy) in Add activity and on
-// the day page. Synthetic accounts only.
+// v4.6 amendment, P1, revised 10 Dec 2026 (D51): the optional sleep record (hours and minutes, and
+// quality) in Add activity and on the day page, Free for everyone. Synthetic accounts only.
 const HELP_VERSION = "nhs-bloating-2026-11-07";
 
 async function account(context: BrowserContext, pro: boolean, gender?: string) {
@@ -25,45 +25,48 @@ async function account(context: BrowserContext, pro: boolean, gender?: string) {
   return { page, api, today };
 }
 
-test("Pro: sleep, mood and energy save from Add activity, show on the day and can be deleted", async ({ context }) => {
+test("Free: sleep from last night saves from Add activity in hours and minutes, shows on the day and can be deleted", async ({ context }) => {
+  const { page, api, today } = await account(context, false);
+  await page.goto("/today");
+  await chooseLog(page, "Activity");
+  const sheet = page.getByRole("dialog", { name: "Add activity" });
+  // Mood and energy are no longer asked (D51).
+  await expect(sheet.getByText(/mood|energy/i)).toHaveCount(0);
+  await sheet.getByLabel("Hours", { exact: true }).fill("7");
+  await sheet.getByLabel("Minutes", { exact: true }).fill("75");
+  await expect(sheet.getByText("Use up to 16 hours, and 0 to 59 minutes.")).toBeVisible();
+  await expect(sheet.getByRole("button", { name: "Save", exact: true })).toBeDisabled();
+  await sheet.getByLabel("Minutes", { exact: true }).fill("30");
+  await expect(sheet.getByText("Use up to 16 hours, and 0 to 59 minutes.")).toHaveCount(0);
+  await sheet.getByRole("radiogroup", { name: "How did you sleep?" }).getByRole("radio", { name: "Fair" }).click();
+  // Nothing else is chosen: the sleep record alone saves.
+  await sheet.getByRole("button", { name: "Save", exact: true }).click();
+  await expect(sheet).toBeHidden();
+  const saved = await api("GET", `/v1/days/${today}/sleep`);
+  expect(saved.body.sleep).toMatchObject({ minutes: 450, quality: "fair" });
+
+  await page.goto(`/day/${today}`);
+  const section = page.getByRole("region", { name: "Sleep the night before" });
+  await expect(section.getByText("7 h 30 min")).toBeVisible();
+  await expect(section.getByText("Fair", { exact: true })).toBeVisible();
+  await section.getByRole("button", { name: "Delete sleep record" }).click();
+  const confirm = page.getByRole("dialog", { name: "Delete this?" });
+  await expect(confirm.getByText("It becomes unknown.")).toBeVisible();
+  await confirm.getByRole("button", { name: "Delete", exact: true }).click();
+  await expect(confirm).toBeHidden();
+  await expect(page.getByRole("region", { name: "Sleep the night before" })).toHaveCount(0);
+  expect((await api("GET", `/v1/days/${today}/sleep`)).body.sleep).toBeNull();
+});
+
+test("Sleep quality alone saves, and a blank duration stays unknown", async ({ context }) => {
   const { page, api, today } = await account(context, true);
   await page.goto("/today");
   await chooseLog(page, "Activity");
   const sheet = page.getByRole("dialog", { name: "Add activity" });
-  const sleep = sheet.getByLabel("Hours of sleep last night");
-  await sleep.fill("7.3");
-  await expect(sheet.getByText("Use whole or half hours, from 0 to 16.")).toBeVisible();
-  await expect(sheet.getByRole("button", { name: "Save", exact: true })).toBeDisabled();
-  await sleep.fill("7.5");
-  await expect(sheet.getByText("Use whole or half hours, from 0 to 16.")).toHaveCount(0);
-  await sheet.getByRole("radiogroup", { name: "Your mood today" }).getByRole("radio", { name: "Not sure" }).click();
-  // Nothing else is chosen: the check alone saves, and energy stays unknown.
+  await sheet.getByRole("radiogroup", { name: "How did you sleep?" }).getByRole("radio", { name: "Not sure" }).click();
   await sheet.getByRole("button", { name: "Save", exact: true }).click();
   await expect(sheet).toBeHidden();
-  const saved = await api("GET", `/v1/days/${today}/check`);
-  expect(saved.body.check).toMatchObject({ sleep_hours: 7.5, mood: "not_sure", energy: null });
-
-  await page.goto(`/day/${today}`);
-  const section = page.getByRole("region", { name: "Sleep, mood and energy" });
-  await expect(section.getByText("7.5 h")).toBeVisible();
-  await expect(section.getByText("Not sure", { exact: true })).toBeVisible();
-  await expect(section.getByText("Your energy today")).toHaveCount(0);
-  await section.getByRole("button", { name: "Delete these answers" }).click();
-  const confirm = page.getByRole("dialog", { name: "Delete this?" });
-  await expect(confirm.getByText("They become unknown.")).toBeVisible();
-  await confirm.getByRole("button", { name: "Delete", exact: true }).click();
-  await expect(confirm).toBeHidden();
-  await expect(page.getByRole("region", { name: "Sleep, mood and energy" })).toHaveCount(0);
-  expect((await api("GET", `/v1/days/${today}/check`)).body.check).toBeNull();
-});
-
-test("Free: the daily check is a locked row and the sheet has no sleep field", async ({ context }) => {
-  const { page } = await account(context, false);
-  await page.goto("/today");
-  await chooseLog(page, "Activity");
-  const sheet = page.getByRole("dialog", { name: "Add activity" });
-  await expect(sheet.getByText("Sleep, mood and energy", { exact: true })).toBeVisible();
-  await expect(sheet.getByLabel("Hours of sleep last night")).toHaveCount(0);
+  expect((await api("GET", `/v1/days/${today}/sleep`)).body.sleep).toMatchObject({ minutes: null, quality: "not_sure" });
 });
 
 test("You: period tracking is a choice for anyone not answering Man, and is never offered to Man", async ({ context, browser }) => {

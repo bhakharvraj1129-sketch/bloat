@@ -1,10 +1,13 @@
 {
-  "version": "4.6-proposed-2026-12-09",
-  "date": "2026-12-09",
-  "authority": "Owner's functional upgrade brief of 9 Dec 2026, recorded as proposed Master Plan amendment v4.6 (docs/upgrade-2026-12/C-master-plan-amendment-v4.6.md). Applied on top of Bloat_Questions_v4.3.json, which stays as extracted. Wording marked proposed waits for the owner's approval before any public launch.",
+  "version": "4.6-proposed-2026-12-10",
+  "date": "2026-12-10",
+  "authority": "Owner's functional upgrade briefs of 9 Dec 2026 and 10 Dec 2026 (decisions D47 to D54), recorded as proposed Master Plan amendment v4.6 (docs/upgrade-2026-12/C-master-plan-amendment-v4.6.md). Applied on top of Bloat_Questions_v4.3.json, which stays as extracted. Wording marked proposed waits for the owner's approval before any public launch.",
   "retired": [
     { "id": "FH-01", "reason": "Family history is no longer collected (brief 6.2; plan A13). Earlier answers stay exportable and deletable and are left out of new reports." },
-    { "id": "HC-04", "reason": "Medical tests are no longer collected (brief 6.3). Earlier entries stay exportable and deletable and are left out of new reports." }
+    { "id": "HC-04", "reason": "Medical tests are no longer collected (brief 6.3). Earlier entries stay exportable and deletable and are left out of new reports." },
+    { "id": "DC-01", "reason": "Replaced by SL-01, which asks for hours and minutes (D51, brief of 10 Dec 2026). Never applied to bloat-test, so no answer exists to keep." },
+    { "id": "DC-02", "reason": "Mood is deferred (D51, brief of 10 Dec 2026): not asked and not compared. Never applied to bloat-test, so no answer exists to keep." },
+    { "id": "DC-03", "reason": "Energy is excluded (D51, brief of 10 Dec 2026): not asked and not compared. Never applied to bloat-test, so no answer exists to keep." }
   ],
   "retired_fields": [
     { "id": "HC-03", "field": "breath_test", "reason": "The lactose breath test is no longer collected (brief 6.3). An earlier answer stays exportable and can be removed; it is left out of new reports." }
@@ -31,30 +34,34 @@
       "behaviour": "Optional. Never alerted on."
     },
     {
-      "id": "BW-07", "version": "4.6", "prompt": "Did you notice relief afterward?", "scope": "bowel", "plan": "pro", "required": false,
+      "id": "BW-07", "version": "4.6", "prompt": "Did you notice relief from bloating afterward?", "scope": "bowel", "plan": "pro", "required": false,
       "input": { "type": "single", "options": [
         { "value": "yes", "label": "Yes" }, { "value": "no", "label": "No" }, { "value": "not_sure", "label": "Not sure" }, { "value": "skip", "label": "Skip" }
       ] },
-      "behaviour": "Optional. A record of what the person noticed, never a result."
+      "behaviour": "Optional. A record of what the person noticed about their bloating, never a result or a judgement about the bowel movement (D49)."
     },
     {
-      "id": "DC-01", "version": "4.6", "prompt": "Hours of sleep last night", "scope": "daily_check", "plan": "pro", "feature": "habit_taps_context", "required": false,
-      "input": { "type": "number", "min": 0, "max": 16, "step": 0.5 },
-      "behaviour": "Optional. Blank stays unknown. Pro, as the existing sleep and stress taps (ACT-11, ACT-12). Sleep quality is not asked again: ACT-11 'Poor or short sleep' already records it."
+      "id": "SL-01", "version": "4.6", "prompt": "How long did you sleep last night?", "scope": "sleep", "plan": "all", "required": false,
+      "input": { "type": "duration", "fields": ["hours", "minutes"], "min_minutes": 0, "max_minutes": 960 },
+      "behaviour": "Optional and Free (D51). The night before the given date, in explicit hours and minutes, as the person remembers it. Self-reported, not a clinical measure. Blank stays unknown. Never derived from ACT-11, and ACT-11 is never derived from it."
     },
     {
-      "id": "DC-02", "version": "4.6", "prompt": "Your mood today", "scope": "daily_check", "plan": "pro", "feature": "habit_taps_context", "required": false,
+      "id": "SL-02", "version": "4.6", "prompt": "How did you sleep?", "scope": "sleep", "plan": "all", "required": false,
       "input": { "type": "single", "options": [
-        { "value": "good", "label": "Good" }, { "value": "okay", "label": "Okay" }, { "value": "low", "label": "Low" }, { "value": "not_sure", "label": "Not sure" }
+        { "value": "poor", "label": "Poor" }, { "value": "fair", "label": "Fair" }, { "value": "good", "label": "Good" }, { "value": "not_sure", "label": "Not sure" }
       ] },
-      "behaviour": "Optional. Blank stays unknown."
+      "behaviour": "Optional and Free (D51). The person's own word for the night before. Not sure and blank stay unknown. No sleep score and no sleep-health label."
     },
     {
-      "id": "DC-03", "version": "4.6", "prompt": "Your energy today", "scope": "daily_check", "plan": "pro", "feature": "habit_taps_context", "required": false,
+      "id": "BW-08", "version": "4.6", "prompt": "Did you record every bowel movement on [date]?", "scope": "day_review", "plan": "pro", "required": false,
       "input": { "type": "single", "options": [
-        { "value": "good", "label": "Good" }, { "value": "okay", "label": "Okay" }, { "value": "low", "label": "Low" }, { "value": "not_sure", "label": "Not sure" }
+        { "value": "all", "label": "Yes, all of them" },
+        { "value": "some", "label": "Some of them" },
+        { "value": "none_recorded", "label": "I had some but recorded none" },
+        { "value": "no_movements", "label": "I had no bowel movements" },
+        { "value": "not_sure", "label": "Not sure" }
       ] },
-      "behaviour": "Optional. Blank stays unknown."
+      "behaviour": "Replaces the review's yes or no bowel question (BW-01) for new reviews; BW-01 answers already stored stay readable. A recorded movement shows a movement happened. Only 'Yes, all of them' lets a missing consistency or urgency count as absent, and only when every recorded movement has a known answer. 'I had no bowel movements' shows that no movement happened, never the absence of a consistency. A blank stays unknown. When the answer and the records disagree, the day is shown as a conflict and left out of comparisons."
     },
     {
       "id": "OB-01", "version": "4.6", "prompt": "What would you like to observe?", "scope": "experiment", "plan": "pro", "required": true,

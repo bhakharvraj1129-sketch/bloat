@@ -3,7 +3,7 @@
 import { SaveButton } from "@/components/save-button";
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
-import { PERIOD_FLOW, PERIOD_LEVELS, PERIOD_OBSERVATIONS, type PeriodRecord, type comparePeriods } from "@/lib/domain/periods";
+import { PERIOD_FLOW, PERIOD_LEVELS, PERIOD_OBSERVATIONS, PERIOD_OBSERVATIONS_RETIRED, type PeriodRecord, type comparePeriods } from "@/lib/domain/periods";
 import { addDays, diffDays, formatDate, isDate } from "@/lib/time";
 import { api } from "@/lib/client/api";
 import { useDateRail } from "@/lib/client/date-rail";
@@ -75,7 +75,9 @@ function RecordForm({ date, today, kind, record, done }: {
   const [chosenDate, setDate] = useState(date);
   const [precision, setPrecision] = useState<PeriodRecord["date_precision"]>(record?.date_precision ?? "exact");
   const [flow, setFlow] = useState<PeriodRecord["flow"]>(record?.flow ?? null);
-  const [observations, setObservations] = useState<PeriodRecord["observations"]>(record?.observations ?? {});
+  // Only the questions still asked are edited here; earlier low mood or low energy answers stay on the server.
+  const [observations, setObservations] = useState<PeriodRecord["observations"]>(Object.fromEntries(Object.entries(record?.observations ?? {}).filter(([k]) => k in PERIOD_OBSERVATIONS)));
+  const retiredKept = Object.keys(record?.observations ?? {}).filter((k) => k in PERIOD_OBSERVATIONS_RETIRED);
   const save = useSave();
   const remove = useSave();
   const [confirm, setConfirm] = useState(false);
@@ -98,6 +100,7 @@ function RecordForm({ date, today, kind, record, done }: {
             <option value="">No entry</option>{PERIOD_LEVELS.map((item) => <option key={item} value={item}>{display(item)}</option>)}
           </select>
         </Field>)}
+        {retiredKept.length > 0 && <Caption>Your earlier answers about {retiredKept.map((k) => PERIOD_OBSERVATIONS_RETIRED[k as keyof typeof PERIOD_OBSERVATIONS_RETIRED].toLowerCase()).join(" and ")} are kept as they were. Bloat Buddy no longer asks about them.</Caption>}
       </>}
       <SaveStatus quiet id="period-save-status" state={save.state} error={save.error} />
       <SaveButton state={save.state} error={save.error} describedBy="period-save-status"

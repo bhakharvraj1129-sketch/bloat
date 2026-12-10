@@ -82,10 +82,10 @@ test("reviews a typed meal, reuses its recipe and keeps the action outcome after
   await page.getByRole("button", { name: "Edit follow-up" }).click();
   await page.getByLabel("How did you feel afterward?").selectOption("same");
   await page.getByRole("button", { name: "Save follow-up" }).click();
-  await expect(page.getByText("About the same · Walking · 2/10")).toBeVisible();
+  await expect(page.getByText("Unchanged · Walking · 2/10")).toBeVisible();
   await page.getByRole("button", { name: "Delete action" }).click();
   await page.getByRole("button", { name: "Confirm deletion" }).click();
-  await expect(page.getByText("About the same · Walking · 2/10")).toHaveCount(0);
+  await expect(page.getByText("Unchanged · Walking · 2/10")).toHaveCount(0);
 });
 
 test("keeps typed text after cancellation and provider failure", async ({ page }) => {

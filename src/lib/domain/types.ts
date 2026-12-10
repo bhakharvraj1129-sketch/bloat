@@ -12,6 +12,7 @@ export type Review = {
   whole_day: "yes" | "only_part_of_the_day" | "not_sure" | null;
   food_coverage: "all" | "mostly" | "some" | "none_recorded" | "not_sure" | "i_ate_and_drank_nothing" | null;
   bowel_answer: "yes" | "no" | "not_sure" | null;
+  bowel_coverage?: "all" | "some" | "none_recorded" | "no_movements" | "not_sure" | null;
   watched: Record<string, "yes" | "no" | "not_sure">;
   reviewed_at: string; late: boolean; metric_version: string; revision: number;
 };

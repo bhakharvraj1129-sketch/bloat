@@ -7,6 +7,7 @@ import { Button, Caption, Chip, Field, Label, ProTag, SaveStatus, Segmented, inp
 import { LogSurface as Sheet } from "./log-surface";
 import { QuestionField } from "@/components/question";
 import { FieldMessage } from "@/components/field-message";
+import { WaterFields, waterAmount, type WaterUnit } from "@/components/water";
 import { TimePick, entryTime, timeMissing, type EntryDay, type TimeValue } from "@/components/timepick";
 import { useSave } from "@/lib/client/hooks";
 import { deviceZone } from "@/lib/client/api";
@@ -30,18 +31,24 @@ export function ActivitySheet({ open, onOpenChange, state, onSaved, onExercise, 
   const [more, setMore] = useState(false);
   const [cycle, setCycle] = useState<"start" | "end" | null>(null);
   const [cycleDate, setCycleDate] = useState(entryDay?.date ?? state.today.date);
-  // Optional daily check (v4.6, DC-01 to DC-03). Only the answers the person gives are sent; the
-  // rest of the day's check is kept, and a blank stays unknown.
-  const [sleep, setSleep] = useState("");
-  const [mood, setMood] = useState<string | null>(null);
-  const [energy, setEnergy] = useState<string | null>(null);
+  // Optional sleep record for the night before (SL-01, SL-02; Free, D51). Only the answers the person
+  // gives are sent; the other one is kept, and a blank stays unknown, never zero.
+  const [sleepH, setSleepH] = useState("");
+  const [sleepM, setSleepM] = useState("");
+  const [quality, setQuality] = useState<string | null>(null);
   const save = useSave();
-  const sleepHours = sleep.trim() === "" ? null : Number(sleep.replace(",", "."));
-  const sleepInvalid = sleepHours !== null && (!Number.isFinite(sleepHours) || sleepHours < 0 || sleepHours > 16 || !Number.isInteger(sleepHours * 2));
-  const checkBody: Record<string, unknown> = {
-    ...(sleepHours !== null && !sleepInvalid ? { sleep_hours: sleepHours } : {}), ...(mood ? { mood } : {}), ...(energy ? { energy } : {}),
+  const sleepGiven = sleepH.trim() !== "" || sleepM.trim() !== "";
+  const hours = Number(sleepH || "0");
+  const minutes = Number(sleepM || "0");
+  const sleepInvalid = sleepGiven && (hours > 16 || minutes > 59 || hours * 60 + minutes > 960);
+  const sleepBody: Record<string, unknown> = {
+    ...(sleepGiven && !sleepInvalid ? { duration: { hours, minutes } } : {}), ...(quality ? { quality } : {}),
   };
-  const checkEdited = Object.keys(checkBody).length > 0;
+  const sleepEdited = Object.keys(sleepBody).length > 0;
+  // Optional water amount for this day, in the unit the person picks. No target and no total.
+  const [water, setWater] = useState("");
+  const [waterUnit, setWaterUnit] = useState<WaterUnit>("ml");
+  const waterCheck = waterAmount(water, waterUnit);
   const hidden = new Set(state.adaptive?.more_activities ?? []);
 
   const toggle = (id: string) => setPicked((p) => (p.includes(id) ? p.filter((x) => x !== id) : [...p, id]));
@@ -65,19 +72,24 @@ export function ActivitySheet({ open, onOpenChange, state, onSaved, onExercise, 
     const body: Record<string, unknown> = { taps };
     if (cycle) body.cycle = [{ kind: cycle, date: cycleDate, precision: "exact" }];
     const day = entryDay?.date ?? state.today.date;
-    // Habits first, then the daily check. Both replace what they send, so Save again after a failure is safe.
+    // Habits first, then sleep. Both replace what they send, so Save again after a failure is safe.
     if ((taps.length || cycle) && (await save.run("PUT", `/v1/days/${day}/activities`, body)) === null) return;
-    if (checkEdited && (await save.run("PUT", `/v1/days/${day}/check`, checkBody)) === null) return;
+    if (sleepEdited && (await save.run("PUT", `/v1/days/${day}/sleep`, sleepBody)) === null) return;
+    // A new water record is added once; after it saves, the field is cleared so Save again never doubles it.
+    if (waterCheck.amount !== null) {
+      if ((await save.run("POST", "/v1/water", { date: day, amount: waterCheck.amount, unit: waterUnit })) === null) return;
+      setWater("");
+    }
     onSaved(); onOpenChange(false);
   }
 
   return (
     <Sheet open={open} onOpenChange={onOpenChange} title="Add activity"
-      dirty={picked.length > 0 || !!cups.trim() || !!cycle || !!sleep.trim() || !!mood || !!energy}
+      dirty={picked.length > 0 || !!cups.trim() || !!cycle || sleepGiven || !!quality || !!water.trim()}
       busy={save.saving}
       footer={<>
         <SaveStatus quiet id="activity-save-status" state={save.state} error={save.error} />
-        <SaveButton state={save.state} error={save.error} onSave={submit} disabled={(picked.length === 0 && !cycle && !checkEdited) || sleepInvalid} describedBy="activity-save-status"
+        <SaveButton state={save.state} error={save.error} onSave={submit} disabled={(picked.length === 0 && !cycle && !sleepEdited && waterCheck.amount === null) || sleepInvalid || !!waterCheck.error} describedBy="activity-save-status"
           onCheck={async () => { if ((await save.check()).ok) { onSaved(); onOpenChange(false); } }}>Save</SaveButton>
       </>}
     >
@@ -107,28 +119,26 @@ export function ActivitySheet({ open, onOpenChange, state, onSaved, onExercise, 
           {cycle && <Field label="Which day?"><input type="date" className={inputClass} value={cycleDate} max={state.today.date} onChange={(e) => setCycleDate(e.target.value)} /></Field>}
         </div>
       )}
-      {pro ? (
-        <section className="flex flex-col gap-3" aria-labelledby="daily-check">
-          <Label id="daily-check">Sleep, mood and energy (optional)</Label>
-          <Field label={question("DC-01").prompt}>
-            <input className={inputClass} inputMode="decimal" aria-describedby="sleep-msg" aria-invalid={sleepInvalid || undefined} value={sleep} onChange={(e) => setSleep(e.target.value.replace(/[^\d.,]/g, "").slice(0, 4))} />
-          </Field>
-          <FieldMessage id="sleep-msg" error={sleepInvalid ? "Use whole or half hours, from 0 to 16." : undefined} />
-          <div className="flex flex-col gap-2">
-            <p className="t-body-strong">{question("DC-02").prompt}</p>
-            <Segmented label={question("DC-02").prompt} value={mood} onChange={setMood} options={options("DC-02").map((o) => ({ value: o.value, label: o.label }))} />
+      <section className="flex flex-col gap-3" aria-labelledby="sleep-record">
+        <Label id="sleep-record">Sleep last night (optional)</Label>
+        <fieldset className="flex flex-col gap-2" aria-describedby="sleep-msg">
+          <legend className="t-body-strong">{question("SL-01").prompt}</legend>
+          <div className="flex items-end gap-3">
+            <Field label="Hours"><input className={inputClass} inputMode="numeric" aria-invalid={sleepInvalid || undefined} value={sleepH} onChange={(e) => setSleepH(e.target.value.replace(/\D/g, "").slice(0, 2))} /></Field>
+            <Field label="Minutes"><input className={inputClass} inputMode="numeric" aria-invalid={sleepInvalid || undefined} value={sleepM} onChange={(e) => setSleepM(e.target.value.replace(/\D/g, "").slice(0, 2))} /></Field>
           </div>
-          <div className="flex flex-col gap-2">
-            <p className="t-body-strong">{question("DC-03").prompt}</p>
-            <Segmented label={question("DC-03").prompt} value={energy} onChange={setEnergy} options={options("DC-03").map((o) => ({ value: o.value, label: o.label }))} />
-          </div>
-        </section>
-      ) : (
-        <div className="flex items-center justify-between gap-2 rounded-lg border border-line p-4 text-ink-muted">
-          <span className="inline-flex items-center gap-2"><Lock size={18} strokeWidth={1.75} aria-hidden />Sleep, mood and energy</span>
-          <Link href="/upgrade" className="inline-flex min-h-11 items-center font-semibold">See Pro<ProTag /></Link>
+        </fieldset>
+        <FieldMessage id="sleep-msg" error={sleepInvalid ? "Use up to 16 hours, and 0 to 59 minutes." : undefined} />
+        <div className="flex flex-col gap-2">
+          <p className="t-body-strong">{question("SL-02").prompt}</p>
+          <Segmented label={question("SL-02").prompt} value={quality} onChange={setQuality} options={options("SL-02").map((o) => ({ value: o.value, label: o.label }))} />
         </div>
-      )}
+        <Caption>As you remember it. Leave blank if you&apos;re not sure.</Caption>
+      </section>
+      <section className="flex flex-col gap-3" aria-labelledby="water-record">
+        <Label id="water-record">Water you drank (optional)</Label>
+        <WaterFields id="water-add" text={water} unit={waterUnit} onText={setWater} onUnit={setWaterUnit} />
+      </section>
       {pro ? (
         <Button variant="secondary" disabled={save.saving} onClick={onExercise}>Log a walk or exercise in detail</Button>
       ) : (

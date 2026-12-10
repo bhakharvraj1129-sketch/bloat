@@ -4,6 +4,7 @@ import { activity, FOOD_TAG_IDS, tagLabel, thresholds } from "../registry";
 import { addDays, analysisDate, diffDays, localParts, weekStart, weekday, zoneForDate, type ZonePeriod } from "../time";
 import { mean, median, round1, type DaySummary } from "./day";
 import { groupExposure, habitExposure, largeMealExposure, type ExposureContext } from "./exposure";
+import { comparePeriods } from "./periods";
 import type { CycleEvent, Episode, Medicine, MedicineChange, Observation, Review, Sample } from "./types";
 
 export const INSIGHTS_VERSION = "insights_v1";
@@ -270,46 +271,32 @@ export function baselineMarker(score: number | null, usual: number | null, confi
 
 // ---- Your cycle (0.3 fix 17) --------------------------------------------------------------------
 
+/** The comparison looks at the last 180 finished days, as the Periods page does. */
+export const PERIOD_COMPARISON_DAYS = 180;
+
+export type CycleWindow = { key: "before" | "during" | "after"; recorded: number; needed: number; mean: number | null };
 export type CycleView =
   | { state: "off" } | { state: "not_offered"; reason: "perimenopause_or_menopause" }
-  | { state: "not_enough"; cycles: number; needed_cycles: number; windows?: Record<string, number> }
-  | { state: "ready"; cycles: number; before: { mean: number; days: number }; period: { mean: number; days: number }; other: { mean: number; days: number };
-      before_vs_other: { difference: number; first_half: number | null; second_half: number | null }; period_vs_other: { difference: number; first_half: number | null; second_half: number | null } };
+  | { state: "not_enough" | "ready"; method: string; periods: number; needed_periods: number; completed_periods: number; uncertain_periods: number; windows: CycleWindow[] };
 
+/**
+ * Your cycle on Your journey and in reports (v4.6; owner's brief of 10 Dec 2026, section 8). It uses
+ * the period engine (comparePeriods): 5 days before a recorded start, the recorded period itself, and
+ * 5 days after the recorded end. Only periods with an exact start and end count; nothing is assumed
+ * about days without a record, there is no 28-day cycle and no "other days" group. Descriptive only.
+ */
 export function cycleView(on10: string[], cycle: CycleEvent[], summaries: DaySummary[], today: string): CycleView {
   if (on10.includes("perimenopause_or_menopause")) return { state: "not_offered", reason: "perimenopause_or_menopause" };
   if (!on10.includes("cycle_context")) return { state: "off" };
   const cfg = thresholds.cycle;
-  const starts = cycle.filter((c) => c.kind === "start").map((c) => c.date).sort();
-  const complete = Math.max(0, starts.length - 1); // a cycle is complete when the next period has started
-  if (complete < cfg.min_cycles) return { state: "not_enough", cycles: complete, needed_cycles: cfg.min_cycles - complete };
-  const period = periodDates(cycle);
-  const before = new Set<string>();
-  for (const s of starts) for (let i = 1; i <= cfg.before_period_days; i++) { const d = addDays(s, -i); if (!period.has(d)) before.add(d); }
-  const first = addDays(starts[0]!, -cfg.before_period_days), last = starts[starts.length - 1]!;
-  const groups = { before: [] as Array<[string, number]>, period: [] as Array<[string, number]>, other: [] as Array<[string, number]> };
-  for (const s of summaries) {
-    if (s.status !== "CONFIRMED" || s.score === null || s.date < first || s.date >= today) continue;
-    if (period.has(s.date)) groups.period.push([s.date, s.score]);
-    else if (before.has(s.date)) groups.before.push([s.date, s.score]);
-    else if (s.date <= addDays(last, 35)) groups.other.push([s.date, s.score]);
-  }
-  const counts = { before: groups.before.length, period: groups.period.length, other: groups.other.length };
-  if (Object.values(counts).some((n) => n < cfg.min_usable_days_per_window)) return { state: "not_enough", cycles: complete, needed_cycles: 0, windows: counts };
-  const mid = addDays(first, Math.floor(diffDays(addDays(today, -1), first) / 2));
-  const m = (l: Array<[string, number]>) => mean(l.map((x) => x[1]))!;
-  const halves = (a: Array<[string, number]>, b: Array<[string, number]>) => {
-    const h = (firstHalf: boolean) => {
-      const f = (l: Array<[string, number]>) => l.filter(([d]) => (firstHalf ? d <= mid : d > mid)).map((x) => x[1]);
-      const x = mean(f(a)), y = mean(f(b));
-      return x === null || y === null ? null : round1(x - y);
-    };
-    return { difference: round1(m(a) - m(b)), first_half: h(true), second_half: h(false) };
-  };
+  const to = addDays(today, -1);
+  const from = addDays(to, -(PERIOD_COMPARISON_DAYS - 1));
+  const scores = summaries.flatMap((s) => s.status === "CONFIRMED" && s.score !== null ? [{ date: s.date, score: s.score }] : []);
+  const c = comparePeriods(cycle, scores, from, to, cfg);
   return {
-    state: "ready", cycles: complete,
-    before: { mean: round1(m(groups.before)), days: counts.before }, period: { mean: round1(m(groups.period)), days: counts.period }, other: { mean: round1(m(groups.other)), days: counts.other },
-    before_vs_other: halves(groups.before, groups.other), period_vs_other: halves(groups.period, groups.other),
+    state: c.state, method: c.method, periods: c.usableCycles, needed_periods: Math.max(0, cfg.min_cycles - c.usableCycles),
+    completed_periods: c.completedPeriods, uncertain_periods: c.uncertainPeriods,
+    windows: c.windows.map((w) => ({ key: w.key, recorded: w.recorded, needed: Math.max(0, cfg.min_usable_days_per_window - w.recorded), mean: w.mean })),
   };
 }
 

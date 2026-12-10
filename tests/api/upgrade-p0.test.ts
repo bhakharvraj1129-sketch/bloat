@@ -75,6 +75,50 @@ describe("v4.6 bowel scale (BW-05 to BW-07)", () => {
   });
 });
 
+describe("bowel coverage in the day review (BW-08, brief of 10 Dec 2026)", () => {
+  const day = "2026-11-09";
+  const review = (u: Awaited<ReturnType<typeof proUser>>, body: Record<string, unknown>) =>
+    call(u, "PUT", `/v1/days/${day}/review`, { worst: 2, whole_day: "yes", ...body }, { now });
+  const stored = async (u: Awaited<ReturnType<typeof proUser>>) =>
+    (await asUser(u).from("day_reviews").select("bowel_answer,bowel_coverage").eq("date", day).single()).data;
+
+  it("stores the coverage answer and the yes or no answer that follows from it", async () => {
+    const u = await proUser();
+    for (const [coverage, answer] of [["all", "yes"], ["some", "yes"], ["none_recorded", "yes"], ["no_movements", "no"], ["not_sure", "not_sure"]]) {
+      const r = await review(u, { bowel_coverage: coverage });
+      expect(r.status, JSON.stringify(r.body)).toBe(200);
+      expect(await stored(u)).toEqual({ bowel_answer: answer, bowel_coverage: coverage });
+    }
+  });
+
+  it("a review that skips it keeps the earlier answer; a blank never becomes 'no'", async () => {
+    const u = await proUser();
+    await review(u, {});
+    expect(await stored(u)).toEqual({ bowel_answer: null, bowel_coverage: null });
+    await review(u, { bowel_coverage: "some" });
+    await review(u, {});
+    expect(await stored(u)).toEqual({ bowel_answer: "yes", bowel_coverage: "some" });
+  });
+
+  it("refuses two answers that disagree, values outside the question, and a Free account", async () => {
+    const u = await proUser();
+    expect((await review(u, { bowel_coverage: "no_movements", bowel: "yes" })).status).toBe(422);
+    expect((await review(u, { bowel_coverage: "most" })).status).toBe(422);
+    expect((await review(u, { bowel_coverage: "all", bowel: "yes" })).status).toBe(200);
+    const free = await onboarded();
+    expect((await call(free, "PUT", `/v1/days/${day}/review`, { worst: 2, whole_day: "yes", bowel_coverage: "all" }, { now })).body.error.code).toBe("PLAN_REQUIRED");
+  });
+
+  it("an earlier client sending only yes or no clears a coverage answer it contradicts, and keeps one it agrees with", async () => {
+    const u = await proUser();
+    await review(u, { bowel_coverage: "all" });
+    await review(u, { bowel: "yes" });
+    expect(await stored(u)).toEqual({ bowel_answer: "yes", bowel_coverage: "all" });
+    await review(u, { bowel: "no" });
+    expect(await stored(u)).toEqual({ bowel_answer: "no", bowel_coverage: null });
+  });
+});
+
 describe("v4.6: family history, tests and the breath test are no longer collected", () => {
   it("new answers are refused with a plain reason, and nothing is written", async () => {
     const u = await proUser();
@@ -105,7 +149,7 @@ describe("v4.6: family history, tests and the breath test are no longer collecte
     expect(file.tables.health_tests).toHaveLength(1);
     expect(file.tables.question_responses.some((r: { question_id: string }) => r.question_id === "FH-01")).toBe(true);
     expect(file.tables.lactose_details[0].breath_test).toBe("positive");
-    for (const t of ["health_notes", "daily_checks", "reminders"]) expect(file.tables, t).toHaveProperty(t);
+    for (const t of ["health_notes", "sleep_records", "reminders", "water_records", "meal_items"]) expect(file.tables, t).toHaveProperty(t);
 
     expect((await call(u, "DELETE", "/v1/health/family", undefined, { now })).status).toBe(204);
     expect((await call(u, "DELETE", `/v1/health/tests?id=${got.earlier.tests[0].id}`, undefined, { now })).status).toBe(204);

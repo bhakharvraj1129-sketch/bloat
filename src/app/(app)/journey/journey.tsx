@@ -7,13 +7,15 @@ import { CoverageDonut, Dumbbell, HourChart, TrendLine, ValueBars } from "@/comp
 import { BalloonPairList } from "@/components/balloon-rows";
 import { ChartGate } from "@/components/chart-kit";
 import { DoctorLineBox, type DoctorLineData } from "@/components/doctorline";
-import { ProScreen, signed } from "@/components/pro";
+import { ProScreen } from "@/components/pro";
 import { useLoad } from "@/lib/client/hooks";
 import { formatDate, formatDuration, formatRange } from "@/lib/time";
 
 type Figures = { days: number; confirmed_days: number; typical_score: number | null; episodes_per_week: number | null; typical_episode_minutes: number | null; completeness: number | null };
 type Pattern = { label: string; with_days: number; without_days: number; mean_with: number | null; mean_without: number | null; difference?: number | null; first_half: number | null; second_half: number | null };
-type Cycle = { state: string; cycles?: number; needed_cycles?: number; windows?: Record<string, number>; before?: { mean: number; days: number }; period?: { mean: number; days: number }; other?: { mean: number; days: number }; before_vs_other?: { difference: number; first_half: number | null; second_half: number | null } };
+type CycleWindow = { key: "before" | "during" | "after"; recorded: number; needed: number; mean: number | null };
+type Cycle = { state: string; periods?: number; needed_periods?: number; windows?: CycleWindow[] };
+const WINDOW_LABEL = { before: "5 days before", during: "During a recorded period", after: "5 days after it ended" } as const;
 type Med = { medicine: string; event: string; date: string; state: string; before_days: number; after_days: number; before_mean: number | null; after_mean: number | null; needed_before: number; needed_after: number };
 type Data = {
   from: string; to: string; section_order: string[]; date_format: "MM/DD" | "DD/MM";
@@ -119,15 +121,16 @@ export function Journey() {
                 <Card className="flex flex-col gap-2">
                   <p className="t-body-strong">Your cycle</p>
                   <Link href="/periods" className="font-semibold">Open period records and comparisons</Link>
-                  {d.records.cycle.state === "ready" && (
+                  {d.records.cycle.state === "ready" && d.records.cycle.windows && (
                     <>
-                      <p>5 days before a period: {d.records.cycle.before!.mean.toFixed(1)} ({d.records.cycle.before!.days} days) · period days: {d.records.cycle.period!.mean.toFixed(1)} ({d.records.cycle.period!.days} days) · other days: {d.records.cycle.other!.mean.toFixed(1)} ({d.records.cycle.other!.days} days)</p>
-                      <ChartGate><ValueBars label="Average Bloat Score through the cycle" rows={[{ label: "5 days before", value: d.records.cycle.before!.mean, days: d.records.cycle.before!.days }, { label: "Period days", value: d.records.cycle.period!.mean, days: d.records.cycle.period!.days }, { label: "Other days", value: d.records.cycle.other!.mean, days: d.records.cycle.other!.days }]} /></ChartGate>
-                      <Caption>Before a period compared with other days: first half {signed(d.records.cycle.before_vs_other!.first_half)} · second half {signed(d.records.cycle.before_vs_other!.second_half)}. Based on {d.records.cycle.cycles} complete cycles.</Caption>
-                      <Caption>Period status on other days is unknown unless you recorded it. {d.comparison_line}</Caption>
+                      <p>{d.records.cycle.windows.map((w) => `${WINDOW_LABEL[w.key]}: ${w.mean!.toFixed(1)} (${w.recorded} days)`).join(" · ")}</p>
+                      <ChartGate><ValueBars label="Average Bloat Score around your recorded periods" rows={d.records.cycle.windows.map((w) => ({ label: WINDOW_LABEL[w.key], value: w.mean!, days: w.recorded }))} /></ChartGate>
+                      <Caption>Based on {d.records.cycle.periods} periods with an exact start and end date you recorded, in the last 180 days. Days without a period record are not counted as period days or as days without one. {d.comparison_line}</Caption>
                     </>
                   )}
-                  {d.records.cycle.state === "not_enough" && <Caption>Not enough data yet. {d.records.cycle.needed_cycles ? `${d.records.cycle.needed_cycles} more complete ${d.records.cycle.needed_cycles === 1 ? "cycle" : "cycles"} needed (3 in all).` : "Each part of the cycle needs 7 confirmed days."}</Caption>}
+                  {d.records.cycle.state === "not_enough" && d.records.cycle.windows && (
+                    <Caption>Not enough data yet. This needs 3 recorded periods with an exact start and end date (you have {d.records.cycle.periods}), and 7 days with a confirmed score in each window: {d.records.cycle.windows.map((w) => `${WINDOW_LABEL[w.key].toLowerCase()} ${w.recorded}`).join(", ")}.</Caption>
+                  )}
                   {d.records.cycle.state === "not_offered" && <Caption>Perimenopause or menopause is shaded on your charts and listed in the doctor report. A cycle comparison is not shown.</Caption>}
                 </Card>
               )}

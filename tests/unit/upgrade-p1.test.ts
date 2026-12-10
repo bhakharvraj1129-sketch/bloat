@@ -46,19 +46,49 @@ describe("relief actions", () => {
 });
 
 describe("reminders", () => {
+  const clock = (kind: "meals" | "evening" | "morning_review" | "period", local_time: string, enabled = true) => ({ kind, local_time, delay_minutes: null, medicine_id: null, enabled });
+  const at = (hour: number, minute: number) => ({ hour, minute, ms: Date.parse("2026-12-10T00:00:00Z") + (hour * 60 + minute) * 60_000 });
+  const all = { meals: true, evening: true, morning_review: true, period: true };
+
   it("are due only after their local time, only while the task is open, and never when switched off", async () => {
     const { dueReminders } = await import("@/lib/domain/reminders");
-    const all = { meals: true, evening: true, morning_review: true };
-    const set = [
-      { kind: "meals" as const, local_time: "13:00", enabled: true },
-      { kind: "evening" as const, local_time: "20:30:00", enabled: true },
-      { kind: "morning_review" as const, local_time: "09:00", enabled: false },
-    ];
-    expect(dueReminders(set, { hour: 12, minute: 59 }, all)).toEqual([]);
-    expect(dueReminders(set, { hour: 13, minute: 0 }, all)).toEqual(["meals"]);
-    expect(dueReminders(set, { hour: 21, minute: 0 }, all)).toEqual(["meals", "evening"]);
-    expect(dueReminders(set, { hour: 21, minute: 0 }, { ...all, meals: false })).toEqual(["evening"]);
-    expect(dueReminders([], { hour: 23, minute: 59 }, all)).toEqual([]);
+    const set = [clock("meals", "13:00"), clock("evening", "20:30:00"), clock("morning_review", "09:00", false)];
+    const kinds = (now: ReturnType<typeof at>, open = all) => dueReminders(set, now, open, [], []).map((d) => d.kind);
+    expect(kinds(at(12, 59))).toEqual([]);
+    expect(kinds(at(13, 0))).toEqual(["meals"]);
+    expect(kinds(at(21, 0))).toEqual(["meals", "evening"]);
+    expect(kinds(at(21, 0), { ...all, meals: false })).toEqual(["evening"]);
+    expect(dueReminders([], at(23, 59), all, [], [])).toEqual([]);
+  });
+
+  it("asks about period records only while the period task is open (hidden profiles pass period: false)", async () => {
+    const { dueReminders } = await import("@/lib/domain/reminders");
+    const set = [clock("period", "21:00")];
+    expect(dueReminders(set, at(21, 5), all, [], []).map((d) => d.kind)).toEqual(["period"]);
+    expect(dueReminders(set, at(21, 5), { ...all, period: false }, [], [])).toEqual([]);
+  });
+
+  it("names the medicine, never a dose, and drops a reminder whose medicine is gone", async () => {
+    const { dueReminders, dueText } = await import("@/lib/domain/reminders");
+    const set = [{ kind: "medicine" as const, local_time: "09:00", delay_minutes: null, medicine_id: "m1", enabled: true },
+      { kind: "medicine" as const, local_time: "09:00", delay_minutes: null, medicine_id: "gone", enabled: true }];
+    const due = dueReminders(set, at(9, 30), all, [{ id: "m1", name: "Peppermint oil" }], []);
+    expect(due).toEqual([{ kind: "medicine", medicine_id: "m1", medicine_name: "Peppermint oil" }]);
+    expect(dueText(due[0]!)).toBe("Your record for Peppermint oil is here if anything changed.");
+    expect(dueText(due[0]!)).not.toMatch(/dose|take|mg|schedule/i);
+  });
+
+  it("follows up on a relief action only after the chosen wait and for at most 24 hours", async () => {
+    const { dueReminders, dueText } = await import("@/lib/domain/reminders");
+    const set = [{ kind: "relief_followup" as const, local_time: null, delay_minutes: 60, medicine_id: null, enabled: true }];
+    const tried = at(10, 0);
+    const pending = [{ id: "a1", episode_id: "e1", label: "Walking", tried_at: new Date(tried.ms).toISOString(), date: "2026-12-10" }];
+    expect(dueReminders(set, at(10, 59), all, [], pending)).toEqual([]);
+    const due = dueReminders(set, at(11, 0), all, [], pending);
+    expect(due).toEqual([{ kind: "relief_followup", action_id: "a1", episode_id: "e1", action: "Walking", date: "2026-12-10" }]);
+    expect(dueText(due[0]!)).toBe("How is your bloating now, after walking?");
+    expect(dueReminders(set, { ...at(10, 1), ms: tried.ms + 24 * 3600_000 + 60_000 }, all, [], pending)).toEqual([]);
+    expect(dueReminders([{ ...set[0]!, enabled: false }], at(12, 0), all, [], pending)).toEqual([]);
   });
 });
 

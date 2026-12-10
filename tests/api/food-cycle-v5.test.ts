@@ -1,8 +1,11 @@
 import { describe, expect, it } from "vitest";
+import { execFileSync } from "node:child_process";
 import { randomUUID } from "node:crypto";
 import { asUser, at, call, exact, onboarded, proUser } from "./helpers";
 
 const now = at("2026-11-29", "12:00", "-05:00");
+// LOCAL stack only: writes a record as an earlier version of the app would have saved it.
+const sqlLocal = (q: string) => execFileSync("docker", ["exec", "supabase_db_bloat", "psql", "-U", "postgres", "-v", "ON_ERROR_STOP=1", "-tAc", q], { encoding: "utf8" }).trim();
 const cycle = { answers: [{ question_id: "PROFILE-GENDER", value: "woman", answered_at: now }] };
 
 describe("Meal and period records v5", () => {
@@ -30,7 +33,7 @@ describe("Meal and period records v5", () => {
     const opts = { now };
     const start = { kind: "start", date: "2026-11-18", precision: "exact" };
     const end = { kind: "end", date: "2026-11-21", precision: "exact" };
-    const day = { kind: "daily", date: "2026-11-19", precision: "approximate", flow: "spotting", observations: { cramps: "mild", mood: "prefer_not_to_say" } };
+    const day = { kind: "daily", date: "2026-11-19", precision: "approximate", flow: "spotting", observations: { cramps: "mild", sleep: "prefer_not_to_say" } };
     expect((await call(optedOut, "POST", "/v1/periods", day, opts)).status).toBe(403);
     expect((await call(owner, "POST", "/v1/periods", end, opts)).status).toBe(422);
     const begun = await call(owner, "POST", "/v1/periods", start, opts);
@@ -52,6 +55,23 @@ describe("Meal and period records v5", () => {
     expect((await call(owner, "PATCH", `/v1/periods/${ended.body.record.id}`, { ...end, date: "2026-11-15" }, { now, ifMatch: 1 })).status).toBe(422);
     expect((await call(owner, "DELETE", path, undefined, { now, ifMatch: 2 })).status).toBe(200);
     expect((await call(owner, "GET", "/v1/periods?month=2026-11", undefined, opts)).body.records).toHaveLength(2);
+  });
+
+  it("no longer asks about low mood or low energy, and keeps earlier answers through an edit (D51)", async () => {
+    const owner = await proUser("US", cycle);
+    const opts = { now };
+    for (const observations of [{ mood: "mild" }, { energy: "strong" }]) {
+      expect((await call(owner, "POST", "/v1/periods", { kind: "daily", date: "2026-11-19", precision: "exact", observations }, opts)).status).toBe(422);
+    }
+    const created = await call(owner, "POST", "/v1/periods", { kind: "daily", date: "2026-11-19", precision: "exact", observations: { cramps: "mild" } }, opts);
+    expect(created.status).toBe(201);
+    // An answer saved before the change (written here straight to the local database) stays as it was.
+    sqlLocal(`update public.cycle_events set observations = observations || '{"mood":"moderate"}'::jsonb where id = '${created.body.record.id}'`);
+    const edited = await call(owner, "PATCH", `/v1/periods/${created.body.record.id}`, { kind: "daily", date: "2026-11-19", precision: "exact", observations: { cramps: "strong" } }, { now, ifMatch: 1 });
+    expect(edited.status, JSON.stringify(edited.body)).toBe(200);
+    expect(edited.body.record.observations).toEqual({ mood: "moderate", cramps: "strong" });
+    const { data } = await asUser(owner).from("cycle_events").select("observations").eq("id", created.body.record.id).single();
+    expect(data!.observations).toEqual({ mood: "moderate", cramps: "strong" });
   });
 
   it("links immutable recipe versions, excludes changed serving from the old recipe, and scopes reads to owners", async () => {
