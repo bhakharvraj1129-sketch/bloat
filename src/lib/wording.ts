@@ -19,6 +19,8 @@ export const TAGLINE = "Track your bloating. Spot your possible triggers. Bring 
 
 export const COMPARISON_LINE = "This is a difference in your records, not a medical measure.";
 export const TRIGGERS_FOOTER = "These are patterns in your own records, not proof of a cause.";
+// P2 factor comparisons (behind BLOAT_EXPLORATORY_PATTERNS; not shown until the owner approves, D54).
+export const FACTOR_PATTERNS_NOTE = "These compare your Bloat Score on days with and without each record. Bowel movements, mood and energy can follow bloating as well as come before it.";
 
 // ---- Balloons on Possible triggers (owner's choice, 29 Nov 2026). Labels only: every number comes from the server.
 export const BALLOON = {

@@ -48,7 +48,7 @@ Plan levels: Free / Pro as in Master Plan 0.4; every beta tester has Pro switche
 | Cycle comparison (3 periods, 7 scores) | 1 | 1 | Your journey; `cycleView` | — | `insights.test`, `food-cycle-v5` | report and summary use `periodsAvailable` |
 | Medicine before and after (14 days, 7 usable) | 1 | 1 | Your journey | `medicineViews` | `insights.test` | D15 still open |
 | Action outcome summary (3 clear follow-ups) | 1 | 1 | Bloating sheet, episode | `action-outcomes.ts` | `action-outcomes` (unit, API) | relief actions extended (P1) |
-| Bowel, lifestyle and relief comparisons | 6 | 3 | new: `/v1/insights/factors` (flag) | new `factor-patterns.ts`; existing 7-per-group rule | new unit and API tests | built behind `BLOAT_EXPLORATORY_PATTERNS`; owner approves before showing |
+| Bowel, lifestyle and relief comparisons | 6 | 3 | `GET /v1/insights/factors` (Pro; 404 unless the flag is on) | `factor-patterns.ts` through the same `compare()`; 7 per group, both halves, 1.0; no new threshold | `factor-patterns` (unit 3, API 2 incl. a second server with the flag on) | built behind `BLOAT_EXPLORATORY_PATTERNS`; no screen yet; owner approves the assumptions in D54 before showing; sleep hours not compared (needs a cut-off); relief stays in "What helped" |
 | Combinations, portion, preparation, frequency, repeats, recipe variants, previous evening, symptom-free occasions | 4 | 4 | co-occurrence note, previous evening window exist | — | `insights.test` | specified in D; only the parts with existing thresholds are built |
 
 ## Programmes, reports and account

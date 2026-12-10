@@ -8,7 +8,7 @@ import type { CycleEvent, Episode, Medicine, MedicineChange, Observation, Review
 
 export const INSIGHTS_VERSION = "insights_v1";
 
-export type Target = { kind: "food" | "habit" | "large_meal"; id: string; label: string };
+export type Target = { kind: "food" | "habit" | "large_meal" | "factor"; id: string; label: string };
 export type ComparisonState = "NEEDS_CORRECTION" | "NO_ELIGIBLE_DATA" | "ONE_GROUP_ONLY" | "SPARSE" | "DESCRIPTIVE_COMPARISON";
 export type Section = "worth_watching" | "no_clear_difference" | "not_enough_data" | "daily_food";
 
@@ -26,6 +26,8 @@ export type InsightInput = {
   summaries: DaySummary[]; reviews: Review[]; observations: Observation[]; ctx: ExposureContext;
   followed: string[]; cycle: CycleEvent[]; medicines: Medicine[]; medicineChanges: MedicineChange[];
   suspicions?: { groups: string[]; activities: string[] };
+  /** P2 factor comparisons only (factor-patterns.ts): with and without days per factor; any other day is unknown. */
+  factors?: Record<string, Map<string, "PRESENT" | "ABSENT">>;
 };
 
 const MIN = thresholds.comparison_min_each_group;
@@ -95,6 +97,8 @@ export function compare(target: Target, input: InsightInput): Comparison {
     let exposure: "PRESENT" | "ABSENT" | "UNKNOWN";
     if (target.kind === "habit") {
       exposure = habitExposure(s.date, target.id, input.observations);
+    } else if (target.kind === "factor") {
+      exposure = input.factors?.[target.id]?.get(s.date) ?? "UNKNOWN";
     } else if (target.kind === "large_meal") {
       exposure = largeMealExposure(s.date, s.coverage, input.ctx);
       if (exposure === "PRESENT" && s.coverage !== "ALL" && s.coverage !== "MOSTLY") exposure = "UNKNOWN";
