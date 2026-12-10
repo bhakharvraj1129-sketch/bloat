@@ -184,6 +184,12 @@ test("Q59 core recording works with the keyboard alone, and controls have names 
   await page.goto("/help");
   await expect(page.getByRole("heading", { name: "When to get medical help" })).toBeVisible();
   await expect(page.getByText("Call 911 now if you have bloating with a swollen stomach and:")).toBeVisible();
+  // Licence check of 10 Dec 2026: the Open Government Licence attribution, linked to the licence, and no
+  // original publisher named as the source of the adapted text.
+  const attribution = page.getByTestId("ogl-attribution");
+  await expect(attribution).toHaveText("Contains public sector information licensed under the Open Government Licence v3.0.");
+  await expect(attribution.getByRole("link", { name: "Open Government Licence v3.0" })).toHaveAttribute("href", "https://www.nationalarchives.gov.uk/doc/open-government-licence/version/3/");
+  await expect(page.getByRole("main")).not.toContainText(/NHS|nhs\.uk/);
 });
 
 test("phone layout: no sideways scrolling, readable text on every filled button and link in light and dark, 44px touch targets, and both themes", async ({ page }) => {
@@ -293,7 +299,8 @@ test("screenshots for a visual check", async ({ page }) => {
   await page.getByRole("dialog").getByRole("checkbox", { name: "Vomiting", exact: true }).click();
   await page.screenshot({ path: "test-results/shots/log-bloating.png" });
   await page.getByRole("dialog").getByRole("button", { name: "Save" }).click();
-  await page.getByRole("button", { name: "Done" }).click();
+  // D47: no advice screen after saving; the sheet simply closes.
+  await expect(page.getByRole("dialog")).toHaveCount(0);
   await page.screenshot({ path: "test-results/shots/today.png", fullPage: true });
   await page.goto("/history"); await page.waitForLoadState("networkidle");
   await page.screenshot({ path: "test-results/shots/history.png", fullPage: true });

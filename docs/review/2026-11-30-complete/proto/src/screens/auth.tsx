@@ -6,7 +6,7 @@ import { AnimatePresence, motion } from "motion/react";
 import { cn } from "cn";
 import { ArrowLeft, Check, LockKeyhole, Mail, ShieldCheck } from "lucide-react";
 import { activities, options, question } from "@/lib/registry";
-import { HOW_BLOAT_WORKS, INTENDED_USE, NHS_SOURCE_LABEL, TAGLINE, helpPage } from "@/lib/wording";
+import { HOW_BLOAT_WORKS, INTENDED_USE, OGL_ATTRIBUTION, TAGLINE, helpPage } from "@/lib/wording";
 import { NOW, clock, useApp, useSave } from "../data/store";
 import { Btn, Card, Choice, IconBtn, LinkBtn, Multi, Notice, PasswordField, SimTag, TextField, tween, useUi, Wave, FieldMessage } from "../kit/kit";
 
@@ -81,7 +81,7 @@ export function HelpPage() {
         </Card>
       ))}
       <p className="text-[13px] text-ink-2">{h.source}</p>
-      <p className="text-[12.5px] font-semibold text-ink-3">{NHS_SOURCE_LABEL}</p>
+      <p className="text-[12.5px] font-semibold text-ink-3">{OGL_ATTRIBUTION}</p>
     </div>
   );
 }

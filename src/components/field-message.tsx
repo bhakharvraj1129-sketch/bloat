@@ -5,7 +5,7 @@ import { DUR, EASE_OUT } from "@/lib/motion";
 
 /**
  * A form error that appears gently under its field (fade and a 4px slide, 150ms). Ink with an icon,
- * not red: red is kept for the NHS warning signs and for actions that delete things.
+ * not red: red is kept for the warning signs and for actions that delete things.
  */
 export function FieldMessage({ id, error }: { id: string; error?: string }) {
   return (

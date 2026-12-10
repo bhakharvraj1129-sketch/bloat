@@ -1,7 +1,10 @@
 // Fixed wording. These sentences come from the plan (A01, A14, A15, A17, 0.3, 0.4) and are never
-// rewritten by code or AI. The medical-help text is adapted from the NHS "Bloating" page for the US,
-// Canada and India (for example "pass gas", "urgent care", the local emergency number), so it is
-// labelled "Adapted from NHS, Bloating" and never claimed to be an exact quote. Every NHS warning sign is kept.
+// rewritten by code or AI. The medical-help text adapts public sector information for the US, Canada
+// and India (for example "pass gas", "urgent care", the local emergency number) and keeps every warning
+// sign. Licence (checked 10 Dec 2026, docs/upgrade-2026-12/help-page-provenance.md): adapted content
+// carries the Open Government Licence v3.0 attribution with a link to the licence, and must not be
+// attributed to, or name, its original publisher as the source (that publisher's terms, 3.6(b)), nor
+// suggest any endorsement (3.11). It is never claimed to be an exact quote.
 import { emergencyNumber } from "./registry";
 import type { HalvesState } from "./balloons";
 
@@ -9,8 +12,10 @@ export const CONSENT_VERSION = "2026-11-27";
 /** Required consents whose wording changed: a grant older than this version is confirmed again once (D33). */
 export const CONSENT_RECONFIRM: Record<"health_data" | "wellness_ack", string> = { health_data: "2026-11-27", wellness_ack: "2026-11-27" };
 export const HELP_PAGE_VERSION = "nhs-bloating-2026-11-07";
-export const NHS_SOURCE_URL = "https://www.nhs.uk/symptoms/bloating/";
-export const NHS_SOURCE_LABEL = "Adapted from NHS, Bloating";
+/** The attribution the Open Government Licence v3.0 sets out, shown with a link to the licence. */
+export const OGL_ATTRIBUTION = "Contains public sector information licensed under the Open Government Licence v3.0.";
+export const OGL_LINK_TEXT = "Open Government Licence v3.0";
+export const OGL_URL = "https://www.nationalarchives.gov.uk/doc/open-government-licence/version/3/";
 
 export const INTENDED_USE =
   "Bloat Buddy is a general wellness app for adults. It lets people record bloating, meals, bowel movements, exercise and daily habits, and shows patterns in their own records. Bloat Buddy does not diagnose, treat, cure, mitigate or prevent any disease or condition, does not give medical advice, and is not for emergencies.";
@@ -102,7 +107,7 @@ export function emergencyPhrase(countryCode: string | null | undefined): string 
   return n ? `Call ${n} now` : "Call your local emergency number now";
 }
 
-/** The help page (plan A17). Section text is the stored copy adapted from the NHS page. */
+/** The help page (plan A17). Section text is the stored adapted copy; see the note at the top of this file. */
 export function helpPage(countryCode: string | null | undefined) {
   return {
     version: HELP_PAGE_VERSION,
@@ -141,9 +146,9 @@ export function helpPage(countryCode: string | null | undefined) {
         ],
       },
     ],
-    source:
-      "Adapted from NHS, Bloating. Contact routes and the emergency number are changed for your country. This page is general information, not medical advice.",
-    sourceUrl: NHS_SOURCE_URL,
+    source: "Contact routes and the emergency number are changed for your country. This page is general information, not medical advice.",
+    attribution: OGL_ATTRIBUTION,
+    licenceUrl: OGL_URL,
   };
 }
 

@@ -173,7 +173,7 @@ export function History() {
       <StatTile label="Confirmed days" value={data.progress.confirmed_days} note={`of ${total}`} />
       {usual && <StatTile label="Your usual" value={usual.available ? usual.value : "–"} note={usual.available ? "typical day" : `after ${usual.needed} more confirmed ${usual.needed === 1 ? "day" : "days"}`} />}
     </div></div>
-    {/* The NHS note stays near the top whenever it applies, before any chart. */}
+    {/* The records note stays near the top, before any chart. */}
     {data.records_note && <RecordsNoteBox note={data.records_note} report={!!data.pro} />}
     <div className="history-views">
       <SelectionPills label="History view" scope="history-view" value={view} select={setView} appearance="history-view-pills"

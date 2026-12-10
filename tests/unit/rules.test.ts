@@ -3,7 +3,7 @@ import { readdirSync, readFileSync, statSync } from "node:fs";
 import path from "node:path";
 import acceptance from "@data/Bloat_Acceptance_v4.3.json";
 import { config, questions, question, checkAnswer, emergencyNumber, helpline, prices, formatMoney, thresholds, aiProtection } from "@/lib/registry";
-import { BANNED_PHRASES, helpPage, HELP_PAGE_VERSION, emergencyLine, safetyNote, SAFETY_REFERENCE, PROFESSIONAL_ATTENTION, INTENDED_USE, COMPARISON_LINE, TRIGGERS_FOOTER, NHS_SOURCE_LABEL } from "@/lib/wording";
+import { BANNED_PHRASES, helpPage, HELP_PAGE_VERSION, emergencyLine, safetyNote, SAFETY_REFERENCE, PROFESSIONAL_ATTENTION, INTENDED_USE, COMPARISON_LINE, TRIGGERS_FOOTER, OGL_ATTRIBUTION, OGL_URL } from "@/lib/wording";
 import { analysisDate, formatDate, formatRange, offsetMinutes, splitByDate, zonedToUtc, localDate } from "@/lib/time";
 import { effectivePlan } from "@/lib/domain/plan";
 import { buildRecordsNote } from "@/lib/domain/records-note";
@@ -76,7 +76,7 @@ describe("Data files from the plan PDF", () => {
 });
 
 describe("Wording and safety (plan A17)", () => {
-  it("Q148 the help page matches the stored copy adapted from the NHS, and says it is adapted (never \"word for word\")", () => {
+  it("Q148 the help page matches the stored adapted copy and carries the licence attribution (never \"word for word\")", () => {
     const p = helpPage("US");
     expect(p.version).toBe(HELP_PAGE_VERSION);
     expect(p.title).toBe("When to get medical help");
@@ -90,9 +90,16 @@ describe("Wording and safety (plan A17)", () => {
     expect(p.sections[2]!.heading).toBe("Book a regular appointment with a doctor if:");
     expect(p.sections[2]!.items).toEqual(["you feel bloated regularly", "you've tried changing what you eat and still keep feeling bloated", "you have bloating and are losing weight without trying", "you have bloating and blood in your poo"]);
     expect(config.doctor_line.sentence).toBe("The NHS suggests seeing a doctor if you feel bloated regularly or keep feeling bloated after changing your diet.");
-    expect(p.source).toBe("Adapted from NHS, Bloating. Contact routes and the emergency number are changed for your country. This page is general information, not medical advice.");
-    expect(p.sourceUrl).toBe("https://www.nhs.uk/symptoms/bloating/");
-    expect(NHS_SOURCE_LABEL).toBe("Adapted from NHS, Bloating");
+    expect(p.source).toBe("Contact routes and the emergency number are changed for your country. This page is general information, not medical advice.");
+    // Licence check of 10 Dec 2026 (docs/upgrade-2026-12/help-page-provenance.md): adapted content takes the
+    // Open Government Licence attribution with a link to the licence, and must not name its original
+    // publisher as the source (that publisher's terms 3.6(b)) or suggest endorsement (3.11).
+    expect(OGL_ATTRIBUTION).toBe("Contains public sector information licensed under the Open Government Licence v3.0.");
+    expect(p.attribution).toBe(OGL_ATTRIBUTION);
+    expect(p.licenceUrl).toBe(OGL_URL);
+    expect(OGL_URL).toBe("https://www.nationalarchives.gov.uk/doc/open-government-licence/version/3/");
+    for (const c of ["US", "CA", "IN", "GB", null]) expect(JSON.stringify(helpPage(c))).not.toMatch(/NHS|nhs\.uk/);
+    for (const f of ["src/app/help/content.tsx", "src/app/about/page.tsx", "src/lib/wording.ts"]) expect(read(path.join(ROOT, f)), f).not.toMatch(/Adapted from NHS|adapted from the NHS|nhs\.uk\/symptoms/);
     // No user-facing text or label may claim the adapted text is quoted word for word.
     for (const f of SOURCE.filter((x) => /\.(tsx?|json)$/.test(x))) expect(read(f), f).not.toMatch(/quoted word for word|Source: NHS, Bloating/);
   });

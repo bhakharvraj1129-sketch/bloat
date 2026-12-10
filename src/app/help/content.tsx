@@ -2,11 +2,11 @@
 import { useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useMemo, useState, useSyncExternalStore } from "react";
 import { Button, Card, Screen } from "@/components/ui";
-import { helpPage } from "@/lib/wording";
+import { helpPage, OGL_LINK_TEXT } from "@/lib/wording";
 import { readPre, writePre } from "@/lib/client/pre";
 import { goBack } from "@/lib/client/nav";
 
-// Screen 04. Fixed NHS-based text; works without login; never says or implies all clear.
+// Screen 04. Fixed adapted text under the Open Government Licence; works without login; never says or implies all clear.
 export function HelpContent() {
   const router = useRouter();
   const signup = useSearchParams().get("signup") === "1";
@@ -32,7 +32,8 @@ export function HelpContent() {
           </ul>
         </Card>
       ))}
-      <p className="t-caption">{page.source} <a href={page.sourceUrl} rel="noreferrer" target="_blank">nhs.uk/symptoms/bloating</a></p>
+      <p className="t-caption">{page.source}</p>
+      <OglAttribution text={page.attribution} url={page.licenceUrl} />
       {signup ? (
         <Button onClick={() => { writePre({ help_viewed_at: viewedAt, help_version: page.version }); router.push("/sign-in?new=1"); }}>
           I&apos;ve read this
@@ -42,5 +43,15 @@ export function HelpContent() {
         <Button variant="secondary" onClick={() => goBack(router, home)}>Back</Button>
       )}
     </Screen>
+  );
+}
+
+/** The licence line, with the licence's own name as the link to it. */
+function OglAttribution({ text, url }: { text: string; url: string }) {
+  const [before, after] = text.split(OGL_LINK_TEXT);
+  return (
+    <p className="t-caption" data-testid="ogl-attribution">
+      {before}<a href={url} rel="noreferrer" target="_blank">{OGL_LINK_TEXT}</a>{after}
+    </p>
   );
 }

@@ -1,7 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { AnimatePresence, motion } from "motion/react";
 import { ChevronLeft, ChevronRight, Table2, Utensils } from "lucide-react";
-import { NHS_SOURCE_LABEL } from "@/lib/wording";
 import { baselineMarker } from "@/lib/domain/insights";
 import { config } from "../registry-lite";
 import { TODAY, addDays, counts, dayNum, doctorLine, longDate, monthDay, range, sevenDay, shortDate, usual, weekdayLetter, type Day } from "../data";
@@ -59,7 +58,7 @@ export function History({ days, selected, select, info }: { days: Day[]; selecte
       {line.show && (
         <aside aria-label="A note from the NHS" className="docline">
           <p>{config.doctorSentence}</p>
-          <p className="t-cap">You logged bloating on {line.days} of the last {line.window} days. {NHS_SOURCE_LABEL} · <button type="button" className="link" onClick={() => info("When to get medical help")}>When to get medical help</button></p>
+          <p className="t-cap">You logged bloating on {line.days} of the last {line.window} days. · <button type="button" className="link" onClick={() => info("When to get medical help")}>When to get medical help</button></p>
           <button type="button" className="link" style={{ alignSelf: "flex-start", fontSize: 13 }} onClick={() => info("I've spoken to a doctor about this")}>I&apos;ve spoken to a doctor about this</button>
         </aside>
       )}

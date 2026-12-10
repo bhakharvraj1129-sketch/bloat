@@ -23,7 +23,7 @@ export default function About() {
           <li>Your diary is private to your account. Nothing is sold, and you can download or delete it at any time.</li>
           <li>Patterns come from fixed rules you can read, with the number of days behind each one. AI never decides your results.</li>
           <li>Bloat Buddy never tells you what caused your bloating. It shows what your own records say.</li>
-          <li>Advice on when to get medical help is adapted from the NHS bloating page, and the source is always shown.</li>
+          <li>The page on when to get medical help is general information, the same for everyone. It contains public sector information licensed under the Open Government Licence v3.0, with contact routes and the emergency number for your country.</li>
         </ul>
         <Link href="/privacy" className="font-semibold">Privacy</Link>
       </section>

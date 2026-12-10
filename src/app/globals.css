@@ -35,7 +35,7 @@
   /* Strength and Bloat Score marks, light to strong. The number is always printed beside them. */
   --score-mild: #ddf0ec; --score-moderate: #93d3c7; --score-strong: #16786c; --score-severe: #0a4a43;
   --on-score: #172921; --on-score-strong: #ffffff; --on-score-severe: #ffffff;
-  /* The one warning colour: the NHS warning signs and their advice, and destructive actions. */
+  /* The one warning colour: the warning signs, and destructive actions. */
   --alert: #a52a1f; --alert-tint: #fbe7e4; --alert-edge: #d2867c;
   /* Toasts are inverse (ink on ground); their tick uses the other theme's brand so it stays readable. */
   --inverse-accent: #86daba;
