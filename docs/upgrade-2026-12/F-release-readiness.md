@@ -2,7 +2,7 @@
 
 Date: 10 Dec 2026, revised for the continuation brief. Branch `claude/bloat-continuation-9mjd46`; final commit tested `d0be096` (the app code last changed in `a88b12a`; `f63c3a3`, `be6c512` and `d0be096` change the workflow, tests and notes; later commits change notes only). The first round's report is in git history (`2e05ab6`).
 
-**Short answer:** the work in the continuation brief that needed no outside approval is built, and the automated checks run so far passed locally on the final app commit (section 5; the last alternate-server checks were still running when this was committed). None of it is published. The preview still serves `0c1e378` (checked: `/v1/version`), and `bloat-test` was only read. The next publish needs two separate yeses from the owner: first apply the two pending migrations to `bloat-test` (D48, with D44; evidence in `migration-20261209120000.md`), then run the Preview workflow. This is not a public-launch candidate: legal review, the warning-sign routing review, real AI, payments and public sign-up are all still closed (section 6).
+**Short answer:** the work in the continuation brief that needed no outside approval is built, and the full set of automated checks passed locally on the final app commit (section 5). None of it is published. The preview still serves `0c1e378` (checked: `/v1/version`), and `bloat-test` was only read. The next publish needs two separate yeses from the owner: first apply the two pending migrations to `bloat-test` (D48, with D44; evidence in `migration-20261209120000.md`), then run the Preview workflow. This is not a public-launch candidate: legal review, the warning-sign routing review, real AI, payments and public sign-up are all still closed (section 6).
 
 The status of every feature, with code and test references, is in the matrix (B). The evidence behind every field, pattern, score and claim is in the evidence register (G).
 
@@ -62,10 +62,10 @@ All local, on the final app code (`a88b12a`; final tested commit `d0be096`), aga
 | Rule tests | 181 passed |
 | API tests, normal server | 242 passed, 0 failed, 13 skipped (they need the beta or exploratory server and ran there) |
 | Browser tests, phone (Pixel 7) | 389 passed, 0 failed, 12 skipped (they need the beta, typed-review or password-reset server and ran there) |
-| Beta settings (port 3200): API, then the seven gate browser files | 10 passed; still running when this was committed |
-| Typed meal review, mock provider (port 3300) | still running when this was committed |
-| Exploratory analyses switched on (port 3400) | still running when this was committed |
-| Password reset, local mail capture (port 3500) | still running when this was committed |
+| Beta settings (port 3200): API, then the seven gate browser files | 10 passed; 64 passed, 0 failed, 0 skipped (7.8 min) |
+| Typed meal review, mock provider (port 3300) | 4 passed, 0 failed |
+| Exploratory analyses switched on (port 3400) | 4 passed, 0 failed (the 3 that need the switch, and 1 that checks the switched-off answer on the main server) |
+| Password reset, local mail capture (port 3500) | 1 passed |
 | Migration compatibility, local copy shaped like `bloat-test` | passed: existing records unchanged; the deployed app passed its own API tests on the upgraded schema (192 passed, 0 failed); rollback tested both ways |
 | `bloat-test`, read-only | 8 migrations; none of the new objects present; 0 rows in the tables the migration changes |
 

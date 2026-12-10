@@ -22,8 +22,8 @@ Built and tested locally:
 
 **Tests (local, final app code `a88b12a`):** typecheck passed; lint 0 errors; rule tests 181 passed; API 242
 passed, 0 failed; browser (phone) 389 passed, 0 failed. Every test skipped there ran on the server it needs: beta
-settings (10 API, still running when this was committed browser), typed meal review (still running when this was committed), password reset (still running when this was committed) and the
-exploratory analyses switched on (still running when this was committed). Details in [TEST_RESULTS.md](TEST_RESULTS.md).
+settings (10 API, 64 passed browser), typed meal review (4 passed), password reset (1 passed) and the
+exploratory analyses switched on (4 passed). Details in [TEST_RESULTS.md](TEST_RESULTS.md).
 
 Documents: A to F updated and a new G (evidence register) in [docs/upgrade-2026-12/](docs/upgrade-2026-12/).
 New open questions D55 to D58 in DECISIONS.md. **Not published:** the preview still serves `0c1e378`. Next, with

@@ -36,10 +36,10 @@ None of this ran on a real phone, in Safari, with a screen reader, on the hosted
 | API tests, normal server (port 3100) | 242 passed, 0 failed, 13 skipped (29 files) |
 | Browser tests, phone (Pixel 7), build of `f63c3a3` | 389 passed, 0 failed, 12 skipped (23.5 min) |
 | Beta-settings API checks (port 3200) | 10 passed |
-| Beta-settings browser checks (port 3200, the seven gate files) | still running when this was committed |
-| Typed meal review, mock provider (port 3300, `launch-review.spec.ts`) | still running when this was committed |
-| Exploratory analyses switched on (port 3400, `factor-patterns.test.ts`) | still running when this was committed |
-| Password reset (port 3500, `password-reset.spec.ts`) | still running when this was committed |
+| Beta-settings browser checks (port 3200, the seven gate files) | 64 passed, 0 failed, 0 skipped (7.8 min) |
+| Typed meal review, mock provider (port 3300, `launch-review.spec.ts`) | 4 passed, 0 failed |
+| Exploratory analyses switched on (port 3400, `factor-patterns.test.ts`) | 4 passed, 0 failed (the 3 that need the switch, and 1 that checks the switched-off answer on the main server) |
+| Password reset (port 3500, `password-reset.spec.ts`) | 1 passed |
 | Migration compatibility (`scripts/migration-compat.sh`, local copy shaped like `bloat-test`) | passed: existing records unchanged; the deployed app (`0c1e378`) passed 192 of its own API tests on the upgraded schema, 0 failed, 10 skipped; rollback stopped while new records existed, then ran when allowed and gave back the starting schema exactly |
 | Hosted `bloat-test`, read-only queries | done: 8 migrations listed, none of the new tables or columns present, 0 rows in the tables the migration changes (details in `migration-20261209120000.md`) |
 

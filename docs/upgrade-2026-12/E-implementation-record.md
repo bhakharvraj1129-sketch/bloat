@@ -127,8 +127,8 @@ Unchanged in principle: one additive migration, now also creating `sleep_records
 
 All local, on the final app code (`a88b12a`; final tested commit `d0be096`): typecheck passed; lint 0 errors; rule
 tests 181 passed; API 242 passed, 0 failed, 13 skipped; browser (phone) 389 passed, 0 failed, 12 skipped; beta
-settings 10 API passed and still running when this was committed browser; typed meal review still running when this was committed; exploratory analyses switched on
-still running when this was committed; password reset still running when this was committed; migration compatibility passed. Each skipped test ran on its own server.
+settings 10 API passed and 64 passed browser; typed meal review 4 passed; exploratory analyses switched on
+4 passed; password reset 1 passed; migration compatibility passed. Each skipped test ran on its own server.
 Details: TEST_RESULTS.md, first section; F section 5.
 
 ### 2.6 Known limitations
