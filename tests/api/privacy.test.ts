@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { randomUUID } from "node:crypto";
+import { execFileSync } from "node:child_process";
 import { anon, asUser, at, call, exact, NY, onboarded, newUser, SERVER_SECRET, srvRpc, proUser } from "./helpers";
 
 const D = "2026-11-10";
@@ -13,7 +14,7 @@ const TABLES = [
   "exercise_records", "bowel_movements", "medicines", "medicine_changes", "health_conditions", "lactose_details", "health_tests", "reports",
   "report_shares", "focus_state", "nudge_state", "experiments", "experiment_days", "experiment_checks", "wellbeing_checks", "card_events",
   "hidden_cards", "activity_responses", "command_log", "product_events", "export_jobs",
-  "health_notes", "sleep_records", "reminders", "water_records", "meal_items",
+  "health_notes", "sleep_records", "reminders", "water_records", "meal_items", "episode_actions", "episode_action_followups",
 ];
 const SERVER_ONLY = ["billing_events", "ai_usage", "review_queue", "audit_log"];
 
@@ -78,6 +79,17 @@ describe("Privacy: the two-user test (plan B04)", () => {
     expect(del.error).not.toBeNull();
     const { data: still } = await db.from("episodes").select("id");
     expect(still).toHaveLength(1);
+  });
+
+  it("the client roles hold no table privilege beyond reading, and signed-out visitors cannot read any personal table", () => {
+    // Row-level security already refuses writes, but the grants themselves must match the rule
+    // (migration 20261210140000): tables made after the foundation once kept Supabase's defaults.
+    const sql = (q: string) => execFileSync("docker", ["exec", "supabase_db_bloat", "psql", "-U", "postgres", "-tAc", q], { encoding: "utf8" }).trim();
+    const writes = sql(`select coalesce(string_agg(table_name || ':' || grantee || ':' || privilege_type, ', ' order by 1), '') from information_schema.role_table_grants where table_schema = 'public' and grantee in ('anon', 'authenticated') and privilege_type <> 'SELECT'`);
+    expect(writes).toBe("");
+    const anonReads = sql(`select coalesce(string_agg(distinct g.table_name, ', '), '') from information_schema.role_table_grants g join information_schema.columns c on c.table_schema = g.table_schema and c.table_name = g.table_name and c.column_name = 'user_id' where g.table_schema = 'public' and g.grantee = 'anon'`);
+    expect(anonReads).toBe("");
+    for (const t of TABLES) expect(sql(`select has_table_privilege('authenticated', 'public.${t}', 'select')`), t).toBe("t");
   });
 
   it("signed-out visitors can read nothing private", async () => {

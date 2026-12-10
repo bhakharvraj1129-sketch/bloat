@@ -101,3 +101,15 @@ Checked at the start of the continuation brief and again at its end.
 | Main addresses | expected `83fe4da`; not re-checked from this session (its network settings do not allow those hosts); nothing here moves them | — |
 | `bloat-test` | 8 migrations, up to `20261203060401`; `20261130120000_preferred_name` and `20261209120000_functional_upgrade` not applied | read-only Supabase queries (`migration-20261209120000.md`) |
 | Brief | condensed in `brief-2026-12-10-continuation.md` | — |
+
+## Final decisions baseline (10 Dec 2026, third brief)
+
+The owner's brief "Final founder decisions, legal boundary corrections and release preparation" (condensed in `brief-2026-12-10-final-decisions.md`) started from these values, all checked directly.
+
+| Item | Value | How checked |
+|---|---|---|
+| Working branch | `claude/bloat-continuation-9mjd46` at `c827710`, last app change `a88b12a` | `git log` |
+| Publishing branch and preview | `claude/bloat-software-build-uxzoru` at `0c1e378`; the preview serves `0c1e378`, unchanged | `git fetch`, `/v1/version` |
+| `bloat-test` before | 8 migrations, as in the table above | Supabase connector, read only |
+| `bloat-test` after the owner's yes to D44 and D48 | 10 migrations: `20261210125500` (preferred name) and `20261210125624` (functional upgrade) added; every existing record unchanged; schema identical to the tested local database | `migration-20261209120000.md`, section 7 |
+| Found | Broad client grants on seven tables; corrective migration `20261210140000` prepared, applied locally only, waiting for the owner's yes | same, section 7.4 |
