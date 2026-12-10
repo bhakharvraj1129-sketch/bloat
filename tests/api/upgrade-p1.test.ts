@@ -360,7 +360,7 @@ describe("dish-name suggestions v2", () => {
 
 describe("several items in one meal, each with its own portion and preparation (brief section 6c)", () => {
   const date = addDays(new Date().toISOString().slice(0, 10), -1);
-  const eaten = { mode: "exact", local_date: date, local_time: "13:00", zone: NY };
+  const eaten = exact(date, "13:00");
   const items = [
     { name: "Rajma", portion: "medium", preparation: ["boiled"] },
     { name: "Rice", preparation: ["steamed"] },

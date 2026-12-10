@@ -83,7 +83,7 @@ Sleep (table `sleep_records`, one row per date, route `/v1/days/{date}/sleep`) i
 
 ## 7. Relief actions and outcomes (brief section E; built)
 
-New actions on a bloating episode: "Slow breathing", "A smaller next meal" and "Took a medicine". The first two work like the existing actions (optional follow-up: better, same, worse, not sure; a summary after 3 clear follow-ups). "Took a medicine" is a diary record only: it takes no follow-up, never enters a summary, and shows "Saved in your diary only. Bloat Buddy never suggests a medicine and doesn't work out whether one helped."
+Actions on a bloating episode (brief of 10 Dec 2026, section 9): Walking, Resting, Slow breathing, Changing position, Applying warmth, Stretching, Drinking water, Other personal action, Nothing tried, and Took a medicine. "A smaller next meal" from the first draft was dropped before it reached `bloat-test`. Each has an optional follow-up (Better, Unchanged, Worse, Not sure) and a summary after 3 clear follow-ups. "Took a medicine" is a diary record only: it takes no follow-up, never enters a summary, and shows "Saved in your diary only. Bloat Buddy never suggests a medicine and doesn't work out whether one helped."
 
 Since 10 Dec 2026 the "What helped" summary also counts "Nothing tried" and shows, only from at least 3 exact pairs each: the typical change in strength from just before the action to the follow-up, the typical time to the follow-up, and the typical length of the action. Medians, never a verdict (D section 6.6).
 
