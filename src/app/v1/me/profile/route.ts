@@ -24,7 +24,8 @@ const body = z.strictObject({
   food_preferences: z.array(z.string()).max(6).optional(),
   keep_meal_photos: z.boolean().optional(),
   hide_charts: z.boolean().optional(),
-  // Optional context answers changeable in You (ON-10, ON-14, ON-15). null deletes the answer.
+  // Optional context answers changeable in You (ON-10, ON-14). null deletes the answer. ON-15 is no
+  // longer asked (D47); an earlier answer can be removed (null) but not changed.
   // PROFILE-PERIODS is the voluntary choice to show period tracking (v4.6).
   answers: z.partialRecord(z.enum(["ON-10", "ON-14", "ON-15", PERIOD_PROFILE_QUESTION, PERIOD_CHOICE_QUESTION]), z.unknown()).optional(),
 });
@@ -78,6 +79,8 @@ export const PATCH = route({ body, mutation: true }, async (ctx) => {
   }
   let corrected = false;
   for (const [id, value] of Object.entries(b.answers ?? {})) {
+    // ON-15 is no longer asked (D47): an earlier answer can only be removed.
+    if (id === "ON-15" && value !== null) throw new ApiError(422, "VALIDATION", "This question is no longer asked. You can only remove an earlier answer.");
     if (value !== null) {
       const c = checkAnswer(id, value);
       if (!c.ok) throw new ApiError(422, "VALIDATION", c.reason);

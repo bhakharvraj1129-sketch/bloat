@@ -107,10 +107,10 @@ export function Setup() {
 
   async function finish() {
     const now = new Date().toISOString();
-    const ids = ["ON-04", "ON-05", "ON-06", "ON-07", "ON-08", "ON-09", "ON-10", "ON-11", "ON-12", "ON-14", "ON-15", "ON-16", PERIOD_PROFILE_QUESTION, PERIOD_CHOICE_QUESTION];
+    const ids = ["ON-04", "ON-05", "ON-06", "ON-07", "ON-08", "ON-09", "ON-10", "ON-11", "ON-12", "ON-14", "ON-16", PERIOD_PROFILE_QUESTION, PERIOD_CHOICE_QUESTION];
     const goalAnswer = answers["ON-16"];
     const eligible: Record<string, Answer | undefined> = showPeriods ? answers : {
-      ...answers, "ON-15": undefined, ...(choiceOffered ? {} : { [PERIOD_CHOICE_QUESTION]: undefined }),
+      ...answers, ...(choiceOffered ? {} : { [PERIOD_CHOICE_QUESTION]: undefined }),
       "ON-16": goalAnswer && { ...goalAnswer, value: (goalAnswer.value as string[] | null)?.filter(goal => goal !== "whether_my_cycle_plays_a_part") ?? null },
     };
     const out = await save.run("POST", "/v1/onboarding/commit", {
@@ -239,7 +239,6 @@ export function Setup() {
           {choiceOffered && <Card><QuestionField id={PERIOD_CHOICE_QUESTION} value={val(PERIOD_CHOICE_QUESTION)} onChange={set(PERIOD_CHOICE_QUESTION)} /></Card>}
           <Card><QuestionField id="ON-10" value={val("ON-10")} onChange={set("ON-10")} hide={["skip", "cycle_context"]} /></Card>
           <Card><QuestionField id="ON-14" value={val("ON-14")} onChange={set("ON-14")} /></Card>
-          {showPeriods && <Card><QuestionField id="ON-15" value={val("ON-15")} onChange={set("ON-15")} /></Card>}
         </>
       )}
 

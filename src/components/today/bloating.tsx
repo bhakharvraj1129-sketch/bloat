@@ -3,7 +3,7 @@ import Link from "next/link";
 import { EpisodeActions } from "@/components/episode-actions";
 import { useRef, useState } from "react";
 import { Lock } from "lucide-react";
-import { Advice, Button, Caption, Chip, ChipGroup, Label, ProTag, SaveStatus, StrengthScale, ScoreBadge, cx } from "@/components/ui";
+import { SafetyNote, Button, Caption, Chip, ChipGroup, Label, ProTag, SaveStatus, StrengthScale, ScoreBadge, cx } from "@/components/ui";
 import { LogSurface as Sheet } from "./log-surface";
 import { QuestionField } from "@/components/question";
 import { AmbiguousChoice, TimePick, entryTime, timeMissing, type EntryDay, type TimeValue } from "@/components/timepick";
@@ -11,12 +11,10 @@ import { useNow, useSave } from "@/lib/client/hooks";
 import { SaveButton } from "@/components/save-button";
 import { deviceZone } from "@/lib/client/api";
 import { options, question } from "@/lib/registry";
-import { COMMON_SYMPTOM_LEVEL, commonSymptomSentence, levelSentence, NHS_SOURCE_LABEL, type HelpLevel } from "@/lib/wording";
 import { formatClock, formatDuration } from "@/lib/time";
 import type { State } from "./types";
 
 type SheetProps = { open: boolean; onOpenChange: (o: boolean) => void; state: State; entryDay?: EntryDay; onSaved: (id?: string) => void };
-type AdviceItem = { code: string; sentence: string; source: string };
 
 function ProLocked({ label }: { label: string }) {
   return (
@@ -27,10 +25,12 @@ function ProLocked({ label }: { label: string }) {
   );
 }
 
-/** EP-08a: nine NHS warning signs. Each selected sign shows its NHS sentence inline. They never move or hide. */
+/**
+ * EP-08a: nine warning signs, free for everyone. They never move or hide. D47: the fixed safety note
+ * below them is always visible, the same whichever signs are chosen (or none); no sign gets its own
+ * urgency sentence.
+ */
 export function WarningChips({ value, onChange, country }: { value: string[]; onChange: (v: string[]) => void; country: string }) {
-  const levels = question("EP-08a").nhs_level ?? {};
-  const shown = value.filter((v) => v !== "none");
   return (
     <div className="flex flex-col gap-3">
       <p id="ep08a" className="t-body-strong">{question("EP-08a").prompt}</p>
@@ -45,7 +45,7 @@ export function WarningChips({ value, onChange, country }: { value: string[]; on
           );
         })}
       </ChipGroup>
-      <Advice items={shown.map((code) => ({ code, sentence: levelSentence(levels[code] as HelpLevel, country), source: NHS_SOURCE_LABEL }))} />
+      <SafetyNote country={country} />
     </div>
   );
 }
@@ -58,11 +58,10 @@ export function LogBloatingSheet({ open, onOpenChange, state, onSaved, entryDay 
   const [feel, setFeel] = useState<string[] | null>(null);
   const [symptoms, setSymptoms] = useState<string[] | null>(null);
   const [more, setMore] = useState(false);
-  const [advice, setAdvice] = useState<AdviceItem[] | null>(null);
   // EP-04 (D21): optional, the person's own suspicion; never a cause and never used to change comparisons.
   const [suspect, setSuspect] = useState<"choose_an_entry" | "not_sure" | "skip" | null>(null);
   const [entry, setEntry] = useState<string | null>(null);
-  const save = useSave<{ episode: { id: string }; advice: AdviceItem[] }>();
+  const save = useSave<{ episode: { id: string } }>();
   const pro = state.plan === "pro";
   const hidden = state.adaptive?.more_symptoms ?? [];
   // Entries offered for EP-04: today's meals and habit taps up to the start time (all of today's for "now").
@@ -82,28 +81,17 @@ export function LogBloatingSheet({ open, onOpenChange, state, onSaved, entryDay 
     const out = await save.run("POST", "/v1/episodes", body);
     if (out) {
       onSaved(out.episode.id);
-      // Advice from the server (NHS sentences) stays on screen until the user closes the sheet.
-      if (out.advice.length) setAdvice(out.advice); else onOpenChange(false);
+      onOpenChange(false);
     }
   }
 
-  if (advice) {
-    return (
-      <Sheet open={open} onOpenChange={onOpenChange} title="Saved">
-        <Advice items={advice} />
-        <Button onClick={() => onOpenChange(false)}>Done</Button>
-      </Sheet>
-    );
-  }
-
-  const symptomPreview = (symptoms ?? []).filter((c) => c in COMMON_SYMPTOM_LEVEL).map((code) => ({ code, sentence: commonSymptomSentence(code)!, source: NHS_SOURCE_LABEL }));
   return (
     <Sheet open={open} onOpenChange={onOpenChange} title="Log bloating" dirty={strength !== null || warnings.length > 0 || !!feel?.length || !!symptoms?.length || suspect !== null || (when.mode !== "now" && (when.mode === "unknown" || !!when.local))} busy={save.saving} footer={<>
       <SaveStatus quiet id="log-save-status" state={save.state} error={save.error?.code === "AMBIGUOUS_TIME" ? null : save.error} />
       {/* A lost reply: "Check save status" asks the server what happened (same save key, never a second record);
-          if it saved, this carries on as a normal save, including any NHS advice it answered with. */}
+          if it saved, this carries on as a normal save. */}
       <SaveButton state={save.state} error={save.error} onSave={() => submit()} disabled={strength === null || timeMissing(when)} describedBy="log-save-status"
-        onCheck={async () => { const result = await save.check(); if (result.ok) { onSaved(result.value?.episode.id); if (result.value?.advice.length) setAdvice(result.value.advice); else onOpenChange(false); } }}>Save</SaveButton>
+        onCheck={async () => { const result = await save.check(); if (result.ok) { onSaved(result.value?.episode.id); onOpenChange(false); } }}>Save</SaveButton>
     </>}>
       <div className="flex flex-col gap-3">
         <p className="t-body-strong">{question("EP-01").prompt}</p>
@@ -124,7 +112,6 @@ export function LogBloatingSheet({ open, onOpenChange, state, onSaved, entryDay 
           <div className="flex flex-col gap-3">
             <QuestionField id="EP-08" value={symptoms} onChange={(v) => setSymptoms(v as string[] | null)} hide={["skip"]} optionFilter={(o) => more || !hidden.includes(o.value) || (symptoms ?? []).includes(o.value)} />
             {!more && hidden.length > 0 && <Button variant="quiet" full={false} onClick={() => setMore(true)}>More</Button>}
-            <Advice items={symptomPreview} />
           </div>
           <div className="flex flex-col gap-3">
             <Label>{question("EP-04").prompt} <span className="font-normal text-ink-muted">(optional)</span></Label>

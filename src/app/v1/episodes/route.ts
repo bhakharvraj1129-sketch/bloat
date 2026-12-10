@@ -5,8 +5,9 @@ import { loadUser, resolveTime } from "@/server/userdata";
 import { strength, timeInput } from "@/server/schemas";
 import type { Op } from "@/server/db";
 import { DbError } from "@/server/db";
+import { safetyNote } from "@/lib/wording";
 import {
-  assertStartFree, detailSchema, openEpisode, proDetailRequested, requirePro, symptomAdvice, symptomOps, validate, warningAdvice, warningOps,
+  assertStartFree, detailSchema, openEpisode, proDetailRequested, requirePro, symptomOps, validate, warningOps,
 } from "@/server/episodes";
 
 const body = z.strictObject({ strength, started: timeInput, ...detailSchema });
@@ -32,13 +33,11 @@ export const POST = route({ capability: "recording", body, mutation: true, featu
     { op: "insert", table: "strength_samples", row: { episode_id: id, strength: b.strength, observed_at: t.iso } },
     ...warningOps(id, b.warning_signs),
   ];
-  let advice = warningAdvice(b.warning_signs ?? [], u.profile.residence_country);
   if (b.feel) {
     validate("EP-03", b.feel);
     ops[0] = { ...ops[0]!, row: { ...(ops[0] as { row: Record<string, unknown> }).row, feel: b.feel.filter((f) => f !== "skip") } } as Op;
   }
   if (b.symptoms) {
-    advice = [...advice, ...(await symptomAdvice(ctx.db, ctx.userId, u, b.symptoms))];
     ops.push(...symptomOps(id, b.symptoms));
   }
   if (b.suspicion) {
@@ -55,7 +54,8 @@ export const POST = route({ capability: "recording", body, mutation: true, featu
   try {
     return await ctx.commit(ops, 201, {
       episode: { id, state: "OPEN", started_at: t.iso, start_zone: t.zone, start_precision: t.precision, revision: 1 },
-      advice,
+      // D47: one fixed safety note, the same whatever was chosen. No urgency level is worked out.
+      safety: safetyNote(u.profile.residence_country),
     });
   } catch (e) {
     if (e instanceof DbError && e.isUnique && e.mentions("episodes_one_open")) {

@@ -414,7 +414,9 @@ describe("Slice F: subscriptions, pause and safe analytics", () => {
   });
 
   it("Q185, Q159: product events carry no health values, food, symptoms, conditions or free text", async () => {
-    const u = await proUser("US", { answers: [{ question_id: "ON-14", value: "50_59", answered_at: new Date().toISOString() }, { question_id: "ON-15", value: "yes", answered_at: new Date().toISOString() }, { question_id: "ON-10", value: ["perimenopause_or_menopause"], answered_at: new Date().toISOString() }] });
+    const u = await proUser("US", { answers: [{ question_id: "ON-14", value: "50_59", answered_at: new Date().toISOString() }, { question_id: "ON-10", value: ["perimenopause_or_menopause"], answered_at: new Date().toISOString() }] });
+    // ON-15 is no longer asked (D47); an earlier answer is written directly, as an older account would have it.
+    await srvRpc("srv_tx", { p_user: u.id, p_ops: [{ op: "insert", table: "question_responses", row: { question_id: "ON-15", question_version: "4.3", value: "yes", status: "answered", answered_at: new Date().toISOString() } }] });
     await call(u, "POST", "/v1/episodes", { strength: 9, started: { mode: "now" }, warning_signs: ["blood_in_poo"], symptoms: ["diarrhoea"] });
     await call(u, "POST", "/v1/meals", { save_key: randomUUID(), dish_text: "garlic naan special", eaten: { mode: "now" } });
     await call(u, "PUT", "/v1/health/family", { value: ["ovarian_cancer"] });

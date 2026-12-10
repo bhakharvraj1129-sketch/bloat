@@ -1,13 +1,14 @@
 {
   "version": "4.6-proposed-2026-12-10",
   "date": "2026-12-10",
-  "authority": "Owner's functional upgrade briefs of 9 Dec 2026 and 10 Dec 2026 (decisions D47 to D54), recorded as proposed Master Plan amendment v4.6 (docs/upgrade-2026-12/C-master-plan-amendment-v4.6.md). Applied on top of Bloat_Questions_v4.3.json, which stays as extracted. Wording marked proposed waits for the owner's approval before any public launch.",
+  "authority": "Owner's functional upgrade briefs of 9 Dec 2026 and 10 Dec 2026 (decisions D47 to D58), recorded as proposed Master Plan amendment v4.6 (docs/upgrade-2026-12/C-master-plan-amendment-v4.6.md). Applied on top of Bloat_Questions_v4.3.json, which stays as extracted. Wording marked proposed waits for the owner's approval before any public launch.",
   "retired": [
     { "id": "FH-01", "reason": "Family history is no longer collected (brief 6.2; plan A13). Earlier answers stay exportable and deletable and are left out of new reports." },
     { "id": "HC-04", "reason": "Medical tests are no longer collected (brief 6.3). Earlier entries stay exportable and deletable and are left out of new reports." },
     { "id": "DC-01", "reason": "Replaced by SL-01, which asks for hours and minutes (D51, brief of 10 Dec 2026). Never applied to bloat-test, so no answer exists to keep." },
     { "id": "DC-02", "reason": "Mood is deferred (D51, brief of 10 Dec 2026): not asked and not compared. Never applied to bloat-test, so no answer exists to keep." },
-    { "id": "DC-03", "reason": "Energy is excluded (D51, brief of 10 Dec 2026): not asked and not compared. Never applied to bloat-test, so no answer exists to keep." }
+    { "id": "DC-03", "reason": "Energy is excluded (D51, brief of 10 Dec 2026): not asked and not compared. Never applied to bloat-test, so no answer exists to keep." },
+    { "id": "ON-15", "reason": "No longer asked (D47, owner's decision of 10 Dec 2026): it was used only for the ovarian-cancer sentence, which was removed, so collecting it has no purpose. Earlier answers stay exportable and deletable; You shows the question only to people who answered it, so they can remove the answer." }
   ],
   "retired_fields": [
     { "id": "HC-03", "field": "breath_test", "reason": "The lactose breath test is no longer collected (brief 6.3). An earlier answer stays exportable and can be removed; it is left out of new reports." }
@@ -94,6 +95,18 @@
         { "value": "fried", "label": "Fried" }, { "value": "other", "label": "Other" }, { "value": "not_sure", "label": "Not sure" }
       ] },
       "behaviour": "Optional, for each item of a meal (brief of 10 Dec 2026, section 6c). Several may apply; Not sure stands alone. Blank means not answered, never a method. Recorded only: no comparison uses it until the owner approves one."
+    },
+    {
+      "id": "EP-08a", "version": "4.6", "prompt": "Anything worrying with it?", "scope": "episode", "plan": "all", "required": false,
+      "input": {"type": "multi", "options": [{"value": "sudden_severe_stomach_ache_with_a_swollen_tummy", "label": "Sudden, severe stomach ache with a swollen tummy"}, {"value": "vomiting_blood_or_vomit_that_looks_like_ground_coffee", "label": "Vomiting blood, or vomit that looks like ground coffee"}, {"value": "severe_difficulty_breathing", "label": "Severe difficulty breathing"}, {"value": "vomiting", "label": "Vomiting"}, {"value": "fever_or_feeling_hot_cold_or_shivery", "label": "Fever, or feeling hot, cold or shivery"}, {"value": "swelling_or_lump_in_my_tummy", "label": "Swelling or lump in my tummy"}, {"value": "can_t_pee_poo_or_pass_gas", "label": "Can't pee, poo or pass gas"}, {"value": "blood_in_poo", "label": "Blood in poo"}, {"value": "weight_loss_without_trying", "label": "Weight loss without trying"}, {"value": "none", "label": "None", "exclusive": true}]},
+      "behaviour": "Free for everyone. D47 (owner, 10 Dec 2026): no sign has its own urgency level or sentence, in the app or the API. Whatever is chosen (or nothing), the same fixed safety note shows: the local emergency line and the reference to When to get medical help. Nothing is paused; no all-clear. Replaces the v4.3 behaviour and nhs_level, which stay in the extracted file only.",
+      "changed_in": "4.6"
+    },
+    {
+      "id": "ON-14", "version": "4.6", "prompt": "Your age range (optional)", "scope": "onboarding", "plan": "all", "required": false,
+      "input": {"type": "single", "options": [{"value": "18_29", "label": "18-29"}, {"value": "30_39", "label": "30-39"}, {"value": "40_49", "label": "40-49"}, {"value": "50_59", "label": "50-59"}, {"value": "60", "label": "60+"}, {"value": "prefer_not_to_say", "label": "Prefer not to say"}]},
+      "behaviour": "Optional, skippable. D47 (10 Dec 2026): no longer used for any message (the ovarian-cancer sentence was removed). Shown as context in the doctor report when the person includes Health background. Never sent to AI or analytics.",
+      "changed_in": "4.6"
     }
   ]
 }

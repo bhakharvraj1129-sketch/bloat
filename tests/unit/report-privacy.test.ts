@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { includedSections, privateDoctorSnapshot } from "@/lib/domain/report-privacy";
+import { includedSections, privateDoctorSnapshot, withoutRetiredAdvice } from "@/lib/domain/report-privacy";
 
 const base = () => ({
   sections: { symptoms: {}, meals: {}, bowel: {}, habits: {}, medicines: [], health: { conditions: [] }, family: null, tests: [], experiments: [], missing: [] },
@@ -22,7 +22,8 @@ describe("doctor report privacy filter", () => {
     const d = { ...base(), included: ["meals", "tests"] };
     const once = privateDoctorSnapshot(d);
     expect(privateDoctorSnapshot(once)).toEqual(once);
-    expect(once.summary).toMatchObject({ medicines: [], context: [], warning_signs: [], doctor_line: null, typical_strength: null, how_long: null });
+    expect(once.summary).toMatchObject({ medicines: [], context: [], warning_signs: [], typical_strength: null, how_long: null });
+    expect(once.summary).not.toHaveProperty("doctor_line");
     expect(once.summary.patterns).toEqual([{ label: "Fizzy drinks", kind: "food" }]);
     expect(once.medicine_line).toBeNull();
     expect(once.sections.health).toBeNull();
@@ -31,8 +32,19 @@ describe("doctor report privacy filter", () => {
     expect(d.summary.medicines).toHaveLength(1); // the input is not changed
   });
 
-  it("Health off keeps the doctor line but drops its ovarian sentence", () => {
-    const d = privateDoctorSnapshot({ ...base(), included: ["symptoms"] });
-    expect(d.summary.doctor_line).toMatchObject({ sentence: "x", ovarian: null });
+  it("D47: a stored doctor line is removed whatever sections are on, so its advice and cancer sentence never show", () => {
+    for (const included of [["symptoms"], ["symptoms", "health"], [...includedSections(base())]]) {
+      const d = privateDoctorSnapshot({ ...base(), included });
+      expect(d.summary).not.toHaveProperty("doctor_line");
+      expect(JSON.stringify(d)).not.toMatch(/ovarian/);
+    }
+  });
+
+  it("D47: older weekly and journey snapshots lose their top-level doctor line; the input is not changed", () => {
+    const old = { kind: "pattern", days: [], doctor_line: { show: true, sentence: "The NHS suggests seeing a doctor", ovarianSentence: "ovarian" } };
+    const out = withoutRetiredAdvice(old);
+    expect(out).toEqual({ kind: "pattern", days: [] });
+    expect(old.doctor_line.show).toBe(true);
+    expect(withoutRetiredAdvice(null)).toBeNull();
   });
 });

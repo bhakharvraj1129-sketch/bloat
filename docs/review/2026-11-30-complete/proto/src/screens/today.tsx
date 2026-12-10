@@ -4,7 +4,7 @@ import { AnimatePresence, motion } from "motion/react";
 import { cn } from "cn";
 import { CalendarDays, ChevronLeft, ChevronRight, Plus, Sparkles } from "lucide-react";
 import { activities, label as qLabel, options, question } from "@/lib/registry";
-import { commonSymptomSentence, helpPage, levelSentence, NHS_SOURCE_LABEL } from "@/lib/wording";
+import { emergencyLine, helpPage, SAFETY_REFERENCE } from "@/lib/wording";
 import { addDays } from "@/lib/time";
 import { longDate, triggers } from "../../../../2026-11-30-prototype/src/data";
 import {
@@ -314,13 +314,11 @@ export function LogBloatingSheet({ open, onClose, onSaved }: { open: boolean; on
       <Multi label={question("EP-03").prompt} hint="(optional)" value={feel} onChange={setFeel} options={FEEL} />
       <div className="flex flex-col gap-2">
         <Multi label={question("EP-08").prompt} hint="(optional)" value={also} onChange={setAlso} options={ALSO} />
-        {also.map((c) => commonSymptomSentence(c)).filter(Boolean).slice(0, 1).map((t) => <Notice key={t} title={t!}>{NHS_SOURCE_LABEL}</Notice>)}
       </div>
       <div className="flex flex-col gap-2">
         <Multi label={WORRY.prompt} hint="(optional)" value={worry} onChange={(v) => setWorry(v.includes("none") && !worry.includes("none") ? ["none"] : v.filter((x) => x !== "none"))} options={WORRY.input.options ?? []} />
-        {worry.filter((w) => w !== "none").map((w) => (
-          <Notice key={w} kind="alert" title={`${qLabel("EP-08a", w)}: ${levelSentence(WORRY.nhs_level![w]!, country)}`} action={<LinkBtn onClick={() => go("help")}>{helpPage(country).title}</LinkBtn>}>{NHS_SOURCE_LABEL}</Notice>
-        ))}
+        {/* D47 (10 Dec 2026): one fixed note for every answer; no per-sign urgency sentence. */}
+        <Notice title={emergencyLine(country)} action={<LinkBtn onClick={() => go("help")}>{helpPage(country).title}</LinkBtn>}>{SAFETY_REFERENCE}</Notice>
       </div>
       <div className="flex flex-col gap-2">
         <Choice label={SUSPECT.prompt} hint="(optional)" value={suspect} onChange={(v) => { setSuspect(v); setEntry(null); }} cols={3} options={SUSPECT.input.options ?? []} />

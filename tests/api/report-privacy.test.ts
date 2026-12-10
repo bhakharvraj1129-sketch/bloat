@@ -99,11 +99,12 @@ describe("Doctor report privacy: switched-off sections appear nowhere", () => {
     }
   }, 180000);
 
-  it("Symptoms off: symptom figures, warning signs and the doctor line are left out of page 1", async () => {
+  it("Symptoms off: symptom figures and warning signs are left out of page 1 (the doctor line no longer exists, D47)", async () => {
     const { u, now } = await person();
     const r = await call(u, "POST", "/v1/reports", { kind: "doctor", from: day(0), to: day(7), sections: { symptoms: false } }, { now });
     const s = r.body.snapshot.summary;
-    expect([s.bloating_days_30, s.typical_strength, s.typical_episode_minutes, s.how_long, s.doctor_line]).toEqual([null, null, null, null, null]);
+    expect([s.bloating_days_30, s.typical_strength, s.typical_episode_minutes, s.how_long]).toEqual([null, null, null, null]);
+    expect(s).not.toHaveProperty("doctor_line");
     expect(s.warning_signs).toEqual([]);
     const { pdf, share } = await outputs(u, r.body.id, now);
     for (const text of [pdf, share]) {

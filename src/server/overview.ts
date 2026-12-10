@@ -1,16 +1,13 @@
 import "server-only";
-import type { Db } from "./supabase";
-import { loadAnswers, type UserCtx } from "./userdata";
-import { bloatingDates, daysView, mealsOn, type DaysView } from "./days";
-import { buildDoctorLine, type DoctorLine } from "@/lib/domain/doctorline";
+import type { UserCtx } from "./userdata";
+import { bloatingDates, mealsOn, type DaysView } from "./days";
+import { buildRecordsNote, type RecordsNote } from "@/lib/domain/records-note";
 import { addDays, analysisDate, diffDays, weekStart } from "@/lib/time";
 import { doctorLine as doctorCfg, thresholds } from "@/lib/registry";
 
-export async function doctorLineFor(db: Db, userId: string, u: UserCtx, view: DaysView, answers?: Record<string, unknown>): Promise<DoctorLine> {
-  const a = answers ?? (await loadAnswers(db, userId));
-  const { data: nudge } = await db.from("nudge_state").select("doctor_paused_until").eq("user_id", userId).maybeSingle();
-  const days = bloatingDates(view.summaries, u.today, doctorCfg.window_days).length;
-  return buildDoctorLine(days, a["ON-14"], a["ON-15"], (nudge?.doctor_paused_until as string | null) ?? null, u.today);
+/** D47: the count of days with bloating in the last 30 days, with one general sentence. No threshold, no advice. */
+export function recordsNoteFor(u: UserCtx, view: DaysView): RecordsNote {
+  return buildRecordsNote(bloatingDates(view.summaries, u.today, doctorCfg.window_days).length);
 }
 
 /** The honest progress counter (plan A04): real counts only, never a hint of any finding. */

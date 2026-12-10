@@ -1,4 +1,5 @@
 import "server-only";
+import { withoutRetiredAdvice } from "@/lib/domain/report-privacy";
 import type { Db } from "./supabase";
 
 // Every owner-visible table (plan B04: export all owner-visible records, with schema versions).
@@ -89,6 +90,8 @@ export async function buildExport(db: Db, userId: string, pageSize = EXPORT_PAGE
       const { user_id: _omit, ...rest } = r;
       void _omit;
       for (const c of omit) delete rest[c];
+      // D47: stored report snapshots lose the retired doctor line, as everywhere else they are read.
+      if (t === "reports" && rest.snapshot) rest.snapshot = withoutRetiredAdvice(rest.snapshot);
       return rest;
     });
   }

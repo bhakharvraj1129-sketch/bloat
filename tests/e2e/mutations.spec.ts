@@ -135,17 +135,6 @@ async function freeMealThenPro(c: Ctx, dish: string) {
 }
 const pastDay = (c: Ctx, k: number) => new Date(Date.parse(`${c.today}T12:00:00Z`) - k * 86_400_000).toISOString().slice(0, 10);
 const nyClock = (date: string, time: string) => new Date(`${date}T${time}:00-05:00`).toISOString();
-/** Local fixture: bloating logged on 13 of the last 30 days, so History shows the doctor reminder. */
-async function bloatingOn13Days(c: Ctx) {
-  sql(`update public.profiles set created_at = now() - interval '40 days' where user_id = '${userId(c)}'`);
-  for (let k = 1; k <= 13; k++) {
-    const d = pastDay(c, k);
-    const ep = await c.api("POST", "/v1/episodes", { strength: 4, started: { mode: "exact", local: `${d}T10:00`, zone: "America/New_York" } }, nyClock(d, "12:00"));
-    expect(ep.status, JSON.stringify(ep.body)).toBe(201);
-    expect((await c.api("POST", `/v1/episodes/${ep.body.episode.id}/end`, { ended: { mode: "exact", local: `${d}T11:00`, zone: "America/New_York" } }, nyClock(d, "12:00"))).status).toBeLessThan(300);
-  }
-  expect((await c.api("GET", "/v1/history")).body.doctor_line?.show).toBe(true);
-}
 /** Local fixture: a habit that is not followed, tapped on 6 days, so Today suggests following it. */
 async function unfollowedHabitOn6Days(c: Ctx) {
   sql(`update public.profiles set created_at = now() - interval '10 days' where user_id = '${userId(c)}'`);
@@ -898,18 +887,6 @@ const ACTIONS: Action[] = [
     write: { method: "POST", path: /\/v1\/cards\/[^/]+\/feedback$/ },
     changed: async (c) => (await c.api("GET", "/v1/cards/today")).body.feedback?.other === "not_relevant",
     after: async (c) => { expect((await c.api("GET", "/v1/cards/today")).body.feedback?.other).toBe("not_relevant"); },
-  },
-  {
-    name: "Answer the doctor reminder in History: I've spoken to a doctor", role: "free",
-    setup: (c) => bloatingOn13Days(c),
-    open: async (c) => { await c.page.goto("/history"); await expect(c.page.getByRole("complementary", { name: "A note from the NHS" })).toBeVisible(); },
-    submit: (c) => c.page.getByRole("button", { name: "I've spoken to a doctor about this" }),
-    write: { method: "POST", path: /\/v1\/nudges\/doctor\/response$/ },
-    changed: async (c) => (await c.api("GET", "/v1/history")).body.doctor_line?.shortened === true,
-    after: async (c) => {
-      await expect(c.page.getByRole("complementary", { name: "A note from the NHS" })).toBeVisible();
-      await expect(c.page.getByRole("button", { name: "I've spoken to a doctor about this" })).toHaveCount(0);
-    },
   },
   {
     name: "Answer the experiment on Today (Pro)", role: "pro",

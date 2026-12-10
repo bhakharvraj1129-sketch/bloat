@@ -2,7 +2,7 @@ import "server-only";
 import type { Db } from "./supabase";
 import type { UserCtx } from "./userdata";
 import { bloatingDates } from "./days";
-import { doctorLineFor } from "./overview";
+import { recordsNoteFor } from "./overview";
 import { contextOf, focusOf, loadBundle, triggersOf, usualOf, weeklyImpact, type Bundle } from "./insights";
 import { activeExperiment } from "./experiments";
 import { experimentsOn } from "./availability";
@@ -57,8 +57,6 @@ export async function patternSnapshot(db: Db, userId: string, u: UserCtx, now: n
   const obs = b.view.data.observations.filter((o) => o.date >= from && o.date <= to && o.answer === "yes");
   const habitCounts = [...new Set(obs.map((o) => o.activity_id))].map((id) => ({ label: activity(id)?.label ?? id, days: obs.filter((o) => o.activity_id === id).length })).sort((a, b2) => a.label.localeCompare(b2.label));
   const bowel = b.extras.bowel.filter((x) => { const d = dateOf(x.occurred_at); return d >= from && d <= to; });
-  const recent = { ...b.view, summaries: b.view.summaries };
-  const line = await doctorLineFor(db, userId, u, recent, b.answers);
   return {
     kind: "pattern" as const, from, to, time_zone: u.profile.analysis_time_zone,
     days: days.map((d) => ({ date: d.date, status: d.status, score: d.score, highest_logged: d.highestLogged })),
@@ -75,7 +73,7 @@ export async function patternSnapshot(db: Db, userId: string, u: UserCtx, now: n
     bowel: { entries: bowel.length, strained: bowel.filter((x) => x.strain === "yes").length, incomplete: bowel.filter((x) => x.complete === "no").length, no_days: inRange(b.view.data.reviews, from, to).filter((r) => r.bowel_answer === "no").length },
     habits: habitCounts,
     next_best_log: focusOf(b, t).next?.text ?? null,
-    doctor_line: line.show ? line : null,
+    records_note: recordsNoteFor(u, b.view), // D47: a count and a general sentence, never a recommendation
     footer: `${TRIGGERS_FOOTER} Bloat Buddy doesn't diagnose.`, comparison_line: COMPARISON_LINE,
     versions: REPORT_VERSIONS,
   };
@@ -94,7 +92,6 @@ export async function journeySnapshot(db: Db, userId: string, u: UserCtx, now: n
   const ph = phase(u.profile.logging_mode, proSince, u.today, t.worth_watching.length > 0, !!active);
   const strengths = b.view.data.samples.map((s) => s.strength);
   const lengths = b.view.data.episodes.filter((e) => e.ended_at).map((e) => (Date.parse(e.ended_at!) - Date.parse(e.started_at)) / 60000);
-  const line = await doctorLineFor(db, userId, u, b.view, b.answers);
   const missing: string[] = [];
   const unreviewed = done.filter((s) => s.status === "PROVISIONAL" || s.status === "UNKNOWN").length;
   if (unreviewed) missing.push(`${unreviewed} of ${done.length} days have no confirmed score.`);
@@ -128,7 +125,7 @@ export async function journeySnapshot(db: Db, userId: string, u: UserCtx, now: n
     phase: { label: ph, next },
     missing,
     monthly: { hours: hourPattern(b.view.data.episodes, u.periods), coverage: { confirmed, late: done.filter((s) => s.status === "LATE").length, days: done.length }, context: contextOf(b) },
-    doctor_line: line.show ? line : null,
+    records_note: recordsNoteFor(u, b.view), // D47
     comparison_line: COMPARISON_LINE, medicine_line: MEDICINE_LINE, footer: TRIGGERS_FOOTER,
     versions: REPORT_VERSIONS,
   };
@@ -177,7 +174,6 @@ export async function doctorSnapshot(db: Db, userId: string, u: UserCtx, now: nu
   const bowel = b.extras.bowel.filter((x) => { const d = dateOf(x.occurred_at); return d >= o.from && d <= o.to; });
   const exercise = b.extras.exercise.filter((x) => { const d = dateOf(x.started_at); return d >= o.from && d <= o.to; });
   const impact = await weeklyImpact(db, userId);
-  const recentLine = await doctorLineFor(db, userId, u, b.view, b.answers);
   const exps = (await pastExperiments(db, userId, b)).filter((e) => e.started_on <= o.to && (e.ended_on ?? o.to) >= o.from);
   const on = (k: string) => o.sections[k] !== false;
   const on10 = b.on10;
@@ -215,7 +211,6 @@ export async function doctorSnapshot(db: Db, userId: string, u: UserCtx, now: nu
         ...(b.answers["ON-14"] && b.answers["ON-14"] !== "prefer_not_to_say" ? [`Age range: ${label("ON-14", b.answers["ON-14"] as string)}`] : []),
       ],
       warning_signs: on("symptoms") ? tally((warn.data ?? []) as Array<{ code: unknown }>, "EP-08a") : [],
-      doctor_line: on("symptoms") && recentLine.show ? { sentence: recentLine.sentence, ovarian: on("health") ? recentLine.ovarianSentence : null, source: recentLine.source, days: recentLine.days } : null,
       questions: o.questions,
     },
     sections: {

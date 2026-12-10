@@ -95,16 +95,19 @@ describe("Slice B: plan entitlement and Pro locking", () => {
     expect(r.body.exercise.minutes_to_next_meal).toBeNull();
   });
 
-  it("Q162 the NHS sentence for a common symptom shows the first time only that day; Q171 'clothes felt tighter' is saved as a feel", async () => {
+  it("Q162 amended by D47: common symptoms get no urgency sentence, only the same fixed safety note every time; Q171 'clothes felt tighter' is saved as a feel", async () => {
     const u = await proUser();
     const now = at(day(0), "10:00", NY);
     const a = await call(u, "POST", "/v1/episodes", { strength: 5, started: { mode: "now" }, symptoms: ["abdominal_pain", "gas"], feel: ["clothes_felt_tighter"] }, { now });
     expect(a.status).toBe(201);
-    expect(a.body.advice).toHaveLength(1);
-    expect(a.body.advice[0].sentence).toBe("Contact a doctor today or go to urgent care if you have bloating and: stomach pain.");
+    expect(a.body).not.toHaveProperty("advice");
+    expect(JSON.stringify(a.body)).not.toMatch(/urgent care|doctor today/);
     await call(u, "POST", `/v1/episodes/${a.body.episode.id}/end`, { ended: { mode: "now" } }, { now: at(day(0), "11:00", NY) });
     const b = await call(u, "POST", "/v1/episodes", { strength: 4, started: { mode: "now" }, symptoms: ["abdominal_pain"] }, { now: at(day(0), "15:00", NY) });
-    expect(b.body.advice).toEqual([]); // not shown again the same day
+    const none = await call(u, "POST", `/v1/episodes/${b.body.episode.id}/symptoms`, { symptoms: ["none"] }, { now: at(day(0), "15:05", NY) });
+    // The same note whatever was chosen, including nothing: it never depends on the answers.
+    expect(b.body.safety).toEqual(a.body.safety);
+    expect(none.body.safety).toEqual(a.body.safety);
     const { data } = await asUser(u).from("episodes").select("feel").eq("id", a.body.episode.id).single();
     expect(data!.feel).toEqual(["clothes_felt_tighter"]);
     // Bloat never asks for waist or weight: no such question exists in the registry.

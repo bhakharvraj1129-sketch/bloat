@@ -100,14 +100,20 @@ test("log bloating with a warning sign, update it, end it, add a meal, and see i
   const sheet = page.getByRole("dialog", { name: "Log bloating" });
   await expect(sheet.getByRole("button", { name: "Save" })).toBeDisabled(); // a strength is needed
   await sheet.getByRole("radio", { name: "6", exact: true }).click();
+  // D47: the fixed safety note shows before any sign is chosen and does not change when one is.
+  const note = sheet.getByTestId("safety-note");
+  await expect(note).toContainText(/In an emergency, (call \d+ to contact|contact) your local emergency services\./);
+  await expect(note).toContainText("Bloat Buddy cannot assess how serious your symptoms are.");
+  const noteBefore = await note.textContent();
   await sheet.getByRole("checkbox", { name: "Fever, or feeling hot, cold or shivery" }).click();
-  await expect(sheet.getByText("Contact a doctor today or go to urgent care.")).toBeVisible();
-  await expect(sheet.getByText("Adapted from NHS, Bloating")).toBeVisible();
+  expect(await note.textContent()).toBe(noteBefore);
+  await expect(sheet.getByText(/urgent care|Book an appointment|Adapted from NHS/)).toHaveCount(0);
   // Pro fields are locked for Free, with a truthful label
   await expect(sheet.getByText("How it feels, other symptoms")).toBeVisible();
   await sheet.getByRole("button", { name: "Save" }).click();
-  await expect(page.getByRole("dialog", { name: "Saved" }).getByText("Contact a doctor today or go to urgent care.")).toBeVisible();
-  await page.getByRole("button", { name: "Done" }).click();
+  // The sheet closes like any other save: no follow-up advice screen.
+  await expect(sheet).toBeHidden();
+  await expect(page.getByRole("dialog", { name: "Saved" })).toHaveCount(0);
   await expect(page.getByRole("region", { name: "Bloating now" })).toContainText("Ongoing");
   await expect(page.getByRole("region", { name: "Today’s entries" }).getByText("Bloating, ongoing")).toBeVisible();
   // no second open episode is possible: the card offers the episode's own actions, never a new log

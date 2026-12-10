@@ -24,7 +24,6 @@ export type Question = {
     [k: string]: unknown;
   };
   behaviour?: string;
-  nhs_level?: Record<string, "emergency" | "urgent" | "see_doctor">;
   subcuisines?: Record<string, unknown>;
 };
 
@@ -42,7 +41,14 @@ const profileGender: Question = {
   id: PERIOD_PROFILE_QUESTION, version: "1", prompt: "Gender (optional)", scope: "profile", plan: "all", required: false,
   input: { type: "single", options: [...PROFILE_GENDER_OPTIONS] },
 };
-export const questions = (questionsFile.questions as unknown as Question[]).map((q) => (OWNER_WORDING[q.id] ? { ...q, ...OWNER_WORDING[q.id] } : q));
+// D47 (owner, 10 Dec 2026): the extracted file's per-sign urgency levels (EP-08a "nhs_level") are not
+// loaded. The file stays as extracted; the v4.6 amendment replaces EP-08a without them.
+const withoutUrgency = (q: Question): Question => {
+  const { nhs_level: _levels, ...rest } = q as Question & { nhs_level?: unknown };
+  void _levels;
+  return rest;
+};
+export const questions = (questionsFile.questions as unknown as Question[]).map(withoutUrgency).map((q) => (OWNER_WORDING[q.id] ? { ...q, ...OWNER_WORDING[q.id] } : q));
 export const config = configFile;
 
 // Proposed v4.6 amendment (owner's brief, 9 Dec 2026): new questions, and questions or fields that are

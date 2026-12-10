@@ -170,10 +170,11 @@ test("Priority 2a: the diary flow (bloating with a warning sign, refresh, end, m
   const log = page.getByRole("dialog", { name: "Log bloating" });
   await log.getByRole("radio", { name: "6", exact: true }).click();
   await log.getByRole("checkbox", { name: "Vomiting", exact: true }).click();
-  await expect(log.getByText("Contact a doctor today or go to urgent care.")).toBeVisible();
-  await expect(log.getByText("Adapted from NHS, Bloating")).toBeVisible();
+  // D47: one fixed safety note, never a sentence for the chosen sign.
+  await expect(log.getByTestId("safety-note")).toContainText("Bloat Buddy cannot assess how serious your symptoms are.");
+  await expect(log.getByText(/urgent care|Book an appointment/)).toHaveCount(0);
   await log.getByRole("button", { name: "Save" }).click();
-  await page.getByRole("button", { name: "Done" }).click();
+  await expect(log).toBeHidden();
   await expect(page.getByRole("button", { name: /Bloating ongoing/ })).toBeVisible({ timeout: 20000 });
   await page.reload();
   await page.getByRole("button", { name: /Bloating ongoing/ }).click();

@@ -38,7 +38,7 @@ const SYMPTOM_FIELDS = ["bloating_days_30", "typical_strength", "average_daily_s
  * as well as in the detailed sections. Safe to call more than once.
  */
 export function privateDoctorSnapshot<T>(snapshot: T): T {
-  const d = structuredClone(snapshot) as unknown as Json;
+  const d = withoutRetiredAdvice(snapshot) as unknown as Json;
   const inc = new Set(includedSections(d));
   const on = (k: DoctorSection) => inc.has(k);
   const sections = { ...((d.sections ?? {}) as Json) };
@@ -50,12 +50,10 @@ export function privateDoctorSnapshot<T>(snapshot: T): T {
   if (!on("symptoms")) {
     for (const f of SYMPTOM_FIELDS) s[f] = null;
     s.warning_signs = [];
-    s.doctor_line = null; // based on days with bloating
   }
   if (!on("medicines")) s.medicines = [];
   if (!on("health")) {
     s.context = []; // pregnancy, breastfeeding, menopause, periods, age range
-    if (s.doctor_line && typeof s.doctor_line === "object") s.doctor_line = { ...(s.doctor_line as Json), ovarian: null };
   }
   // Patterns: food groups and large meals belong to Meals; habits to Habits. A pattern of unknown
   // kind (older snapshots) is kept only when both are included.
@@ -69,3 +67,22 @@ export function privateDoctorSnapshot<T>(snapshot: T): T {
   if (!on("medicines")) d.medicine_line = null;
   return d as unknown as T;
 }
+
+/**
+ * D47 (owner, 10 Dec 2026): snapshots stored before the decision can hold the retired "doctor line"
+ * (a recommendation to see a doctor after 13 of 30 days, and a cancer sentence based on age and
+ * ovaries), at the top level (weekly report, Your journey) or in a doctor report's summary. It is
+ * removed from every stored snapshot on the way out, whatever its kind. Returns a copy.
+ */
+export function withoutRetiredAdvice<T>(snapshot: T): T {
+  if (!snapshot || typeof snapshot !== "object") return snapshot;
+  const d = structuredClone(snapshot) as unknown as Json;
+  delete d.doctor_line;
+  if (d.summary && typeof d.summary === "object") {
+    const s = { ...(d.summary as Json) };
+    delete s.doctor_line;
+    d.summary = s;
+  }
+  return d as unknown as T;
+}
+

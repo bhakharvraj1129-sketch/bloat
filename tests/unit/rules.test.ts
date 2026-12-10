@@ -2,11 +2,11 @@ import { describe, expect, it } from "vitest";
 import { readdirSync, readFileSync, statSync } from "node:fs";
 import path from "node:path";
 import acceptance from "@data/Bloat_Acceptance_v4.3.json";
-import { config, questions, checkAnswer, emergencyNumber, helpline, prices, formatMoney, thresholds, aiProtection } from "@/lib/registry";
-import { BANNED_PHRASES, helpPage, HELP_PAGE_VERSION, levelSentence, INTENDED_USE, COMPARISON_LINE, TRIGGERS_FOOTER, NHS_SOURCE_LABEL } from "@/lib/wording";
+import { config, questions, question, checkAnswer, emergencyNumber, helpline, prices, formatMoney, thresholds, aiProtection } from "@/lib/registry";
+import { BANNED_PHRASES, helpPage, HELP_PAGE_VERSION, emergencyLine, safetyNote, SAFETY_REFERENCE, PROFESSIONAL_ATTENTION, INTENDED_USE, COMPARISON_LINE, TRIGGERS_FOOTER, NHS_SOURCE_LABEL } from "@/lib/wording";
 import { analysisDate, formatDate, formatRange, offsetMinutes, splitByDate, zonedToUtc, localDate } from "@/lib/time";
 import { effectivePlan } from "@/lib/domain/plan";
-import { buildDoctorLine } from "@/lib/domain/doctorline";
+import { buildRecordsNote } from "@/lib/domain/records-note";
 import { EXPERIMENTS, isNeverOffered, fxResult } from "@/lib/domain/experiments";
 import { configCheck, aiOutput, APPROVED_MODELS, MAX_OUTPUT_TOKENS } from "@/server/ai/types";
 import { MockProvider } from "@/server/ai/mock";
@@ -100,8 +100,10 @@ describe("Wording and safety (plan A17)", () => {
   it("Q38, Q130, Q161: emergency numbers and helplines match the country; unknown countries get generic wording", () => {
     expect([emergencyNumber("US"), emergencyNumber("CA"), emergencyNumber("IN")]).toEqual(["911", "911", "112"]);
     expect(emergencyNumber("GB")).toBeNull();
-    expect(levelSentence("emergency", "GB")).toBe("Call your local emergency number now.");
-    expect(levelSentence("emergency", null)).toBe("Call your local emergency number now.");
+    expect(emergencyLine("US")).toBe("In an emergency, call 911 to contact your local emergency services.");
+    expect(emergencyLine("IN")).toBe("In an emergency, call 112 to contact your local emergency services.");
+    expect(emergencyLine("GB")).toBe("In an emergency, contact your local emergency services.");
+    expect(emergencyLine(null)).toBe("In an emergency, contact your local emergency services.");
     expect(helpline("US")).toContain("1-866-662-1235");
     expect(helpline("CA")).toContain("1-866-633-4220");
     expect(helpline("IN")).toContain("14416");
@@ -227,12 +229,24 @@ describe("Plans, prices and the doctor line", () => {
     expect(effectivePlan({ ...base, plan: "pro", status: "active", ends_at: "2026-06-01T00:00:00Z" }, now)).toBe("free");
     for (const status of ["paused", "pending", "failed", "refunded", "chargeback", "none", "something_new"]) expect(effectivePlan({ ...base, plan: "pro", status, ends_at: "2026-08-01T00:00:00Z" }, now), status).toBe("free");
   });
-  it("Q155, Q157, Q158: the doctor line rule", () => {
-    expect(buildDoctorLine(12, null, null, null, "2026-07-01").show).toBe(false);
-    expect(buildDoctorLine(13, null, null, null, "2026-07-01").show).toBe(true);
-    expect(buildDoctorLine(13, "60", "yes", null, "2026-07-01").ovarianSentence).toBe(config.doctor_line.ovarian_sentence);
-    for (const [age, ov] of [["40_49", "yes"], ["50_59", "no"], ["50_59", "prefer_not_to_say"], [undefined, "yes"], ["prefer_not_to_say", "yes"]]) expect(buildDoctorLine(13, age, ov, null, "2026-07-01").ovarianSentence).toBeNull();
-    expect(buildDoctorLine(13, "60", "yes", "2026-08-01", "2026-07-01")).toMatchObject({ shortened: true, ovarianSentence: null });
+  it("D47 (amends Q155, Q157, Q158): the records note is a plain count with no threshold, age or ovary message", () => {
+    const twelve = buildRecordsNote(12), thirteen = buildRecordsNote(13);
+    expect(twelve).toEqual({ days: 12, window: 30, count_sentence: "You logged bloating on 12 of the last 30 days.", general: PROFESSIONAL_ATTENTION });
+    // Crossing the former threshold changes only the number, never the message.
+    expect({ ...thirteen, days: 12, count_sentence: twelve.count_sentence }).toEqual(twelve);
+    expect(buildRecordsNote(0).general).toBe(PROFESSIONAL_ATTENTION);
+    expect(JSON.stringify([twelve, thirteen])).not.toMatch(/ovarian|cancer|NHS suggests|seeing a doctor/i);
+  });
+  it("D47: the safety note is one fixed text for everyone; no warning sign carries an urgency level", () => {
+    expect(SAFETY_REFERENCE).toBe("Bloat Buddy cannot assess how serious your symptoms are. See When to get medical help for general guidance. Seek medical care if you are concerned about your symptoms.");
+    expect(safetyNote("US")).toEqual({ text: SAFETY_REFERENCE, emergency: emergencyLine("US"), help_path: "/help" });
+    expect(question("EP-08a")).not.toHaveProperty("nhs_level");
+    for (const q of questions) expect(q, q.id).not.toHaveProperty("nhs_level");
+    // Nothing in the app reads the removed levels or the removed sentences.
+    // registry.ts is where the extracted file's levels are dropped, so it names the field.
+    for (const f of SOURCE.filter((x) => /\.(tsx?)$/.test(x) && !x.endsWith(path.join("src", "lib", "registry.ts")))) {
+      expect(read(f), f).not.toMatch(/nhs_level|levelSentence|COMMON_SYMPTOM_LEVEL|ovarianSentence|go to urgent care\./);
+    }
   });
   it("swap safety check: 'prefer not to say' and 'not sure' are never treated as No", () => {
     for (const v of ["yes", "not_sure", "prefer_not_to_say"]) expect(fxResult({ fx01: v, fx02: "no", fx03: "no", fx04: "no" }, "US").passed).toBe(false);

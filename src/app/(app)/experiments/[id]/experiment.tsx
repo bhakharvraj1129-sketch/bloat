@@ -10,7 +10,7 @@ import { formatDate } from "@/lib/time";
 type Data = {
   experiment: { id: string; type: string; name: string; instruction: string; plan_text?: string | null; swap: string | null; source: string; phase: string; day: number; of: number; started_on: string };
   days: Array<{ date: string; answer: string }>; answered_today: boolean; today: string; wellbeing_due: boolean; helpline: string | null;
-  stop_line: string; warning: string | null; result: null | { kind: string; text: string; help_link: boolean }; doctor_note: string | null; date_format: "MM/DD" | "DD/MM";
+  stop_line: string; warning: string | null; result: null | { kind: string; text: string; help_link: boolean }; date_format: "MM/DD" | "DD/MM";
 };
 const ANSWER: Record<string, string> = { yes: "Yes", partly: "Partly", no: "No" };
 
@@ -76,7 +76,6 @@ export function Experiment({ id }: { id: string }) {
                 <Label>Result</Label>
                 <p>{d.result.text}</p>
                 {d.result.help_link && <Link href="/help" className="font-semibold">When to get medical help</Link>}
-                {d.doctor_note && <Caption>{d.doctor_note} Adapted from NHS, Bloating.</Caption>}
               </Card>
             )}
 

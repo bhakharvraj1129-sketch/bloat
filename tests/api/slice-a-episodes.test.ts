@@ -165,29 +165,26 @@ describe("Slice A: episodes (plan A08)", () => {
     expect(missing.body.error.code).toBe("IF_MATCH_REQUIRED");
   });
 
-  it("Q114 and Q160: every warning sign shows the NHS sentence for its level, for Free users, and nothing is paused", async () => {
+  it("Q114 and Q160 amended by D47: every warning sign is saved for Free users with the same fixed safety note, and nothing is paused", async () => {
     const u = await onboarded("US");
-    const signs: Record<string, RegExp> = {
-      sudden_severe_stomach_ache_with_a_swollen_tummy: /^Call 911 now\.$/, vomiting_blood_or_vomit_that_looks_like_ground_coffee: /^Call 911 now\.$/,
-      severe_difficulty_breathing: /^Call 911 now\.$/, vomiting: /doctor today or go to urgent care/, fever_or_feeling_hot_cold_or_shivery: /doctor today or go to urgent care/,
-      swelling_or_lump_in_my_tummy: /doctor today or go to urgent care/, can_t_pee_poo_or_pass_gas: /doctor today or go to urgent care/,
-      blood_in_poo: /^Book an appointment with a doctor\.$/, weight_loss_without_trying: /^Book an appointment with a doctor\.$/,
-    };
-    const a = await call(u, "POST", "/v1/episodes", { strength: 10, started: { mode: "now" }, warning_signs: Object.keys(signs) }, { now });
+    const signs = ["sudden_severe_stomach_ache_with_a_swollen_tummy", "vomiting_blood_or_vomit_that_looks_like_ground_coffee", "severe_difficulty_breathing",
+      "vomiting", "fever_or_feeling_hot_cold_or_shivery", "swelling_or_lump_in_my_tummy", "can_t_pee_poo_or_pass_gas", "blood_in_poo", "weight_loss_without_trying"];
+    const a = await call(u, "POST", "/v1/episodes", { strength: 10, started: { mode: "now" }, warning_signs: signs }, { now });
     expect(a.status).toBe(201);
-    expect(a.body.advice).toHaveLength(9);
-    for (const adv of a.body.advice) {
-      expect(adv.sentence).toMatch(signs[adv.code]!);
-      expect(adv.source).toBe("Adapted from NHS, Bloating");
-    }
-    // Q163: blood in poo is at the "see a doctor" level, not an emergency.
-    expect(a.body.advice.find((x: any) => x.code === "blood_in_poo").level).toBe("see_doctor");
+    expect(a.body.safety).toEqual({
+      text: "Bloat Buddy cannot assess how serious your symptoms are. See When to get medical help for general guidance. Seek medical care if you are concerned about your symptoms.",
+      emergency: "In an emergency, call 911 to contact your local emergency services.", help_path: "/help",
+    });
+    expect(a.body).not.toHaveProperty("advice");
+    expect(JSON.stringify(a.body)).not.toMatch(/urgent care|Book an appointment|see_doctor|"level"|Call 911 now/);
+    const { data } = await asUser(u).from("warning_signs").select("code").eq("episode_id", a.body.episode.id);
+    expect(data!.map((r) => r.code).sort()).toEqual([...signs].sort());
     // Q94: saved, nothing paused: logging still works.
     const more = await call(u, "POST", `/v1/episodes/${a.body.episode.id}/samples`, { strength: 9 }, { now });
     expect(more.status).toBe(201);
     const india = await onboarded("IN");
     const b = await call(india, "POST", "/v1/episodes", { strength: 5, started: { mode: "now" }, warning_signs: ["severe_difficulty_breathing"] }, { now });
-    expect(b.body.advice[0].sentence).toBe("Call 112 now.");
+    expect(b.body.safety.emergency).toBe("In an emergency, call 112 to contact your local emergency services.");
   });
 
   it("Q85 an exclusive option combined with another is a validation error and nothing is saved", async () => {

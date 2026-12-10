@@ -3,11 +3,8 @@ import { z } from "zod";
 import type { Db } from "./supabase";
 import { ApiError, notFound } from "./http";
 import type { Op } from "./db";
-import { checkAnswer, question } from "@/lib/registry";
-import { COMMON_SYMPTOM_LEVEL, commonSymptomSentence, levelSentence, NHS_SOURCE_LABEL, type HelpLevel } from "@/lib/wording";
+import { checkAnswer } from "@/lib/registry";
 import type { Episode, Sample } from "@/lib/domain/types";
-import { dayBoundsUtc } from "@/lib/time";
-import type { UserCtx } from "./userdata";
 
 export const detailSchema = {
   warning_signs: z.array(z.string()).max(10).optional(),
@@ -49,40 +46,11 @@ export async function assertStartFree(db: Db, userId: string, startIso: string, 
   if (data && data.length) throw new ApiError(422, "OVERLAP", "This overlaps another bloating record.");
 }
 
-export type Advice = { code: string; level: HelpLevel; sentence: string; source: string };
-
-/** Warning chips: the exact NHS sentence for the chip's level, shown inline. Nothing is paused. */
-export function warningAdvice(codes: string[], country: string): Advice[] {
-  const levels = question("EP-08a").nhs_level ?? {};
-  return codes.filter((c) => c !== "none").map((code) => {
-    const level = levels[code] as HelpLevel;
-    return { code, level, sentence: levelSentence(level, country), source: NHS_SOURCE_LABEL };
-  });
-}
-
 export function warningOps(episodeId: string, codes: string[] | undefined): Op[] {
   if (!codes) return [];
   validate("EP-08a", codes);
   return codes.filter((c) => c !== "none").map((code) => ({
     op: "upsert" as const, table: "warning_signs", row: { episode_id: episodeId, code }, conflict: ["episode_id", "code"],
-  }));
-}
-
-/** EP-08 common symptoms: the NHS sentence shows at most once per sign per day. */
-export async function symptomAdvice(db: Db, userId: string, u: UserCtx, codes: string[]): Promise<Advice[]> {
-  const wanted = codes.filter((c) => c in COMMON_SYMPTOM_LEVEL);
-  if (!wanted.length) return [];
-  // "Today" means episodes that started on the user's current day (not when the row was written).
-  const [start, end] = dayBoundsUtc(u.today, u.zone);
-  const { data: todays } = await db.from("episodes").select("id").eq("user_id", userId)
-    .gte("started_at", new Date(start).toISOString()).lt("started_at", new Date(end).toISOString());
-  const ids = (todays ?? []).map((e) => e.id as string);
-  const { data } = ids.length
-    ? await db.from("episode_symptoms").select("code").eq("user_id", userId).in("code", wanted).in("episode_id", ids)
-    : { data: [] as Array<{ code: string }> };
-  const seen = new Set((data ?? []).map((r) => r.code as string));
-  return wanted.filter((c) => !seen.has(c)).map((code) => ({
-    code, level: COMMON_SYMPTOM_LEVEL[code]!, sentence: commonSymptomSentence(code)!, source: NHS_SOURCE_LABEL,
   }));
 }
 

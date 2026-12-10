@@ -2,7 +2,7 @@
 import { useEffect, useState } from "react";
 import { Caption, Card, ErrorState, Label, Loading, ScoreBadge, Screen } from "@/components/ui";
 import { BalloonPairList } from "@/components/balloon-rows";
-import { DoctorLineBox, type DoctorLineData } from "@/components/doctorline";
+import { RecordsNoteBox, type RecordsNoteData } from "@/components/records-note";
 import { api, ApiFailure } from "@/lib/client/api";
 import { useRouter } from "next/navigation";
 import { formatDate } from "@/lib/time";
@@ -17,7 +17,7 @@ type Snap = {
   triggers_changed: Array<{ label: string; section: string }>;
   worth_watching: Array<{ label: string; with_days: number; without_days: number; mean_with: number | null; mean_without: number | null; difference?: number | null; first_half: number | null; second_half: number | null }>;
   experiment: { name: string; phase: string } | null; bowel: { entries: number; strained: number; incomplete: number; no_days: number };
-  habits: Array<{ label: string; days: number }>; next_best_log: string | null; doctor_line: DoctorLineData | null; footer: string; comparison_line: string;
+  habits: Array<{ label: string; days: number }>; next_best_log: string | null; records_note?: RecordsNoteData | null; footer: string; comparison_line: string;
 };
 const SECTION: Record<string, string> = { worth_watching: "Worth watching", no_clear_difference: "No clear difference", not_enough_data: "Not enough data yet", daily_food: "Eaten almost every day" };
 
@@ -48,7 +48,7 @@ export function Report() {
           ["Confirmed", snap.counts.confirmed], ["Late", snap.counts.late], ["No score", snap.counts.missing],
         ].map(([label, value]) => <div key={label}><dt>{label}</dt><dd>{value}</dd></div>)}</dl>
       </section>
-      {snap.doctor_line && <DoctorLineBox line={snap.doctor_line} />}
+      {snap.records_note && <RecordsNoteBox note={snap.records_note} />}
       <Card className="journey-overview flex flex-col gap-3">
         <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
           <div><Label>7-day average</Label>{snap.seven_day_average.available ? <Caption>{snap.seven_day_average.label}</Caption> : <Caption>Needs 4 scored days. This week has {snap.seven_day_average.days}.</Caption>}</div>

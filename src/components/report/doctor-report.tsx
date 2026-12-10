@@ -82,14 +82,6 @@ export function DoctorReportView({ snapshot, titled = true }: { snapshot: Doctor
         </Card>
       )}
 
-      {s.doctor_line && (
-        <Card as="section" className="bg-brand-tint">
-          <p>{s.doctor_line.sentence}</p>
-          {s.doctor_line.ovarian && <p>{s.doctor_line.ovarian}</p>}
-          <Caption>{s.doctor_line.source}. Bloating was logged on {s.doctor_line.days} of the last 30 days.</Caption>
-        </Card>
-      )}
-
       <Card as="section" className="border border-ink">
         <Label>Questions for the appointment</Label>
         <p className="mt-2 whitespace-pre-wrap">{s.questions ?? "None written."}</p>

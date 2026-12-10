@@ -73,14 +73,6 @@ function Report({ d: raw, name }: { d: DoctorSnapshot; name: string }) {
           {sm.warning_signs.length ? sm.warning_signs.map((w) => <Text key={w.label} style={s.li}>• {w.label}: {w.times} {w.times === 1 ? "time" : "times"}</Text>) : <Text>None logged.</Text>}
         </>)}
 
-        {sm.doctor_line && (
-          <View style={s.note}>
-            <Text>{sm.doctor_line.sentence}</Text>
-            {sm.doctor_line.ovarian && <Text>{sm.doctor_line.ovarian}</Text>}
-            <Text style={s.muted}>{sm.doctor_line.source}. Bloating was logged on {sm.doctor_line.days} of the last 30 days.</Text>
-          </View>
-        )}
-
         <View style={s.box}>
           <Text style={{ fontFamily: "Helvetica-Bold" }}>Your questions for the appointment</Text>
           <Text>{sm.questions || " \n \n "}</Text>

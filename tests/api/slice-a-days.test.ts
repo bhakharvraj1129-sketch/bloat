@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { addDays, asUser, at, call, exact, logDay, NY, onboarded } from "./helpers";
+import { addDays, asUser, at, call, exact, logDay, newUser, NY, onboarded, onboardingBody, srvRpc } from "./helpers";
 
 const D = "2026-11-10";
 const morning = at("2026-11-11", "08:00", NY);
@@ -175,39 +175,41 @@ describe("Slice A: Bloat Score and morning review (plan A09)", () => {
     expect(state.body.pro).toBeNull();
   });
 
-  it("Q155, Q156, Q116: the doctor line appears above 12 of 30 days, in History only, and DN-01 shortens it for 90 days", async () => {
+  it("Q155, Q156, Q116 amended by D47: History shows a plain count of days with bloating, the same message at 12 and 13 days, and never on Today", async () => {
     const u = await onboarded();
     const start = "2026-10-12";
     for (let i = 0; i < 12; i++) await episode(u, addDays(start, i), "10:00", "11:00", 4, at(addDays(start, i), "12:00", NY));
     const now12 = at("2026-11-08", "09:00", NY);
+    const general = "Symptoms that keep coming back or that worry you may need attention from a health professional.";
     let h = await call(u, "GET", "/v1/history", undefined, { now: now12 });
-    expect(h.body.doctor_line).toBeNull(); // exactly 12: no line
+    expect(h.body.records_note).toEqual({ days: 12, window: 30, count_sentence: "You logged bloating on 12 of the last 30 days.", general });
     await episode(u, "2026-10-24", "10:00", "11:00", 4, at("2026-10-24", "12:00", NY));
     h = await call(u, "GET", "/v1/history", undefined, { now: now12 });
-    expect(h.body.doctor_line).toMatchObject({
-      show: true, days: 13, shortened: false, ovarianSentence: null,
-      sentence: "The NHS suggests seeing a doctor if you feel bloated regularly or keep feeling bloated after changing your diet.",
-    });
+    // Crossing the former threshold changes only the number.
+    expect(h.body.records_note).toEqual({ days: 13, window: 30, count_sentence: "You logged bloating on 13 of the last 30 days.", general });
+    expect(h.body).not.toHaveProperty("doctor_line");
+    expect(JSON.stringify(h.body)).not.toMatch(/NHS suggests|seeing a doctor|ovarian/i);
     // Never on Today.
     const state = await call(u, "GET", "/v1/me/state", undefined, { now: now12 });
-    expect(JSON.stringify(state.body)).not.toMatch(/doctor/i);
-    const dn = await call(u, "POST", "/v1/nudges/doctor/response", { response: "i_ve_spoken_to_a_doctor_about_this" }, { now: now12 });
-    expect(dn.body.shortened_until).toBe("2027-02-06");
-    h = await call(u, "GET", "/v1/history", undefined, { now: now12 });
-    expect(h.body.doctor_line.shortened).toBe(true);
+    expect(JSON.stringify(state.body)).not.toMatch(/doctor|records_note/i);
+    // DN-01's "I've spoken to a doctor" answer is gone with the recommendation it shortened.
+    expect((await call(u, "POST", "/v1/nudges/doctor/response", { response: "i_ve_spoken_to_a_doctor_about_this" }, { now: now12 })).status).toBe(404);
   });
 
-  it("Q157 and Q158: the ovarian sentence is added only for 50+ with ovaries", async () => {
-    const mk = async (answers: any[]) => {
-      const u = await onboarded("US", { answers: answers.map((a) => ({ ...a, answered_at: new Date().toISOString() })) });
-      for (let i = 0; i < 13; i++) await episode(u, addDays("2026-10-12", i), "10:00", "11:00", 4, at(addDays("2026-10-12", i), "12:00", NY));
-      return (await call(u, "GET", "/v1/history", undefined, { now: at("2026-11-08", "09:00", NY) })).body.doctor_line;
-    };
-    const yes = await mk([{ question_id: "ON-14", value: "50_59" }, { question_id: "ON-15", value: "yes" }]);
-    expect(yes.ovarianSentence).toBe("Sometimes, bloating that does not go away can be a sign of something more serious such as ovarian cancer.");
-    expect((await mk([{ question_id: "ON-14", value: "40_49" }, { question_id: "ON-15", value: "yes" }])).ovarianSentence).toBeNull();
-    expect((await mk([{ question_id: "ON-14", value: "60" }, { question_id: "ON-15", value: "prefer_not_to_say" }])).ovarianSentence).toBeNull();
-    expect((await mk([{ question_id: "ON-14", skipped: true }, { question_id: "ON-15", value: "yes" }])).ovarianSentence).toBeNull();
+  it("Q157 and Q158 amended by D47: no age or ovary message, even for an older account that answered both", async () => {
+    const u = await onboarded("US", { answers: [{ question_id: "ON-14", value: "50_59", answered_at: new Date().toISOString() }] });
+    await srvRpc("srv_tx", { p_user: u.id, p_ops: [{ op: "insert", table: "question_responses", row: { question_id: "ON-15", question_version: "4.3", value: "yes", status: "answered", answered_at: new Date().toISOString() } }] });
+    for (let i = 0; i < 13; i++) await episode(u, addDays("2026-10-12", i), "10:00", "11:00", 4, at(addDays("2026-10-12", i), "12:00", NY));
+    const h = await call(u, "GET", "/v1/history", undefined, { now: at("2026-11-08", "09:00", NY) });
+    expect(h.body.records_note.days).toBe(13);
+    expect(JSON.stringify(h.body)).not.toMatch(/ovarian|cancer/i);
+    // ON-15 is no longer asked: a new answer is refused, an earlier one can be removed.
+    expect((await call(u, "PATCH", "/v1/me/profile", { answers: { "ON-15": "yes" } })).status).toBe(422);
+    expect((await call(u, "PATCH", "/v1/me/profile", { answers: { "ON-15": null } })).status).toBe(200);
+    const fresh = await newUser();
+    const body = onboardingBody("US");
+    const refused = await call(fresh, "POST", "/v1/onboarding/commit", { ...body, answers: [...(body.answers as unknown[]), { question_id: "ON-15", value: "yes", answered_at: new Date().toISOString() }] });
+    expect(refused.status).toBe(422);
   });
 
   it("Q95 fourteen days of scores 8–10: numbers only, no high or abnormal label, and no alert", async () => {

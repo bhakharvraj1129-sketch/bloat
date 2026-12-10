@@ -637,7 +637,15 @@ function ContextSheet({ context, onClose, onSaved }: { context: State["health_co
     <Sheet open onOpenChange={(o) => { if (!o) onClose(); }} title="Optional context">
       <QuestionField id="ON-10" value={on10} onChange={(v) => { setOn10(v as string[] | null); setTouched((t) => ({ ...t, "ON-10": true })); }} hide={["skip", "cycle_context"]} />
       <QuestionField id="ON-14" value={on14} onChange={(v) => { setOn14(v as string | null); setTouched((t) => ({ ...t, "ON-14": true })); }} />
-      <QuestionField id="ON-15" value={on15} onChange={(v) => { setOn15(v as string | null); setTouched((t) => ({ ...t, "ON-15": true })); }} />
+      {/* ON-15 is no longer asked (D47). Someone who answered it earlier can remove the answer. */}
+      {context?.cycle_stage != null && (
+        <div className="flex flex-col gap-2">
+          <p className="t-caption">You answered &ldquo;Do you have ovaries?&rdquo; earlier. Bloat Buddy no longer uses this answer.</p>
+          <Button variant="quiet" full={false} disabled={!!touched["ON-15"]} onClick={() => { setOn15(null); setTouched((t) => ({ ...t, "ON-15": true })); }}>
+            {touched["ON-15"] ? "Removed when you save" : "Remove this answer"}
+          </Button>
+        </div>
+      )}
       <SaveStatus state={save.state} error={save.error} />
       <Button disabled={save.saving || !Object.keys(touched).length} onClick={async () => {
         const answers: Record<string, unknown> = {};

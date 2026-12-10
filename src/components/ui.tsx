@@ -2,10 +2,11 @@
 import { Drawer } from "vaul";
 import { m } from "motion/react";
 import Link from "next/link";
-import { Check, LoaderCircle, TriangleAlert, X } from "lucide-react";
+import { Check, LoaderCircle, Phone, X } from "lucide-react";
 import { useEffect, useId, useLayoutEffect, useRef, useState, useSyncExternalStore, type ComponentProps, type ReactNode } from "react";
 import type { ApiFailure } from "@/lib/client/api";
 import { question } from "@/lib/registry";
+import { emergencyLine, HELP_LINK_TEXT, SAFETY_REFERENCE } from "@/lib/wording";
 import type { SaveState } from "@/lib/client/hooks";
 import { openSheet, rememberOpener, returnFocus, useUnsavedGuard } from "@/lib/client/nav";
 import { useReduceMotion } from "@/lib/client/motion-pref";
@@ -437,14 +438,17 @@ export function Segmented<T extends string>({ value, onChange, options, label }:
   );
 }
 
-/** NHS advice shown inline under a warning chip. The only place the alert colour is used. */
-export function Advice({ items }: { items: Array<{ code: string; sentence: string; source: string }> }) {
-  if (!items.length) return null;
-  const unique = [...new Map(items.map((i) => [i.sentence, i])).values()];
+/**
+ * D47 (owner, 10 Dec 2026): the fixed safety note shown whenever symptoms or warning signs are logged.
+ * It is the same for everyone and for every answer, including no answer: it never rates symptoms,
+ * never reassures and never depends on what was chosen. Calm colours, so it reads as information.
+ */
+export function SafetyNote({ country }: { country: string | null | undefined }) {
+  const [before, after] = SAFETY_REFERENCE.split(HELP_LINK_TEXT);
   return (
-    <div className="flex flex-col gap-2 rounded-[16px] border border-alert bg-alert-tint p-4" role="note">
-      {unique.map((i) => <p key={i.sentence} className="flex items-start gap-2 font-semibold text-alert"><TriangleAlert {...ICON} className="mt-0.5 shrink-0" aria-hidden />{i.sentence}</p>)}
-      <p className="t-caption text-ink">{unique[0]!.source} · <Link href="/help">When to get medical help</Link></p>
+    <div className="flex flex-col gap-2 rounded-[16px] border border-line bg-subtle p-4" role="note" aria-label="Safety information" data-testid="safety-note">
+      <p className="flex items-start gap-2 font-semibold text-ink"><Phone {...ICON} className="mt-0.5 shrink-0" aria-hidden />{emergencyLine(country)}</p>
+      <p className="t-caption text-ink">{before}<Link href="/help">{HELP_LINK_TEXT}</Link>{after}</p>
     </div>
   );
 }

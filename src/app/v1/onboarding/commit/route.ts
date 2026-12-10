@@ -8,7 +8,8 @@ import { checkAnswer, country as countryCfg, COUNTRIES, optionValues, PRO_ACTIVI
 import { isValidZone } from "@/lib/time";
 import { CONSENT_VERSION, HELP_PAGE_VERSION } from "@/lib/wording";
 
-const ONBOARDING_IDS = ["ON-03", "ON-04", "ON-05", "ON-06", "ON-07", "ON-08", "ON-09", "ON-10", "ON-11", "ON-12", "ON-14", "ON-15", "ON-16", PERIOD_PROFILE_QUESTION, PERIOD_CHOICE_QUESTION];
+// ON-15 (ovaries) is no longer asked (D47): its only use, the ovarian-cancer sentence, was removed.
+const ONBOARDING_IDS = ["ON-03", "ON-04", "ON-05", "ON-06", "ON-07", "ON-08", "ON-09", "ON-10", "ON-11", "ON-12", "ON-14", "ON-16", PERIOD_PROFILE_QUESTION, PERIOD_CHOICE_QUESTION];
 
 const body = z.strictObject({
   age_18_or_older: z.enum(["yes", "no"]),

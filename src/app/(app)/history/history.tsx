@@ -2,7 +2,7 @@
 import dynamic from "next/dynamic";
 import { CalendarDays, ChartColumn, ChevronLeft, ChevronRight, List } from "lucide-react";
 import { Card, ErrorState, Loading, ScoreBadge, Screen, StatTile } from "@/components/ui";
-import { DoctorLineBox, type DoctorLineData } from "@/components/doctorline";
+import { RecordsNoteBox, type RecordsNoteData } from "@/components/records-note";
 import { ReportLinks, type ProHistoryData } from "@/components/history-pro";
 import { TrendDiary } from "@/components/trend-diary";
 import { MonthCalendar } from "@/components/charts";
@@ -21,7 +21,7 @@ export type DayRow = {
   provisional_zero: boolean; episodes: number; meals: number; baseline?: "above" | "around" | "below" | null;
 };
 type Data = {
-  plan: "free" | "pro"; to: string; today: string; started?: string; date_format: "MM/DD" | "DD/MM"; days: DayRow[]; doctor_line: DoctorLineData | null;
+  plan: "free" | "pro"; to: string; today: string; started?: string; date_format: "MM/DD" | "DD/MM"; days: DayRow[]; records_note?: RecordsNoteData | null;
   progress: { days_logged: number; confirmed_days: number; confirmed_needed: number }; pro: ProHistoryData | null;
 };
 type View = "chart" | "calendar" | "list";
@@ -174,7 +174,7 @@ export function History() {
       {usual && <StatTile label="Your usual" value={usual.available ? usual.value : "–"} note={usual.available ? "typical day" : `after ${usual.needed} more confirmed ${usual.needed === 1 ? "day" : "days"}`} />}
     </div></div>
     {/* The NHS note stays near the top whenever it applies, before any chart. */}
-    {data.doctor_line && <DoctorLineBox line={data.doctor_line} onChanged={reload} report={!!data.pro} />}
+    {data.records_note && <RecordsNoteBox note={data.records_note} report={!!data.pro} />}
     <div className="history-views">
       <SelectionPills label="History view" scope="history-view" value={view} select={setView} appearance="history-view-pills"
         choices={[

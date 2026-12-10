@@ -147,30 +147,32 @@ export function helpPage(countryCode: string | null | undefined) {
   };
 }
 
-/** The sentence shown inline under a warning chip, by NHS level (0.3 fix 3). */
-export function levelSentence(level: HelpLevel, countryCode: string | null | undefined): string {
-  if (level === "emergency") return `${emergencyPhrase(countryCode)}.`;
-  if (level === "urgent") return "Contact a doctor today or go to urgent care.";
-  return "Book an appointment with a doctor.";
+// D47 (owner, 10 Dec 2026): Bloat Buddy does not sort symptoms into urgency levels. The per-sign and
+// per-symptom sentences ("Call 911 now", "Contact a doctor today", "Book an appointment") were removed
+// from the app and the API. In their place is one fixed reference, the same for everyone and for every
+// answer (or no answer), shown whenever symptoms are logged. It never rates, reassures or clears anything.
+export const SAFETY_REFERENCE =
+  "Bloat Buddy cannot assess how serious your symptoms are. See When to get medical help for general guidance. Seek medical care if you are concerned about your symptoms.";
+export const HELP_LINK_TEXT = "When to get medical help";
+
+/** The emergency line shown with the safety reference. Only the country's number changes. */
+export function emergencyLine(countryCode: string | null | undefined): string {
+  const n = emergencyNumber(countryCode);
+  return n ? `In an emergency, call ${n} to contact your local emergency services.` : "In an emergency, contact your local emergency services.";
 }
 
-/** EP-08 common symptoms that show the matching NHS sentence inline (0.3 fix 4). */
-export const COMMON_SYMPTOM_LEVEL: Record<string, HelpLevel> = {
-  abdominal_pain: "urgent",
-  constipation: "urgent",
-  diarrhoea: "urgent",
-  heartburn_or_reflux: "urgent",
-};
-export const COMMON_SYMPTOM_NHS: Record<string, string> = {
-  abdominal_pain: "stomach pain",
-  constipation: "vomiting, diarrhoea or constipation",
-  diarrhoea: "vomiting, diarrhoea or constipation",
-  heartburn_or_reflux: "a burning feeling in your chest from stomach acid (acid reflux)",
-};
-export function commonSymptomSentence(code: string): string | null {
-  const item = COMMON_SYMPTOM_NHS[code];
-  return item ? `Contact a doctor today or go to urgent care if you have bloating and: ${item}.` : null;
+/** The fixed safety note returned by the episode endpoints. It does not depend on what was chosen. */
+export function safetyNote(countryCode: string | null | undefined) {
+  return { text: SAFETY_REFERENCE, emergency: emergencyLine(countryCode), help_path: "/help" };
 }
+
+// D47: the former "doctor line" recommended seeing a doctor once bloating was logged on 13 of 30 days,
+// and added a cancer sentence for people aged 50+ with ovaries. Both were removed. What stays is a plain
+// count of the person's own records and one general sentence, shown to everyone whatever the count.
+export const recordsCountSentence = (days: number, window: number) =>
+  `You logged bloating on ${days} of the last ${window} days.`;
+export const PROFESSIONAL_ATTENTION =
+  "Symptoms that keep coming back or that worry you may need attention from a health professional.";
 
 // Words that must never appear in the UI or marketing (plan A17). "cause" is allowed only inside
 // the fixed possible-triggers footer and the fixed experiment templates.

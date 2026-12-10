@@ -6,7 +6,7 @@ import { Caption, Card, Label, LinkButton } from "@/components/ui";
 import { CoverageDonut, Dumbbell, HourChart, TrendLine, ValueBars } from "@/components/charts";
 import { BalloonPairList } from "@/components/balloon-rows";
 import { ChartGate } from "@/components/chart-kit";
-import { DoctorLineBox, type DoctorLineData } from "@/components/doctorline";
+import { RecordsNoteBox, type RecordsNoteData } from "@/components/records-note";
 import { ProScreen } from "@/components/pro";
 import { useLoad } from "@/lib/client/hooks";
 import { formatDate, formatDuration, formatRange } from "@/lib/time";
@@ -25,7 +25,7 @@ type Data = {
   tried: Array<{ id: string; name: string; phase: string; started_on: string; result: string | null }>;
   phase: { label: string; next: string | null }; missing: string[]; experiments_offered?: boolean;
   monthly: { hours: { available: boolean; episodes: number; hours: number[] }; coverage: { confirmed: number; late: number; days: number } };
-  doctor_line: DoctorLineData | null; comparison_line: string; medicine_line: string; footer: string; doctor_report: { from: string; to: string };
+  records_note?: RecordsNoteData | null; comparison_line: string; medicine_line: string; footer: string; doctor_report: { from: string; to: string };
 };
 const IMPACT: Record<string, string> = { not_at_all: "Not at all", a_little: "A little", a_lot: "A lot" };
 const mins = (m: number | null) => (m === null ? "–" : formatDuration(m * 60000));
@@ -188,7 +188,7 @@ export function Journey() {
               <div><span>Days tracked</span><strong>{d.since.days_tracked}</strong><span>of {d.since.days} days</span></div>
             </div>
             {d.section_order.map((k) => sections[k])}
-            {d.doctor_line && <DoctorLineBox line={d.doctor_line} />}
+            {d.records_note && <RecordsNoteBox note={d.records_note} />}
             {!d.section_order.includes("doctor") && doctorButton}
             <details className="journal-evidence"><summary>About these figures</summary><p className="t-caption">{d.footer}</p></details>
           </>
