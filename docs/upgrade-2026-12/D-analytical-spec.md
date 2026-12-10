@@ -77,3 +77,53 @@ These were asked for in the brief. Each either needs data the app does not colle
 - No number is invented for a missing day: gaps stay gaps, and unknown is never 0.
 - No comparison is sorted by how large its difference is.
 - No medicine is suggested, and no comparison judges whether a medicine helped.
+
+## 6. Each measurement in detail
+
+The brief asks for the same twelve facts about every measurement. "Score" below always means the Bloat Score: the confirmed worst bloating for a completed date, 0 to 10 (`daily_worst_v1`). Acceptance test numbers (Q…) are the rows of `docs/data/Bloat_Acceptance_v4.3.json`; file names are in `tests/`.
+
+### 6.1 Possible triggers (food groups, followed habits, large meal)
+
+- **Inputs:** day summaries; meals with ingredient answers and food coverage; habit taps; day reviews (watched groups); periods, medicine changes and context habits for the shared-context note.
+- **Eligibility:** a completed date in the range with status Confirmed and a score. Late, provisional, unknown and today are out; a date in conflict blocks the result.
+- **Formula:** mean score on "with" days minus mean score on "without" days, rounded to 0.1. The same difference worked out separately for each half of the range.
+- **Groups:** "with" and "without" as section 2 describes for each kind; unknown days in neither.
+- **Time windows:** the chosen range (default: first recorded day to yesterday, at most 92 days); a food counts for a date from 18:00 the evening before, and meals after the day's strongest episode started move to the next date.
+- **Minimum records:** 7 in each group.
+- **Missing data:** never counted as "without"; a "Mostly" day can show a food was had, never that it was not.
+- **Confounding:** shared-context note at 50% (section 1); items that appear together get the four-count note.
+- **Output:** the section (worth watching, no clear difference, not enough yet, almost every day), counts, both means, the difference and both halves, with the fixed lines.
+- **Limitations:** same-day association only; self-recorded; no adjustment for several comparisons made at once, which is why the both-halves check and the 1.0 difference exist.
+- **Version:** `insights_v1`.
+- **Acceptance tests:** Q12, Q13, Q16 to Q20, Q124, Q133 to Q138, Q141, Q146, Q149 to Q152, Q172, Q174 (`unit/insights.test.ts`); `api/slice-bd-pro.test.ts` and `e2e/balloons.spec.ts`.
+
+### 6.2 7-day average and Your usual
+
+- **Inputs:** day summaries. **Eligibility:** confirmed and late scores (average); confirmed only (usual). **Formula:** arithmetic mean to 0.1 (average); median of the last 28 confirmed scores (usual). **Window:** the last 7 completed dates; the last 28 confirmed dates. **Minimum:** 4 usable days; 14 confirmed days. **Missing data:** a missing day is a gap, never 0. **Confounding:** not applicable (descriptive). **Output:** the number with "Average of N days (L late)"; "above", "around" or "below" your usual at 2 points. **Limitations:** a person who reviews only bad days gets a higher average. **Version:** `daily_worst_v1`. **Tests:** Q207, Q173 (`unit/insights.test.ts`), `unit/rules.test.ts`.
+
+### 6.3 Meal timing (flag)
+
+- **Inputs:** meals with an exact time and a Had or Didn't have answer for the chosen ingredient or group (optionally one saved recipe version or portion); exact strength readings; context events (other meals, bowel, period, exercise, poor sleep, stress, feeling unwell, medicine change).
+- **Eligibility:** exact meal time, known answer, window finished, first eligible meal of the date, window not overlapping the previous one.
+- **Formula:** for each occasion, the highest exact reading inside the window; the group's average of those; the count of occasions with no higher reading than the one in the 2 hours before.
+- **Groups:** occasions with the item against occasions without it. **Windows:** 0–2, 2–6, 6–24, 24–48, 48–72 hours. **Minimum:** 7 occasions each. **Missing data:** a window with no reading is counted as "not observed", never as 0. **Confounding:** each context's share per group; flagged when the shares differ by 0.6 or more. **Output:** occasions, observed, averages, exclusions by reason, context counts, one of "not enough" or a descriptive result. **Limitations:** depends on exact times; readings are logged when bloating is noticed, so quiet windows are usually unobserved. **Version:** `meal-lag-v1-exploratory`. **Tests:** `unit/food-cycle-v5.test.ts`, `api/food-cycle-v5.test.ts`.
+
+### 6.4 Period comparison
+
+- **Inputs:** period start and end records; day summaries; the cycle-context answer (ON-10). **Eligibility:** confirmed scores from 5 days before the first recorded start until 35 days after the last. **Formula:** three means (5 days before a period, period days, other days); differences "before minus other" and "period minus other", each also by half. **Minimum:** 3 complete cycles and 7 scores in each group. **Missing data:** a period with no end counts as its start day only; a gap over 14 days is not joined. **Confounding:** the result never claims a cause; it is not offered with perimenopause or menopause. **Output:** the three averages with counts and both halves. **Limitations:** irregular or partly recorded cycles reduce the usable days; no prediction of any kind. **Version:** `insights_v1`. **Tests:** Q164 to Q167 (`unit/insights.test.ts`), `api/food-cycle-v5.test.ts`, `api/upgrade-p1.test.ts` (who can see it).
+
+### 6.5 Medicine before and after
+
+- **Inputs:** medicine start dates and recorded changes for medicines with a group (MD-04); day summaries. **Eligibility:** confirmed scores in the 14 days before the date and the 14 days from it. **Formula:** mean before and mean after, to 0.1. **Minimum:** 7 usable days on each side; no numbers until both sides have them. **Missing data:** a start or change with no date, or a "not sure" date, is not used. **Confounding:** each start or change is shown on its own, newest first; other changes in the same window are not adjusted for, and the result never says the medicine worked. **Output:** both averages with day counts, or how many more days are needed. **Limitations:** many things change at the same time as a medicine. **Version:** `insights_v1`. **Tests:** Q168, Q169 (`unit/insights.test.ts`).
+
+### 6.6 What helped (relief actions)
+
+- **Inputs:** actions recorded on an episode and their follow-ups (better, same, worse, not sure). **Eligibility:** a follow-up after the action, with no other action on the same episode overlapping it; "Took a medicine" is never included. **Formula:** counts of better, same and worse for each action. **Minimum:** 3 clear follow-ups. **Missing data:** a missing follow-up is counted as missing and a "not sure" one as uncertain, never as "same"; only the latest follow-up per action counts. **Confounding:** overlapping actions are counted and left out. **Output:** counts only, never "it works", with the fixed captions "The summary uses the latest follow-up for each action. Several things can change during an episode." **Limitations:** bloating often eases by itself, and other things change during an episode. **Version:** the episode-action outcome rules of 3 Dec 2026 (`action-outcomes.ts`). **Tests:** `unit/action-outcomes.test.ts`, `api/action-outcomes.test.ts`, `api/upgrade-p1.test.ts` (record-only medicine).
+
+### 6.7 Bowel and daily-check comparisons (flag, new)
+
+- **Inputs:** bowel records (scale 2 only for consistency and urgency); the day review's bowel answer; daily check mood and energy. **Eligibility, formula, groups, minimum, output:** exactly as 6.1 (same `compare()`); the with and without days are in section 3. **Time window:** same date. **Missing data:** section 3, "Unknown" column. **Confounding:** the shared-context note of 6.1; the fixed note that these can follow bloating as well as come before it. **Limitations:** assumptions (a) to (d) in section 3, waiting for approval. **Version:** `factor_patterns_v1`. **Tests:** `unit/factor-patterns.test.ts` (3), `api/factor-patterns.test.ts` (2, one needing a second server with the flag on).
+
+### 6.8 Hours and weekdays of episodes
+
+- **Inputs:** episode start times in the person's local time. **Eligibility:** episodes that have ended, or whose end is marked unknown. **Formula:** counts per hour of the day and per weekday. **Minimum:** 10 such episodes (`hourPattern`). **Missing data:** an episode still open is not counted. **Confounding:** none claimed. **Output:** counts and a chart with its table. **Limitations:** shows when bloating was noticed and logged, not when it began. **Version:** `insights_v1`. **Tests:** `e2e/charts.spec.ts`.
