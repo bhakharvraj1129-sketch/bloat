@@ -140,7 +140,8 @@ describe("Slice C: ingredient check and three-state answers (plan A11)", () => {
       expect(JSON.stringify(res.body)).not.toContain("stop eating");
       const meal = await call(u, "POST", "/v1/meals", { save_key: key, dish_text: `soup ${marker}`, eaten: { mode: "now" }, mode: "marked", ingredients: [{ name: "onion", answer: "had", kind: "added" }] }, { now });
       expect(meal.status).toBe(201);
-      expect(meal.body.ingredients).toEqual([{ name: "onion", food_group: "TAG-03", answer: "had", source: "user_added" }]);
+      // item_id is null: a whole-meal answer, not one item's (v4.6, several items per meal).
+      expect(meal.body.ingredients).toEqual([{ name: "onion", food_group: "TAG-03", answer: "had", source: "user_added", item_id: null }]);
     }
   }, 60000);
 
