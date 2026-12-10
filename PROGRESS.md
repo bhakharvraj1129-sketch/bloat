@@ -1,5 +1,34 @@
 # Progress
 
+## Functional upgrade continuation (10 Dec 2026), local only, not published
+
+Same working branch. Your brief of 10 Dec ("final functional upgrade continuation") and your decisions D47 to D54.
+Built and tested locally:
+- **Sleep** replaces the daily check: how long you slept (hours and minutes) and how you slept (Poor, Fair, Good,
+  Not sure). Free. Mood and energy are gone everywhere.
+- **Bowel:** your approved categories and "Did you notice relief from bloating afterward?". The day review now asks
+  whether every bowel movement was recorded; "no loose movement" is only read from a day where all were recorded.
+- **Water:** an amount in ml or litres, with edit and delete. No target.
+- **Periods:** never shown to Man (pages and API refuse); shown by default for Woman and can be turned off; anyone
+  else chooses. Your cycle compares 5 days before, during and 5 days after each period. No next-period estimate.
+- **Relief:** your list of actions, "Nothing tried", and typical change, time to follow-up and length (from 3 each).
+- **Reminders:** six kinds, Free, inside the app only, off until switched on.
+- **Meals:** several items in one meal, each with its own portion, "How was it made?" and (Pro) ingredients.
+- **Checks:** a failed read before a save is now tested by really breaking the database read; the Preview
+  workflow tests the analyses that stay off on the preview by switching them on on a third server.
+- **Migration evidence:** on a local copy shaped like `bloat-test`, existing records stayed identical, the app the
+  preview serves passed all its own API tests on the upgraded schema, and the rollback was tested both ways
+  ([migration-20261209120000.md](docs/upgrade-2026-12/migration-20261209120000.md)).
+
+**Tests (local, final app code `a88b12a`):** typecheck passed; lint 0 errors; rule tests 181 passed; API 242
+passed, 0 failed; browser (phone) 389 passed, 0 failed. Every test skipped there ran on the server it needs: beta
+settings (10 API, still running when this was committed browser), typed meal review (still running when this was committed), password reset (still running when this was committed) and the
+exploratory analyses switched on (still running when this was committed). Details in [TEST_RESULTS.md](TEST_RESULTS.md).
+
+Documents: A to F updated and a new G (evidence register) in [docs/upgrade-2026-12/](docs/upgrade-2026-12/).
+New open questions D55 to D58 in DECISIONS.md. **Not published:** the preview still serves `0c1e378`. Next, with
+your separate yes each time: apply the two pending migrations to `bloat-test`, check them, then publish.
+
 ## Functional upgrade v4.6, P0 to P2 (9 and 10 Dec 2026), local only, not published
 
 Same working branch. Your brief of 9 Dec ("complete functional upgrade"). Built and tested locally:

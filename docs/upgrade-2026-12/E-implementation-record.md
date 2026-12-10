@@ -123,7 +123,15 @@ Same branch. The preview still serves `0c1e378`, the main addresses still serve 
 
 Unchanged in principle: one additive migration, now also creating `sleep_records`, `water_records` and `meal_items`, adding `day_reviews.bowel_coverage` and `meal_ingredients.item_id`, and no longer creating `daily_checks`. Compatibility evidence, recovery and rollback: `migration-20261209120000.md`.
 
-### 2.5 Known limitations
+### 2.5 Test results
+
+All local, on the final app code (`a88b12a`; final tested commit `d0be096`): typecheck passed; lint 0 errors; rule
+tests 181 passed; API 242 passed, 0 failed, 13 skipped; browser (phone) 389 passed, 0 failed, 12 skipped; beta
+settings 10 API passed and still running when this was committed browser; typed meal review still running when this was committed; exploratory analyses switched on
+still running when this was committed; password reset still running when this was committed; migration compatibility passed. Each skipped test ran on its own server.
+Details: TEST_RESULTS.md, first section; F section 5.
+
+### 2.6 Known limitations
 
 - Comparisons for bowel and sleep stay behind the switch (D54); the sleep baseline numbers wait for D55.
 - The food-name list is still the 30 names written for the app (D56).
