@@ -1,6 +1,6 @@
 "use client";
 import Link from "next/link";
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { Button } from "@/components/ui";
 import { useDiaryLog } from "@/lib/client/diary-log";
 import { REMINDER_LABELS, type ReminderKind } from "@/lib/domain/reminders";
@@ -10,8 +10,8 @@ import { REMINDER_LABELS, type ReminderKind } from "@/lib/domain/reminders";
 export function RemindersCard({ due, date, reviewDate }: { due: ReminderKind[]; date: string; reviewDate: string | null }) {
   const openLog = useDiaryLog();
   const key = `bb-reminders-hidden-${date}`;
-  const [hidden, setHidden] = useState(false);
-  useEffect(() => { try { setHidden(localStorage.getItem(key) === "1"); } catch { /* storage unavailable: show it */ } }, [key]);
+  // Today renders only in the browser (its data loads there), so the device setting is read at once.
+  const [hidden, setHidden] = useState(() => { try { return localStorage.getItem(key) === "1"; } catch { return false; } });
   if (!due.length || hidden) return null;
   return (
     <section aria-labelledby="reminders-title" className="flex flex-col gap-2 rounded-[var(--radius-md)] border border-line bg-surface p-4">

@@ -266,7 +266,7 @@ export function Today() {
           {/* Today pass (8 Dec 2026): one card answers what is happening now, what has changed today and what
               to do next, with the day ribbon at its centre. The day's entries follow it. */}
           <TodayCard state={state} ribbon={<TodayRibbon state={state} />} />
-          <RemindersCard due={state.reminders_due ?? []} date={state.today.date} reviewDate={state.pending_review?.date ?? null} />
+          <RemindersCard key={state.today.date} due={state.reminders_due ?? []} date={state.today.date} reviewDate={state.pending_review?.date ?? null} />
           {state.pending_review && <Link href={`/review/${state.pending_review.date}`} className="today-review-link">
             <span>Review yesterday</span><span aria-hidden className="text-ink-muted">{formatDate(state.pending_review.date, profile.date_format)}</span>
           </Link>}
