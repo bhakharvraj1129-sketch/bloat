@@ -16,6 +16,8 @@ Branch `claude/bloat-continuation-9mjd46`. Baseline: `0c1e378`, the build the pr
 | `6d3f52d` | P1: dish-name suggestions v2 (Hinglish spellings, typo tolerance, provenance) |
 | `2d0dfba` | P2: bowel and daily-check comparisons behind the exploratory switch; D |
 | `a32ae88` | C, and per-measurement detail in D |
+| `48f4545` | Daily check, reminders and health note: a failed database read stops the save (found in the final self-review) |
+| `d393445` | Drafts of E and F; P1 rows of the matrix |
 
 ## 2. Files changed (source, 0c1e378 to the head of this branch)
 
@@ -49,13 +51,20 @@ Earlier records: bowel records keep their earlier description; family history, t
 
 ## 5. Test results
 
-Filled in from the runs of 10 Dec 2026; see section 5 of F for the full list, including what was skipped and why.
+All local, 10 Dec 2026 (full table, servers and reasons for every skipped test: F section 5):
+
+- Typecheck clean; lint 0 errors and the same 4 warnings as before.
+- Rule tests 161 passed. API tests 220 passed, 0 failed, 11 skipped. Browser tests on a phone screen 387 passed, 0 failed, 12 skipped.
+- Each skipped test ran and passed on the server it needs: beta settings (API 10, browser 64, the gate's seven files), typed review with the mock provider (4), password reset (1), exploratory comparisons (2).
+
+Nothing ran on a real phone, in Safari, with a screen reader, on the hosted preview or with real AI.
 
 ## 6. Known limitations
 
 - Several items in one meal, a preparation question and a water quantity are specified (C) but not built.
 - Bowel and daily-check comparisons have no screen yet and stay off until D54; hours of sleep are not compared.
 - Reminders show only inside the app: there are no push messages or emails.
+- The fix in `48f4545` (a failed read stops a save) has no automated test, because no test makes the database fail; it was checked by reading the code.
 - The dish-name list is 30 names written for the app, not a full catalogue; no external food database is used.
 - Real AI stays off (D46); the mock is not evidence of accuracy.
 - Everything was checked on emulated phone screens in Chromium only, not on real phones or with screen readers.

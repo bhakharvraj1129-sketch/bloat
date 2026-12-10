@@ -1,6 +1,6 @@
 # F. Release-readiness report: functional upgrade v4.6
 
-Date: 10 Dec 2026. Branch `claude/bloat-continuation-9mjd46`; code head `__HEAD__`.
+Date: 10 Dec 2026. Branch `claude/bloat-continuation-9mjd46`; code head `48f4545` (the last commit that changes the app; later commits change notes only).
 
 **Short answer:** the P0, P1 and P2 work that needed no outside approval is built and passes the local checks below. None of it is published. The preview still serves `0c1e378` (checked: `/v1/version`), the main addresses still serve `83fe4da`, and the hosted test database is unchanged. The next publish needs two separate yeses from the owner: apply migration `20261209120000` to `bloat-test` (D48), then run the Preview workflow. This is not a public-launch candidate: legal review, real AI, payments and the open decisions below are still outstanding. Nothing here claims legal compliance or AI accuracy.
 
@@ -45,7 +45,32 @@ Nothing from this upgrade yet. The preview serves `0c1e378` ([Preview run 73](ht
 
 ## 5. Test results (10 Dec 2026, local)
 
-__TESTS__
+Where it ran: local Supabase in Docker, and the app built from this branch on port 3100. Every check below ran on the final app code (`48f4545`) except the first full browser run, which ran on the build just before it (app code `2d0dfba`). The only change between them is the three route fixes in `48f4545` (a failed database read now stops a save instead of looking like "nothing saved yet"); the new-feature browser file was run again on the final build.
+
+| Check | Server | Passed | Failed | Skipped |
+|---|---|---|---|---|
+| Typecheck | none | clean | 0 | none |
+| Lint | none | 0 errors, 4 warnings (the same four as before this upgrade) | 0 | none |
+| Rule tests (19 files) | none | 161 | 0 | 0 |
+| API tests (27 files) | 3100 | 220 | 0 | 11 |
+| Browser tests, phone (Pixel 7), full run, 25.6 min | 3100 (app code `2d0dfba`) | 387 | 0 | 12 |
+| Browser `upgrade-p1.spec.ts` again, final build | 3100 | 5 | 0 | 0 |
+| Beta-settings API checks (`acceptance-round`) | 3200, beta settings | 10 | 0 | 0 |
+| Beta-settings browser checks (the gate's seven files) | 3200, beta settings, password sign-in | 64 | 0 | 0 |
+| Typed meal review, mock AI provider (`launch-review.spec.ts`) | 3300, typed review | 4 | 0 | 0 |
+| Password reset with local mail capture | 3300, reset on | 1 | 0 | 0 |
+| Bowel and daily-check comparisons (`factor-patterns`) | 3300, exploratory switch on | 2 | 0 | 0 |
+
+**Skipped, and why.** Each skipped test needs a server started with other settings, and each ran and passed on that server in the rows below it:
+
+- API, 11: `acceptance-round` (10) runs on the beta-settings server; the "switched on" factor test (1) runs on the exploratory server.
+- Browser, 12: 7 beta-settings tests, 4 typed-review tests and 1 password-reset test.
+
+**Failed:** none. **Blocked:** none of the automated checks. **Not run:** the checks in section 9, which no automated test covers.
+
+The mock AI provider gives fixed answers for testing; passing with it says nothing about real AI accuracy.
+
+The three route fixes in `48f4545` change only what happens when a database read fails. No automated test makes the database fail, so that failure path itself is checked by reading the code, not by a test.
 
 ## 6. Blocked by approval
 

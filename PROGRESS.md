@@ -14,6 +14,10 @@ Same working branch. Your brief of 9 Dec ("complete functional upgrade"). Built 
 - **P2:** comparisons for bowel records, mood and energy, using the same rules as Possible triggers, behind the
   existing exploratory switch (off on the preview) and waiting for your decision D54. No new threshold.
 
+Checks (local, app code `48f4545`): rule tests 161 passed; API 220 passed; phone browser tests 387 passed; beta
+settings 10 and 64 passed; typed review 4, password reset 1 and the comparisons switched on 2 passed. Nothing failed;
+every skipped test ran on the server it needs. Details: [TEST_RESULTS.md](TEST_RESULTS.md) (first section).
+
 Not built (specified only): several items in one meal, a preparation question, a water amount. The six documents
 are in [docs/upgrade-2026-12/](docs/upgrade-2026-12/): A audit, B matrix, C amendment v4.6, D analytical spec,
 E implementation record, F release readiness. Open decisions D46 to D54 are in DECISIONS.md. **Not published:**
