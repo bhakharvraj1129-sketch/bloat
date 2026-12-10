@@ -315,12 +315,18 @@ describe("Your cycle (0.3 fix 17)", () => {
     expect(v.state).toBe("ready");
     if (v.state !== "ready") return;
     expect(v.periods).toBe(4);
-    expect(v.windows).toEqual([
+    expect(v.windows.map(({ dates: _dates, ...w }) => w)).toEqual([
       { key: "before", recorded: 20, needed: 0, mean: 5 },
       { key: "during", recorded: 20, needed: 0, mean: 6 },
       { key: "after", recorded: 20, needed: 0, mean: 4 },
     ]);
-    expect(JSON.stringify(v)).not.toMatch(/other/);
+    // D58: the contributing periods and every day behind each figure are shown, not only counted.
+    expect(v.contributing).toEqual(begins.map((b, i) => ({ start: b, end: ends[i] })));
+    for (const w of v.windows) expect(w.dates).toHaveLength(w.recorded);
+    expect(v.windows[0]!.dates).toContain("2026-05-05");
+    expect(v.windows[1]!.dates).toContain("2026-05-10");
+    expect(v.windows[2]!.dates).toContain("2026-05-19");
+    expect(JSON.stringify(v)).not.toMatch(/other|significan|p-value|confiden/i);
   });
 
   it("uses only periods with an exact start and end, and never fills a missing score or a missing end", () => {
@@ -332,7 +338,9 @@ describe("Your cycle (0.3 fix 17)", () => {
     const v = cycleView(["cycle_context"], [...exact, ...approximate, ...openStart], gaps, "2026-08-29");
     expect(v).toMatchObject({ state: "not_enough", completed_periods: 4, uncertain_periods: 1, periods: 2 });
     if (v.state !== "not_enough") return;
-    expect(v.windows.find((w) => w.key === "during")).toEqual({ key: "during", recorded: 10, needed: 0, mean: null });
+    expect(v.windows.find((w) => w.key === "during")).toEqual({ key: "during", recorded: 10, needed: 0, mean: null, dates: [] });
+    // Only the two exact periods that have a score in every window count.
+    expect(v.contributing).toEqual([{ start: "2026-06-09", end: "2026-06-13" }, { start: "2026-07-03", end: "2026-07-07" }]);
   });
 
   it("Q167 perimenopause or menopause: no cycle comparison is offered", () => {

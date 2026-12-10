@@ -119,15 +119,19 @@ export function comparePeriods(records: readonly Boundary[], scores: readonly { 
     covered.add(window);
     coveredCycles.set(cycle, covered);
   }
-  const usableCycles = [...coveredCycles.values()].filter((coverage) => coverage.size === windows.length).length;
+  // D58: the periods that count (a confirmed score in every window), shown with their dates.
+  const contributing = exact.filter(({ start }) => coveredCycles.get(start.id)?.size === windows.length)
+    .map(({ start, end }) => ({ start: start.date, end: end.date }));
+  const usableCycles = contributing.length;
   const ready = usableCycles >= rules.min_cycles && windows.every((key) => counts[key].recorded >= rules.min_usable_days_per_window);
   return {
     method: PERIOD_METHOD, from, to, state: ready ? "ready" as const : "not_enough" as const,
     completedPeriods: pairs.length, uncertainPeriods: pairs.length - exact.length, missingBoundaries: unmatched.length,
-    usableCycles, excludedOverlap,
+    usableCycles, excludedOverlap, contributing,
     windows: windows.map((key) => ({
       key, recorded: counts[key].recorded, missing: counts[key].possible - counts[key].recorded,
-      dates: ready ? sources[key].sort().reverse().slice(0, 12) : [],
+      // Every day behind the figure (D58: observations are shown, not only counted), newest first.
+      dates: ready ? sources[key].sort().reverse() : [],
       mean: ready ? Math.round(10 * counts[key].total / counts[key].recorded) / 10 : null,
     })),
   };

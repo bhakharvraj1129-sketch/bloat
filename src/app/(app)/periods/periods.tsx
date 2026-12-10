@@ -3,6 +3,7 @@
 import { SaveButton } from "@/components/save-button";
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
+import { PeriodsUsed } from "@/components/periods-used";
 import { PERIOD_FLOW, PERIOD_LEVELS, PERIOD_OBSERVATIONS, PERIOD_OBSERVATIONS_RETIRED, type PeriodRecord, type comparePeriods } from "@/lib/domain/periods";
 import { addDays, diffDays, formatDate, isDate } from "@/lib/time";
 import { api } from "@/lib/client/api";
@@ -187,6 +188,7 @@ export function Periods({ initialDate }: { initialDate: string }) {
           {result.state === "not_enough" && <p>Not enough data. Record both period dates and finish the morning review. A comparison needs scores in each window across at least three periods.</p>}
           <Evidence>
             <Caption>{result.from} to {result.to} · {result.method}</Caption>
+            <PeriodsUsed periods={result.contributing ?? []} windows={result.windows} labels={labels} dateFormat="MM/DD" />
             <Caption>{result.uncertainPeriods} uncertain periods and {result.missingBoundaries} unpaired marks were excluded.</Caption>
             <Caption>Sleep, stress, medicine changes and other events can coincide. Dates outside the recorded period are timing windows. Missing scores stay unknown.</Caption>
           </Evidence>

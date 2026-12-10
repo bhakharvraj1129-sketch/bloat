@@ -4,6 +4,7 @@
 // their place the person may choose an observation (OB-01) and write their own plan (OB-02).
 import { config, helpline, options, thresholds } from "../registry";
 import { addDays, diffDays } from "../time";
+import { SAFETY_REFERENCE } from "../wording";
 import { mean, round1, type DaySummary } from "./day";
 
 export type ExperimentDef = {
@@ -63,7 +64,9 @@ export function fxResult(a: FxAnswers, country: string) {
     notes.push({ text: "Swap experiments aren't offered for you. Habit experiments and all your recording are still here." });
     // FX-02: the country helpline is shown.
     if (a.fx02 !== "no") notes.push({ text: "If food or eating is a worry, support is available.", helpline: helpline(country) });
-    if (a.fx04 === "yes") notes.push({ text: "Losing weight without trying is worth raising with a doctor.", help_link: true });
+    // D47: no recommendation is worked out from a symptom answer. A "yes" to unplanned weight loss gets
+    // the same fixed reference as every symptom record, with the help page link.
+    if (a.fx04 === "yes") notes.push({ text: SAFETY_REFERENCE, help_link: true });
   }
   return { passed, notes };
 }

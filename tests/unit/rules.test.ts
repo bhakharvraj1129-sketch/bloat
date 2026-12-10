@@ -259,6 +259,10 @@ describe("Plans, prices and the doctor line", () => {
     for (const v of ["yes", "not_sure", "prefer_not_to_say"]) expect(fxResult({ fx01: v, fx02: "no", fx03: "no", fx04: "no" }, "US").passed).toBe(false);
     expect(fxResult({ fx01: "no", fx02: "no", fx03: "no", fx04: "no" }, "US").passed).toBe(true);
     expect(JSON.stringify(fxResult({ fx01: "no", fx02: "yes", fx03: "no", fx04: "no" }, "IN").notes)).toContain("Tele-MANAS 14416");
+    // D47: a "yes" to unplanned weight loss gets the fixed reference, never a recommendation of its own.
+    const weight = fxResult({ fx01: "no", fx02: "no", fx03: "no", fx04: "yes" }, "US").notes;
+    expect(weight).toContainEqual({ text: SAFETY_REFERENCE, help_link: true });
+    expect(JSON.stringify(weight)).not.toMatch(/doctor|worth raising/i);
     expect(isNeverOffered("swap_wheat")).toBe(true);
     expect(isNeverOffered("swap_lactose_free_dairy", ["TAG-01"])).toBe(false);
   });

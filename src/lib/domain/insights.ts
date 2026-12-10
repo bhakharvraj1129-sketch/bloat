@@ -274,10 +274,13 @@ export function baselineMarker(score: number | null, usual: number | null, confi
 /** The comparison looks at the last 180 finished days, as the Periods page does. */
 export const PERIOD_COMPARISON_DAYS = 180;
 
-export type CycleWindow = { key: "before" | "during" | "after"; recorded: number; needed: number; mean: number | null };
+/** `dates`: the days with a confirmed score behind the figure, shown only once the comparison is ready. */
+export type CycleWindow = { key: "before" | "during" | "after"; recorded: number; needed: number; mean: number | null; dates: string[] };
 export type CycleView =
   | { state: "off" } | { state: "not_offered"; reason: "perimenopause_or_menopause" }
-  | { state: "not_enough" | "ready"; method: string; periods: number; needed_periods: number; completed_periods: number; uncertain_periods: number; windows: CycleWindow[] };
+  | { state: "not_enough" | "ready"; method: string; periods: number; needed_periods: number; completed_periods: number; uncertain_periods: number;
+      /** D58: the periods that count, with their recorded start and end dates. */
+      contributing: Array<{ start: string; end: string }>; windows: CycleWindow[] };
 
 /**
  * Your cycle on Your journey and in reports (v4.6; owner's brief of 10 Dec 2026, section 8). It uses
@@ -295,8 +298,8 @@ export function cycleView(on10: string[], cycle: CycleEvent[], summaries: DaySum
   const c = comparePeriods(cycle, scores, from, to, cfg);
   return {
     state: c.state, method: c.method, periods: c.usableCycles, needed_periods: Math.max(0, cfg.min_cycles - c.usableCycles),
-    completed_periods: c.completedPeriods, uncertain_periods: c.uncertainPeriods,
-    windows: c.windows.map((w) => ({ key: w.key, recorded: w.recorded, needed: Math.max(0, cfg.min_usable_days_per_window - w.recorded), mean: w.mean })),
+    completed_periods: c.completedPeriods, uncertain_periods: c.uncertainPeriods, contributing: c.contributing,
+    windows: c.windows.map((w) => ({ key: w.key, recorded: w.recorded, needed: Math.max(0, cfg.min_usable_days_per_window - w.recorded), mean: w.mean, dates: w.dates })),
   };
 }
 

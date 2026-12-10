@@ -109,21 +109,40 @@ describe("factor days", () => {
     expect(map(days.sleep_poor)).toEqual({ "2026-11-01": "PRESENT", "2026-11-02": "ABSENT", "2026-11-03": "ABSENT" });
   });
 
-  it("compares sleep duration only with the person's own usual night, after 14 nights", () => {
+  it("compares sleep duration only with the person's own usual night, after 14 earlier nights", () => {
     const rows: SleepRow[] = [];
     for (let i = 0; i < 13; i++) rows.push(sleep(addDays("2026-11-01", i), 480));
-    expect(sleepBaseline(rows, "2026-11-30")).toEqual({ records: 13, median_minutes: null, ready: false });
+    expect(sleepBaseline(rows, "2026-12-01")).toEqual({ records: 13, median_minutes: null, ready: false });
     expect(map(factorDays([], [], rows, periods, "2026-11-30").days.sleep_shorter)).toEqual({});
     rows.push(sleep("2026-11-14", 420), sleep("2026-11-15", 419), sleep("2026-11-16", null, "poor"));
     const { days, sleep_baseline } = factorDays([], [], rows, periods, "2026-11-30");
+    // The figure shown: the usual night at the end of the period.
     expect(sleep_baseline).toEqual({ records: 15, median_minutes: 480, ready: true });
-    // 60 minutes or more below the person's median is "shorter"; a blank duration stays unknown.
-    expect(days.sleep_shorter!.get("2026-11-14")).toBe("PRESENT");
+    // 14 Nov has only 13 earlier nights, so it stays unknown; 15 Nov has 14 (median 480) and is 61
+    // minutes shorter. The first nights have no earlier nights to compare with. A blank stays unknown.
+    expect(days.sleep_shorter!.has("2026-11-14")).toBe(false);
     expect(days.sleep_shorter!.get("2026-11-15")).toBe("PRESENT");
-    expect(days.sleep_shorter!.get("2026-11-01")).toBe("ABSENT");
+    expect(days.sleep_shorter!.has("2026-11-01")).toBe(false);
     expect(days.sleep_shorter!.has("2026-11-16")).toBe(false);
-    // Records older than 90 days before the end are not part of the usual night.
+    // Nights more than 90 days before are not part of the usual night.
     expect(sleepBaseline(rows, "2027-03-01").records).toBe(0);
+  });
+
+  it("D55 no look-ahead: a night is judged only against earlier nights, never against itself or later ones", () => {
+    const rows: SleepRow[] = [];
+    for (let i = 0; i < 14; i++) rows.push(sleep(addDays("2026-10-01", i), 480)); // 1 to 14 Oct
+    rows.push(sleep("2026-10-15", 420)); // 60 minutes below the earlier median of 480
+    const before = factorDays([], [], rows, periods, "2026-10-15").days.sleep_shorter!.get("2026-10-15");
+    // Thirty short nights afterwards would pull a whole-period median down to 300, which would make
+    // 15 Oct look longer than usual. With only earlier nights counted, its result cannot change.
+    for (let i = 0; i < 30; i++) rows.push(sleep(addDays("2026-10-16", i), 300));
+    const after = factorDays([], [], rows, periods, "2026-11-30").days;
+    expect(before).toBe("PRESENT");
+    expect(after.sleep_shorter!.get("2026-10-15")).toBe("PRESENT");
+    // The baseline used for 15 Oct is built only from 1 to 14 Oct.
+    expect(sleepBaseline(rows, "2026-10-15")).toEqual({ records: 14, median_minutes: 480, ready: true });
+    // A night's own duration is never part of its baseline.
+    expect(sleepBaseline([...rows, sleep("2026-12-01", 0)], "2026-12-01").records).toBe(sleepBaseline(rows, "2026-12-01").records);
   });
 });
 

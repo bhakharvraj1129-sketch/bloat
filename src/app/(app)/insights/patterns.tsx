@@ -190,7 +190,9 @@ function PeriodScene() {
         count: row.recorded, value: row.mean, sources: row.dates?.map(date => ({ date })) })),
       empty: data?.state === "ready" ? undefined : data ? "Record complete periods and review days before, during, and after them."
         : "A period comparison is currently unavailable.",
-      notes: data ? [`${data.uncertainPeriods} periods with uncertain dates · ${data.missingBoundaries} unpaired dates · ${data.excludedOverlap} overlapping days excluded.`,
+      notes: data ? [
+        ...(data.contributing?.length ? [`Periods used: ${data.contributing.map(p => formatRange(p.start, p.end, "MM/DD")).join("; ")}.`] : []),
+        `${data.uncertainPeriods} periods with uncertain dates · ${data.missingBoundaries} unpaired dates · ${data.excludedOverlap} overlapping days excluded.`,
         ...data.windows.map(row => `${row.key} · ${row.missing} missing scores.`), `Method ${data.method}. These are observations from your diary.`] : [],
     }} />
     {load.data?.enabled && <div className="comparison-links"><Link href="/periods">Open periods</Link></div>}

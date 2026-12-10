@@ -12,7 +12,7 @@ export default function Method() {
       <p>Bloat Buddy shows what your own records say. Every number comes from a fixed rule, not from AI, and every result shows how many days it is based on.</p>
       <Card as="section">
         <h2 className="t-title">Bloat Score</h2>
-        <p className="mt-2">Your Bloat Score for a day is the strongest bloating you say you felt that day, from 0 to 10. You confirm it in the next morning&apos;s review.</p>
+        <p className="mt-2">Your Bloat Score for a day is the strongest bloating you say you felt that day, from 0 to 10. You confirm it in the next morning&apos;s review. It is a personal measurement you report yourself, not a medical test or a clinical scale.</p>
         <ul className="mt-2 list-disc pl-5">
           <li><strong>Confirmed:</strong> you gave a number and said it covers the whole day, by the end of the next day.</li>
           <li><strong>Late:</strong> the same, entered later. Shown in History and the 7-day average; left out of comparisons.</li>

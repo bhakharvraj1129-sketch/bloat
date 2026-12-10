@@ -66,10 +66,14 @@ const median = (xs: number[]) => {
 
 export type SleepBaseline = { records: number; median_minutes: number | null; ready: boolean };
 
-/** The person's own usual night: the median of their recorded durations, never a universal figure. */
-export function sleepBaseline(sleep: readonly SleepRow[], to: string): SleepBaseline {
-  const from = addDays(to, -SLEEP_BASELINE.history_days);
-  const mins = sleep.filter((s) => s.date >= from && s.date <= to && s.sleep_minutes !== null).map((s) => s.sleep_minutes!);
+/**
+ * The person's own usual night before a given date: the median of the durations they recorded in the
+ * 90 days before it (that date not included), never a universal figure. Only earlier nights count, so a
+ * night is never judged against itself or against nights that came after it (no look-ahead, D55).
+ */
+export function sleepBaseline(sleep: readonly SleepRow[], before: string): SleepBaseline {
+  const from = addDays(before, -SLEEP_BASELINE.history_days);
+  const mins = sleep.filter((s) => s.date >= from && s.date < before && s.sleep_minutes !== null).map((s) => s.sleep_minutes!);
   if (mins.length < SLEEP_BASELINE.min_records) return { records: mins.length, median_minutes: null, ready: false };
   return { records: mins.length, median_minutes: median(mins), ready: true };
 }
@@ -113,17 +117,18 @@ export function factorDays(bowel: readonly Bowel[], reviews: readonly ReviewWith
   }
 
   // Sleep the night before the date. Quality: "poor" against "fair" or "good"; "not sure" and blank
-  // stay unknown. Duration: compared only with the person's own usual night (their median over the
-  // last 90 days, at least 14 nights), at least 60 minutes shorter against not; no universal cut-off.
-  const baseline = sleepBaseline(sleep, to);
+  // stay unknown. Duration: compared only with the person's own usual night as it stood before that
+  // night (their median over the 90 days before it, at least 14 nights), at least 60 minutes shorter
+  // against not; no universal cut-off. A night with fewer than 14 earlier nights stays unknown.
   for (const s of sleep) {
     if (s.sleep_quality === "poor") out.sleep_poor!.set(s.date, "PRESENT");
     else if (s.sleep_quality === "fair" || s.sleep_quality === "good") out.sleep_poor!.set(s.date, "ABSENT");
-    if (baseline.ready && s.sleep_minutes !== null) {
-      out.sleep_shorter!.set(s.date, s.sleep_minutes <= baseline.median_minutes! - SLEEP_BASELINE.shorter_by_minutes ? "PRESENT" : "ABSENT");
-    }
+    if (s.sleep_minutes === null) continue;
+    const usual = sleepBaseline(sleep, s.date);
+    if (usual.ready) out.sleep_shorter!.set(s.date, s.sleep_minutes <= usual.median_minutes! - SLEEP_BASELINE.shorter_by_minutes ? "PRESENT" : "ABSENT");
   }
-  return { days: out, conflicts, sleep_baseline: baseline };
+  // For display: the usual night as it stands at the end of the period (nights up to and including `to`).
+  return { days: out, conflicts, sleep_baseline: sleepBaseline(sleep, addDays(to, 1)) };
 }
 
 export function factorTargets(): Target[] {
