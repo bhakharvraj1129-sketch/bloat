@@ -14,6 +14,7 @@ import { formatClock, formatClockNoted, formatDate, formatDuration, localDate, l
 import { zoneLabel } from "@/lib/regions";
 import { ChartGate } from "@/components/chart-kit";
 import { NamedIngredients, type NamedIngredient } from "@/components/today/named-ingredients";
+import { MealItemsField, itemsBody, newItem, preparationText, type MealItemDraft, type SavedMealItem } from "@/components/today/meal-items";
 import { QuestionField } from "@/components/question";
 import { CatTile, type Cat } from "@/components/cat";
 import { sleepLabel } from "@/lib/domain/sleep";
@@ -25,7 +26,12 @@ type Ep = {
   id: string; started_at: string; ended_at: string | null; state: string; start_precision: string; end_precision: string | null; revision: number;
   samples: Array<{ strength: number; observed_at: string }>; warning_signs: string[]; symptoms: string[];
 };
-type MealRow = { id: string; eaten_at: string; time_precision: string; source: string; dish_text: string; portion: string | null; ai_check_status: string; revision: number; ingredients: Array<{ id: string; name: string; group_label: string; answer: string; source: string }> };
+type MealRow = {
+  id: string; eaten_at: string; time_precision: string; source: string; dish_text: string; portion: string | null; ai_check_status: string; revision: number;
+  ingredients: Array<{ id: string; item_id?: string | null; name: string; group_label: string; answer: string; source: string }>;
+  meal_items?: SavedMealItem[];
+};
+const itemLine = (item: SavedMealItem) => [item.name, item.portion ? optionLabel("ML-04", item.portion) : null, item.preparation.length ? preparationText(item.preparation) : null].filter(Boolean).join(" · ");
 type BowelRow = {
   id: string; revision: number; occurred_at: string; scale_version?: number; stool_type: string | null; consistency?: string | null;
   urgency?: string | null; relief_after?: string | null; strain: string | null; complete: string | null;
@@ -176,9 +182,17 @@ export function DayDetailContent({ date, load, embedded = false, compact = false
                 <p className="t-body-strong">{m.dish_text}</p>
                 <Caption>{m.time_precision === "unknown" ? "Time unknown" : clock(m.eaten_at) + (m.time_precision === "approximate" ? " · Approximate" : "")}{m.portion ? ` · ${optionLabel("ML-04", m.portion)}` : ""}{MEAL_STATUS[m.ai_check_status] ? ` · ${MEAL_STATUS[m.ai_check_status]}` : ""}</Caption>
               </div>
+              {(m.meal_items?.length ?? 0) > 0 && (
+                <ul className="t-caption" aria-label="Items">
+                  {m.meal_items!.map((item) => <li key={item.id} className="py-0.5 text-ink">{itemLine(item)}</li>)}
+                </ul>
+              )}
               {m.ingredients.length > 0 && (
                 <ul className="t-caption">
-                  {m.ingredients.map((i) => <li key={i.id} className="py-0.5"><span className="capitalize text-ink">{i.name}</span> · {i.group_label} · {ANSWER[i.answer]}{i.source === "guess" ? " (guess, left out of comparisons)" : i.source === "recalled" ? " (added afterwards)" : ""}</li>)}
+                  {m.ingredients.map((i) => {
+                    const item = i.item_id ? m.meal_items?.find((x) => x.id === i.item_id) : undefined;
+                    return <li key={i.id} className="py-0.5"><span className="capitalize text-ink">{i.name}</span>{item ? ` (${item.name})` : ""} · {i.group_label} · {ANSWER[i.answer]}{i.source === "guess" ? " (guess, left out of comparisons)" : i.source === "recalled" ? " (added afterwards)" : ""}</li>;
+                  })}
                 </ul>
               )}
               <div className="grid grid-cols-2 gap-2">
@@ -451,13 +465,28 @@ function MealEdit({ meal, pro, zone, clock, onClose, onSaved }: { meal: MealRow;
   const [removed, setRemoved] = useState<string[]>([]);
   const [added, setAdded] = useState<NamedIngredient[]>([]);
   const ingredientsChanged = removed.length > 0 || added.length > 0;
-  const dirty = text.trim() !== meal.dish_text || when !== null || portion !== meal.portion || ingredientsChanged;
+  // Items: edited as a whole list, each with its own ingredient answers (section 6c).
+  const savedItems = (meal.meal_items ?? []).map((item): MealItemDraft => ({
+    ...newItem(item.name), portion: item.portion, preparation: item.preparation,
+    ingredients: meal.ingredients.filter((i) => i.item_id === item.id).map((i) => ({ name: i.name, answer: i.answer as NamedIngredient["answer"] })),
+  }));
+  const [items, setItems] = useState<MealItemDraft[]>(savedItems);
+  const itemsChanged = JSON.stringify(itemsBody(items, true)) !== JSON.stringify(itemsBody(savedItems, true));
+  const wholeMeal = meal.ingredients.filter((i) => !i.item_id);
+  // Without Pro, items holding ingredient answers are shown but not changed, so no answer is lost.
+  const itemsLocked = !pro && meal.ingredients.some((i) => i.item_id);
+  const itemAnswers = items.some((item) => item.name.trim() && item.ingredients.length);
+  const dirty = text.trim() !== meal.dish_text || when !== null || portion !== meal.portion || ingredientsChanged || itemsChanged;
   const save = useSave();
   const submit = async (offset?: number) => {
     if (!dirty) return onClose();
     // A name-only change sends no time, so the saved time stays exactly as it is.
     const eaten = when && (when.mode === "exact" || when.mode === "approximate") && offset !== undefined ? { ...when, offset_min: offset } : when;
-    const ok = await save.run("PATCH", `/v1/meals/${meal.id}`, { dish_text: text.trim(), portion, ...(eaten ? { eaten } : {}), ...(ingredientsChanged ? { ingredient_edits: { remove: removed, add: added } } : {}) }, { ifMatch: meal.revision });
+    const parts = itemsBody(items, pro);
+    const ok = await save.run("PATCH", `/v1/meals/${meal.id}`, {
+      dish_text: text.trim(), portion, ...(eaten ? { eaten } : {}), ...(ingredientsChanged ? { ingredient_edits: { remove: removed, add: added } } : {}),
+      ...(itemsChanged && !itemsLocked ? { items: parts.length ? parts : null } : {}),
+    }, { ifMatch: meal.revision });
     if (ok) onSaved();
   };
   return (
@@ -467,10 +496,16 @@ function MealEdit({ meal, pro, zone, clock, onClose, onSaved }: { meal: MealRow;
         <SavedTimePick name="When" saved={meal.eaten_at} savedText={meal.time_precision === "unknown" ? "Time unknown" : clock(meal.eaten_at)} zone={zone} value={when} onChange={setWhen} allowUnknown /></div>
       <QuestionField id="ML-04" value={portion} onChange={(value) => setPortion(value as string | null)} />
       {pro && meal.source === "photo" && <SavedMealPhoto id={meal.id} />}
-      {pro && <details className="rounded-lg bg-subtle p-3">
+      {itemsLocked
+        ? <div className="flex flex-col gap-1"><ul className="t-caption">{(meal.meal_items ?? []).map((item) => <li key={item.id}>{itemLine(item)}</li>)}</ul>
+          <Caption>These items hold ingredient answers, which are part of Pro, so they can’t be changed here.</Caption></div>
+        : items.length > 0
+          ? <MealItemsField value={items} onChange={setItems} ingredients={pro && !(wholeMeal.length - removed.length) && !added.length} />
+          : <Button variant="quiet" onClick={() => setItems([newItem(text.trim()), newItem()])}>Add items separately</Button>}
+      {pro && !itemAnswers && <details className="rounded-lg bg-subtle p-3">
         <summary className="min-h-11 cursor-pointer font-semibold">Edit ingredients</summary>
         <ul className="mb-3 flex flex-col gap-1">
-          {meal.ingredients.map((item) => (
+          {wholeMeal.map((item) => (
             <li className="flex flex-wrap items-center justify-between gap-2" key={item.id}>
               <span>{item.name} · {item.source === "guess" ? "Usual recipe guess" : item.answer === "had" ? "Had" : item.answer === "didnt_have" ? "Didn’t have" : "Not sure"}</span>
               <Button variant="quiet" full={false} aria-label={`${removed.includes(item.id) ? "Restore" : "Remove"} saved ${item.name}`}

@@ -22,12 +22,16 @@ export type Meal = {
   portion: string | null; amount_count: number | null; amount_unit: string | null; pace: string | null;
   origin: string | null; source: string; saved_dish_id: string | null; saved_dish_confirmed: boolean; saved_dish_version?: number | null;
   ai_check_status: string; revision: number; save_key?: string;
+  /** Ids of the meal's separate items (table meal_items), when it was recorded as several items. */
+  item_ids?: string[];
 };
 export type Ingredient = {
   id: string; meal_id: string; name: string; food_group: string;
   answer: "had" | "didnt_have" | "not_sure" | "unknown";
   source: "ai_confirmed" | "user_added" | "saved_dish" | "recalled" | "guess" | "dont_know" | "ai_failed";
   source_label: string | null; ai_listed: boolean;
+  /** The item of the meal this answer belongs to; null or absent for an answer about the whole meal. */
+  item_id?: string | null;
 };
 export type Observation = {
   id: string; date: string; activity_id: string; answer: "yes" | "no" | "not_sure";

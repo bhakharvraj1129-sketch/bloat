@@ -2,7 +2,8 @@ import { z } from "zod";
 import { ApiError, route } from "@/server/http";
 import { loadUser, resolveTime } from "@/server/userdata";
 import { ifMatch } from "@/server/schemas";
-import { getMeal, mealTimeInput, manualIngredients, manualIngredientRows, staleReportOps } from "@/server/meals";
+import { getMeal, mealItemRows, mealItemsInput, mealTimeInput, manualIngredients, manualIngredientRows, staleReportOps } from "@/server/meals";
+import { catalogueDish, DISH_CATALOGUE_VERSION } from "@/lib/dish-catalogue";
 import { DbError, type Op } from "@/server/db";
 
 const body = z.strictObject({
@@ -12,6 +13,8 @@ const body = z.strictObject({
   ingredient_edits: z.strictObject({ remove: z.array(z.uuid()).max(100), add: manualIngredients }).optional(),
   pace: z.enum(["slowly", "usual_pace", "quickly", "not_sure"]).nullable().optional(),
   origin: z.enum(["home", "restaurant_or_takeaway", "someone_else_s_home", "other", "not_sure"]).nullable().optional(),
+  // Replaces the meal's whole item list, each item with its ingredient answers; null removes every item.
+  items: mealItemsInput.nullable().optional(),
 });
 
 export const PATCH = route({ body, mutation: true, feature: "edit_delete" }, async (ctx) => {
@@ -34,6 +37,28 @@ export const PATCH = route({ body, mutation: true, feature: "edit_delete" }, asy
     }
     for (const row of manualIngredientRows(m.id, b.ingredient_edits.add)) ingredients.push({ op: "insert", table: "meal_ingredients", row });
     if (ingredients.length) Object.assign(set, { saved_dish_version: null, saved_dish_id: null });
+  }
+  if (b.items !== undefined || b.ingredient_edits?.add.length) {
+    // One set of ingredient answers per meal: for the whole meal or for each item, never both.
+    const [{ data: oldItems, error: itemsError }, { data: rows, error: rowsError }] = await Promise.all([
+      ctx.db.from("meal_items").select("id").eq("user_id", ctx.userId).eq("meal_id", m.id),
+      ctx.db.from("meal_ingredients").select("id,item_id").eq("user_id", ctx.userId).eq("meal_id", m.id),
+    ]);
+    if (itemsError || rowsError) throw new ApiError(503, "UNAVAILABLE", "Couldn’t load this meal’s items. Nothing was changed.");
+    const removed = new Set(b.ingredient_edits?.remove ?? []);
+    const wholeMeal = (rows ?? []).filter((r) => !r.item_id && !removed.has(r.id)).length + (b.ingredient_edits?.add.length ?? 0);
+    const itemAnswers = b.items !== undefined
+      ? (b.items ?? []).some((item) => item.manual_ingredients?.length)
+      : (rows ?? []).some((r) => r.item_id && !removed.has(r.id));
+    if (b.items?.some((item) => item.manual_ingredients !== undefined) && ctx.plan !== "pro") throw new ApiError(403, "PLAN_REQUIRED", "Ingredient answers are part of Pro.");
+    if (itemAnswers && wholeMeal > 0) throw new ApiError(422, "INGREDIENTS_CONFLICT", "Record ingredients either for the whole meal or for each item.");
+    if (b.items !== undefined) {
+      for (const old of oldItems ?? []) ingredients.push({ op: "delete", table: "meal_items", match: { id: old.id, meal_id: m.id }, require: true });
+      const next = mealItemRows(m.id, b.items ?? [], catalogueDish, DISH_CATALOGUE_VERSION);
+      for (const row of next.itemRows) ingredients.push({ op: "insert", table: "meal_items", row });
+      for (const row of next.ingredientRows) ingredients.push({ op: "insert", table: "meal_ingredients", row });
+      if (next.ingredientRows.length) set.ai_check_status = "manual";
+    }
   }
   if (b.portion !== undefined) set.portion = b.portion;
   if (b.pace !== undefined) set.pace = b.pace;

@@ -18,6 +18,7 @@ import { normalizeRecordedIngredient } from "@/lib/food-keywords";
 import { reviewedIngredient } from "@/lib/reviewed-ingredients";
 import { catalogueMatches } from "@/lib/dish-catalogue";
 import { NamedIngredients, type NamedIngredient } from "./named-ingredients";
+import { MealItemsField, itemsBody, newItem, type MealItemDraft } from "./meal-items";
 
 type Item = { name: string; food_group: string; source_label: "seen_in_photo" | "usually_in_recipe" };
 type Check = { status: string; dishes: string[]; items: Item[]; message: string | null; provider_label: string };
@@ -89,6 +90,7 @@ export function MealSheet({ open, onOpenChange, state, onSaved, entryDay }: Prop
   const [place, setPlace] = useState("");
   const [notice, setNotice] = useState<string | null>(null);
   const [groups, setGroups] = useState<Record<string, GroupAnswer>>({});
+  const [items, setItems] = useState<MealItemDraft[]>([]); // optional separate items (section 6c)
   const [checkFailed, setCheckFailed] = useState(false); // the check request itself failed: it can be tried again
   const cameraRef = useRef<HTMLInputElement>(null);
   const pickerRef = useRef<HTMLInputElement>(null);
@@ -115,7 +117,10 @@ export function MealSheet({ open, onOpenChange, state, onSaved, entryDay }: Prop
   const shortcuts = [...new Set([...(state.pro?.frequent_dishes ?? []), ...(state.recent_dishes ?? [])])]
     .filter((dish) => !chosenNames.has(dish.trim().toLowerCase())).slice(0, 6);
   const savedDish = savedDishes.find((entry) => dishId === entry.id);
-  const qualifiesForCheck = checkOn && mode !== "manual" && !dishId && !named.length;
+  // Ingredients answered for each item replace the check and the whole-meal answers for this meal.
+  const itemAnswers = items.some((item) => item.name.trim() && item.ingredients.length);
+  const itemsOn = mode !== "photo" && !fromPhoto && !dishId;
+  const qualifiesForCheck = checkOn && mode !== "manual" && !dishId && !named.length && !itemAnswers;
   const isCheckingTyped = qualifiesForCheck && !typedReview;
   const reviewFirst = typedReview && qualifiesForCheck && mode === "typed";
   const beforeSaveReview = typedReview && !fromPhoto && !meal;
@@ -175,6 +180,8 @@ export function MealSheet({ open, onOpenChange, state, onSaved, entryDay }: Prop
     if (pace) body.pace = pace;
     if (origin) body.origin = origin;
     if (!pro && body.source !== "typed" && body.source !== "recent") body.source = "typed";
+    const parts = itemsOn ? itemsBody(items, pro) : [];
+    if (parts.length) body.items = parts;
     return body;
   }
   const close = () => onOpenChange(false);
@@ -446,7 +453,10 @@ export function MealSheet({ open, onOpenChange, state, onSaved, entryDay }: Prop
           </div>
           <QuestionField id="ML-05" value={pace} onChange={(v) => setPace(v as string | null)} hide={["skip"]} />
           <QuestionField id="ML-06" value={origin} onChange={(v) => setOrigin(v as string | null)} hide={["skip"]} />
-          {pro && !dishId && mode !== "photo" && (
+          {itemsOn && (items.length === 0
+            ? <Button variant="quiet" onClick={() => setItems([newItem(text.trim()), newItem()])}>Add items separately</Button>
+            : <MealItemsField value={items} onChange={setItems} recent={state.recent_items} ingredients={pro && !named.length && !Object.keys(groups).length} />)}
+          {pro && !dishId && mode !== "photo" && !itemAnswers && (
             <>
               {!namedOpen && <Button variant="quiet" onClick={() => setNamedOpen(true)}>Add ingredients by hand</Button>}
               {namedOpen && <NamedIngredients value={named} onChange={(next) => { setNamed(next); if (next.length) setGroups({}); }} />}
@@ -459,7 +469,7 @@ export function MealSheet({ open, onOpenChange, state, onSaved, entryDay }: Prop
               {asDish && !variant && named.length > 0 && <Field label="Place (optional)"><input className={inputClass} maxLength={80} value={place} onChange={(event) => setPlace(event.target.value)} /></Field>}
             </>
           )}
-          {mode === "manual" && !dishId && !named.length && <FoodGroupsField value={groups} onChange={setGroups} />}
+          {mode === "manual" && !dishId && !named.length && !itemAnswers && <FoodGroupsField value={groups} onChange={setGroups} />}
           <AmbiguousChoice error={save.error} onChoose={(o) => saveMeal(o)} />
         </>
       )}

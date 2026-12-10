@@ -357,3 +357,87 @@ describe("dish-name suggestions v2", () => {
     expect((await save({ dish_text: "Something", catalogue_key: "not-a-dish" })).status).toBe(422);
   });
 });
+
+describe("several items in one meal, each with its own portion and preparation (brief section 6c)", () => {
+  const date = addDays(new Date().toISOString().slice(0, 10), -1);
+  const eaten = { mode: "exact", local_date: date, local_time: "13:00", zone: NY };
+  const items = [
+    { name: "Rajma", portion: "medium", preparation: ["boiled"] },
+    { name: "Rice", preparation: ["steamed"] },
+    { name: "Salad", portion: "small", preparation: ["not_sure"] },
+  ];
+  const itemsOf = async (u: User, mealId: string) =>
+    ((await asUser(u).from("meal_items").select("id,position,name,portion,preparation,catalogue_key").eq("meal_id", mealId).order("position")).data ?? []);
+
+  it("Free: items save in order with their own answers; unanswered stays empty; the day view lists them", async () => {
+    const u = await onboarded("US");
+    const r = await call(u, "POST", "/v1/meals", { save_key: randomUUID(), dish_text: "Rajma, rice and salad", eaten, items });
+    expect(r.status).toBe(201);
+    expect(r.body.items.map((i: { name: string }) => i.name)).toEqual(["Rajma", "Rice", "Salad"]);
+    const rows = await itemsOf(u, r.body.meal.id);
+    expect(rows.map((x: any) => [x.position, x.name, x.portion, x.preparation])).toEqual([
+      [1, "Rajma", "medium", ["boiled"]], [2, "Rice", null, ["steamed"]], [3, "Salad", "small", ["not_sure"]],
+    ]);
+    const day = (await call(u, "GET", `/v1/days/${date}`)).body;
+    const meal = day.meals.find((m: { id: string }) => m.id === r.body.meal.id);
+    expect(meal.meal_items.map((i: { name: string }) => i.name)).toEqual(["Rajma", "Rice", "Salad"]);
+    expect(meal.item_ids).toHaveLength(3);
+    // A meal without items is exactly as before.
+    const plain = await call(u, "POST", "/v1/meals", { save_key: randomUUID(), dish_text: "Toast", eaten });
+    expect(plain.body.items).toEqual([]);
+    expect(await itemsOf(u, plain.body.meal.id)).toEqual([]);
+  });
+
+  it("refuses unclear preparation answers, too many items and per-item ingredients on Free", async () => {
+    const u = await onboarded("US");
+    const post = (extra: Record<string, unknown>) => call(u, "POST", "/v1/meals", { save_key: randomUUID(), dish_text: "Lunch", eaten, ...extra });
+    expect((await post({ items: [{ name: "Rice", preparation: ["not_sure", "fried"] }] })).status).toBe(422);
+    expect((await post({ items: [{ name: "Rice", preparation: ["fried", "fried"] }] })).status).toBe(422);
+    expect((await post({ items: [{ name: "Rice", preparation: ["microwaved"] }] })).status).toBe(422);
+    expect((await post({ items: Array.from({ length: 13 }, (_, i) => ({ name: `Item ${i}` })) })).status).toBe(422);
+    expect((await post({ items: [{ name: " " }] })).status).toBe(422);
+    expect((await post({ items: [{ name: "Rice", manual_ingredients: [{ name: "milk", answer: "had" }] }] })).status).toBe(403);
+    // Nothing was saved by any refused request.
+    expect(((await asUser(u).from("meals").select("id")).data ?? [])).toHaveLength(0);
+  });
+
+  it("Pro: ingredient answers per item carry their item; whole-meal answers cannot be mixed in", async () => {
+    const u = await proUser("US");
+    const r = await call(u, "POST", "/v1/meals", { save_key: randomUUID(), dish_text: "Kheer and puri", eaten, items: [
+      { name: "Kheer", manual_ingredients: [{ name: "milk", answer: "had" }] },
+      { name: "Puri", preparation: ["fried"], manual_ingredients: [{ name: "milk", answer: "didnt_have" }] },
+    ] });
+    expect(r.status).toBe(201);
+    expect(r.body.meal.ai_check_status).toBe("manual");
+    const rows = await itemsOf(u, r.body.meal.id);
+    const ing = ((await asUser(u).from("meal_ingredients").select("name,answer,item_id").eq("meal_id", r.body.meal.id)).data ?? []);
+    expect(ing.map((x: any) => [x.answer, x.item_id]).sort()).toEqual([["didnt_have", rows[1]!.id], ["had", rows[0]!.id]].sort());
+    // Mixing whole-meal answers with per-item answers is refused, on save and afterwards.
+    const mixed = await call(u, "POST", "/v1/meals", { save_key: randomUUID(), dish_text: "Lunch", eaten, food_groups: [{ food_group: "TAG-04", answer: "had" }], items: [{ name: "Dal", manual_ingredients: [{ name: "onion", answer: "had" }] }] });
+    expect(mixed.status).toBe(422);
+    const groups = await call(u, "PUT", `/v1/meals/${r.body.meal.id}/food-groups`, { groups: [{ food_group: "TAG-04", answer: "had" }] }, { ifMatch: 1 });
+    expect(groups.status).toBe(422);
+    expect(groups.body.error.code).toBe("INGREDIENTS_CONFLICT");
+    const edit = await call(u, "PATCH", `/v1/meals/${r.body.meal.id}`, { ingredient_edits: { remove: [], add: [{ name: "onion", answer: "had" }] } }, { ifMatch: 1 });
+    expect(edit.status).toBe(422);
+  });
+
+  it("editing replaces the item list with its answers; null removes every item; deleting the meal removes its items", async () => {
+    const u = await proUser("US");
+    const r = await call(u, "POST", "/v1/meals", { save_key: randomUUID(), dish_text: "Dal and roti", eaten, items: [
+      { name: "Dal", manual_ingredients: [{ name: "onion", answer: "had" }] }, { name: "Roti", preparation: ["baked"] },
+    ] });
+    const id = r.body.meal.id;
+    const edit = await call(u, "PATCH", `/v1/meals/${id}`, { items: [{ name: "Dal tadka", portion: "large", preparation: ["boiled", "fried"] }] }, { ifMatch: 1 });
+    expect(edit.status).toBe(200);
+    expect(edit.body.meal.revision).toBe(2);
+    expect((await itemsOf(u, id)).map((x: any) => [x.name, x.portion, x.preparation])).toEqual([["Dal tadka", "large", ["boiled", "fried"]]]);
+    // The first item's onion answer went with the item it belonged to.
+    expect(((await asUser(u).from("meal_ingredients").select("id").eq("meal_id", id)).data ?? [])).toHaveLength(0);
+    expect((await call(u, "PATCH", `/v1/meals/${id}`, { items: null }, { ifMatch: 2 })).status).toBe(200);
+    expect(await itemsOf(u, id)).toEqual([]);
+    expect((await call(u, "PATCH", `/v1/meals/${id}`, { items: [{ name: "Roti" }] }, { ifMatch: 3 })).status).toBe(200);
+    expect((await call(u, "DELETE", `/v1/meals/${id}`)).status).toBe(204);
+    expect(((await asUser(u).from("meal_items").select("id")).data ?? [])).toHaveLength(0);
+  });
+});

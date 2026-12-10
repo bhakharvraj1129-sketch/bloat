@@ -12,5 +12,8 @@ it("uses the latest follow-up per action and separates missing, uncertain and ov
   const replies = [follow("x", "a", "one", 1, "worse"), follow("y", "a", "one", 8, "better"), follow("z", "b", "two", 9, "not_sure")];
   expect(actionSummary(actions, replies).find((row) => row.kind === "walk")).toEqual({
     kind: "walk", records: 3, better: 1, same: 0, worse: 0, answered: 1, missing: 1, uncertain: 1, overlap: 1, followupCount: 3,
+    // Relief figures (v4.6): two exact waits until the latest follow-up, fewer than 3, so no typical value.
+    strength_pairs: 0, median_strength_change: null, timed_followups: 2, median_minutes_to_followup: null,
+    with_duration: 0, median_duration_minutes: null,
   });
 });

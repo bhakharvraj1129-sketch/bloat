@@ -188,6 +188,47 @@ export const manualIngredient = z.strictObject({
 export const manualIngredients = z.array(manualIngredient).max(30)
   .refine((items) => new Set(items.map(({ name }) => normalizeRecordedIngredient(name))).size === items.length, { message: "Add each ingredient only once." });
 
+// Several items in one meal (brief of 10 Dec 2026, section 6c). Name, portion and preparation are
+// basic recording (Free); ingredient answers for an item are Pro, like the meal's own ingredients.
+export const PREPARATION = ["raw", "boiled", "steamed", "baked", "roasted", "grilled", "fried", "other", "not_sure"] as const;
+export const MAX_ITEMS = 12;
+export const mealItemInput = z.strictObject({
+  name: z.string().trim().min(1).max(120),
+  portion: z.enum(["small", "medium", "large", "not_sure"]).optional(),
+  // Empty or left out: not answered. "Not sure" is an answer of its own and stands alone.
+  preparation: z.array(z.enum(PREPARATION)).max(PREPARATION.length).optional()
+    .refine((list) => !list || new Set(list).size === list.length, { message: "Choose each way of making it once." })
+    .refine((list) => !list || !list.includes("not_sure") || list.length === 1, { message: "Not sure stands on its own." }),
+  catalogue_key: z.string().max(60).optional(),
+  manual_ingredients: manualIngredients.optional(),
+});
+export const mealItemsInput = z.array(mealItemInput).min(1).max(MAX_ITEMS);
+export type MealItemInput = z.infer<typeof mealItemInput>;
+
+/** Rows for meal_items and the ingredient rows of each item, all new. */
+export function mealItemRows(mealId: string, items: MealItemInput[], catalogue: (key: string) => { key: string; name: string } | undefined, version: string) {
+  const itemRows: Array<Record<string, unknown>> = [];
+  const ingredientRows: Array<Record<string, unknown>> = [];
+  items.forEach((item, index) => {
+    const id = randomUUID();
+    const match = item.catalogue_key ? catalogue(item.catalogue_key) : undefined;
+    if (item.catalogue_key && (!match || match.name !== item.name)) throw new ApiError(422, "VALIDATION", "A chosen catalogue dish no longer matches its item.");
+    itemRows.push({
+      id, meal_id: mealId, position: index + 1, name: item.name, portion: item.portion ?? null, preparation: item.preparation ?? [],
+      catalogue_key: match?.key ?? null, catalogue_version: match ? version : null,
+    });
+    for (const row of manualIngredientRows(mealId, item.manual_ingredients ?? [])) ingredientRows.push({ ...row, item_id: id });
+  });
+  return { itemRows, ingredientRows };
+}
+
+/** Stops whole-meal ingredient answers being added to a meal whose answers were given per item. */
+export async function refuseIfItemAnswers(db: Db, userId: string, mealId: string) {
+  const { data, error } = await db.from("meal_ingredients").select("id").eq("user_id", userId).eq("meal_id", mealId).not("item_id", "is", null).limit(1);
+  if (error) throw new ApiError(503, "UNAVAILABLE", "Couldn’t load this meal’s items. Nothing was changed.");
+  if (data?.length) throw new ApiError(422, "INGREDIENTS_CONFLICT", "This meal’s ingredients were recorded for each item. Change them on the item.");
+}
+
 export function manualIngredientRows(mealId: string, inputs: z.infer<typeof manualIngredients>) {
   return inputs.map(({ name, answer }) => ({
     meal_id: mealId, name, answer, food_group: deriveGroup(name), source: "user_added", ai_listed: false, source_label: null,

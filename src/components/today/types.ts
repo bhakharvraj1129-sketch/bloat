@@ -47,5 +47,6 @@ export type State = {
     saved_dishes?: Array<{ id: string; name: string; place: string | null; current_version: number }>;
   };
   recent_dishes?: string[];
+  recent_items?: string[];
   adaptive?: { more_activities: string[]; more_symptoms: string[] };
 };

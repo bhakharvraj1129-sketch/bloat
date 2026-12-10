@@ -5,7 +5,7 @@ import { loadUser, resolveTime } from "@/server/userdata";
 import { DbError, type Op } from "@/server/db";
 import { featureOff } from "@/server/availability";
 import { catalogueDish, DISH_CATALOGUE_VERSION } from "@/lib/dish-catalogue";
-import { checkStatusFor, foodGroupRows, foodGroupsField, ingredientOps, ingredientsBody, loadSuggestion, manualIngredientRows, manualIngredients, mealTimeInput, recipeConfirmed, rememberDish } from "@/server/meals";
+import { checkStatusFor, foodGroupRows, foodGroupsField, ingredientOps, ingredientsBody, loadSuggestion, manualIngredientRows, manualIngredients, mealItemRows, mealItemsInput, mealTimeInput, recipeConfirmed, rememberDish } from "@/server/meals";
 
 const body = z.strictObject({
   save_key: z.string().min(8).max(128),
@@ -24,6 +24,8 @@ const body = z.strictObject({
   ...ingredientsBody,
   // Food groups marked by hand, without the ingredient check (D30). Not combined with the check's answers.
   food_groups: foodGroupsField.optional(),
+  // Optional separate items, each with its own portion and preparation (and, on Pro, ingredients).
+  items: mealItemsInput.optional(),
 });
 
 // Save a meal (plan A11). Meals always save: Free saves the basic fields; Pro adds ingredients.
@@ -31,8 +33,13 @@ const body = z.strictObject({
 export const POST = route({ capability: "recording", body, mutation: true, feature: "meals_basic" }, async (ctx) => {
   const u = await loadUser(ctx.db, ctx.userId, ctx.now);
   const b = ctx.body;
-  const wantsPro = b.manual_ingredients !== undefined || b.mode !== undefined || b.ingredients !== undefined || b.food_groups !== undefined || b.save_as_dish !== undefined || b.saved_dish_id !== undefined || b.source === "photo" || b.source === "saved_dish";
+  const itemAnswers = (b.items ?? []).some((item) => item.manual_ingredients !== undefined);
+  const wantsPro = itemAnswers || b.manual_ingredients !== undefined || b.mode !== undefined || b.ingredients !== undefined || b.food_groups !== undefined || b.save_as_dish !== undefined || b.saved_dish_id !== undefined || b.source === "photo" || b.source === "saved_dish";
   if (wantsPro && ctx.plan !== "pro") throw new ApiError(403, "PLAN_REQUIRED", "This is part of Bloat Buddy Pro.");
+  // One set of ingredient answers per meal: either for the whole meal or for each item.
+  if (itemAnswers && (b.manual_ingredients || b.mode || b.ingredients || b.saved_dish_id || b.food_groups || b.save_as_dish)) {
+    throw new ApiError(422, "INGREDIENTS_CONFLICT", "Record ingredients either for the whole meal or for each item.");
+  }
   if (b.food_groups && (b.mode !== undefined || b.ingredients !== undefined || b.saved_dish_id !== undefined || b.manual_ingredients !== undefined)) {
     throw new ApiError(422, "FOOD_GROUPS_CONFLICT", "Use either the ingredient check or food groups by hand for one meal.");
   }
@@ -115,12 +122,17 @@ export const POST = route({ capability: "recording", body, mutation: true, featu
     ops.push({ op: "update", table: "meal_photos", match: { path }, set: { meal_id: id } });
   }
   for (const row of rows) ops.push({ op: "insert", table: "meal_ingredients", row });
+  const items = b.items ? mealItemRows(id, b.items, catalogueDish, DISH_CATALOGUE_VERSION) : { itemRows: [], ingredientRows: [] };
+  for (const row of items.itemRows) ops.push({ op: "insert", table: "meal_items", row });
+  for (const row of items.ingredientRows) ops.push({ op: "insert", table: "meal_ingredients", row });
+  if (items.ingredientRows.length && ctx.plan === "pro") status = "manual";
 
-  ops.push({ op: "insert", table: "product_events", row: { name: "meal_saved", props: { plan: ctx.plan, with_ingredients: rows.length > 0 } } });
+  ops.push({ op: "insert", table: "product_events", row: { name: "meal_saved", props: { plan: ctx.plan, with_ingredients: rows.length + items.ingredientRows.length > 0 } } });
 
   try { return await ctx.commit(ops, 201, {
     meal: { id, eaten_at: t.iso, dish_text: b.dish_text, ai_check_status: status, revision: 1 },
-    ingredients: rows.map((r) => ({ name: r.name, food_group: r.food_group, answer: r.answer, source: r.source })),
+    ingredients: [...rows, ...items.ingredientRows].map((r) => ({ name: r.name, food_group: r.food_group, answer: r.answer, source: r.source, item_id: r.item_id ?? null })),
+    items: items.itemRows.map((r) => ({ id: r.id, position: r.position, name: r.name, portion: r.portion, preparation: r.preparation })),
     saved_dish_id: rememberedId,
   }); } catch (error) {
     if (error instanceof DbError && error.isNoMatch) throw new ApiError(409, "REVISION_CONFLICT", "The usual recipe changed. Reopen it before saving a new version.");

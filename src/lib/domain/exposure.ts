@@ -13,12 +13,24 @@ function hasConfirmedList(meal: Meal): boolean {
   return meal.ai_check_status === "checked" || meal.ai_check_status === "recalled" || (meal.source === "saved_dish" && meal.saved_dish_confirmed);
 }
 
+/**
+ * A "didn't have" answer speaks for the whole meal only when it was given for the whole meal, or for
+ * every one of its items. With items A and B, "B had no dairy" says nothing about A.
+ */
+export function answeredForEveryItem(meal: Pick<Meal, "item_ids">, rows: Array<Pick<Ingredient, "item_id">>): boolean {
+  if (rows.some((r) => !r.item_id)) return true;
+  const items = meal.item_ids ?? [];
+  if (!items.length) return true;
+  const answered = new Set(rows.map((r) => r.item_id));
+  return items.every((id) => answered.has(id));
+}
+
 export function mealKnowledge(meal: Meal, ingredients: Ingredient[], group: string): MealKnowledge {
   const inGroup = ingredients.filter((i) => i.food_group === group);
   if (inGroup.some((i) => i.answer === "had" && COUNTED_SOURCES.has(i.source))) return "contains";
   if (inGroup.length > 0) {
     // Not sure, unknown, guesses, "I don't know", failed checks: unknown for this group only.
-    if (inGroup.every((i) => i.answer === "didnt_have" && COUNTED_SOURCES.has(i.source))) return "not_contains";
+    if (inGroup.every((i) => i.answer === "didnt_have" && COUNTED_SOURCES.has(i.source)) && answeredForEveryItem(meal, inGroup)) return "not_contains";
     return "unknown";
   }
   // Group not listed. The AI can miss hidden ingredients, so this means "not present" only for

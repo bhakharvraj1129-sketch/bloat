@@ -85,6 +85,15 @@
         { "value": "yes", "label": "Yes" }, { "value": "no", "label": "No" }
       ] },
       "behaviour": "Voluntary. Offered when the optional gender answer is not Man. Turning it off hides period tracking without deleting any record."
+    },
+    {
+      "id": "ML-13", "version": "4.6", "prompt": "How was it made?", "scope": "meal_item", "plan": "all", "required": false,
+      "input": { "type": "multi", "options": [
+        { "value": "raw", "label": "Raw" }, { "value": "boiled", "label": "Boiled" }, { "value": "steamed", "label": "Steamed" },
+        { "value": "baked", "label": "Baked" }, { "value": "roasted", "label": "Roasted" }, { "value": "grilled", "label": "Grilled" },
+        { "value": "fried", "label": "Fried" }, { "value": "other", "label": "Other" }, { "value": "not_sure", "label": "Not sure" }
+      ] },
+      "behaviour": "Optional, for each item of a meal (brief of 10 Dec 2026, section 6c). Several may apply; Not sure stands alone. Blank means not answered, never a method. Recorded only: no comparison uses it until the owner approves one."
     }
   ]
 }

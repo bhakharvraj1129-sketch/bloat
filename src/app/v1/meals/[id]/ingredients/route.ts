@@ -4,7 +4,7 @@ import { ifMatch } from "@/server/schemas";
 import { featureOff } from "@/server/availability";
 import { analysisDate } from "@/lib/time";
 import { loadUser } from "@/server/userdata";
-import { checkStatusFor, getMeal, ingredientOps, ingredientsBody, loadSuggestion, rememberDish, recipeConfirmed, staleReportOps } from "@/server/meals";
+import { checkStatusFor, getMeal, ingredientOps, ingredientsBody, loadSuggestion, refuseIfItemAnswers, rememberDish, recipeConfirmed, staleReportOps } from "@/server/meals";
 import { DbError, type Op } from "@/server/db";
 
 const body = z.strictObject({ ...ingredientsBody, recalled: z.boolean().optional() });
@@ -14,6 +14,8 @@ export const PUT = route({ body, mutation: true, feature: "ai_ingredient_check" 
   const m = await getMeal(ctx.db, ctx.userId, ctx.params.id!);
   const revision = ifMatch(ctx.req);
   if (revision !== null && revision !== m.revision) throw new ApiError(409, "REVISION_CONFLICT", "This meal changed. Reopen it before saving.");
+  // This replaces every answer of the meal, so it cannot run over answers given per item.
+  await refuseIfItemAnswers(ctx.db, ctx.userId, m.id);
   const b = ctx.body;
   const user = await loadUser(ctx.db, ctx.userId, ctx.now);
   const stale = await staleReportOps(ctx.db, ctx.userId, analysisDate(Date.parse(m.eaten_at), user.periods));

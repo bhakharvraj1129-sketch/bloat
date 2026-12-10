@@ -163,3 +163,41 @@ test("Add meal suggests a dish name from a Hinglish spelling or a typo, and save
   const day = (await api("GET", `/v1/days/${today}`)).body;
   expect(JSON.stringify(day)).toContain("Dal chawal");
 });
+
+test("Add meal: separate items with their own portion and preparation save, show on the day page and can be edited", async ({ context }) => {
+  const { page, api, today } = await account(context, false);
+  await page.goto("/today");
+  await chooseLog(page, "Meal");
+  const meal = page.getByRole("dialog", { name: "Add meal" });
+  await meal.getByLabel("What did you have?").fill("Rajma chawal");
+  await meal.getByRole("button", { name: "Add items separately" }).click();
+  await expect(meal.getByLabel("Item 1 name")).toHaveValue("Rajma chawal");
+  await meal.getByLabel("Item 1 name").fill("Rajma");
+  await meal.getByLabel("Item 2 name").fill("Rice");
+  await meal.getByRole("radiogroup", { name: "Portion of Rajma" }).getByRole("radio", { name: "Medium" }).click();
+  await meal.getByRole("group", { name: "How was it made? Rajma" }).getByRole("checkbox", { name: "Boiled" }).click();
+  const rice = meal.getByRole("group", { name: "How was it made? Rice" });
+  await rice.getByRole("checkbox", { name: "Steamed" }).click();
+  // Not sure stands alone: it clears the other answer.
+  await rice.getByRole("checkbox", { name: "Not sure" }).click();
+  await expect(rice.getByRole("checkbox", { name: "Steamed" })).toHaveAttribute("aria-checked", "false");
+  await meal.getByRole("button", { name: "Add another item" }).click();
+  await expect(meal.getByLabel("Item 3 name")).toBeVisible();
+  // An empty item is left out, never saved as a blank answer.
+  await meal.getByRole("button", { name: "Save meal" }).click();
+  await expect(meal).toHaveCount(0);
+  const saved = (await api("GET", `/v1/days/${today}`)).body.meals[0];
+  expect(saved.meal_items.map((i: { name: string; portion: string | null; preparation: string[] }) => [i.name, i.portion, i.preparation]))
+    .toEqual([["Rajma", "medium", ["boiled"]], ["Rice", null, ["not_sure"]]]);
+
+  await page.goto(`/day/${today}`);
+  const items = page.getByRole("list", { name: "Items" });
+  await expect(items.getByText("Rajma · Medium · Boiled")).toBeVisible();
+  await expect(items.getByText("Rice · Not sure")).toBeVisible();
+  await page.getByRole("button", { name: "Edit", exact: true }).first().click();
+  const edit = page.getByRole("dialog", { name: "Edit meal" });
+  await edit.getByRole("button", { name: "Remove Rice" }).click();
+  await edit.getByRole("button", { name: "Save changes" }).click();
+  await expect(edit).toHaveCount(0);
+  await expect.poll(async () => (await api("GET", `/v1/days/${today}`)).body.meals[0].meal_items.map((i: { name: string }) => i.name)).toEqual(["Rajma"]);
+});

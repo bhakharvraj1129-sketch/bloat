@@ -1,6 +1,8 @@
 // Functional upgrade P1 (owner's brief, 9 Dec 2026; proposed amendment v4.6): period tracking is a
 // voluntary choice and is never offered or shown with the gender answer Man.
 import { describe, expect, it } from "vitest";
+import { answeredForEveryItem, mealKnowledge } from "@/lib/domain/exposure";
+import type { Ingredient, Meal } from "@/lib/domain/types";
 import { canSeePeriods, periodChoiceOffered } from "@/lib/domain/periods";
 import { catalogueDish, catalogueMatches, DISH_CATALOGUE_PROVENANCE, DISH_CATALOGUE_VERSION, foldSpelling } from "@/lib/dish-catalogue";
 import { BANNED_PHRASES } from "@/lib/wording";
@@ -164,5 +166,42 @@ describe("dish-name suggestions v2", () => {
       }
       expect(dish.hints).toBeUndefined();
     }
+  });
+});
+
+describe("several items in one meal (brief of 10 Dec 2026, section 6c)", () => {
+  const base = (o: Partial<Meal> = {}): Meal => ({
+    id: "m1", eaten_at: "2026-06-10T17:00:00.000Z", zone: "America/New_York", offset_min: -240, time_precision: "exact", dish_text: "Rajma, rice",
+    portion: null, amount_count: null, amount_unit: null, pace: null, origin: "home", source: "typed", saved_dish_id: null, saved_dish_confirmed: false,
+    ai_check_status: "manual", revision: 1, ...o,
+  });
+  const row = (name: string, group: string, answer: Ingredient["answer"], item_id: string | null): Ingredient =>
+    ({ id: `${name}-${item_id}`, meal_id: "m1", item_id, name, food_group: group, answer, source: "user_added", source_label: null, ai_listed: false });
+
+  it("a Had answer on any item means the meal had that group", () => {
+    const m = base({ item_ids: ["a", "b"] });
+    expect(mealKnowledge(m, [row("milk", "TAG-01", "had", "a")], "TAG-01")).toBe("contains");
+  });
+
+  it("Didn't have on one item says nothing about the other item: unknown", () => {
+    const m = base({ item_ids: ["a", "b"] });
+    expect(mealKnowledge(m, [row("milk", "TAG-01", "didnt_have", "b")], "TAG-01")).toBe("unknown");
+    expect(answeredForEveryItem(m, [{ item_id: "b" }])).toBe(false);
+  });
+
+  it("Didn't have on every item is a known absence", () => {
+    const m = base({ item_ids: ["a", "b"] });
+    expect(mealKnowledge(m, [row("milk", "TAG-01", "didnt_have", "a"), row("curd", "TAG-01", "didnt_have", "b")], "TAG-01")).toBe("not_contains");
+  });
+
+  it("Not sure on any item keeps the group unknown", () => {
+    const m = base({ item_ids: ["a", "b"] });
+    expect(mealKnowledge(m, [row("milk", "TAG-01", "didnt_have", "a"), row("curd", "TAG-01", "not_sure", "b")], "TAG-01")).toBe("unknown");
+  });
+
+  it("an answer for the whole meal still covers a meal with items, and meals without items are unchanged", () => {
+    expect(mealKnowledge(base({ item_ids: ["a", "b"] }), [row("Milk and dairy with lactose", "TAG-01", "didnt_have", null)], "TAG-01")).toBe("not_contains");
+    expect(mealKnowledge(base(), [row("milk", "TAG-01", "didnt_have", null)], "TAG-01")).toBe("not_contains");
+    expect(mealKnowledge(base({ item_ids: [] }), [row("milk", "TAG-01", "didnt_have", null)], "TAG-01")).toBe("not_contains");
   });
 });

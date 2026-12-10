@@ -1,7 +1,7 @@
 import { z } from "zod";
 import { ApiError, route } from "@/server/http";
 import { ifMatch } from "@/server/schemas";
-import { foodGroupRows, foodGroupInput, getMeal, MANUAL_GROUP_NAMES } from "@/server/meals";
+import { foodGroupRows, foodGroupInput, getMeal, MANUAL_GROUP_NAMES, refuseIfItemAnswers } from "@/server/meals";
 import type { Op } from "@/server/db";
 
 // Replace a meal's hand-marked food groups (D30). An empty list clears them. Answers from the ingredient
@@ -19,6 +19,7 @@ export const PUT = route({ capability: "recording", body, mutation: true, featur
   if (rev === null) throw new ApiError(422, "IF_MATCH_REQUIRED", "Send the record's revision in If-Match.");
   if (rev !== m.revision) throw new ApiError(409, "REVISION_CONFLICT", "This record changed somewhere else. Reload and try again.", { revision: m.revision });
   const rows = foodGroupRows(m.id, ctx.body.groups);
+  if (rows.length) await refuseIfItemAnswers(ctx.db, ctx.userId, m.id);
   const status = KEEP.has(m.ai_check_status) ? m.ai_check_status : rows.length ? "manual" : m.ai_check_status === "manual" ? "not_requested" : m.ai_check_status;
   const ops: Op[] = [
     ...MANUAL_GROUP_NAMES.map((name) => ({ op: "delete" as const, table: "meal_ingredients", match: { meal_id: m.id, source: "user_added", ai_listed: false, name } })),

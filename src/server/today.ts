@@ -18,7 +18,9 @@ function recents(u: UserCtx, view: DaysView) {
   for (const m of recent) counts.set(m.dish_text, (counts.get(m.dish_text) ?? 0) + 1);
   const frequent = [...counts.entries()].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0])).slice(0, 5).map(([d]) => d);
   const latest = [...new Set([...recent].reverse().map((m) => m.dish_text))].slice(0, 5);
-  return { frequent, latest };
+  // Names of separate items from recent meals, newest first (section 6b): a quick pick, never a suggestion of what to eat.
+  const items = [...new Set([...recent].reverse().flatMap((m) => ((m as { meal_items?: Array<{ name: string }> }).meal_items ?? []).map((i) => i.name)))].slice(0, 8);
+  return { frequent, latest, items };
 }
 
 export async function todayExtras(ctx: Ctx<unknown>, u: UserCtx, view: DaysView, answers: Awaited<ReturnType<typeof loadAnswers>>, followed: string[]) {
@@ -27,7 +29,7 @@ export async function todayExtras(ctx: Ctx<unknown>, u: UserCtx, view: DaysView,
   const adaptiveLists = adaptiveOf(u, b);
   if (ctx.plan !== "pro") {
     // Free: recent dishes and adaptive logging only. No Pro value of any kind.
-    return { pro: null, recent_dishes: r.frequent.length ? r.frequent : r.latest, adaptive: adaptiveLists };
+    return { pro: null, recent_dishes: r.frequent.length ? r.frequent : r.latest, recent_items: r.items, adaptive: adaptiveLists };
   }
   const t = triggersOf(b);
   const f = focusOf(b, t);
@@ -40,7 +42,7 @@ export async function todayExtras(ctx: Ctx<unknown>, u: UserCtx, view: DaysView,
     exp ? ctx.db.from("experiment_days").select("date").eq("user_id", ctx.userId).eq("experiment_id", exp.id).eq("date", u.today) : Promise.resolve({ data: [] }),
   ]);
   return {
-    recent_dishes: r.latest, adaptive: adaptiveLists,
+    recent_dishes: r.latest, recent_items: r.items, adaptive: adaptiveLists,
     pro: {
       phase: { label: phase(u.profile.logging_mode, ctx.entitlement?.pro_since ?? null, u.today, t.worth_watching.length > 0, !!exp) },
       experiment: exp ? { id: exp.id, name: experimentDef(exp.key)?.name ?? exp.key, phase: exp.phase, ...dayNumber(exp, u.today), answered_today: (xpDay ?? []).length > 0 } : null,

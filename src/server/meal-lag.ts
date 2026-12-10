@@ -2,11 +2,12 @@ import "server-only";
 import { analysisDate, addDays, dayBoundsUtc, zoneForDate } from "@/lib/time";
 import { mealLag, type LagContext, type LagMeal, type LagReading, type LAG_WINDOWS } from "@/lib/domain/meal-lag";
 import { periodPairs } from "@/lib/domain/periods";
+import { answeredForEveryItem } from "@/lib/domain/exposure";
 import type { Bowel, Episode, Exercise, Ingredient, Mark, Meal, Medicine, MedicineChange, Observation, Review, Sample } from "@/lib/domain/types";
 import { MANUAL_GROUP_NAMES } from "./meals";
 import { normalizeRecordedIngredient } from "@/lib/food-keywords";
 import { ApiError, type Ctx } from "./http";
-import { loadUser } from "./userdata";
+import { loadUser, withItemIds } from "./userdata";
 import { periodOptions, periodRecords } from "./periods";
 
 type Query = {
@@ -37,7 +38,9 @@ function mealExposure(meal: Meal, items: Ingredient[], query: Query): LagMeal["e
       : !manualNames.has(item.name) && normalizeRecordedIngredient(item.name) === query.value;
   });
   const answers = new Set(rows.map((r) => r.answer));
-  return answers.size === 1 && answers.has("had") ? "had" : answers.size === 1 && answers.has("didnt_have") ? "didnt_have" : "unknown";
+  if (answers.size === 1 && answers.has("had")) return "had";
+  // "Didn't have" only when it was answered for the whole meal or for each of its items.
+  return answers.size === 1 && answers.has("didnt_have") && answeredForEveryItem(meal, rows) ? "didnt_have" : "unknown";
 }
 
 export async function mealTiming(ctx: Ctx<undefined>, query: Query) {
@@ -52,7 +55,7 @@ export async function mealTiming(ctx: Ctx<undefined>, query: Query) {
   const reviewedFrom = addDays(from, -1);
   const cycleEnabled = (await periodOptions(ctx)).enabled;
   const [meals, samples, marks, observations, bowel, exercise, changes, medicines, reviews, cycle] = await Promise.all([
-    all<Meal>((a, b) => db.from("meals").select("*").eq("user_id", owner).gte("eaten_at", start).lte("eaten_at", end).order("id").range(a, b)),
+    all<Meal & { meal_items?: Array<{ id: string }> }>((a, b) => db.from("meals").select("*, meal_items(id)").eq("user_id", owner).gte("eaten_at", start).lte("eaten_at", end).order("id").range(a, b)).then(withItemIds),
     all<Sample>((a, b) => db.from("strength_samples").select("id,episode_id,observed_at,strength").eq("user_id", owner).gte("observed_at", start).lte("observed_at", end).order("id").range(a, b)),
     all<Mark>((a, b) => db.from("day_marks").select("date,no_bloating_at").eq("user_id", owner).not("no_bloating_at", "is", null).gte("date", reviewedFrom).lte("date", u.today).order("date").range(a, b)),
     all<Observation>((a, b) => db.from("activity_observations").select("date,activity_id,answer,observed_at").eq("user_id", owner).gte("date", reviewedFrom).lte("date", u.today).eq("answer", "yes").order("id").range(a, b)),
@@ -67,7 +70,7 @@ export async function mealTiming(ctx: Ctx<undefined>, query: Query) {
   // Partition IDs so that a large diary does not exceed the PostgREST URL limit.
   for (let i = 0; i < meals.length; i += 75) {
     const batch = meals.slice(i, i + 75).map((meal) => meal.id);
-    const items = await all<Ingredient>((a, b) => db.from("meal_ingredients").select("id,meal_id,name,food_group,answer,source,ai_listed").eq("user_id", owner).in("meal_id", batch).order("id").range(a, b));
+    const items = await all<Ingredient>((a, b) => db.from("meal_ingredients").select("id,meal_id,item_id,name,food_group,answer,source,ai_listed").eq("user_id", owner).in("meal_id", batch).order("id").range(a, b));
     for (const item of items) {
       const rows = ingredientsByMeal.get(item.meal_id);
       if (rows) rows.push(item);

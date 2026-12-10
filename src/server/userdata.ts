@@ -38,6 +38,15 @@ export type RangeData = {
   ingredients: Ingredient[]; observations: Observation[];
 };
 
+export type MealItemRow = { id: string; position: number; name: string; portion: string | null; preparation: string[]; catalogue_key: string | null };
+/** Meals read with their items embedded (`meal_items(...)`): keeps the items in order and adds `item_ids`. */
+export function withItemIds<T extends { meal_items?: Array<{ id: string; position?: number }> | null }>(rows: T[]): Array<T & { item_ids: string[] }> {
+  return rows.map((row) => {
+    const items = [...(row.meal_items ?? [])].sort((a, b) => (a.position ?? 0) - (b.position ?? 0));
+    return { ...row, meal_items: items, item_ids: items.map((i) => i.id) };
+  });
+}
+
 /** Everything needed to describe the days from..to (inclusive), padded by a day on each side. */
 export async function loadRange(db: Db, userId: string, u: UserCtx, from: string, to: string): Promise<RangeData> {
   const start = new Date(dayBoundsUtc(addDays(from, -1), zoneForDate(from, u.periods))[0]).toISOString();
@@ -46,11 +55,11 @@ export async function loadRange(db: Db, userId: string, u: UserCtx, from: string
     db.from("episodes").select("*").eq("user_id", userId).lte("started_at", end).or(`ended_at.gte.${start},ended_at.is.null`).order("started_at"),
     db.from("day_reviews").select("*").eq("user_id", userId).gte("date", from).lte("date", to),
     db.from("day_marks").select("*").eq("user_id", userId).gte("date", from).lte("date", to),
-    db.from("meals").select("*").eq("user_id", userId).gte("eaten_at", start).lte("eaten_at", end).order("eaten_at"),
+    db.from("meals").select("*, meal_items(id,position,name,portion,preparation,catalogue_key)").eq("user_id", userId).gte("eaten_at", start).lte("eaten_at", end).order("eaten_at"),
     db.from("activity_observations").select("*").eq("user_id", userId).gte("date", addDays(from, -1)).lte("date", to),
   ]);
   const episodes = (must(ep) as Episode[]).filter((e) => e.ended_at !== null || e.started_at >= start);
-  const meals = must(ml) as Meal[];
+  const meals = withItemIds(must(ml) as Array<Meal & { meal_items?: MealItemRow[] }>);
   const epIds = episodes.map((e) => e.id);
   const mealIds = meals.map((m) => m.id);
   const [sm, ing] = await Promise.all([

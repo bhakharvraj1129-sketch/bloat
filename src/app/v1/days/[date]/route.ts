@@ -50,7 +50,7 @@ export const GET = route({ feature: "history_list" }, async (ctx) => {
     meals: meals.map((m) => ({
       ...m,
       ingredients: view.data.ingredients.filter((i) => i.meal_id === m.id).map((i) => ({
-        id: i.id, name: i.name, food_group: i.food_group, group_label: tagLabel(i.food_group), answer: i.answer, source: i.source, source_label: i.source_label,
+        id: i.id, item_id: i.item_id ?? null, name: i.name, food_group: i.food_group, group_label: tagLabel(i.food_group), answer: i.answer, source: i.source, source_label: i.source_label,
       })),
     })),
     activities: view.data.observations.filter((o) => o.date === date).map((o) => ({ ...o, label: activity(o.activity_id)?.label ?? o.activity_id })),
