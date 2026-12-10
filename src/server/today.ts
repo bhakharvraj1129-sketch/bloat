@@ -8,20 +8,10 @@ import { experimentsOn, featureOff } from "./availability";
 import { cardForToday } from "./cards";
 import { dayNumber, experimentDef } from "@/lib/domain/experiments";
 import { phase, shortcuts } from "@/lib/domain/focus";
-import { addDays, analysisDate } from "@/lib/time";
+import { recentFoods } from "@/lib/domain/recent-foods";
 
-/** Recent dishes for Add meal, and the adaptive "More" lists (everyone, plan 0.4). */
-function recents(u: UserCtx, view: DaysView) {
-  const from = addDays(u.today, -30);
-  const recent = view.data.meals.filter((m) => analysisDate(Date.parse(m.eaten_at), u.periods) >= from);
-  const counts = new Map<string, number>();
-  for (const m of recent) counts.set(m.dish_text, (counts.get(m.dish_text) ?? 0) + 1);
-  const frequent = [...counts.entries()].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0])).slice(0, 5).map(([d]) => d);
-  const latest = [...new Set([...recent].reverse().map((m) => m.dish_text))].slice(0, 5);
-  // Names of separate items from recent meals, newest first (section 6b): a quick pick, never a suggestion of what to eat.
-  const items = [...new Set([...recent].reverse().flatMap((m) => ((m as { meal_items?: Array<{ name: string }> }).meal_items ?? []).map((i) => i.name)))].slice(0, 8);
-  return { frequent, latest, items };
-}
+/** Recent dishes for Add meal (rule and tests: src/lib/domain/recent-foods.ts). */
+const recents = (u: UserCtx, view: DaysView) => recentFoods(view.data.meals, u.today, u.periods);
 
 export async function todayExtras(ctx: Ctx<unknown>, u: UserCtx, view: DaysView, answers: Awaited<ReturnType<typeof loadAnswers>>, followed: string[]) {
   const r = recents(u, view);

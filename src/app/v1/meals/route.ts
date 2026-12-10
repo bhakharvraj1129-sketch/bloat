@@ -4,7 +4,7 @@ import { ApiError, route } from "@/server/http";
 import { loadUser, resolveTime } from "@/server/userdata";
 import { DbError, type Op } from "@/server/db";
 import { featureOff } from "@/server/availability";
-import { catalogueDish, DISH_CATALOGUE_VERSION } from "@/lib/dish-catalogue";
+import { catalogueEntry } from "@/server/food-names";
 import { checkStatusFor, foodGroupRows, foodGroupsField, ingredientOps, ingredientsBody, loadSuggestion, manualIngredientRows, manualIngredients, mealItemRows, mealItemsInput, mealTimeInput, recipeConfirmed, rememberDish } from "@/server/meals";
 
 const body = z.strictObject({
@@ -50,7 +50,7 @@ export const POST = route({ capability: "recording", body, mutation: true, featu
   if (b.saved_dish_version && !b.saved_dish_id) throw new ApiError(422, "VALIDATION", "Choose a saved recipe for that version.");
   if ((b.saved_dish_id || b.save_as_dish) && featureOff("saved_dishes")) throw new ApiError(404, "NOT_AVAILABLE", "Saved recipes are unavailable.");
   if (b.source === "photo" && featureOff("meal_photos")) throw new ApiError(404, "NOT_AVAILABLE", "Photo checking is unavailable.");
-  const catalogue = b.catalogue_key ? catalogueDish(b.catalogue_key) : undefined;
+  const catalogue = b.catalogue_key ? catalogueEntry(b.catalogue_key) : undefined;
   if (b.catalogue_key && (!catalogue || catalogue.name !== b.dish_text)) throw new ApiError(422, "VALIDATION", "The chosen catalogue dish no longer matches the entry.");
   const { data: dup } = await ctx.db.from("meals").select("id").eq("user_id", ctx.userId).eq("save_key", b.save_key).maybeSingle();
   if (dup) throw new ApiError(409, "IDEMPOTENCY_KEY_REUSED", "This meal was already saved.", { meal_id: dup.id });
@@ -113,7 +113,7 @@ export const POST = route({ capability: "recording", body, mutation: true, featu
       portion: b.portion ?? null, amount_count: b.amount?.count ?? null, amount_unit: b.amount?.unit ?? null,
       pace: b.pace && b.pace !== "skip" ? b.pace : null, origin: b.origin && b.origin !== "skip" ? b.origin : null,
       source: b.saved_dish_id ? "saved_dish" : b.source, saved_dish_id: savedDishId, saved_dish_version: savedDishVersion, saved_dish_confirmed: savedDishConfirmed,
-      dish_catalogue_key: catalogue?.key ?? null, dish_catalogue_version: catalogue ? DISH_CATALOGUE_VERSION : null, dish_entry_text: b.dish_entry_text ?? null,
+      dish_catalogue_key: catalogue?.key ?? null, dish_catalogue_version: catalogue?.version ?? null, dish_entry_text: b.dish_entry_text ?? null,
       ai_check_status: status, save_key: b.save_key,
     },
   });
@@ -122,7 +122,7 @@ export const POST = route({ capability: "recording", body, mutation: true, featu
     ops.push({ op: "update", table: "meal_photos", match: { path }, set: { meal_id: id } });
   }
   for (const row of rows) ops.push({ op: "insert", table: "meal_ingredients", row });
-  const items = b.items ? mealItemRows(id, b.items, catalogueDish, DISH_CATALOGUE_VERSION) : { itemRows: [], ingredientRows: [] };
+  const items = b.items ? mealItemRows(id, b.items, catalogueEntry) : { itemRows: [], ingredientRows: [] };
   for (const row of items.itemRows) ops.push({ op: "insert", table: "meal_items", row });
   for (const row of items.ingredientRows) ops.push({ op: "insert", table: "meal_ingredients", row });
   if (items.ingredientRows.length && ctx.plan === "pro") status = "manual";

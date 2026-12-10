@@ -59,7 +59,9 @@ export function catalogueDish(key: string) {
   return dishes.find((dish) => dish.key === key);
 }
 
-const plain = (text: string) => normalizeRecordedIngredient(text).replace(/&/g, " and ").replace(/[^a-z0-9 ]/g, " ").replace(/\s+/g, " ").trim();
+/** Lower-case letters and digits only, single spaces; "&" reads as "and". Shared with the FoodData Central name search. */
+export const plainText = (text: string) => normalizeRecordedIngredient(text).replace(/&/g, " and ").replace(/[^a-z0-9 ]/g, " ").replace(/\s+/g, " ").trim();
+const plain = plainText;
 
 /** Spelling folded so everyday variants meet: "daal"/"dal", "chhole"/"chole", "chawal"/"chaval", "dhal"/"dal". */
 export function foldSpelling(text: string): string {

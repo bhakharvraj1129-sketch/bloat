@@ -24,6 +24,7 @@ export default function About() {
           <li>Patterns come from fixed rules you can read, with the number of days behind each one. AI never decides your results.</li>
           <li>Bloat Buddy never tells you what caused your bloating. It shows what your own records say.</li>
           <li>The page on when to get medical help is general information, the same for everyone. It contains public sector information licensed under the Open Government Licence v3.0, with contact routes and the emergency number for your country.</li>
+          <li>Some food-name suggestions come from USDA FoodData Central (U.S. Department of Agriculture, Agricultural Research Service), which is public domain under CC0 1.0: names only, from the Survey Foods release of 31 Oct 2024 and the Foundation Foods release of 29 Oct 2026. A name never fills in what a meal contained. The list does not cover every dish, so you can always type your own.</li>
         </ul>
         <Link href="/privacy" className="font-semibold">Privacy</Link>
       </section>

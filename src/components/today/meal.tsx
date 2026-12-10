@@ -17,6 +17,7 @@ import { SaveButton } from "@/components/save-button";
 import { normalizeRecordedIngredient } from "@/lib/food-keywords";
 import { reviewedIngredient } from "@/lib/reviewed-ingredients";
 import { catalogueMatches } from "@/lib/dish-catalogue";
+import { FDC_ATTRIBUTION, fdcQueryOk, suggestionGroups, type FoodName } from "@/lib/food-names";
 import { NamedIngredients, type NamedIngredient } from "./named-ingredients";
 import { MealItemsField, itemsBody, newItem, type MealItemDraft } from "./meal-items";
 
@@ -111,11 +112,30 @@ export function MealSheet({ open, onOpenChange, state, onSaved, entryDay }: Prop
   const save = useSave<{ meal: { id: string; revision: number; ai_check_status: string } }>();
   const after = useSave<{ revision?: number }>();
 
-  const choices = catalogueMatches(text, state.profile.country, state.profile.cuisines);
   const savedDishes = dishesOn ? (state.pro?.saved_dishes ?? []) : [];
   const chosenNames = new Set(savedDishes.map((dish) => dish.name.trim().toLowerCase()));
   const shortcuts = [...new Set([...(state.pro?.frequent_dishes ?? []), ...(state.recent_dishes ?? [])])]
     .filter((dish) => !chosenNames.has(dish.trim().toLowerCase())).slice(0, 6);
+  // D56: Bloat Buddy's own dish names first, then FoodData Central names, never repeating a recent or saved food.
+  const lookup = text.trim();
+  const [fdcNames, setFdcNames] = useState<{ q: string; names: FoodName[] }>({ q: "", names: [] });
+  const findNames = !dishId && !match && fdcQueryOk(lookup);
+  useEffect(() => {
+    if (!findNames) return;
+    const controller = new AbortController();
+    const timer = setTimeout(() => {
+      api<{ names: FoodName[] }>("POST", "/v1/food-suggestions/names", { q: lookup }, { signal: controller.signal })
+        .then(({ names }) => setFdcNames({ q: lookup, names }))
+        .catch(() => undefined); // No list from the server: the person types the name, as always.
+    }, 250);
+    return () => { clearTimeout(timer); controller.abort(); };
+  }, [findNames, lookup]);
+  const suggestions = suggestionGroups({
+    project: catalogueMatches(text, state.profile.country, state.profile.cuisines),
+    fdc: findNames && fdcNames.q === lookup ? fdcNames.names : [],
+    shown: [...savedDishes.map((dish) => dish.name), ...shortcuts],
+  });
+  const choices = suggestions.project;
   const savedDish = savedDishes.find((entry) => dishId === entry.id);
   // Ingredients answered for each item replace the check and the whole-meal answers for this meal.
   const itemAnswers = items.some((item) => item.name.trim() && item.ingredients.length);
@@ -422,6 +442,14 @@ export function MealSheet({ open, onOpenChange, state, onSaved, entryDay }: Prop
           {!dishId && !match && choices.length > 0 && (
             <div className="flex flex-wrap gap-2" aria-label="Dish name suggestions">
               {choices.map((dish) => <Chip key={dish.key} onClick={() => { setMatch({ key: dish.key, original: text.trim() }); setText(dish.name); setSource("typed"); }}>{dish.name}</Chip>)}
+            </div>
+          )}
+          {!dishId && !match && suggestions.fdc.length > 0 && (
+            <div className="flex flex-col gap-2">
+              <div className="flex flex-wrap gap-2" aria-label="More food names">
+                {suggestions.fdc.map((food) => <Chip key={food.key} onClick={() => { setMatch({ key: food.key, original: text.trim() }); setText(food.name); setSource("typed"); }}>{food.name}</Chip>)}
+              </div>
+              <Caption>{FDC_ATTRIBUTION}</Caption>
             </div>
           )}
           {shortcuts.length > 0 && (

@@ -441,3 +441,39 @@ describe("several items in one meal, each with its own portion and preparation (
     expect(((await asUser(u).from("meal_items").select("id")).data ?? [])).toHaveLength(0);
   });
 });
+
+describe("D56: FoodData Central names (names only, with provenance)", () => {
+  const day = "2026-11-10";
+  const FDC = "fdc-survey-2024-10-31+foundation-2026-10-29";
+  it("search needs sign-in, returns names with the source and version, and nothing about what a food contains", async () => {
+    expect((await call(null, "POST", "/v1/food-suggestions/names", { q: "lentil curry" })).status).toBe(401);
+    const u = await onboarded("IN");
+    const r = await call(u, "POST", "/v1/food-suggestions/names", { q: "lentil curry" });
+    expect(r.status, JSON.stringify(r.body)).toBe(200);
+    expect(r.body.names).toEqual([{ key: "fdc-2707431", name: "Lentil curry" }, { key: "fdc-2707432", name: "Lentil curry with rice" }]);
+    expect(r.body.source).toEqual({ name: "USDA FoodData Central", version: FDC, licence: "CC0 1.0 Universal (public domain)", url: "https://fdc.nal.usda.gov/" });
+    expect(JSON.stringify(r.body)).not.toMatch(/nutrient|calorie|ingredient|food_group/i);
+    expect((await call(u, "POST", "/v1/food-suggestions/names", { q: "d" })).body.names).toEqual([]);
+    expect((await call(u, "POST", "/v1/food-suggestions/names", { q: "x".repeat(121) })).status).toBe(422);
+    expect((await call(u, "POST", "/v1/food-suggestions/names", {})).status).toBe(422);
+  });
+
+  it("a chosen name saves with its key and the dataset version, on the meal and on an item; food groups stay unknown", async () => {
+    const u = await onboarded("US");
+    const now = { now: at(day, "21:00", NY) };
+    const save = (fields: Record<string, unknown>) => call(u, "POST", "/v1/meals", { save_key: crypto.randomUUID(), eaten: exact(day, "12:00"), ...fields }, now);
+    const ok = await save({ dish_text: "Lentil curry", catalogue_key: "fdc-2707431", dish_entry_text: "lentil cur" });
+    expect(ok.status, JSON.stringify(ok.body)).toBe(201);
+    expect(sql(`select dish_catalogue_key || ' ' || dish_catalogue_version || ' ' || dish_entry_text from meals where id = '${ok.body.meal.id}'`)).toBe(`fdc-2707431 ${FDC} lentil cur`);
+    // A name never fills in anything else: no ingredient or food-group row comes from it.
+    expect(sql(`select count(*) from meal_ingredients where meal_id = '${ok.body.meal.id}'`)).toBe("0");
+    const item = await save({ dish_text: "Lunch", items: [{ name: "Bread, naan", catalogue_key: "fdc-2707613" }, { name: "My own pickle" }] });
+    expect(item.status, JSON.stringify(item.body)).toBe(201);
+    expect(sql(`select string_agg(coalesce(catalogue_key, '-') || ' ' || coalesce(catalogue_version, '-'), '; ' order by position) from meal_items where meal_id = '${item.body.meal.id}'`)).toBe(`fdc-2707613 ${FDC}; - -`);
+    // A key that does not match the text, or does not exist, is refused; a custom name needs no key.
+    expect((await save({ dish_text: "Lentil curry with extra rice", catalogue_key: "fdc-2707431" })).status).toBe(422);
+    expect((await save({ dish_text: "Lentil curry", catalogue_key: "fdc-1" })).status).toBe(422);
+    expect((await save({ dish_text: "Lunch", items: [{ name: "Naan", catalogue_key: "fdc-2707613" }] })).status).toBe(422);
+    expect((await save({ dish_text: "Grandma's dal" })).status).toBe(201);
+  });
+});

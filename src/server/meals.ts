@@ -206,7 +206,8 @@ export const mealItemsInput = z.array(mealItemInput).min(1).max(MAX_ITEMS);
 export type MealItemInput = z.infer<typeof mealItemInput>;
 
 /** Rows for meal_items and the ingredient rows of each item, all new. */
-export function mealItemRows(mealId: string, items: MealItemInput[], catalogue: (key: string) => { key: string; name: string } | undefined, version: string) {
+/** `catalogue` finds a chosen name in Bloat Buddy's dish list or the FoodData Central list, with the version to store. */
+export function mealItemRows(mealId: string, items: MealItemInput[], catalogue: (key: string) => { key: string; name: string; version: string } | undefined) {
   const itemRows: Array<Record<string, unknown>> = [];
   const ingredientRows: Array<Record<string, unknown>> = [];
   items.forEach((item, index) => {
@@ -215,7 +216,7 @@ export function mealItemRows(mealId: string, items: MealItemInput[], catalogue: 
     if (item.catalogue_key && (!match || match.name !== item.name)) throw new ApiError(422, "VALIDATION", "A chosen catalogue dish no longer matches its item.");
     itemRows.push({
       id, meal_id: mealId, position: index + 1, name: item.name, portion: item.portion ?? null, preparation: item.preparation ?? [],
-      catalogue_key: match?.key ?? null, catalogue_version: match ? version : null,
+      catalogue_key: match?.key ?? null, catalogue_version: match?.version ?? null,
     });
     for (const row of manualIngredientRows(mealId, item.manual_ingredients ?? [])) ingredientRows.push({ ...row, item_id: id });
   });

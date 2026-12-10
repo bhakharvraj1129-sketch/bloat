@@ -3,7 +3,7 @@ import { ApiError, route } from "@/server/http";
 import { loadUser, resolveTime } from "@/server/userdata";
 import { ifMatch } from "@/server/schemas";
 import { getMeal, mealItemRows, mealItemsInput, mealTimeInput, manualIngredients, manualIngredientRows, staleReportOps } from "@/server/meals";
-import { catalogueDish, DISH_CATALOGUE_VERSION } from "@/lib/dish-catalogue";
+import { catalogueEntry } from "@/server/food-names";
 import { DbError, type Op } from "@/server/db";
 
 const body = z.strictObject({
@@ -54,7 +54,7 @@ export const PATCH = route({ body, mutation: true, feature: "edit_delete" }, asy
     if (itemAnswers && wholeMeal > 0) throw new ApiError(422, "INGREDIENTS_CONFLICT", "Record ingredients either for the whole meal or for each item.");
     if (b.items !== undefined) {
       for (const old of oldItems ?? []) ingredients.push({ op: "delete", table: "meal_items", match: { id: old.id, meal_id: m.id }, require: true });
-      const next = mealItemRows(m.id, b.items ?? [], catalogueDish, DISH_CATALOGUE_VERSION);
+      const next = mealItemRows(m.id, b.items ?? [], catalogueEntry);
       for (const row of next.itemRows) ingredients.push({ op: "insert", table: "meal_items", row });
       for (const row of next.ingredientRows) ingredients.push({ op: "insert", table: "meal_ingredients", row });
       if (next.ingredientRows.length) set.ai_check_status = "manual";

@@ -95,6 +95,9 @@ test("Water: an amount saves from Add activity, shows on the day page, and can b
   await section.getByRole("button", { name: "Delete water 0.75 l" }).click();
   const confirm = page.getByRole("dialog", { name: "Delete this?" });
   await confirm.getByRole("button", { name: "Delete", exact: true }).click();
+  // The sheet closes only once the server confirms the delete. While it is open the page behind it is
+  // hidden from assistive technology, so wait for it to close before checking the page and the server.
+  await expect(confirm).toHaveCount(0);
   await expect(page.getByRole("region", { name: "Water" })).toHaveCount(0);
   expect((await api("GET", `/v1/water?date=${today}`)).body.water).toEqual([]);
 });
@@ -162,6 +165,36 @@ test("Add meal suggests a dish name from a Hinglish spelling or a typo, and save
   await expect(page.getByText("Dal chawal")).toBeVisible();
   const day = (await api("GET", `/v1/days/${today}`)).body;
   expect(JSON.stringify(day)).toContain("Dal chawal");
+});
+
+test("D56: Add meal offers FoodData Central names after the dish names, says where they come from, and saves the chosen name with its source", async ({ context }) => {
+  const { page, api, today } = await account(context, false);
+  await page.goto("/today");
+  await chooseLog(page, "Meal");
+  const meal = page.getByRole("dialog", { name: "Add meal" });
+  const name = meal.getByLabel("What did you have?");
+  const more = meal.getByLabel("More food names");
+  await name.fill("lentil cur");
+  await expect(more.getByRole("checkbox", { name: "Lentil curry", exact: true })).toBeVisible();
+  await expect(more.getByRole("checkbox", { name: "Lentil curry with rice" })).toBeVisible();
+  await expect(meal.getByText("Food names from USDA FoodData Central, public domain (CC0 1.0).")).toBeVisible();
+  // Bloat Buddy's own dish names come first; the same name is never offered twice.
+  await name.fill("pancake");
+  await expect(meal.getByLabel("Dish name suggestions").getByRole("checkbox", { name: "Pancakes", exact: true })).toBeVisible();
+  await expect(more.getByRole("checkbox", { name: "Pancakes", exact: true })).toHaveCount(0);
+  await expect(more.getByRole("checkbox", { name: "Pancakes, plain" })).toBeVisible();
+  await name.fill("lentil cur");
+  await more.getByRole("checkbox", { name: "Lentil curry", exact: true }).click();
+  await expect(name).toHaveValue("Lentil curry");
+  await expect(meal.getByLabel("More food names")).toHaveCount(0);
+  await meal.getByRole("button", { name: "Save meal" }).click();
+  await expect(meal).toHaveCount(0);
+  await expect(page.getByText("Lentil curry")).toBeVisible();
+  const day = (await api("GET", `/v1/days/${today}`)).body;
+  const saved = day.meals.find((m: { dish_text: string }) => m.dish_text === "Lentil curry");
+  expect(saved, JSON.stringify(day.meals)).toBeTruthy();
+  // A name fills in nothing else: food groups stay unknown until the person records ingredients.
+  expect(JSON.stringify(saved)).not.toMatch(/"answer":"(had|didnt_have)"/);
 });
 
 test("Add meal: separate items with their own portion and preparation save, show on the day page and can be edited", async ({ context }) => {
