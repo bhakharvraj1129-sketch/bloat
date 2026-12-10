@@ -1,6 +1,6 @@
 # Privacy notice: working draft (brief item 6.6)
 
-**DRAFT for the owner and a privacy lawyer. Not reviewed by a lawyer. Not for publication.** It
+**DRAFT for the owner and a privacy lawyer. Not reviewed by a lawyer. Not for publication.** Updated 10 Dec 2026 (sleep instead of mood and energy, water, food-name list, Resend); see `legal-review-checklist.md` for what the lawyer must add for India. It
 replaces nothing yet: the app's `/privacy` page stays the honest preview stub until you approve a
 final text (decision D12). Every **[owner]** item needs a real business detail; none was invented.
 Facts about the app come from `data-flow-inventory.md` in this folder.
@@ -27,13 +27,16 @@ treat anything.
 - **Account:** your email address, a password (stored only as a secure hash by our sign-in
   provider), your country, state or province, time zone and settings.
 - **What you choose to record:** bloating (when, how strong, other symptoms, warning signs you tick),
-  meals and what was in them, meal photos if you take them, habits, exercise, sleep, mood and energy
-  if you use the daily check, bowel movements, periods if period tracking is shown, medicines and
+  meals and what was in them, meal photos if you take them, water, habits, exercise, how long and
+  how well you slept if you record it, bowel movements, periods if period tracking is shown, medicines and
   supplements, health background and notes, reports you make and links you share.
 - **Answers that change what you see:** for example an age range, and whether to show period
   tracking. Each is optional.
 - **How the app is used:** counts of which features are used. These never include health values,
   food, symptoms or anything you type.
+
+When you type a food name, the suggestions come from a list of food names kept on our own server
+(from USDA FoodData Central). What you type is not sent to anyone else.
 
 We don't collect your location from your phone, your contacts or anything from other apps.
 
@@ -55,7 +58,8 @@ We don't collect your location from your phone, your contacts or anything from o
 - **Anthropic** reads the dish text or photo for the ingredient check, only if you agree to it. It
   does not receive your name or email. **[owner: confirm the provider's data-use terms before
   switching it on]**
-- **[owner: email provider, once chosen (D45)]** sends sign-in emails.
+- **Resend** sends sign-in and password emails, once set up (D45). It receives your email address
+  and the email itself, never your diary. **[owner: region and data processing terms]**
 - **[owner: payment provider, once chosen (D19)]** handles payments. We never see your card number.
 
 We don't sell your data, show ads or use advertising trackers.
