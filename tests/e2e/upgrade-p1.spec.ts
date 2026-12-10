@@ -69,6 +69,36 @@ test("Sleep quality alone saves, and a blank duration stays unknown", async ({ c
   expect((await api("GET", `/v1/days/${today}/sleep`)).body.sleep).toMatchObject({ minutes: null, quality: "not_sure" });
 });
 
+test("Water: an amount saves from Add activity, shows on the day page, and can be edited and deleted", async ({ context }) => {
+  const { page, api, today } = await account(context, false);
+  await page.goto("/today");
+  await chooseLog(page, "Activity");
+  const sheet = page.getByRole("dialog", { name: "Add activity" });
+  const amount = sheet.getByLabel("Amount");
+  await amount.fill("9000");
+  await expect(sheet.getByRole("button", { name: "Save", exact: true })).toBeDisabled();
+  await amount.fill("500");
+  await sheet.getByRole("button", { name: "Save", exact: true }).click();
+  await expect(sheet).toBeHidden();
+  expect((await api("GET", `/v1/water?date=${today}`)).body.water).toEqual([expect.objectContaining({ amount_ml: 500, entered_unit: "ml" })]);
+
+  await page.goto(`/day/${today}`);
+  const section = page.getByRole("region", { name: "Water" });
+  await expect(section.getByText("500 ml")).toBeVisible();
+  await section.getByRole("button", { name: "Edit water 500 ml" }).click();
+  const edit = page.getByRole("dialog", { name: "Edit water" });
+  await edit.getByRole("radiogroup", { name: "Unit" }).getByRole("radio", { name: "Litres" }).click();
+  await edit.getByLabel("Amount").fill("0.75");
+  await edit.getByRole("button", { name: "Save changes" }).click();
+  await expect(edit).toBeHidden();
+  await expect(section.getByText("0.75 l")).toBeVisible();
+  await section.getByRole("button", { name: "Delete water 0.75 l" }).click();
+  const confirm = page.getByRole("dialog", { name: "Delete this?" });
+  await confirm.getByRole("button", { name: "Delete", exact: true }).click();
+  await expect(page.getByRole("region", { name: "Water" })).toHaveCount(0);
+  expect((await api("GET", `/v1/water?date=${today}`)).body.water).toEqual([]);
+});
+
 test("You: period tracking is a choice for anyone not answering Man, and is never offered to Man", async ({ context, browser }) => {
   const { page } = await account(context, false, "another_identity");
   await page.goto("/me/profile");

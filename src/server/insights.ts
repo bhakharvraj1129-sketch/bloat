@@ -26,7 +26,7 @@ export async function loadBundle(db: Db, userId: string, u: UserCtx, now: number
   const firstTracked = [...loaded.summaries.filter((s) => s.status !== "UNKNOWN").map((s) => s.date), ...mealDates].filter((d) => d >= windowStart).sort()[0];
   const firstDay = firstTracked ?? windowStart;
   const view = { data: loaded.data, summaries: loaded.summaries.filter((s) => s.date >= firstDay) };
-  const [answers, extras, fol, sus, sym, focusRows, impacts] = await Promise.all([
+  const [answers, loadedExtras, fol, sus, sym, focusRows, impacts] = await Promise.all([
     existing?.answers ?? loadAnswers(db, userId), loadExtras(db, userId),
     existing ? { data: existing.followed.map((activity_id) => ({ activity_id })) } : db.from("followed_activities").select("activity_id,position").eq("user_id", userId).order("position"),
     db.from("episode_suspicions").select("kind,meal_id,activity_id").eq("user_id", userId),
@@ -34,6 +34,8 @@ export async function loadBundle(db: Db, userId: string, u: UserCtx, now: number
     db.from("focus_state").select("*").eq("user_id", userId),
     db.from("weekly_impacts").select("week_start,answer").eq("user_id", userId).order("week_start", { ascending: false }).limit(1),
   ]);
+  // With period tracking hidden (D52), earlier period records are kept but never shaded, counted or compared.
+  const extras = periodsAvailable(answers) ? loadedExtras : { ...loadedExtras, cycle: [] };
   const followed = (fol.data ?? []).map((f) => f.activity_id as string);
   const ingredientsByMeal = new Map<string, Ingredient[]>();
   for (const i of view.data.ingredients) ingredientsByMeal.set(i.meal_id, [...(ingredientsByMeal.get(i.meal_id) ?? []), i]);

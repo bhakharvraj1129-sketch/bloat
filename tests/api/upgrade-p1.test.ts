@@ -149,6 +149,20 @@ describe("period tracking is a choice, never offered with the answer Man (PROFIL
     expect((await state(u)).periods_available).toBe(false);
   });
 
+  it("hidden period tracking also hides earlier period records from History shading and Your journey, without deleting them", async () => {
+    const u = await proUser("US", { answers: [gender("woman")] });
+    expect((await start(u, "2026-11-03")).status).toBe(201);
+    const kinds = async () => ((await call(u, "GET", "/v1/history?from=2026-10-20&to=2026-11-10", undefined, { now })).body.pro.context as Array<{ kind: string }>).map((c) => c.kind);
+    expect(await kinds()).toContain("Period");
+    await call(u, "PATCH", "/v1/me/profile", { answers: { "PROFILE-PERIODS": "no" } });
+    expect(await kinds()).not.toContain("Period");
+    const journey = (await call(u, "GET", "/v1/journey", undefined, { now })).body;
+    expect(journey.records.cycle).toEqual({ state: "off" });
+    expect(JSON.stringify(journey.monthly.context)).not.toContain("Period");
+    const { data } = await asUser(u).from("cycle_events").select("id");
+    expect(data).toHaveLength(1);
+  });
+
   it("a new doctor report leaves the period count out when period tracking is hidden", async () => {
     const u = await proUser("US", { answers: [gender("man"), { question_id: "ON-10", value: ["cycle_context"], answered_at }] });
     for (let i = 0; i < 3; i++) await logDay(u, addDays("2026-11-01", i), { score: 3, episode: { start: "09:00", end: "10:00", strength: 3 } });
@@ -181,6 +195,31 @@ describe("relief actions (v4.6): slow breathing, stretching, drinking water, and
     const kinds = patterns.body.groups.map((g: { kind: string }) => g.kind);
     expect(kinds).toContain("breathing");
     expect(kinds).not.toContain("medicine");
+  });
+});
+
+describe("relief summary figures (v4.6; brief of 10 Dec 2026, section 9): descriptive, 3 records each", () => {
+  it("works out the strength change from the last reading before each action, the time to follow-up and the length", async () => {
+    const u = await onboarded();
+    const days = ["2026-11-24", "2026-11-25", "2026-11-26"];
+    const when = at("2026-11-27", "12:00", NY);
+    const run = async (day: string, start: number, rating: number | null) => {
+      const ep = await call(u, "POST", "/v1/episodes", { strength: start, started: exact(day, "09:00") }, { now: when });
+      expect(ep.status, JSON.stringify(ep.body)).toBe(201);
+      const path = `/v1/episodes/${ep.body.episode.id}/actions`;
+      const a = await call(u, "POST", path, { type: "action", kind: "walk", at: exact(day, "09:30"), duration_minutes: 20 }, { now: when });
+      expect(a.status, JSON.stringify(a.body)).toBe(201);
+      const f = await call(u, "POST", path, { type: "followup", action_id: a.body.id, feeling: "better", rating, at: exact(day, "10:30") }, { now: when });
+      expect(f.status, JSON.stringify(f.body)).toBe(201);
+      expect((await call(u, "POST", `/v1/episodes/${ep.body.episode.id}/end`, { ended: exact(day, "11:00") }, { now: when })).status).toBe(200);
+    };
+    await run(days[0]!, 6, 4);
+    await run(days[1]!, 5, 4);
+    const walk = async () => (await call(u, "GET", "/v1/insights/action-outcomes", undefined, { now: when })).body.groups.find((g: { kind: string }) => g.kind === "walk");
+    // Two pairs: not enough for a figure, so it stays unknown (null), never 0.
+    expect(await walk()).toMatchObject({ strength_pairs: 2, median_strength_change: null, median_minutes_to_followup: null });
+    await run(days[2]!, 7, null);
+    expect(await walk()).toMatchObject({ records: 3, better: 3, strength_pairs: 2, median_strength_change: null, timed_followups: 3, median_minutes_to_followup: 60, with_duration: 3, median_duration_minutes: 20 });
   });
 });
 

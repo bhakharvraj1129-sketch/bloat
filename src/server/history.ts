@@ -1,4 +1,5 @@
 import "server-only";
+import { periodsAvailable } from "./periods";
 import type { Ctx } from "./http";
 import type { UserCtx } from "./userdata";
 import type { DaysView } from "./days";
@@ -13,7 +14,9 @@ export async function historyExtras(ctx: Ctx<unknown>, u: UserCtx, all: DaysView
   const done = all.summaries.filter((s) => s.date < u.today);
   const confirmed = done.filter((s) => s.status === "CONFIRMED").length;
   const usual = usualScore(done);
-  const [answers, extras] = await Promise.all([loadAnswers(ctx.db, ctx.userId), loadExtras(ctx.db, ctx.userId)]);
+  const [answers, loadedExtras] = await Promise.all([loadAnswers(ctx.db, ctx.userId), loadExtras(ctx.db, ctx.userId)]);
+  // With period tracking hidden (D52), earlier period records are kept but never shaded or used.
+  const extras = periodsAvailable(answers) ? loadedExtras : { ...loadedExtras, cycle: [] };
   const on10 = (answers["ON-10"] as string[] | undefined) ?? [];
   const baseline: Record<string, "above" | "around" | "below"> = {};
   for (const s of done) {

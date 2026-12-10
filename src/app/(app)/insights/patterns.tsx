@@ -217,7 +217,14 @@ function ActionScene() {
         label: FEELINGS[key], value: null, count: colorsOrder[index] ?? 0, sources: selected.sources.filter(source => source.feeling === key),
       })) : [], pending: selected?.missing,
       empty: selected && selected.answered >= 3 ? undefined : "Add follow-ups to at least three recorded actions and choose how you felt.",
-      notes: selected ? [`${selected.overlap} outcomes overlap with other actions.`, "The latest follow-up counts once per action. Pending outcomes are outside the total.",
+      notes: selected ? [
+        ...(selected.kind === "none" ? ["Times you recorded that you tried nothing, and how bloating felt at the follow-up. Bloating can change without any action."] : []),
+        `${selected.overlap} outcomes overlap with other actions.`, "The latest follow-up counts once per action. Pending outcomes are outside the total.",
+        selected.median_strength_change !== null
+          ? `Strength at the follow-up compared with the last reading before the action: typical change ${selected.median_strength_change > 0 ? "+" : ""}${selected.median_strength_change} (${selected.strength_pairs} actions with both).`
+          : `Strength change before and after: needs 3 actions with a reading before and a strength at the follow-up (${selected.strength_pairs} so far).`,
+        ...(selected.median_minutes_to_followup !== null ? [`Typical time to the follow-up: ${selected.median_minutes_to_followup} minutes (${selected.timed_followups} actions).`] : []),
+        ...(selected.median_duration_minutes !== null ? [`Typical length you recorded: ${selected.median_duration_minutes} minutes (${selected.with_duration} actions).`] : []),
         "These outcomes describe what you reported afterward. They do not show that an action caused a change."] : [],
     }} />
   </>;

@@ -1,4 +1,4 @@
-import { actionSummary, eligibleFollowups, type ActionFollowup, type EpisodeAction } from "@/lib/domain/action-outcomes";
+import { actionSummary, eligibleFollowups, type ActionFollowup, type EpisodeAction, type StrengthSample } from "@/lib/domain/action-outcomes";
 import { addDays, analysisDate, dayStartUtc, zoneForDate } from "@/lib/time";
 import { ApiError, ok, route } from "@/server/http";
 import { loadUser } from "@/server/userdata";
@@ -24,7 +24,12 @@ export const GET = route({}, async (ctx) => {
       (!action.episodes.ended_at || at - tolerance <= Date.parse(action.episodes.ended_at));
   });
   const followups = replies.data as ActionFollowup[];
-  const groups = actionSummary(records, followups).filter(group => group.kind !== "none").map(group => ({
+  // Strength readings of the episodes these actions belong to: the reading before each action.
+  const episodeIds = [...new Set(records.map((row) => row.episode_id))];
+  const samples = episodeIds.length ? await ctx.db.from("strength_samples").select("episode_id,strength,observed_at").eq("user_id", ctx.userId).in("episode_id", episodeIds) : { data: [], error: null };
+  if (samples.error) throw new ApiError(503, "UNAVAILABLE", "Couldn’t load action outcomes. Try again.");
+  // "Nothing tried" stays in: how bloating changed when no action was recorded.
+  const groups = actionSummary(records, followups, (samples.data ?? []) as StrengthSample[]).map(group => ({
     ...group,
     sources: records.filter(row => row.kind === group.kind).flatMap(row => {
       const followup = eligibleFollowups(row, followups)[0];

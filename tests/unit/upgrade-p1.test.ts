@@ -43,6 +43,32 @@ describe("relief actions", () => {
     const kinds = actionSummary(actions, followups).map((g) => g.kind);
     expect(kinds).toEqual(["breathing"]);
   });
+
+  const base = { zone: "UTC", offset_min: 0, precision: "exact" as const, revision: 1, note: null };
+  const walk = (n: number, extra: Partial<{ precision: "exact" | "approximate"; duration_minutes: number | null }> = {}) =>
+    ({ ...base, id: `a${n}`, episode_id: `e${n}`, kind: "walk" as const, tried_at: `2026-11-0${n}T10:00:00Z`, duration_minutes: 20, ...extra });
+  const reply = (n: number, minutes: number, rating: number | null, feeling: "better" | "same" | "worse" | "not_sure" = "better") =>
+    ({ ...base, id: `f${n}`, episode_id: `e${n}`, action_id: `a${n}`, checked_at: new Date(Date.parse(`2026-11-0${n}T10:00:00Z`) + minutes * 60_000).toISOString(), feeling, rating });
+  const reading = (n: number, strength: number, at = "09:50") => ({ episode_id: `e${n}`, strength, observed_at: `2026-11-0${n}T${at}:00Z` });
+
+  it("works out strength change, time to follow-up and length only with 3 records each, never filling a gap with 0", async () => {
+    const { actionSummary } = await import("@/lib/domain/action-outcomes");
+    const actions = [walk(1), walk(2), walk(3, { duration_minutes: null })];
+    const followups = [reply(1, 60, 4), reply(2, 30, 5, "same"), reply(3, 90, 3)];
+    const two = actionSummary(actions, followups, [reading(1, 6), reading(2, 5)])[0]!;
+    expect(two).toMatchObject({ strength_pairs: 2, median_strength_change: null, timed_followups: 3, median_minutes_to_followup: 60, with_duration: 2, median_duration_minutes: null });
+    const three = actionSummary(actions, followups, [reading(1, 6), reading(2, 5), reading(3, 7), reading(3, 9, "10:30")])[0]!;
+    // The reading after the action (10:30) is never the starting strength.
+    expect(three).toMatchObject({ strength_pairs: 3, median_strength_change: -2 });
+  });
+
+  it("gives no starting strength to an action with an approximate time, and keeps Nothing tried", async () => {
+    const { actionSummary, startingStrength } = await import("@/lib/domain/action-outcomes");
+    expect(startingStrength(walk(1, { precision: "approximate" }), [reading(1, 6)])).toBeNull();
+    const none = { ...walk(4), kind: "none" as const };
+    const summary = actionSummary([none], [reply(4, 45, 2)], [reading(4, 5)]);
+    expect(summary.map((g) => [g.kind, g.better, g.strength_pairs])).toEqual([["none", 1, 1]]);
+  });
 });
 
 describe("reminders", () => {
