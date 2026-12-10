@@ -52,7 +52,7 @@ Each switch is empty by default in the code; removing it gives back the app as i
 | Kiwifruit card and kiwifruit experiment | Unpublished; experiment refused for everyone | Dose and duration differ from the BDA 2025 guideline (D5) |
 | Experiments (habit and swap) | Off (`experiments_habit`, `experiments_swap`), your decision of 27 Nov | Plan text with sources; no clinician review recorded |
 
-Available and fixed: the help page and the warning-sign and doctor-line sentences, adapted from the NHS bloating page and labelled "Adapted from NHS, Bloating" (approved by you on 18 Nov). They are safety information and stay on.
+Available and fixed: the help page and the warning-sign and doctor-line sentences, adapted from the NHS bloating page and labelled "Adapted from NHS, Bloating" (approved by you on 18 Nov). **Changes waiting for publishing (owner, 10 Dec 2026, D47 and the NHS terms review):** the per-sign urgency sentences and the doctor line are removed; every warning-sign and symptom choice shows one fixed safety note with the local emergency line, History shows a plain count of days with bloating, and the help page carries the Open Government Licence attribution instead of the NHS label. Until the next publish the preview still shows the earlier version. They are safety information and stay on.
 
 ## 5. Privacy, deletion and sharing
 

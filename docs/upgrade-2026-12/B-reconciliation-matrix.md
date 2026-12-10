@@ -1,13 +1,13 @@
 # B. Feature reconciliation matrix
 
-Revised 10 Dec 2026 for the continuation brief. The statuses are the brief's own (section 17):
+Revised 10 Dec 2026 for the continuation brief, and again for the third brief of 10 Dec 2026 (final decisions). The statuses are the brief's own (section 17):
 
 - **Implemented and verified**: built, and automated tests for it passed on the final commit (`TEST_RESULTS.md`). Locally, in Chromium on an emulated phone, against the local database. Never real phones, Safari, screen readers or real AI unless a row says so.
 - **Implemented but not independently verified**: built and tested only by the tests written with it, or checked by hand only.
 - **Implemented but disabled**: built and tested, switched off on the preview.
 - **Partially implemented**, **Blocked by external approval**, **Deferred**, **Excluded**, **Missing**, **Not checked**: as named.
 
-"Preview" says whether testers can use it on `bloat-preview.vercel.app` today. The preview serves `0c1e378`; everything marked "local" needs migration `20261209120000` on `bloat-test` (D48) and then a publish, each with the owner's separate yes.
+"Preview" says whether testers can use it on `bloat-preview.vercel.app` today. The preview serves `0c1e378`. Migrations `20261130120000` and `20261209120000` are on `bloat-test` since 10 Dec 2026 (owner's yes to D44 and D48; hosted versions `20261210125500` and `20261210125624`), so everything marked "local" now needs only a publish, with the owner's separate yes.
 
 Test names: `api/x` is `tests/api/x.test.ts`, `unit/x` is `tests/unit/x.test.ts`, `e2e/x` is `tests/e2e/x.spec.ts`.
 
@@ -16,7 +16,9 @@ Test names: `api/x` is `tests/api/x.test.ts`, `unit/x` is `tests/unit/x.test.ts`
 | Feature | Status | Preview | Code | Tests (final commit) | Notes |
 |---|---|---|---|---|---|
 | Bloating episodes, strength readings, end, still happening | Implemented and verified | yes | `src/server/episodes.ts`, `/v1/episodes*` | `api/slice-a-episodes`, `e2e/today`, `e2e/core` | unchanged |
-| Warning signs and the NHS-adapted sentence | Implemented and verified (routing: Blocked by external approval) | yes | `warningAdvice` in `episodes.ts` | `api/slice-a-episodes`, `unit/rules` | D47: routing review is a launch requirement; wording unchanged |
+| Warning signs recorded; one fixed safety note with the local emergency line, the same for every choice (no urgency levels) | Tested locally | preview still shows the earlier per-sign sentences until a publish | `safetyNote`, `SAFETY_REFERENCE` in `src/lib/wording.ts`; `/v1/episodes`, `/warning-signs`, `/symptoms` | `api/medical-boundary`, `api/slice-a-episodes`, `unit/rules` | D47 decided (`d107c6b`); regulatory review: Blocked by external approval |
+| Records note in place of the doctor line (count of days with bloating in the last 30 and one general sentence; no threshold, age or ovaries rule) | Tested locally | earlier doctor line until a publish | `src/lib/domain/records-note.ts` | `api/medical-boundary`, `unit/rules` | D47; retired line removed from stored reports on every read path |
+| Help page attribution: Open Government Licence v3.0, licence linked, no NHS name | Tested locally | earlier NHS label until a publish | `helpPage` in `src/lib/wording.ts` | `unit/rules`, `e2e/core` | `d148fc9`, `help-page-provenance.md` |
 | Bowel movement, new scale BW-05 (Hard, Usual for me, Soft, Loose, Watery, Not sure, Skip), BW-06 rush, BW-07 "relief from bloating afterward"; straining and completeness kept | Implemented and verified | local | `/v1/bowel*`, `bowel_movements.scale_version`, `consistency`, `urgency`, `relief_after` | `api/upgrade-p0` (4 tests on the scale) | D49 categories approved; earlier records keep scale 1, never converted |
 | Bowel coverage in the day review (BW-08) | Implemented and verified | local | `/v1/days/{date}/review` (`bowel_coverage`); `bowelCoverage` in `factor-patterns.ts` | `api/upgrade-p0` (4 tests on coverage), `unit/factor-patterns` | replaces BW-01 for new reviews; BW-01 answers stay readable |
 | Sleep: SL-01 hours and minutes, SL-02 Poor / Fair / Good / Not sure | Implemented and verified | local | `/v1/days/{date}/sleep`, `sleep_records`, `src/lib/domain/sleep.ts`, Add activity | `api/upgrade-p1` (7 sleep tests), `e2e/upgrade-p1` (2), `api/failed-reads` | Free (D51); ACT-11 stays separate |
@@ -42,7 +44,8 @@ Test names: `api/x` is `tests/api/x.test.ts`, `unit/x` is `tests/unit/x.test.ts`
 | Recent items | Implemented but not independently verified | local | `recents()` in `src/server/today.ts`; "Recent items" chips | `e2e/upgrade-p1` (items test uses the sheet; the chips are not clicked) | last 30 days, up to 8 |
 | Recent and saved dishes, recipe versions | Implemented and verified | yes | `/v1/dishes*`, `saved_dish_versions` | `api/food-cycle-v5` | unchanged (6d) |
 | Dish-name suggestions (30 names, Hinglish, typos) | Implemented and verified | local | `src/lib/dish-catalogue.ts` | `unit/upgrade-p1` (5), `api/upgrade-p1` (1), `e2e/upgrade-p1` (1) | licence: written for the app |
-| Comprehensive food-name catalogue | Blocked by external approval | no | — | — | ICMR-NIN and Open Food Facts need licensing permission; FoodData Central needs the owner's choice (D56). `food-catalogue.md` |
+| FoodData Central names (5,212, CC0, names only, with attribution and dataset versions) | Tested locally | local | `content/food-names/fdc-names.json`, `src/server/food-names.ts`, `POST /v1/food-suggestions/names` | `unit/food-names`, `api/upgrade-p1`, `e2e/upgrade-p1` | D56 yes (`5c08344`); provenance in `food-catalogue.md` |
+| Indian food-name sources (ICMR-NIN, Open Food Facts) | Blocked by external approval | no | — | — | licensing permission needed; no claim of complete Indian coverage |
 | Portion, pace, where eaten (whole meal) | Implemented and verified | yes | `meals.portion`, `pace`, `origin` | `api/slice-a-meals` | unchanged |
 | By-hand food groups (D30) | Implemented and verified | yes | `PUT /v1/meals/{id}/food-groups` | `api/food-groups`, `api/upgrade-p1` (refused with item answers) | |
 | Photo meal and AI checks | Implemented but disabled | no | `/v1/meals/photo` | `api/slice-c-meal-ai` (mock) | real AI blocked (D46) |
@@ -63,10 +66,10 @@ Test names: `api/x` is `tests/api/x.test.ts`, `unit/x` is `tests/unit/x.test.ts`
 | What helped: counts per action, Nothing tried | Implemented and verified | local (new kinds) | `src/lib/domain/action-outcomes.ts` | `unit/action-outcomes`, `api/upgrade-p1` | medicine never summarised |
 | Relief figures: strength change, time to follow-up, length (3 each) | Implemented and verified | local | `actionSummary` and `startingStrength` in `action-outcomes.ts` | `unit/upgrade-p1` (2), `api/upgrade-p1` (1) | medians only, no verdict |
 | Bowel comparisons with coverage | Implemented but disabled | no | `factor-patterns.ts`, `/v1/insights/factors` | `unit/factor-patterns`, `api/factor-patterns` (switched-on server) | D54 keeps it off |
-| Sleep comparisons with a personal baseline | Implemented but disabled | no | `SLEEP_BASELINE` in `factor-patterns.ts` | `unit/factor-patterns` | baseline numbers wait for D55 |
+| Sleep comparisons with a personal baseline | Implemented but disabled | no | `SLEEP_BASELINE` in `factor-patterns.ts` | `unit/factor-patterns` | baseline numbers accepted as project-defined for exploratory testing (D55, 10 Dec 2026), without look-ahead (`5683537`); off on the preview (D54); statistical review before public use |
 | Mood and energy comparisons | Excluded | no | removed | `api/factor-patterns` (switched-on output has neither word) | D51 |
 | Water, stress, activity comparisons beyond the habit taps | Missing | no | — | — | water not compared without a documented comparison (brief 7); stress and activity are compared as habit taps |
-| Preparation comparison | Blocked by external approval | no | — | — | D57 |
+| Preparation comparison | Excluded | no | — | — | D57: the owner said no (10 Dec 2026); preparation is recorded only |
 | Portion comparison (small, medium, large apart) | Missing | no | — | — | needs the owner's approval of groups and minimums; D section 4 |
 | Eating frequency, repeated exposure, recipe-version comparison, symptom-free food occasions | Missing | no | — | — | each needs a documented method first (D section 4) |
 | Previous-evening meal window | Implemented and verified | yes | `insights.ts` | `unit/insights` | |

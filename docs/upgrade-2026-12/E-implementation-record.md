@@ -117,7 +117,7 @@ Same branch. The preview still serves `0c1e378`, the main addresses still serve 
 | Added | Sleep (SL-01, SL-02, Free); bowel coverage (BW-08); water amounts; reminders for period records, medicine records and relief follow-ups; relief figures (strength change, time to follow-up, length) and "Nothing tried"; several items per meal with portion, preparation (ML-13) and per-item answers; recent items; sleep comparisons with a personal baseline (behind the switch) |
 | Modified | Bowel absence needs complete coverage and known answers; conflicts listed and left out; Your cycle compares 5 days before, during and 5 days after, with no "other days" group; period visibility per D52 on every page, route, chart and report; exposure needs every item's Didn't have; reminders Free |
 | Removed | Daily check, mood, energy (never on `bloat-test`); the "A smaller next meal" action (never on `bloat-test`) |
-| Not built | Next-period estimate (deferred); a comprehensive food catalogue (licensing, D56); preparation, portion, frequency, repeat and recipe-version comparisons (need documented methods and approval) |
+| Not built | Next-period estimate (deferred); a comprehensive food catalogue (licensing, D56; part 3 adds FoodData Central names only); preparation, portion, frequency, repeat and recipe-version comparisons (need documented methods and approval) |
 
 ### 2.4 Migration
 
@@ -133,8 +133,82 @@ Details: TEST_RESULTS.md, first section; F section 5.
 
 ### 2.6 Known limitations
 
-- Comparisons for bowel and sleep stay behind the switch (D54); the sleep baseline numbers wait for D55.
-- The food-name list is still the 30 names written for the app (D56).
+- Comparisons for bowel and sleep stay behind the switch (D54); the sleep baseline numbers wait for D55 (accepted for exploratory testing on 10 Dec 2026, part 3).
+- The food-name list is still the 30 names written for the app (D56; part 3 adds 5,212 FoodData Central names).
 - Reminders show only inside the app; no push or email.
 - "Recent items" chips are shown in a browser test but not clicked by one.
 - Everything was checked in Chromium on emulated phone screens only.
+
+
+## Part 3: final decisions and release preparation (owner's third brief of 10 Dec 2026)
+
+Same branch. Feature freeze: only the decided corrections were built. The preview still serves `0c1e378`, the main
+addresses still serve `83fe4da`. `bloat-test` changed once, with the owner's yes (3.1); nothing was published.
+
+### 3.1 Commits
+
+| Commit | What |
+|---|---|
+| `876275c` | D44 and D48 applied to `bloat-test` (hosted versions `20261210125500` and `20261210125624`) and recorded in the ledger; new local migration `20261210140000` removes client write grants on seven tables (D59, not on `bloat-test`); `privacy.test.ts` checks grants |
+| `d107c6b` | D47: no urgency levels in the app or the API; one fixed safety note; records note in place of the doctor line; retired line removed from stored reports on every read path; `tests/api/medical-boundary.test.ts` |
+| `d148fc9` | Help page: Open Government Licence attribution, licence linked, no NHS name; `help-page-provenance.md` |
+| `5683537` | D55 sleep baseline without look-ahead; D58 contributing periods shown; D49 wording locked; swap safety check without its own doctor recommendation; Bloat Score described as self-reported; claims sweep |
+| `5c08344` | D56: 5,212 FoodData Central names, server-side search, provenance; recent-food rule moved to its own module |
+| `fc14e41` | D45 and D46 setup steps, D50 legal review checklist, data-flow inventory, privacy draft and evidence register (notes only) |
+| this round's last commit | Preview workflow: a fourth server with password recovery on (local mail capture), not skippable; documents |
+
+### 3.2 Files changed (source, `a88b12a` to the head)
+
+- **New API route:** `v1/food-suggestions/names`. **Changed:** `episodes`, `episodes/[id]/symptoms`, `episodes/[id]/warning-signs`,
+  `experiments/[id]/result`, `history`, `me/profile`, `meals`, `meals/[id]`, `onboarding/commit`, `reports`, `reports/[id]`.
+  **Removed:** `nudges/doctor/response` (the "I've spoken to a doctor" route).
+- **Rules:** new `lib/domain/records-note.ts`, `recent-foods.ts`, `lib/food-names.ts`; removed `doctorline.ts` (and
+  `components/doctorline.tsx`); changed `experiments.ts`, `factor-patterns.ts`, `insights.ts`, `periods.ts`, `report-privacy.ts`, `registry.ts`, `wording.ts`,
+  `dish-catalogue.ts`.
+- **Server:** new `food-names.ts`; changed `episodes.ts`, `export.ts`, `meals.ts`, `overview.ts`, `pdf/doctor.tsx`,
+  `reports.ts`, `today.ts`.
+- **Screens and components:** new `records-note.tsx`, `periods-used.tsx`; changed the bloating sheet, Add meal, help,
+  About, How it works, Your journey, Periods, Patterns, History, the report, You, setup, the experiment result.
+- **Data and database:** `content/food-names/fdc-names.json` (built by `scripts/build-fdc-names.py`); migration
+  `20261210140000_client_grants_select_only.sql` (local only). The docs/data JSON files are unchanged.
+- **Checks:** `.github/workflows/preview.yml` and `scripts/test-counts.mjs` (fourth server); new tests
+  `api/medical-boundary`, `unit/d49-wording`, `unit/food-names`.
+
+### 3.3 Features
+
+| Status | Features |
+|---|---|
+| Complete, Tested locally | D47 safety note and records note; OGL attribution; D49 wording lock; D55 no look-ahead; D58 contributing periods; D56 food names |
+| Hosted and verified | The two migrations on `bloat-test` (after-checks and the preview's six account-free checks, ledger section 7) |
+| Disabled | Exploratory comparisons (preview); real AI; password recovery and invitation emails; observations, experiments, Learn, daily cards (beta settings) |
+| Deferred | Next-period estimate; the 300 typed and 100 photo AI benchmark (needs a budget and a sourced reference set) |
+| Excluded | Preparation comparison (D57); urgency classification (D47); mood and energy (D51) |
+| Blocked by external approval | Legal review (D50); regulatory review of the medical boundary; statistical review of project-defined thresholds; Resend domain and key (D45); AI budget (D46); D59 grants migration on `bloat-test` |
+
+### 3.4 Test results
+
+All on one build, `fc14e4163f0d` (built from `fc14e41`; the app code is the same as `5c08344`), after `pnpm db:reset`,
+with synthetic data only. Details: `TEST_RESULTS.md`, first section.
+
+| Suite | Result |
+|---|---|
+| Typecheck and lint | passed; 0 errors, the same 3 warnings as before |
+| Rule tests | 204 passed |
+| API tests, normal server (port 3100) | 247 passed, 0 failed, 13 skipped (those run on the beta or exploratory server) |
+| Browser tests, normal server (port 3100) | 387 passed, 0 failed, 12 skipped (those run on ports 3200, 3300 and 3500) |
+| Beta settings (port 3200) | API 10 passed; browser 64 passed |
+| Typed meal review (port 3300) | First run 3 passed, 1 failed: the test counted the new food-name search (`/v1/food-suggestions/names`) as an AI ingredient check. The test was corrected, not the app; re-run: 4 passed |
+| Exploratory analyses switched on (port 3400) | 4 passed |
+| Password recovery, local mail capture (port 3500) | 1 passed |
+| Migration compatibility with the deployed app `0c1e378` | passed, the same as the ledger's section 3 |
+
+Status: Tested locally. Nothing here ran on GitHub, on the hosted preview, on a real phone, in Safari, with a screen
+reader, with real AI or with real email.
+
+### 3.5 Known limitations
+
+- Real email delivery, real AI, real phones, Safari and screen readers were not checked.
+- The FoodData Central names are US survey and reference foods; Indian coverage comes only from the 30 dish names
+  written for the app. No claim of complete coverage.
+- The legal checklist is a developer's reading of public sources, not legal advice; some official sites refused
+  automated reading and are marked "Listing" or "Not re-read".

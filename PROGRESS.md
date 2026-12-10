@@ -1,5 +1,34 @@
 # Progress
 
+## Final decisions and release preparation (10 Dec 2026, third brief), not published
+
+Same working branch. Your brief "final founder decisions, legal boundary corrections and release preparation".
+Done:
+- **Database:** your two approved migrations are on `bloat-test` (checked before and after; nothing lost; the current
+  preview still works). A small fix that removes unused write permissions is ready locally and needs your yes (D59).
+- **Medical boundary (D47):** the app no longer sorts symptoms into "call now", "today" or "book an appointment". Every
+  warning sign or symptom shows the same note, with your country's emergency number and the help page. History shows a
+  plain count of days with bloating instead of the doctor line. A new test checks every API path for removed advice.
+- **Help page:** now says "Contains public sector information licensed under the Open Government Licence v3.0." with
+  the licence link, and no NHS name. The warning signs are unchanged.
+- **Food names (D56):** 5,212 names from USDA FoodData Central (names only, free to use), searched on the server.
+- **Checks of your decisions:** wording locked (D49); the sleep comparison no longer peeks at later nights (D55); the
+  period comparison shows which periods and days it used (D58); preparation is not compared (D57).
+- **Prepared, not switched on:** Resend email setup steps (D45) and AI key, model and spending-cap steps (D46), in
+  `docs/upgrade-2026-12/email-and-ai-setup.md`; the legal review checklist for India, the US and Canada (D50).
+- **Publishing gate:** the Preview workflow now also tests password recovery on a fourth server.
+
+**Tests:** All suites passed locally on the final build: 204 rule tests, 247 API tests and 387 browser tests, plus the
+checks on the four other servers (beta settings 74, typed meal review 4, exploratory 4, password recovery 1). One
+typed meal review test failed at first because the test counted the new food-name search as an AI check; I corrected
+the test, not the app, and it passed on a re-run. The migration check with the preview's current code passed again.
+Nothing ran on a real phone, Safari, a screen reader, real AI or real email. Details in
+[TEST_RESULTS.md](TEST_RESULTS.md).
+
+**Not published:** the preview still serves `0c1e378`; the main addresses still serve `83fe4da`. Publishing needs
+your separate yes. Still waiting on people outside the project: a lawyer, a regulatory adviser, a statistician, the
+Resend domain and key, and an AI budget (DECISIONS.md, "Open decisions").
+
 ## Functional upgrade continuation (10 Dec 2026), local only, not published
 
 Same working branch. Your brief of 10 Dec ("final functional upgrade continuation") and your decisions D47 to D54.
@@ -134,6 +163,8 @@ This file has four parts: **current status** (what is true now, with the evidenc
 
 ## What remains
 
+**Update, 10 Dec 2026 (third brief):** the open questions are now in DECISIONS.md, "Open decisions" (D44, D47 to D49 and D55 to D58 are settled; D59 and D60 are new). Added launch requirements: a regulatory review of the medical boundary (D47), a lawyer's review of the drafts and the country checklist, including DPDP Rule 8(3) on keeping data for a year (D50), a statistician's review of the project-defined thresholds before the exploratory analyses are ever shown (D55), the Resend domain, key and a real delivery test (D45), and an approved AI budget before the benchmark (D46). The lists below are older and kept for the record.
+
 ### Your decisions
 
 All in one table: `DECISIONS.md`, "Open decisions" (D1 to D19), each with what is built now and a recommended default. They are grouped by **who can use the affected feature on the preview today**, not by whether people pay:
@@ -164,7 +195,7 @@ Settled questions, including the light-only design, are listed under "Settled" a
 1. Real phones (iOS Safari, Android Chrome), and any screen reader (VoiceOver, TalkBack, NVDA): none performed. (200% browser zoom and keyboard-only journeys pass in desktop Chromium, locally; keyboard focus after a sheet closes also passes live.)
 2. A real AI provider (photo and typed dish).
 3. Founder tools on the hosted preview (no staff account there, by design).
-4. On the hosted preview: the doctor reminder in History, the experiment answer on Today and "Not useful" on Today (they need several days of records; checked locally and by the workflow).
+4. On the hosted preview: the doctor reminder in History (replaced by the records note since D47; not yet published), the experiment answer on Today and "Not useful" on Today (they need several days of records; checked locally and by the workflow).
 5. On the hosted preview, the failure cases that can only be forced on a local database: a storage outage during account deletion and a refused write in the recalled-meals offer. Both pass locally, including a partial photo removal.
 6. ~~The control crawl, the link-by-link navigation run and the five-width check on the final build.~~ Done on 28 Nov on `96c31de` and now in every workflow run (`tests/e2e/interface-review.spec.ts`; browser emulation only).
 7. Whether Vercel's Ignored Build Step really blocks a Git build (configured and read back by every run; not proven).

@@ -26,8 +26,11 @@ async function begin(page: Page, consent = true) {
 test("reviews a typed meal, reuses its recipe and keeps the action outcome after refresh", async ({ page }) => {
   await begin(page);
   const checks: string[] = [];
+  // Counts AI ingredient checks only. The food-name search (D56, `/v1/food-suggestions/names`) is a local
+  // look-up with no AI call, so it is left out.
   page.on("request", (request) => {
-    if (request.method() === "POST" && new URL(request.url()).pathname.startsWith("/v1/food-suggestions")) checks.push(request.url());
+    const path = new URL(request.url()).pathname;
+    if (request.method() === "POST" && path.startsWith("/v1/food-suggestions") && path !== "/v1/food-suggestions/names") checks.push(request.url());
   });
   await chooseLog(page, "Meal");
   let sheet = page.getByRole("dialog", { name: "Add meal" });

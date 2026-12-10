@@ -1,8 +1,67 @@
 # Test results
 
-Latest: 10 Dec 2026, later (functional upgrade continuation, app code `a88b12a`, final tested commit `d0be096`, local only and not published; first section). Before that: 10 Dec 2026 (functional upgrade v4.6, P0 to P2, app code `48f4545`, local only and not published). Before that: 9 Dec 2026, later (the remaining design work, app code `5d6e699`, release commit `0c1e378`, published by Preview run 73 as `dpl_7bixPgmfshRCAfaYC1qMn3e6PiUe`; first section). Before that: 9 Dec 2026 (the full redesign, app code `3e7f306`, release commit `4bc29c7`, published by Preview run 71 as `dpl_CqwhawehhVUBmaJpePsJidKWSu59`). Before that: 8 Dec 2026 (the Today pass, build `75e5f91`, local only, not published). Before that: 8 Dec 2026 (21st.dev redesign, first pass, `c1fdf29`). Before that: 1 Dec 2026 (Codex continuation, candidate `f332331`, below). Before that: 1 Dec 2026 (the approved design built into the app, candidate `58eee4b`, working branch, local only; see the first section). Before that: 30 Nov 2026 (the complete prototype and the agreed missing features, working branch, local only). Before that: 29 Nov 2026 (the integrated candidate's second verification round, commit `04c3fa7`, local only, not published; see the first section). Before that: 29 Nov 2026 (the integrated review candidate: charts, motion and app experience, local only on branch `patterns-charts`, not published; see the first section). Before that: 29 Nov 2026 (Balloons on Possible triggers, local only on branch `patterns-charts`, not published; see the first section). Before that: 28 Nov 2026 (the outside review checked and fixed, the interface review and the stronger gate, commit `96c31de`, published by run 26 as `dpl_DnksGeN4cRVvviFHtwyeAW1vQwdL`). Before that: charts, graphs and pattern diagrams, commit `0bfa329`, published by run 25 as `dpl_7aBmbLFDaUjXm6WBcfqWm2XKDKG1`. Before that: the animated start page with before-and-after and flip cards, commit `0fc6d11`, published by run 24 as `dpl_9ZxDR1j2tSNyrWqDRtqT1RB6CV9C` (run 23 did not publish). Before that: the motion and design pass, commit `7953a6a`, published by run 22 as `dpl_FCsJjMaBkxJ87uNHu8tKyK8MUvGK`. Before that: 27 Nov 2026 (the owner's answers D33 to D35 and the state list, commit `c91169c`, published by run 21 as `dpl_9Gxh4m9E7Pf4d3nqvDoRnauck6R9`). Before that: design v2, commit `3120a26`, run 20. Before that: the first invited acceptance round, commit `35c947b`. The newest results are first; older sections follow. Local, CI and hosted results are kept apart below. Synthetic accounts and mock billing everywhere; labelled mock AI in local tests only (the candidate has AI off).
+Latest: 10 Dec 2026, evening (final decisions and release preparation, app code `5c08344`, tested build `fc14e41`, local only and not published; first section). Before that: 10 Dec 2026, later (functional upgrade continuation, app code `a88b12a`, final tested commit `d0be096`, local only and not published). Before that: 10 Dec 2026 (functional upgrade v4.6, P0 to P2, app code `48f4545`, local only and not published). Before that: 9 Dec 2026, later (the remaining design work, app code `5d6e699`, release commit `0c1e378`, published by Preview run 73 as `dpl_7bixPgmfshRCAfaYC1qMn3e6PiUe`; first section). Before that: 9 Dec 2026 (the full redesign, app code `3e7f306`, release commit `4bc29c7`, published by Preview run 71 as `dpl_CqwhawehhVUBmaJpePsJidKWSu59`). Before that: 8 Dec 2026 (the Today pass, build `75e5f91`, local only, not published). Before that: 8 Dec 2026 (21st.dev redesign, first pass, `c1fdf29`). Before that: 1 Dec 2026 (Codex continuation, candidate `f332331`, below). Before that: 1 Dec 2026 (the approved design built into the app, candidate `58eee4b`, working branch, local only; see the first section). Before that: 30 Nov 2026 (the complete prototype and the agreed missing features, working branch, local only). Before that: 29 Nov 2026 (the integrated candidate's second verification round, commit `04c3fa7`, local only, not published; see the first section). Before that: 29 Nov 2026 (the integrated review candidate: charts, motion and app experience, local only on branch `patterns-charts`, not published; see the first section). Before that: 29 Nov 2026 (Balloons on Possible triggers, local only on branch `patterns-charts`, not published; see the first section). Before that: 28 Nov 2026 (the outside review checked and fixed, the interface review and the stronger gate, commit `96c31de`, published by run 26 as `dpl_DnksGeN4cRVvviFHtwyeAW1vQwdL`). Before that: charts, graphs and pattern diagrams, commit `0bfa329`, published by run 25 as `dpl_7aBmbLFDaUjXm6WBcfqWm2XKDKG1`. Before that: the animated start page with before-and-after and flip cards, commit `0fc6d11`, published by run 24 as `dpl_9ZxDR1j2tSNyrWqDRtqT1RB6CV9C` (run 23 did not publish). Before that: the motion and design pass, commit `7953a6a`, published by run 22 as `dpl_FCsJjMaBkxJ87uNHu8tKyK8MUvGK`. Before that: 27 Nov 2026 (the owner's answers D33 to D35 and the state list, commit `c91169c`, published by run 21 as `dpl_9Gxh4m9E7Pf4d3nqvDoRnauck6R9`). Before that: design v2, commit `3120a26`, run 20. Before that: the first invited acceptance round, commit `35c947b`. The newest results are first; older sections follow. Local, CI and hosted results are kept apart below. Synthetic accounts and mock billing everywhere; labelled mock AI in local tests only (the candidate has AI off).
 
 Each result is one of: **passed** (it ran and the outcome was right), **expected failure** (marked to fail until a known defect is fixed; never counted as passed), **skipped** (did not run), **failed**, or **not performed** (nobody has run it).
+
+## Final decisions and release preparation (10 Dec 2026, third brief): app code `5c08344`, local only
+
+Branch `claude/bloat-continuation-9mjd46`. Not published: the preview still serves `0c1e378` and the main addresses
+`83fe4da`. `bloat-test` changed once, with the owner's yes: the two migrations of D44 and D48 (checks in
+`docs/upgrade-2026-12/migration-20261209120000.md`, section 7). What was built: `E-implementation-record.md` part 3,
+`F-release-readiness.md`, the matrix `B-reconciliation-matrix.md`.
+
+The app code last changed in `5c08344`. `fc14e41` and the commit that records these results change only notes, the
+Preview workflow, `scripts/test-counts.mjs` and one browser test (`tests/e2e/launch-review.spec.ts`, see the port 3300
+row). `git diff 5c08344 HEAD -- src supabase content public package.json` is empty, so a build of any of them runs the
+same app.
+
+Where it ran:
+
+- Local Supabase in Docker, every migration applied locally (including `20261210140000`, which is not on
+  `bloat-test`), reset with `pnpm db:reset` at the start of the run. Synthetic data only.
+- The app on port 3100, built from `fc14e41` (`/v1/version` answered `fc14e4163f0d`) at 17:24 UTC. Every suite below
+  used that build, in one unattended run that started at 17:25 UTC.
+- The same build on four more servers, one at a time, each stopped after its checks: port 3200 (beta settings,
+  password sign-in), 3300 (typed meal review, mock provider, photos off), 3400 (exploratory analyses switched on) and
+  3500 (password recovery switched on, local mail capture only).
+
+None of this ran on a real phone, in Safari, with a screen reader, on the hosted preview, with real AI or with real
+email.
+
+| Suite | Result |
+|---|---|
+| Typecheck | passed |
+| Lint | 0 errors, 3 warnings (the same three as before: two `location.href` navigations and one unused test constant) |
+| Rule tests | 204 passed (21 files) |
+| API tests, normal server (port 3100) | 247 passed, 0 failed, 13 skipped (29 files passed, 1 skipped; 171 s). The skipped tests need the beta or exploratory server and ran there |
+| Browser tests, phone screen (port 3100) | 387 passed, 0 failed, 12 skipped (22.9 min). The 12 skipped tests need another server and ran there: 7 on port 3200, 4 on port 3300, 1 on port 3500. Includes the screenshot checks, the D47 safety note, the help page, the D56 food-name search and water |
+| Beta settings (port 3200) | API 10 passed; browser 64 passed (7.2 min); 0 failed, 0 skipped |
+| Typed meal review (port 3300) | First run: 3 passed, **1 failed**. "reviews a typed meal, reuses its recipe and keeps the action outcome after refresh" expected 2 ingredient checks and counted 3. The test counted every request to an address starting `/v1/food-suggestions`, and the D56 food-name search (`/v1/food-suggestions/names`, added in `5c08344`) now also starts that way. It makes no AI call. The app was not changed; the test now leaves that address out. Re-run on the same build (`fc14e4163f0d`), new server: **4 passed** (13.5 s). Without this fix the next Preview run would have stopped at this step |
+| Exploratory analyses switched on (port 3400) | 4 passed |
+| Password recovery with local mail capture (port 3500) | 1 passed (18.7 s) |
+| Migration compatibility, `scripts/migration-compat.sh` with the deployed app `0c1e378` (rerun after the regression) | Passed, the same as the ledger's section 3. On a schema shaped like `bloat-test` before 10 Dec, the old app's own API tests: 190 passed, 2 failed (both preferred name, whose column was missing, as expected). 52 tables and 6,957 rows unchanged after applying the two migrations. After them: 192 passed, 0 failed. Rollback refused while new-app records existed, then ran with the override, and the schema matched the starting point. Applied again, and the normal local database restored. Then the port 3100 app was started again (same build) |
+
+What the brief's test list maps to (all inside the suites above):
+
+| Brief item | Where |
+|---|---|
+| Medical-boundary regression; no urgency or threshold advice on any API path, including paths no screen uses | `tests/api/medical-boundary.test.ts`; `tests/api/slice-a-episodes.test.ts` (Q114, Q160), `tests/api/slice-a-days.test.ts` (Q116, Q155 to Q158); `tests/unit/rules.test.ts` |
+| Help page attribution (OGL, no NHS name) | `tests/unit/rules.test.ts`; `tests/e2e/core.spec.ts` |
+| Authentication and password reset | `tests/api/slice-a-account.test.ts`, `tests/unit/sign-in.test.ts`, `tests/e2e/core.spec.ts`; password recovery with local mail capture on port 3500 |
+| Database failures | `tests/api/failed-reads.test.ts` (real fault injection) and the storage-outage deletion tests |
+| Migration compatibility | `scripts/migration-compat.sh` (row above) |
+| Food autocomplete, recent foods, cuisine order, provenance | `tests/unit/food-names.test.ts`, `tests/api/upgrade-p1.test.ts`, `tests/e2e/upgrade-p1.spec.ts` |
+| Menstrual visibility (D52) | `tests/unit/upgrade-p1.test.ts`, `tests/api/upgrade-p1.test.ts`, `tests/e2e/upgrade-p1.spec.ts` |
+| Isolation and grants | `tests/api/privacy.test.ts` |
+| Export and deletion | `tests/api/slice-a-account.test.ts`, `tests/api/upgrade-p0.test.ts`, `tests/e2e/core.spec.ts` (Download my data) |
+| Exploratory analyses switched on | port 3400 row above |
+| Wording (D49) | `tests/unit/d49-wording.test.ts` |
+| Sleep baseline without look-ahead (D55) | `tests/unit/factor-patterns.test.ts` |
+
+The Preview workflow change (the fourth server) was checked by parsing the file and by running the same commands
+locally (port 3500 row). It has not run on GitHub, because no Preview run has started since; it first runs with the
+next publish. Lint and typecheck were run again after the test fix: passed, the same 3 warnings.
 
 ## Functional upgrade continuation (10 Dec 2026): app code `a88b12a`, final tested commit `d0be096`, local only
 

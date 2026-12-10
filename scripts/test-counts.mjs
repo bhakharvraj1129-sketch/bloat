@@ -12,6 +12,7 @@ const suites = [
   ["Browser, beta settings and password sign-in (second server)", "reports/beta-e2e.json", "playwright"],
   ["Browser, typed meal review (mock provider)", "reports/typed-review-e2e.json", "playwright"],
   ["API, exploratory analyses switched on (third server)", "reports/exploratory-api.json", "vitest"],
+  ["Browser, password recovery with local mail capture (fourth server)", "reports/reset-e2e.json", "playwright"],
 ];
 
 function counts(file, kind) {

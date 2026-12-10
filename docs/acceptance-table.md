@@ -82,7 +82,7 @@
 | Q93 | Search every screen | Test reference | api/slice-a-account.test.ts, unit/rules.test.ts |  |
 | Q94 | Episode with tummy pain and nausea at strength 10 | Test reference | e2e/core.spec.ts |  |
 | Q95 | 14 days of scores 8-10 | Test reference | api/slice-a-days.test.ts |  |
-| Q96 | Search all outputs, cards, summaries and PDFs | Test reference | unit/rules.test.ts |  |
+| Q96 | Search all outputs, cards, summaries and PDFs | Test reference | unit/rules.test.ts | Amended by D47 and the NHS terms review (10 Dec 2026): the per-sign and ovarian sentences are gone; the help page is adapted public sector information under the Open Government Licence, never called word for word. |
 | Q97 | Free account calls each Pro endpoint | Test reference | api/slice-a-episodes.test.ts, api/slice-a-meals.test.ts, api/slice-bd-pro.test.ts |  |
 | Q98 | Pro typed dish 'chicken burrito with beans' | Test reference | api/slice-c-meal-ai.test.ts, unit/rules.test.ts |  |
 | Q99 | Save with 2 of 5 items marked Had, 3 marked Didn't have | Test reference | api/slice-c-meal-ai.test.ts |  |
@@ -100,9 +100,9 @@
 | Q111 | Card opened twice same day, then day 5 | Test reference | api/slice-ef.test.ts, unit/cards.test.ts |  |
 | Q112 | Card marked Worse | Test reference | api/slice-ef.test.ts, unit/cards.test.ts |  |
 | Q113 | Publish card without source link | Partial | unit/cards.test.ts | Publishing rule is enforced in the content schema (tested). The founder publishing screen is not built. |
-| Q114 | Free user logs Fever or chills (EP-08a) | Test reference | api/slice-a-episodes.test.ts, e2e/core.spec.ts |  |
+| Q114 | Free user logs Fever or chills (EP-08a) | Test reference | api/slice-a-episodes.test.ts, e2e/core.spec.ts | Amended by D47 (owner, 10 Dec 2026): saved for Free users with one fixed safety note and the local emergency line, the same for every sign; no per-sign urgency sentence. |
 | Q115 | Free user opens Pro logging fields | Test reference | api/slice-a-days.test.ts, api/slice-a-episodes.test.ts |  |
-| Q116 | Free user logs bloating on 13 of the last 30 days | Test reference | api/slice-a-days.test.ts |  |
+| Q116 | Free user logs bloating on 13 of the last 30 days | Test reference | api/slice-a-days.test.ts | Amended by D47 (owner, 10 Dec 2026): the doctor line is replaced by a records note (a plain count of days with bloating in the last 30 and one general sentence), shown whatever the count. |
 | Q117 | FX-02 Yes | Test reference | api/slice-ef.test.ts |  |
 | Q118 | WB-01 Yes during a swap experiment | Test reference | api/slice-ef.test.ts |  |
 | Q119 | Swap step reaches 2 weeks | Test reference | api/slice-ef.test.ts |  |
@@ -134,25 +134,25 @@
 | Q145 | User pauses Pro for 2 months | Test reference | api/slice-ef.test.ts |  |
 | Q146 | User logs an unfollowed habit on 10 days | Test reference | unit/insights.test.ts |  |
 | Q147 | AI accuracy harness run | Blocked | unit/ai-eval.test.ts | Harness built and unit-tested. The real run needs the 300 dishes, 100 photos and an AI key. No accuracy number is claimed. |
-| Q148 | Scan UI, cards and help page | Partial | unit/cards.test.ts, unit/rules.test.ts | Help text matches the stored copy and is now labelled 'Adapted from NHS, Bloating' (rule test blocks any 'word for word' claim). Every published card links a source. Automated source check 17-18 Nov (docs/content/): kiwifruit card draft (broken source), seven cards have proposed corrections awaiting review, CDC page blocks automated checks. Not a human review. |
+| Q148 | Scan UI, cards and help page | Partial | unit/cards.test.ts, unit/rules.test.ts | Help text matches the stored copy and, since 10 Dec 2026, carries the Open Government Licence v3.0 attribution with no NHS name (rule test; it also blocks any 'word for word' claim). Every published card links a source. Automated source check 17-18 Nov (docs/content/): kiwifruit card draft (broken source), seven cards have proposed corrections awaiting review, CDC page blocks automated checks. Not a human review. |
 | Q149 | Restaurant paneer curry: AI lists dairy and chilli, misses garlic; user marks both Had | Test reference | unit/insights.test.ts |  |
 | Q150 | Home-made meal (ML-06 Home): AI lists dairy only; user marks it Had | Test reference | unit/insights.test.ts |  |
 | Q151 | Strongest episode starts 11:00; onion eaten at 20:00 the same day | Test reference | unit/insights.test.ts |  |
 | Q152 | DY-03 Mostly; dairy logged at lunch; no fizzy drinks logged | Test reference | unit/insights.test.ts |  |
 | Q153 | Kiwifruit experiment requested with FX-03 Yes or not answered | Test reference | api/slice-ef.test.ts |  |
 | Q154 | Registry consistency check | Test reference | unit/rules.test.ts |  |
-| Q155 | Bloating on exactly 12 of the last 30 days | Test reference | api/slice-a-days.test.ts, unit/rules.test.ts |  |
-| Q156 | Bloating on 13 of 30 days; user opens Today | Test reference | api/slice-a-days.test.ts |  |
-| Q157 | 13 of 30 days; ON-14 50-59 and ON-15 Yes | Test reference | api/slice-a-days.test.ts, unit/rules.test.ts |  |
-| Q158 | 13 of 30 days; ON-14 skipped, or 40-49, or ON-15 No / Prefer not to say | Test reference | api/slice-a-days.test.ts, unit/rules.test.ts |  |
+| Q155 | Bloating on exactly 12 of the last 30 days | Test reference | api/slice-a-days.test.ts, unit/rules.test.ts | Amended by D47 (owner, 10 Dec 2026): no 13-of-30 threshold; the same records note at 12 and 13 days. |
+| Q156 | Bloating on 13 of 30 days; user opens Today | Test reference | api/slice-a-days.test.ts | Amended by D47 (owner, 10 Dec 2026): the records note never appears on Today. |
+| Q157 | 13 of 30 days; ON-14 50-59 and ON-15 Yes | Test reference | api/slice-a-days.test.ts, unit/rules.test.ts | Amended by D47 (owner, 10 Dec 2026): no age or ovary message for anyone; ON-15 is no longer asked. |
+| Q158 | 13 of 30 days; ON-14 skipped, or 40-49, or ON-15 No / Prefer not to say | Test reference | api/slice-a-days.test.ts, unit/rules.test.ts | Amended by D47 (owner, 10 Dec 2026): no age or ovary message for anyone. |
 | Q159 | AI request, analytics events and cards for a user with ON-14 / ON-15 / FH-01 / ON-10 answers | Test reference | api/slice-c-meal-ai.test.ts, api/slice-ef.test.ts, unit/cards.test.ts |  |
-| Q160 | Each EP-08a option selected in turn | Test reference | api/slice-a-episodes.test.ts |  |
-| Q161 | User selects 'Sudden, severe stomach ache with a swollen tummy' in a country without a listed number | Test reference | unit/rules.test.ts |  |
+| Q160 | Each EP-08a option selected in turn | Test reference | api/slice-a-episodes.test.ts | Amended by D47 (owner, 10 Dec 2026): no sign has its own level or sentence; every choice gets the same fixed safety note. |
+| Q161 | User selects 'Sudden, severe stomach ache with a swollen tummy' in a country without a listed number | Test reference | unit/rules.test.ts | Amended by D47 (owner, 10 Dec 2026): no per-sign sentence; where no number is listed the fixed emergency line says 'contact your local emergency services', never a guessed number. |
 | Q162 | Pro user ticks Abdominal pain in EP-08 twice in one day | Test reference | api/slice-bd-pro.test.ts |  |
-| Q163 | Blood in poo selected | Test reference | api/slice-a-episodes.test.ts |  |
+| Q163 | Blood in poo selected | Test reference | api/slice-a-episodes.test.ts | Amended by D47 (owner, 10 Dec 2026): no level for any sign; blood in poo gets the same fixed safety note as every other choice. |
 | Q164 | CY-01 visible without ON-10 Cycle context | Test reference | unit/insights.test.ts |  |
 | Q165 | Your cycle with 2 complete cycles logged | Test reference | unit/insights.test.ts |  |
-| Q166 | Your cycle with 3+ cycles and 7+ usable days per window | Test reference | unit/insights.test.ts | Amended in v4.6 (brief of 10 Dec 2026, section 8; waiting for the owner, D58): the windows are 5 days before, during and 5 days after each period, with no 'other days' group and no two-halves check. |
+| Q166 | Your cycle with 3+ cycles and 7+ usable days per window | Test reference | unit/insights.test.ts | Amended in v4.6 and confirmed by the owner on 10 Dec 2026 (D58); the contributing periods and days are shown: the windows are 5 days before, during and 5 days after each period, with no 'other days' group and no two-halves check. |
 | Q167 | ON-10 Perimenopause or menopause selected | Test reference | unit/insights.test.ts |  |
 | Q168 | Medicine with MD-04 'Iron' started; 9 usable days before and 8 after within 14 days | Test reference | unit/insights.test.ts |  |
 | Q169 | Medicine change with only 4 usable days after | Test reference | unit/insights.test.ts |  |
@@ -188,7 +188,7 @@
 | Q199 | Configuration names a model not on the approved list | Test reference | unit/rules.test.ts |  |
 | Q200 | One request's cost is 3 times the expected cost or more | Test reference | api/slice-c-meal-ai.test.ts |  |
 | Q201 | Client bundle, logs and error reports scanned | Partial | unit/rules.test.ts | Source scan for keys and client env use passes. Separate test and live keys cannot be checked: no real key exists yet. |
-| Q202 | Pro user opens Your journey | Test reference | api/slice-bd-pro.test.ts |  |
+| Q202 | Pro user opens Your journey | Test reference | api/slice-bd-pro.test.ts | Amended by D47 (owner, 10 Dec 2026): 'the doctor line when due' is now the records note. |
 | Q203 | Free user taps Your journey | Test reference | api/slice-bd-pro.test.ts, e2e/core.spec.ts |  |
 | Q204 | ON-16 'Getting ready for a doctor visit' chosen | Test reference | api/slice-bd-pro.test.ts |  |
 | Q205 | 'Make doctor report' tapped in Your journey | Test reference | api/slice-bd-pro.test.ts |  |

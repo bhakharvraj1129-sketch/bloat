@@ -1,6 +1,6 @@
 # C. Proposed Master Plan amendment v4.6: functional specification
 
-Status: **proposed, 10 Dec 2026.** Written from the owner's functional upgrade brief of 9 Dec 2026 and revised the same day for the continuation brief of 10 Dec 2026 (decisions D47 to D54). It does not replace the Master Plan v4.5 PDF or the extracted JSON files in `docs/data/`: until the owner approves it, v4.5 (with its section 0.4) stays the authority. The new questions are in `docs/data/Bloat_Questions_v4.6_amendments.json`, applied on top of `Bloat_Questions_v4.3.json`, which is unchanged.
+Status: **proposed, 10 Dec 2026.** Written from the owner's functional upgrade brief of 9 Dec 2026 and revised the same day for the continuation brief of 10 Dec 2026 (decisions D47 to D54) and for the third brief of 10 Dec 2026 (final decisions: D47 decided, D49 approved, D55 to D58 answered, section 15). It does not replace the Master Plan v4.5 PDF or the extracted JSON files in `docs/data/`: until the owner approves it, v4.5 (with its section 0.4) stays the authority. The new questions are in `docs/data/Bloat_Questions_v4.6_amendments.json`, applied on top of `Bloat_Questions_v4.3.json`, which is unchanged.
 
 It is reconciled with the V5 food and cycle engine (saved recipes with immutable versions, Had / Didn't have / Not sure answers with their source, the meal timing comparison and the cycle view). Nothing in V5 is removed.
 
@@ -27,7 +27,7 @@ Owner decisions this amendment depends on are listed in section 15 and in `DECIS
 | Frequency | Counted from the records; "I had no bowel movements" (or the earlier "No") is an explicit no. |
 | Never | Disease labels, "normal", scores, stool photos or alerts. |
 
-Data: `bowel_movements.scale_version`, `consistency`, `urgency`, `relief_after` (migration `20261209120000`, not yet on `bloat-test`, D48).
+Data: `bowel_movements.scale_version`, `consistency`, `urgency`, `relief_after` (migration `20261209120000`, applied to `bloat-test` on 10 Dec 2026 as hosted version `20261210125624`, D48).
 
 ## 3. Health background (brief 6.2 and 6.3; built)
 
@@ -108,7 +108,7 @@ They appear only inside the app, on Today, in the person's own time zone, with "
 |---|---|---|
 | Typed meal, saves first | existing | Unchanged. |
 | Dish-name suggestions | built (v2) | 30 dish names written for the app, with Hinglish and everyday spellings and typo tolerance; country and cuisine only change the order. A suggestion fills in the name only. Provenance, licence and versions: `food-catalogue.md`. |
-| Larger catalogue from a public source | not built: requires licensing permission | FoodData Central (public domain) for names only needs the owner's choice (D56); ICMR-NIN and Open Food Facts need licensing permission. The per-source licence table is in `food-catalogue.md`. Never nutrition values. |
+| Larger catalogue from a public source | not built: requires licensing permission | FoodData Central names (CC0, names only) added on 10 Dec 2026 (D56 yes, `5c08344`, `food-catalogue.md`); ICMR-NIN and Open Food Facts need licensing permission. The per-source licence table is in `food-catalogue.md`. Never nutrition values. |
 | Recent items | built | The last 30 days' item names, newest first, up to 8, as chips in the meal sheet (Free and Pro). |
 | Recent foods, saved recipes, immutable versions | existing (V5) | Unchanged. An unchanged saved recipe never needs another AI request. |
 | Ingredient answers Had / Didn't have / Not sure with source | existing (V5) | Unchanged: visible photo suggestion, recipe suggestion, added by the person and confirmed by the person stay distinct; guesses, omissions and untouched items are never presence or absence. |
@@ -133,9 +133,9 @@ They appear only inside the app, on Today, in the person's own time zone, with "
 
 Every comparison, its inputs, eligibility and minimums are in `D-analytical-spec.md`. New in v4.6: comparisons for bowel records and sleep (a poor night; a night at least 60 minutes shorter than the person's usual), behind the existing exploratory switch, which stays off on the preview (D54). The sleep baseline numbers are project-defined and wait for the owner (D55). Mood and energy are not compared (D51).
 
-## 11. Warning signs (brief 6.5; review only)
+## 11. Warning signs (brief 6.5; decided 10 Dec 2026, D47)
 
-Unchanged. `urgency-review.md` sets out how the fixed look-up works today and the options (D47). No safety wording was changed.
+No urgency classification. EP-08a's per-sign levels (`nhs_level`) are no longer loaded and nothing is worked out from the signs or symptoms chosen. Every warning-sign and symptom choice, and no choice, gets the same fixed note: "Bloat Buddy cannot assess how serious your symptoms are. See When to get medical help for general guidance. Seek medical care if you are concerned about your symptoms." with the local emergency line (`safetyNote` in `src/lib/wording.ts`). Warning signs are still recorded, free for everyone. The doctor line is replaced by a records note: the number of days with bloating in the last 30 and "Symptoms that keep coming back or that worry you may need attention from a health professional.", shown whatever the count; ON-15 is no longer asked. The help page keeps its 13 warning signs and carries the Open Government Licence attribution (`help-page-provenance.md`). A regulatory review stays a public-launch requirement. Built in `d107c6b` and `d148fc9`; `tests/api/medical-boundary.test.ts`.
 
 ## 12. Legal documents (brief 6.6; drafts)
 
@@ -168,16 +168,16 @@ These are outside the product's scope. "How it is kept out" says what in the app
 
 | Decision | About |
 |---|---|
-| D46 | AI provider key and monthly spending limit (real AI stays off until then) |
-| D47 | Warning-sign routing after a regulatory review |
-| D48 | Applying migration `20261209120000` to `bloat-test` before the next publish, after the compatibility evidence (`migration-20261209120000.md`) |
-| D49 | Bowel categories and the relief wording |
+| D46 | AI budget (real AI stays off and spending zero until then; decided 10 Dec 2026) |
+| D47 | Warning signs: decided 10 Dec 2026, no urgency classification (section 11) |
+| D48 | Applying migration `20261209120000` to `bloat-test`: done 10 Dec 2026 with the owner's yes |
+| D49 | Bowel categories and the new wording: approved 10 Dec 2026 |
 | D50 | Legal drafts: business details, then a lawyer's review |
 | D51 | Mood removed, energy removed, basic sleep Free |
 | D52 | Period tracking: Man fully hidden; Woman shown and can turn it off; others choose |
 | D53 | Reminders Free, in-app only, off by default |
 | D54 | Exploratory comparisons stay off on the preview |
-| D55 | The sleep baseline numbers (14 records, 90 days, 60 minutes shorter) |
-| D56 | Whether to use FoodData Central names for a larger catalogue |
-| D57 | Whether preparation is ever compared, and which methods group together |
-| D58 | Confirming the amended Q166 (no two-halves check on the period windows) |
+| D55 | The sleep baseline numbers (14 records, 90 days, 60 minutes shorter): accepted 10 Dec 2026 as project-defined, exploratory only |
+| D56 | FoodData Central names: yes (10 Dec 2026), names only |
+| D57 | Preparation comparison: no (10 Dec 2026) |
+| D58 | Amended Q166: yes (10 Dec 2026), with the contributing periods shown |

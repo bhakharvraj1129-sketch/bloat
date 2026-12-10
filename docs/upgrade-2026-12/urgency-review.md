@@ -1,5 +1,13 @@
 # Warning signs and "when to get help": review for the owner (brief item 6.5)
 
+**Decided (owner, 10 Dec 2026, D47; built in `d107c6b`).** Option B in spirit: no urgency levels. Every warning-sign and
+symptom choice now gets one fixed safety note ("Bloat Buddy cannot assess how serious your symptoms are. See When to
+get medical help for general guidance. Seek medical care if you are concerned about your symptoms.") with the local
+emergency line, in the API and on the screens. The doctor line is a records note with no threshold or recommendation.
+The help page now carries the Open Government Licence attribution instead of the NHS label (`d148fc9`,
+`help-page-provenance.md`). A regulatory review stays a public-launch requirement. The text below is the review as
+written on 9 Dec 2026, kept for the record; section 1 describes the app before the decision.
+
 Date: 9 Dec 2026. Status: **review only. Nothing in the safety wording or the routing was changed.**
 This is not legal or regulatory advice. It lists what the app does today, the questions a
 regulatory adviser should answer, and the options, so you can decide (decision D47 in DECISIONS.md).

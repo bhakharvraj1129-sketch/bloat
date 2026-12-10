@@ -1,104 +1,121 @@
 # F. Release-readiness report: functional upgrade v4.6
 
-Date: 10 Dec 2026, revised for the continuation brief. Branch `claude/bloat-continuation-9mjd46`; final commit tested `d0be096` (the app code last changed in `a88b12a`; `f63c3a3`, `be6c512` and `d0be096` change the workflow, tests and notes; later commits change notes only). The first round's report is in git history (`2e05ab6`).
+Date: 10 Dec 2026, revised for the owner's third brief of that day ("final founder decisions, legal boundary
+corrections and release preparation"). Branch `claude/bloat-continuation-9mjd46`. Final app code `5c08344`; the
+commits after it change notes, tests' bookkeeping and the Preview workflow only (section 5). The earlier versions of
+this report are in git history (`c827710` for the continuation, `2e05ab6` for the first round).
 
-**Short answer:** the work in the continuation brief that needed no outside approval is built, and the full set of automated checks passed locally on the final app commit (section 5). None of it is published. The preview still serves `0c1e378` (checked: `/v1/version`), and `bloat-test` was only read. The next publish needs two separate yeses from the owner: first apply the two pending migrations to `bloat-test` (D48, with D44; evidence in `migration-20261209120000.md`), then run the Preview workflow. This is not a public-launch candidate: legal review, the warning-sign routing review, real AI, payments and public sign-up are all still closed (section 6).
+**Short answer:** everything in the third brief that needed no outside approval is done, and the full set of automated
+checks ran locally on the final app code (section 5). The two approved migrations are on `bloat-test` and were
+verified there. **Nothing was published:** the preview still serves `0c1e378` and the main addresses still serve
+`83fe4da`. This is not a public-launch candidate and makes no claim of legal compliance, real AI accuracy or
+launch readiness: legal, regulatory and statistical reviews, real email, real AI, payments and public sign-up are
+all still closed (section 6).
 
-The status of every feature, with code and test references, is in the matrix (B). The evidence behind every field, pattern, score and claim is in the evidence register (G).
+Statuses are the brief's: **Complete**, **Tested locally**, **Hosted and verified**, **Disabled**, **Deferred**,
+**Excluded**, **Blocked by external approval**, **Not checked**. Per-feature code and test references are in the
+matrix (B); the evidence behind every field, pattern, score and claim is in the evidence register (G).
 
-## 1. Implemented and verified (automated tests ran and passed on the final commit, locally)
+## 1. This brief, item by item
 
-| Feature | Evidence |
-|---|---|
-| Sleep: hours and minutes, Poor / Fair / Good / Not sure; Free; ACT-11 separate | `api/upgrade-p1` (7), `e2e/upgrade-p1` (2), `api/failed-reads` |
-| Mood and energy removed everywhere (D51) | `api/upgrade-p1` (refused), `api/food-cycle-v5`, `api/factor-patterns` (output has neither word) |
-| Bowel scale BW-05 to BW-07 with the approved categories and the relief wording (D49) | `api/upgrade-p0` (4) |
-| Bowel coverage BW-08; absence only with complete coverage and known answers; conflicts listed and left out | `api/upgrade-p0` (4), `unit/factor-patterns`, `api/factor-patterns` (switched-on server) |
-| Water amounts in ml or litres; edit and delete; no target | `api/water` (3), `e2e/upgrade-p1` (1) |
-| Period tracking per D52 on every page, route, chart, report and reminder; records kept | `unit/upgrade-p1` (3), `api/upgrade-p1` (5), `e2e/upgrade-p1` (1) |
-| Your cycle: 5 days before, during, 5 days after; 3 periods, 7 scores per window | `unit/insights`, `unit/food-cycle-v5`, `api/upgrade-p1` |
-| Relief actions of section 9; medicine as a record only; relief figures from 3 pairs each; "Nothing tried" | `unit/upgrade-p1` (3), `unit/action-outcomes`, `api/upgrade-p1` (2) |
-| Reminders: six Free in-app kinds, off by default | `unit/upgrade-p1` (4), `api/upgrade-p1` (7), `e2e/upgrade-p1` (1) |
-| A failed read before a save changes nothing; a retry saves only the intended change (sleep, reminders, health note, day review) | `api/failed-reads` (4, real database fault injection) |
-| Several items per meal with portion, preparation and per-item answers; exposure needs every item's Didn't have | `unit/upgrade-p1` (5), `api/upgrade-p1` (4), `e2e/upgrade-p1` (1) |
-| Dish-name suggestions v2 | `unit/upgrade-p1` (5), `api/upgrade-p1` (1), `e2e/upgrade-p1` (1) |
-| The six earlier corrections (own bowel scale, no family history, no medical tests, observations, urgency review open, legal pending) | `api/upgrade-p0`, `unit/upgrade-p0`, `api/slice-ef` |
-| Everything that existed before (regression), export, deletion, privacy | the full suites in section 5 |
-
-"Verified" means local automated tests in Chromium on emulated phone screens, against the local database. It does not mean a real phone, Safari, a screen reader, the hosted preview or real AI.
+| Item | Status | Evidence |
+|---|---|---|
+| D44, D48: two migrations on `bloat-test` | Hosted and verified | Hosted versions `20261210125500`, `20261210125624`; checks before and after, existing records intact, the preview's six account-free checks passed afterwards (`migration-20261209120000.md` section 7; `876275c`) |
+| Grants correction `20261210140000` | Tested locally; Blocked by external approval for `bloat-test` (D59) | `api/privacy` checks grants |
+| D45: Resend SMTP for Supabase Auth | Complete as preparation; sending Disabled | `email-and-ai-setup.md` part 1; reset flow tested with local mail capture only |
+| D46: real AI off, spending zero | Disabled; benchmark Blocked by external approval (budget) | `email-and-ai-setup.md` part 2; `docs/eval/README.md` (0 of 400 cases sourced) |
+| D47: no urgency classification; records note | Complete, Tested locally | `d107c6b`, `5683537`; `api/medical-boundary` (every reachable API path), `api/slice-a-episodes`, `api/slice-a-days`, `unit/rules` |
+| NHS terms: OGL attribution | Complete, Tested locally | `d148fc9`; `help-page-provenance.md`; `unit/rules`, `e2e/core` |
+| D49: wording | Complete, Tested locally | `unit/d49-wording` |
+| D50: legal drafts and country checklist | Complete as drafts; review Blocked by external approval | `legal/legal-review-checklist.md`, `legal/data-flow-inventory.md`, `legal/privacy-notice-draft.md`, `legal/terms-draft.md` |
+| D51 to D53 | Complete (as built in choice 50) | `final-review-2026-12-10.md` sections 2 and 3 |
+| D54, D55: exploratory analyses; sleep baseline without look-ahead | Tested locally; Disabled on the preview | `unit/factor-patterns` ("D55 no look-ahead…"), `api/factor-patterns` on the switched-on server |
+| D56: FoodData Central names | Complete, Tested locally | `5c08344`; `unit/food-names`, `api/upgrade-p1`, `e2e/upgrade-p1`; `food-catalogue.md` |
+| D57: preparation comparison | Excluded | ML-13 recorded only |
+| D58: amended Q166, contributing periods | Complete, Tested locally | `unit/insights`; `5683537` |
+| Evidence register corrections (G) | Complete | `fc14e41` |
+| Feature freeze, claims sweep | Complete (search and reading; not a legal review) | `final-review-2026-12-10.md` section 6 |
+| Processors and data flows inventory | Complete as a draft for legal review | `legal/data-flow-inventory.md` |
+| Preview workflow: password recovery checked on a fourth server | Complete; not yet run on GitHub | `.github/workflows/preview.yml`, `scripts/test-counts.mjs` |
 
 ## 2. Implemented but not independently verified
 
 | Feature | Why |
 |---|---|
-| "Recent items" chips in Add meal | The browser test opens the sheet with items but does not click a chip; the server list is covered by the meal tests only indirectly |
-| Cuisine preference in dish-name order | The country order is tested; the cuisine order is not |
-| Password reset by email | Passed on the local reset server with local mail capture (section 5); real email delivery has never been checked |
+| "Recent items" chips in Add meal | The selection rule has direct tests (`unit/food-names`); no browser test clicks a chip |
+| Password reset and invitation by email | Passed on the local reset server with local mail capture; real email delivery has never been checked |
+| Emergency numbers per country (911, 911, 112) | The official pages refused automated reading; the numbers were confirmed from search results on the official domains (`help-page-provenance.md` section 5). A person should check them in a browser before launch |
 
 ## 3. Available in the preview
 
-Nothing from either round of this upgrade. The preview serves `0c1e378` (Preview run 73).
+Nothing from this upgrade. The preview serves `0c1e378` (Preview run 73). The database under it now has the two new
+migrations; that build works with them (its own API tests passed on the upgraded schema locally before applying, and
+the six account-free checks passed on the preview afterwards). Its preferred-name save, which needed the new column,
+now has it.
 
 ## 4. Implemented but disabled
 
 | Feature | Switch | Where it is off |
 |---|---|---|
-| Bowel and sleep comparisons | `BLOAT_EXPLORATORY_PATTERNS` | preview (D54), no screen |
-| Meal timing comparisons | `BLOAT_EXPLORATORY_PATTERNS` | preview |
-| AI meal checks and photos | `BLOAT_AI_PROVIDER=off`, `meal_photos` | preview |
+| Bowel and sleep comparisons, meal timing comparisons | `BLOAT_EXPLORATORY_PATTERNS` | preview (D54) |
+| AI meal checks and photos | `BLOAT_AI_PROVIDER=off`, `meal_photos` | preview (D46) |
+| Password recovery and invitation emails | `BLOAT_PASSWORD_RESET` unset; custom SMTP not set up | preview (D45) |
 | Observations, habit and swap experiments, Learn library, daily cards | `BLOAT_OFF_FEATURES` | preview (beta settings) |
 | Kiwifruit experiment | paused (D5) | everywhere |
-
-Since this round the Preview workflow tests the exploratory analyses switched on, on a third server, and stops if those checks are skipped or empty.
+| Public sign-up, payments, test login | Supabase sign-ups off; mock billing; `BLOAT_TEST_LOGIN=0` | preview |
 
 ## 5. Test results
 
-All local, on the final app code (`a88b12a`; final tested commit `d0be096`), against the local database with synthetic data. Where each ran, the build of each run and why tests were skipped: TEST_RESULTS.md, first section.
+All on one build, `fc14e4163f0d` (built from `fc14e41`; the app code is the same as `5c08344`), after `pnpm db:reset`,
+with synthetic data only. Details: `TEST_RESULTS.md`, first section.
 
 | Suite | Result |
 |---|---|
-| Typecheck | passed |
-| Lint | 0 errors, 4 warnings (unchanged) |
-| Rule tests | 181 passed |
-| API tests, normal server | 242 passed, 0 failed, 13 skipped (they need the beta or exploratory server and ran there) |
-| Browser tests, phone (Pixel 7) | 389 passed, 0 failed, 12 skipped (they need the beta, typed-review or password-reset server and ran there) |
-| Beta settings (port 3200): API, then the seven gate browser files | 10 passed; 64 passed, 0 failed, 0 skipped (7.8 min) |
-| Typed meal review, mock provider (port 3300) | 4 passed, 0 failed |
-| Exploratory analyses switched on (port 3400) | 4 passed, 0 failed (the 3 that need the switch, and 1 that checks the switched-off answer on the main server) |
-| Password reset, local mail capture (port 3500) | 1 passed |
-| Migration compatibility, local copy shaped like `bloat-test` | passed: existing records unchanged; the deployed app passed its own API tests on the upgraded schema (192 passed, 0 failed); rollback tested both ways |
-| `bloat-test`, read-only | 8 migrations; none of the new objects present; 0 rows in the tables the migration changes |
+| Typecheck and lint | passed; 0 errors, the same 3 warnings as before |
+| Rule tests | 204 passed |
+| API tests, normal server (port 3100) | 247 passed, 0 failed, 13 skipped (those run on the beta or exploratory server) |
+| Browser tests, normal server (port 3100) | 387 passed, 0 failed, 12 skipped (those run on ports 3200, 3300 and 3500) |
+| Beta settings (port 3200) | API 10 passed; browser 64 passed |
+| Typed meal review (port 3300) | First run 3 passed, 1 failed: the test counted the new food-name search (`/v1/food-suggestions/names`) as an AI ingredient check. The test was corrected, not the app; re-run: 4 passed |
+| Exploratory analyses switched on (port 3400) | 4 passed |
+| Password recovery, local mail capture (port 3500) | 1 passed |
+| Migration compatibility with the deployed app `0c1e378` | passed, the same as the ledger's section 3 |
 
-The Preview workflow change (the third server) was checked by parsing the file and by running its commands locally; it has not run on GitHub yet, because no Preview run has started since. It first runs with the next publish.
+Status: Tested locally. Nothing here ran on GitHub, on the hosted preview, on a real phone, in Safari, with a screen
+reader, with real AI or with real email.
 
-## 6. Release blockers
+## 6. Release blockers and external approvals
 
 | Blocker | Needs | Decision |
 |---|---|---|
-| Publishing this work | the two migrations on `bloat-test`, then a Preview run, each with the owner's separate yes | D48, D44 |
-| Real AI meal checks | provider key, spending limit, then the accuracy check of 300 typed dishes and 100 photos | D46 |
-| Warning-sign routing | a regulatory adviser's view | D47 |
-| Privacy notice and terms | business details, then a lawyer | D50, D12 |
-| Wording of the new questions and sentences | owner's reading | D49 |
-| Payments, public sign-up, email sending | existing launch gates | D19, D45 |
-
-Not blockers for the invited beta, but open: D55 (sleep baseline numbers), D56 (food-name source), D57 (preparation comparison), D58 (amended Q166).
+| Publishing this work | a Preview run, with the owner's separate yes | - |
+| Grants correction on `bloat-test` | the owner's yes | D59 |
+| Real email | sending domain and support address, Resend key set in Supabase by the owner, real delivery test | D45, D11 |
+| Real AI meal checks | approved budget, key set by the owner, sourced reference set, then the benchmark | D46, D3 |
+| Medical boundary | a regulatory adviser's view (CDSCO software guidance, FDA general wellness, Health Canada) | D47 (launch requirement) |
+| Privacy notice and terms | owner details (checklist section 6), then a lawyer; DPDP Rule 8(3) retention question | D50, D12 |
+| Project-defined thresholds and exploratory analyses | a statistician's review before any public use | D55 |
+| Payments, public sign-up | existing launch gates | D19, D27 |
 
 ## 7. Deferred
 
-Next-period estimate (needs a documented method and a regulatory review, G F18); a comprehensive food-name catalogue (licensing, D56); portion, preparation, eating frequency, repeated exposure, recipe-version and symptom-free occasion comparisons (each needs a documented method and approval, D section 4); barcode scanning, wearables, an AI diary assistant and recipe discovery (C section 13).
+Next-period estimate; the 300 typed and 100 photo AI benchmark (needs D46); a comprehensive Indian food-name
+source (licensing); portion, eating frequency, repeated exposure, recipe-version and symptom-free occasion comparisons
+(each needs a documented method and approval, D section 4); barcode scanning, wearables, an AI diary assistant and
+recipe discovery (C section 13).
 
 ## 8. Excluded
 
-Everything in the exclusion register (C section 14), mood and energy (D51), push and email reminders (D53), calories and nutrition values, and every forbidden score type of the brief's section 11.
+Urgency classification and symptom-based recommendations (D47); preparation comparison (D57); mood and energy (D51);
+push and email reminders (D53); calories and nutrition values; ingredient inference from a food name; everything in
+the exclusion register (C section 14).
 
 ## 9. Not checked
 
 - Real phones, Safari, screen readers.
 - The hosted preview with this build (not published).
-- The migrations on `bloat-test` (not applied).
 - Real AI accuracy, latency and cost; mock results are not evidence.
 - Real email delivery.
-- Legal compliance of any document. Nothing here is a legal opinion or a regulatory clearance.
+- Legal compliance of any document, in any country. Nothing here is a legal opinion or a regulatory clearance.
 - Whether the Hinglish and regional spellings read naturally to native speakers.
-- Whether the project-defined thresholds are statistically adequate (a statistician's review is suggested in E).
+- Whether the project-defined thresholds are statistically adequate.

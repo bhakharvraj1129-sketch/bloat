@@ -46,7 +46,7 @@ Code: `src/lib/domain/factor-patterns.ts`, route `GET /v1/insights/factors` (Pro
 
 A date whose review contradicts its records (for example "I had no bowel movements" with a movement recorded, or "Yes, all of them" with none recorded) is listed as a contradiction and left out of every bowel comparison until corrected.
 
-**The person's usual night** is the median of their recorded sleep durations over the last 90 days, worked out only once there are 14 of them (`SLEEP_BASELINE` in `factor-patterns.ts`). The 14 records, 90 days and 60 minutes are project-defined and wait for the owner (D55). There is no universal cut-off, such as 7 hours.
+**The person's usual night** is worked out separately for each night: the median of the sleep durations recorded in the 90 days *before* that night, and only once there are 14 of them; a night with fewer earlier records stays unknown (`sleepBaseline(sleep, before)` and `factorDays` in `factor-patterns.ts`, since `5683537`). So no later night, and not the night itself, can decide whether a night counts as shorter (no look-ahead; test "D55 no look-ahead…" in `tests/unit/factor-patterns.test.ts`). The figure shown is the usual night at the end of the period. The 14 records, 90 days and 60 minutes are project-defined, accepted by the owner for exploratory testing only (D55, 10 Dec 2026); a statistical review is required before any public use. There is no universal cut-off, such as 7 hours.
 
 Points the owner is asked to approve (DECISIONS.md D54) before any of this is shown:
 
@@ -54,7 +54,7 @@ Points the owner is asked to approve (DECISIONS.md D54) before any of this is sh
 2. Hard, loose and watery are compared one by one, not grouped.
 3. Days with no bowel movement count only in "Days with a bowel movement".
 4. The comparison is same-day (sleep: the night before), so it cannot say which came first. The fixed note (`FACTOR_PATTERNS_NOTE`) says: "They don't show that one leads to the other: a bowel movement or a night's sleep can follow bloating as well as come before it."
-5. The sleep baseline numbers in the paragraph above (D55).
+5. The sleep baseline numbers in the paragraph above (D55: accepted on 10 Dec 2026 as project-defined, for exploratory testing; the analyses stay off on the preview).
 
 Mood and energy were removed on 10 Dec 2026 (D51): they are neither asked nor compared, and the route's output is tested to contain neither word.
 
@@ -67,7 +67,7 @@ These were asked for in the brief. Each either needs data the app does not colle
 | Idea | What it would need | Why not built now |
 |---|---|---|
 | Portion size within a food group (small against large) | The existing 7-per-group rule on meals that have a portion | Needs the owner to choose whether medium counts with small, with large, or neither |
-| Preparation (fried, raw, cooked) | Recorded since 10 Dec 2026 for each item (ML-13); a comparison would need the 7-per-group rule on items with a known method | Recorded only. A comparison needs the owner's approval of which methods to group (D57) |
+| Preparation (fried, raw, cooked) | Recorded since 10 Dec 2026 for each item (ML-13); a comparison would need the 7-per-group rule on items with a known method | Recorded only; the owner decided on 10 Dec 2026 not to compare it (D57, Excluded). Before that decision: a comparison needed the owner's approval of which methods to group (D57) |
 | Several items in one meal | Built 10 Dec 2026 (`meal_items`) | Exposure rule changed so one item's "Didn't have" never speaks for another item (6.1). No per-item comparison: comparisons stay per meal |
 | Frequency (how many times a week) | A frequency cut-off | New threshold |
 | Repeats of the same dish, recipe versions | Saved dish versions exist; a per-dish comparison needs 7 occasions of each version | Few people repeat one dish 14 times in 92 days; would mostly show "not enough" |
@@ -125,7 +125,8 @@ Revised 10 Dec 2026 (brief section 8). Code: `comparePeriods` in `src/lib/domain
 - **Missing data:** a date without a confirmed score is a gap; nothing is filled in.
 - **Confounding:** never claims a cause; not offered with perimenopause or menopause; nothing at all while tracking is hidden (records kept).
 - **Output:** each window's average with its count, or how many periods and scores are still needed.
-- **Change from v4.5:** the two-halves check is not applied to this view (amended Q166, waiting for the owner's confirmation, D58), because three windows around each period are already a within-person comparison and halving 3 periods leaves too few.
+- **Change from v4.5:** the two-halves check is not applied to this view (amended Q166, confirmed by the owner on 10 Dec 2026, D58), because three windows around each period are already a within-person comparison and halving 3 periods leaves too few.
+- **Contributing periods (D58, `5683537`):** the output lists each period used (its recorded start and end dates) and every day behind each window's figure, shown on Your journey ("View details"), the Periods page and the Patterns period scene. No significance language is used.
 - **Next-period estimate:** not built (deferred). Cycle lengths vary widely between and within people (G, S8); any estimate would be a new kind of output, a prediction, and needs the owner's decision and a regulatory review first.
 - **Version:** `insights_v1` with the period windows of 10 Dec 2026. **Tests:** Q164, Q165 and Q166 as amended, Q167 (`unit/insights.test.ts`), `unit/food-cycle-v5.test.ts`, `api/upgrade-p1.test.ts` (who can see it; hidden tracking removes shading and counts).
 

@@ -127,6 +127,20 @@ jobs:
         run: pnpm exec vitest run --project api tests/api/factor-patterns.test.ts --reporter=default --reporter=json --outputFile=reports/exploratory-api.json
         env:
           BLOAT_EXPLORATORY_BASE_URL: http://127.0.0.1:3400
+      # Password recovery by email stays off on the preview until a real sender is set up and tested
+      # (D45). It is still tested on every publish, with the local mail catcher, on a fourth server.
+      - name: Start a fourth app server with password recovery switched on (port 3500)
+        run: |
+          BLOAT_SIGN_IN_METHOD=password BLOAT_PASSWORD_RESET=1 nohup pnpm exec next start -p 3500 > "$RUNNER_TEMP/next-reset.log" 2>&1 &
+          for i in $(seq 1 30); do curl -s -o /dev/null http://127.0.0.1:3500/ && exit 0; sleep 1; done
+          echo "::error::The password-recovery server did not start"; tail -30 "$RUNNER_TEMP/next-reset.log"; exit 1
+      - name: Browser checks of password recovery (local mail capture)
+        run: pnpm exec playwright test --trace off --reporter=list,json tests/e2e/password-reset.spec.ts
+        env:
+          E2E_PORT: "3500"
+          E2E_SIGN_IN: password
+          E2E_PASSWORD_RESET: "1"
+          PLAYWRIGHT_JSON_OUTPUT_NAME: reports/reset-e2e.json
       - name: No beta check may be skipped
         run: |
           jq -e '.numTotalTests > 0 and .numPendingTests == 0 and .numTodoTests == 0' reports/beta-api.json > /dev/null \
@@ -135,6 +149,8 @@ jobs:
             || { echo "::error::Some beta-settings browser checks were skipped, failed or none ran"; exit 1; }
           jq -e '.numTotalTests > 0 and .numPendingTests == 0 and .numTodoTests == 0 and .numFailedTests == 0' reports/exploratory-api.json > /dev/null \
             || { echo "::error::Some exploratory-analysis checks were skipped, failed or none ran"; exit 1; }
+          jq -e '.stats.expected > 0 and .stats.skipped == 0 and .stats.unexpected == 0' reports/reset-e2e.json > /dev/null \
+            || { echo "::error::Some password-recovery browser checks were skipped, failed or none ran"; exit 1; }
       - name: Test counts (passed, failed, skipped)
         if: always()
         run: node scripts/test-counts.mjs | tee -a "$GITHUB_STEP_SUMMARY"

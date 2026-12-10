@@ -30,7 +30,7 @@ PARTIAL = {
  "Q59": "Keyboard use, names and focus ring are browser-tested on core recording. No screen-reader session was run.",
  "Q129": "Browser tests visit 22 screens as a Pro user plus the whole sign-up flow: zero third-party requests, no server errors, no page errors (e2e/core.spec.ts). Not visited by that check: experiment detail, morning review, the sign-in code screen and the public share page.",
  "Q113": "Publishing rule is enforced in the content schema (tested). The founder publishing screen is not built.",
- "Q148": "Help text matches the stored copy and is now labelled 'Adapted from NHS, Bloating' (rule test blocks any 'word for word' claim). Every published card links a source. Automated source check 17-18 Nov (docs/content/): kiwifruit card draft (broken source), seven cards have proposed corrections awaiting review, CDC page blocks automated checks. Not a human review.",
+ "Q148": "Help text matches the stored copy and, since 10 Dec 2026, carries the Open Government Licence v3.0 attribution with no NHS name (rule test; it also blocks any 'word for word' claim). Every published card links a source. Automated source check 17-18 Nov (docs/content/): kiwifruit card draft (broken source), seven cards have proposed corrections awaiting review, CDC page blocks automated checks. Not a human review.",
 }
 BLOCKED = {
  "Q47": "Google sign-in needs the Google provider switched on in Supabase (owner). The help acknowledgement is kept in the tab across the redirect by design; untested.",
@@ -51,11 +51,24 @@ SUPERSEDED = {
  "Q143": "v4.6 (C section 4, the owner's brief of 9 Dec 2026): swap programmes take no new starts, so no swap can start and the 180-day limit no longer applies. Its test was removed with them; habit experiments are unchanged.",
 }
 AMENDED = {
- "Q166": "Amended in v4.6 (brief of 10 Dec 2026, section 8; waiting for the owner, D58): the windows are 5 days before, during and 5 days after each period, with no 'other days' group and no two-halves check.",
+ "Q166": "Amended in v4.6 and confirmed by the owner on 10 Dec 2026 (D58); the contributing periods and days are shown: the windows are 5 days before, during and 5 days after each period, with no 'other days' group and no two-halves check.",
 }
 MANUAL_PASS = {
  "Q51": ["tests/api/slice-bd-pro.test.ts"], "Q52": ["tests/e2e/core.spec.ts"], "Q163": ["tests/api/slice-a-episodes.test.ts"],
 }
+AMENDED.update({
+ "Q114": "Amended by D47 (owner, 10 Dec 2026): saved for Free users with one fixed safety note and the local emergency line, the same for every sign; no per-sign urgency sentence.",
+ "Q160": "Amended by D47 (owner, 10 Dec 2026): no sign has its own level or sentence; every choice gets the same fixed safety note.",
+ "Q163": "Amended by D47 (owner, 10 Dec 2026): no level for any sign; blood in poo gets the same fixed safety note as every other choice.",
+ "Q161": "Amended by D47 (owner, 10 Dec 2026): no per-sign sentence; where no number is listed the fixed emergency line says 'contact your local emergency services', never a guessed number.",
+ "Q116": "Amended by D47 (owner, 10 Dec 2026): the doctor line is replaced by a records note (a plain count of days with bloating in the last 30 and one general sentence), shown whatever the count.",
+ "Q155": "Amended by D47 (owner, 10 Dec 2026): no 13-of-30 threshold; the same records note at 12 and 13 days.",
+ "Q156": "Amended by D47 (owner, 10 Dec 2026): the records note never appears on Today.",
+ "Q157": "Amended by D47 (owner, 10 Dec 2026): no age or ovary message for anyone; ON-15 is no longer asked.",
+ "Q158": "Amended by D47 (owner, 10 Dec 2026): no age or ovary message for anyone.",
+ "Q96": "Amended by D47 and the NHS terms review (10 Dec 2026): the per-sign and ovarian sentences are gone; the help page is adapted public sector information under the Open Government Licence, never called word for word.",
+ "Q202": "Amended by D47 (owner, 10 Dec 2026): 'the doctor line when due' is now the records note.",
+})
 rows, counts = [], {"Test reference": 0, "Partial": 0, "Blocked": 0, "Not implemented": 0, "Superseded": 0}
 for t in tests:
     q = t["id"]
