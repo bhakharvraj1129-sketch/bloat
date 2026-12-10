@@ -81,4 +81,11 @@ BLOAT_OFF_BASE_URL=http://127.0.0.1:3200 pnpm exec vitest run --project api test
 E2E_PORT=3200 E2E_SIGN_IN=password pnpm exec playwright test --trace off tests/e2e/acceptance-round.spec.ts tests/e2e/chart-preference.spec.ts tests/e2e/motion.spec.ts tests/e2e/charts.spec.ts tests/e2e/interface-review.spec.ts tests/e2e/balloons.spec.ts tests/e2e/experience.spec.ts
 ```
 
+Since 10 Dec 2026 the gate also tests the exploratory analyses switched on, on a third server:
+
+```bash
+BLOAT_EXPLORATORY_PATTERNS=1 pnpm exec next start -p 3400 &
+BLOAT_EXPLORATORY_BASE_URL=http://127.0.0.1:3400 pnpm exec vitest run --project api tests/api/factor-patterns.test.ts
+```
+
 After changing a migration that is not yet applied to `bloat-test`, run `pnpm db:reset`. Never edit a migration that has been applied; add a new one.

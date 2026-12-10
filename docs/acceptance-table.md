@@ -60,7 +60,7 @@
 | Q66 | DST, half-hour/quarter-hour zones and travel | Test reference | api/slice-a-episodes.test.ts, unit/rules.test.ts |  |
 | Q67 | Non-English food name in English interface | Test reference | api/slice-a-meals.test.ts |  |
 | Q68 | Same brand/product name in different markets | Not implemented | – | No brand or product catalogue exists. |
-| Q69 | Cuisine preference differs from residence | Not implemented | – | Cuisine preferences are stored; nothing is ordered by them yet (there is no dish suggestion list). |
+| Q69 | Cuisine preference differs from residence | Partial | – | v4.6 (local only): dish-name suggestions put the person's country, and an Indian or South Asian cuisine preference, first; logging stays unrestricted. The country order is tested (unit/upgrade-p1.test.ts); the cuisine order has no test, and no test names Q69. |
 | Q70 | Help page not available in the user's language | Not implemented | – | The app is English only; the 'English only' note is not shown (wording needs the owner's yes). |
 | Q71 | Foreign currency offer and renewal | Test reference | unit/rules.test.ts |  |
 | Q72 | Billing country changes | Test reference | unit/rules.test.ts |  |
@@ -68,7 +68,7 @@
 | Q74 | Regional consent withdrawn | Test reference | api/slice-a-account.test.ts |  |
 | Q75 | Deletion spans regional stores/processors | Blocked | – | Database rows and stored photos are deleted (tested under Q33). Notifying outside processors needs those accounts. |
 | Q76 | Cross-region staff or tenant access attempt | Test reference | api/slice-ef.test.ts, e2e/admin.spec.ts |  |
-| Q77 | Notification at recipient local time | Not implemented | – | No notifications or reminders exist in this release (plan A18). |
+| Q77 | Notification at recipient local time | Partial | – | v4.6 (local only): optional in-app reminders appear on Today after their time in the person's own time zone and hold no health content (unit/upgrade-p1.test.ts, api/upgrade-p1.test.ts, e2e/upgrade-p1.spec.ts). No notification is ever sent (no push or email, D53), so there is no consent recheck to test. |
 | Q79 | Global beta aggregate masks one poor cohort | Not implemented | – | No beta cohort reporting. |
 | Q80 | Policy suspension during job/checkout | Test reference | api/slice-ef.test.ts |  |
 | Q85 | Multi-select submits an exclusive option with another option (e.g. none + gas) | Test reference | api/slice-a-episodes.test.ts, unit/rules.test.ts |  |
@@ -129,7 +129,7 @@
 | Q140 | User upgrades with 12 free meals in last 7 days | Test reference | api/slice-bd-pro.test.ts |  |
 | Q141 | Keep an eye on it mode with KM-02 No for dairy | Test reference | api/slice-bd-pro.test.ts, unit/insights.test.ts |  |
 | Q142 | Every allowed card shown within 14 days | Test reference | unit/cards.test.ts |  |
-| Q143 | Third swap experiment within 180 days | Test reference | api/slice-ef.test.ts |  |
+| Q143 | Third swap experiment within 180 days | Superseded | – | v4.6 (C section 4, the owner's brief of 9 Dec 2026): swap programmes take no new starts, so no swap can start and the 180-day limit no longer applies. Its test was removed with them; habit experiments are unchanged. |
 | Q144 | API request for wheat or multi-group experiment | Test reference | api/slice-ef.test.ts |  |
 | Q145 | User pauses Pro for 2 months | Test reference | api/slice-ef.test.ts |  |
 | Q146 | User logs an unfollowed habit on 10 days | Test reference | unit/insights.test.ts |  |
@@ -150,9 +150,9 @@
 | Q161 | User selects 'Sudden, severe stomach ache with a swollen tummy' in a country without a listed number | Test reference | unit/rules.test.ts |  |
 | Q162 | Pro user ticks Abdominal pain in EP-08 twice in one day | Test reference | api/slice-bd-pro.test.ts |  |
 | Q163 | Blood in poo selected | Test reference | api/slice-a-episodes.test.ts |  |
-| Q164 | CY-01 visible without ON-10 Cycle context | Test reference | api/slice-a-days.test.ts, unit/insights.test.ts |  |
+| Q164 | CY-01 visible without ON-10 Cycle context | Test reference | unit/insights.test.ts |  |
 | Q165 | Your cycle with 2 complete cycles logged | Test reference | unit/insights.test.ts |  |
-| Q166 | Your cycle with 3+ cycles and 7+ usable days per window | Test reference | unit/insights.test.ts |  |
+| Q166 | Your cycle with 3+ cycles and 7+ usable days per window | Test reference | unit/insights.test.ts | Amended in v4.6 (brief of 10 Dec 2026, section 8; waiting for the owner, D58): the windows are 5 days before, during and 5 days after each period, with no 'other days' group and no two-halves check. |
 | Q167 | ON-10 Perimenopause or menopause selected | Test reference | unit/insights.test.ts |  |
 | Q168 | Medicine with MD-04 'Iron' started; 9 usable days before and 8 after within 14 days | Test reference | unit/insights.test.ts |  |
 | Q169 | Medicine change with only 4 usable days after | Test reference | unit/insights.test.ts |  |

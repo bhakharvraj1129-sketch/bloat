@@ -15,6 +15,8 @@ for f in sorted(glob.glob("tests/**/*.ts", recursive=True)):
                 if f not in found[q]: found[q].append(f)
 
 PARTIAL = {
+ "Q69": "v4.6 (local only): dish-name suggestions put the person's country, and an Indian or South Asian cuisine preference, first; logging stays unrestricted. The country order is tested (unit/upgrade-p1.test.ts); the cuisine order has no test, and no test names Q69.",
+ "Q77": "v4.6 (local only): optional in-app reminders appear on Today after their time in the person's own time zone and hold no health content (unit/upgrade-p1.test.ts, api/upgrade-p1.test.ts, e2e/upgrade-p1.spec.ts). No notification is ever sent (no push or email, D53), so there is no consent recheck to test.",
  "Q21": "Medicine changes are shaded on charts and the before/after view is tested (Q168, Q169). The separate 'sensitivity view' that records exclusions is not built.",
  "Q33": "Deletion, token refusal and re-applying tombstones are tested. A real backup restore on Supabase has not been rehearsed.",
  "Q40": "Reports store rule versions and are immutable snapshots (tested). A versioned rollout process for rule changes is not built.",
@@ -40,24 +42,29 @@ NOT_BUILT = {
  "Q24": "There is no shared food catalogue. Each ingredient row stores the model and prompt version.",
  "Q56": "Not built as written: results are worked out on read from current records, so there is no stored result for an older job to overwrite.",
  "Q68": "No brand or product catalogue exists.",
- "Q69": "Cuisine preferences are stored; nothing is ordered by them yet (there is no dish suggestion list).",
  "Q70": "The app is English only; the 'English only' note is not shown (wording needs the owner's yes).",
- "Q77": "No notifications or reminders exist in this release (plan A18).",
  "Q79": "No beta cohort reporting.",
  "Q183": "AI failure counts show in the founder tools and a failed check is shown plainly to the user (tested under Q130). No automatic alert yet: the plan gives no threshold, so the owner must choose one (DECISIONS.md).",
  "Q187": "No research or secondary use exists anywhere; a refusal path is not built because there is nothing to request.",
 }
+SUPERSEDED = {
+ "Q143": "v4.6 (C section 4, the owner's brief of 9 Dec 2026): swap programmes take no new starts, so no swap can start and the 180-day limit no longer applies. Its test was removed with them; habit experiments are unchanged.",
+}
+AMENDED = {
+ "Q166": "Amended in v4.6 (brief of 10 Dec 2026, section 8; waiting for the owner, D58): the windows are 5 days before, during and 5 days after each period, with no 'other days' group and no two-halves check.",
+}
 MANUAL_PASS = {
  "Q51": ["tests/api/slice-bd-pro.test.ts"], "Q52": ["tests/e2e/core.spec.ts"], "Q163": ["tests/api/slice-a-episodes.test.ts"],
 }
-rows, counts = [], {"Test reference": 0, "Partial": 0, "Blocked": 0, "Not implemented": 0}
+rows, counts = [], {"Test reference": 0, "Partial": 0, "Blocked": 0, "Not implemented": 0, "Superseded": 0}
 for t in tests:
     q = t["id"]
     ev = found.get(q) or MANUAL_PASS.get(q) or []
     if q in BLOCKED: status, note = "Blocked", BLOCKED[q]
     elif q in NOT_BUILT: status, note = "Not implemented", NOT_BUILT[q]
     elif q in PARTIAL: status, note = "Partial", PARTIAL[q]
-    elif ev: status, note = "Test reference", ""
+    elif q in SUPERSEDED: status, note = "Superseded", SUPERSEDED[q]
+    elif ev: status, note = "Test reference", AMENDED.get(q, "")
     else: status, note = "Not implemented", "No test names this ID."
     counts[status] += 1
     files = ", ".join(sorted(set(e.replace("tests/", "") for e in ev))) or "–"

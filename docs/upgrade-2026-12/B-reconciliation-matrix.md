@@ -1,66 +1,92 @@
 # B. Feature reconciliation matrix
 
-Status key, as the brief defines it:
-1 implemented and verified · 2 implemented, not independently verified · 3 disabled by flags · 4 partial · 5 specified, not implemented · 6 missing · 7 requires modification · 8 requires removal · 9 blocked.
+Revised 10 Dec 2026 for the continuation brief. The statuses are the brief's own (section 17):
 
-"Verified" means automated tests passed locally and in the publishing gate (run 73). It never means real phones, screen readers or real AI unless the row says so. "Before" is the state at `0c1e378`. "After" is the state at the end of this upgrade; the implementation record (E) gives the commits and test results.
+- **Implemented and verified**: built, and automated tests for it passed on the final commit (`TEST_RESULTS.md`). Locally, in Chromium on an emulated phone, against the local database. Never real phones, Safari, screen readers or real AI unless a row says so.
+- **Implemented but not independently verified**: built and tested only by the tests written with it, or checked by hand only.
+- **Implemented but disabled**: built and tested, switched off on the preview.
+- **Partially implemented**, **Blocked by external approval**, **Deferred**, **Excluded**, **Missing**, **Not checked**: as named.
 
-Plan levels: Free / Pro as in Master Plan 0.4; every beta tester has Pro switched on.
+"Preview" says whether testers can use it on `bloat-preview.vercel.app` today. The preview serves `0c1e378`; everything marked "local" needs migration `20261209120000` on `bloat-test` (D48) and then a publish, each with the owner's separate yes.
+
+Test names: `api/x` is `tests/api/x.test.ts`, `unit/x` is `tests/unit/x.test.ts`, `e2e/x` is `tests/e2e/x.spec.ts`.
 
 ## Logging
 
-| Feature | Before | After | Entry point, API, tables | Logic, flags, plan | Tests and evidence | Change and dependencies |
-|---|---|---|---|---|---|---|
-| Bloating episodes, strength readings, end, still happening | 1 | 1 | Today; `/v1/episodes*`; `episodes`, `strength_samples`, `episode_symptoms` | `src/server/episodes.ts`; Free | `slice-a-episodes`, `today.spec`, `core.spec` | none |
-| Warning signs and the NHS sentence | 1 | 1 (routing review: 9) | Log bloating; `/v1/episodes/{id}/warning-signs`; `warning_signs` | `warningAdvice` in `episodes.ts`, levels from `docs/data`; Free | `slice-a-episodes`, `rules.test` | 6.5: regulatory review written (`urgency-review.md`); any change waits for the owner (blocked by decision) |
-| Bowel movement (BW-01 to BW-04) | 1 | 7 → 1 | Log chooser → Bowel; `/v1/bowel`, `/v1/bowel/{id}`; `bowel_movements` | Pro (`bowel_log`); BW-02 shape scale | `slice-bd-pro`, `time-edits.spec` | 6.1: new consistency scale, urgency, relief afterward; old answers kept with their scale version |
-| Exercise | 1 | 1 | Log chooser; `/v1/exercise*`; `exercise_records` | Pro | `slice-bd-pro` | none |
-| Daily habit taps (ACT-01 to ACT-24) | 1 | 1 | Today, morning review; `/v1/days/{date}/activities`; `activity_observations` | up to 3 followed; unknown stays unknown | `slice-a-days`, `rules.test` | lifestyle fields reuse these (see below) |
-| Lifestyle: water, sleep hours and quality, stress, mood, energy, walking, exercise, sitting, eating speed, caffeine, fizzy drinks, alcohol, travel, eating out | 4 | 4 (daily check part: 2, local only) | ACT-17, 11, 12, 08, 09, 10, 01, 24, 22, 20, 21 and exercise records already exist; new daily check on Today and day detail; `/v1/days/{date}/check`; `daily_checks` | Pro, like ACT-11 and ACT-12; optional; a blank stays unknown; DC-01 to DC-03 in `docs/data/Bloat_Questions_v4.6_amendments.json` | `upgrade-p1` (unit, API, browser) | P1 built: hours of sleep, mood, energy. Sleep quality and fizzy drinks stay with the existing taps (ACT-11, ACT-20); C section 5 maps every field. Needs migration `20261209120000` on `bloat-test` (D48) |
-| Periods (optional) | 1 | 7 → 2 (local only) | `/periods`; `/v1/periods*`; `cycle_events`; You → Health details | `periodsAvailable`: "Woman" with `cycle_logging` on, or a voluntary choice for "Another identity" and "Prefer not to say"; never offered with "Man" | `food-cycle-v5`, `upgrade-p1` (unit, API, browser) | P1 built: the choice, checked at navigation, page, API, report and analytics levels |
-| Medicines and changes | 1 | 1 | You → Medicines; `/v1/medicines*`; `medicines`, `medicine_changes` | Free | `slice-ef` | none |
-| Health background: conditions (HC-01, HC-02) | 1 | 1 | You → Health details; `/v1/health/conditions`; `health_conditions` | Pro; doctor report only | `slice-ef`, `report-privacy` | none |
-| Lactose details: breath test (HC-03) | 1 | 8 → done | `/v1/health/lactose`; `lactose_details.breath_test` | doctor report | `slice-ef` | 6.3: stop collecting the breath test; keep "after dairy"; old values exported, not reported |
-| Medical tests (HC-04) | 1 | 8 → done | `/v1/health/tests`; `health_tests` | doctor report | `slice-ef` | 6.3: stop collecting; old rows exported and deletable, not reported; optional notes kept |
-| Family history (FH-01) | 1 | 8 → done | `/v1/health/family`; `question_responses` (FH-01) | doctor report only | `slice-ef` | 6.2: stop collecting; old answer exported and deletable, not reported |
+| Feature | Status | Preview | Code | Tests (final commit) | Notes |
+|---|---|---|---|---|---|
+| Bloating episodes, strength readings, end, still happening | Implemented and verified | yes | `src/server/episodes.ts`, `/v1/episodes*` | `api/slice-a-episodes`, `e2e/today`, `e2e/core` | unchanged |
+| Warning signs and the NHS-adapted sentence | Implemented and verified (routing: Blocked by external approval) | yes | `warningAdvice` in `episodes.ts` | `api/slice-a-episodes`, `unit/rules` | D47: routing review is a launch requirement; wording unchanged |
+| Bowel movement, new scale BW-05 (Hard, Usual for me, Soft, Loose, Watery, Not sure, Skip), BW-06 rush, BW-07 "relief from bloating afterward"; straining and completeness kept | Implemented and verified | local | `/v1/bowel*`, `bowel_movements.scale_version`, `consistency`, `urgency`, `relief_after` | `api/upgrade-p0` (4 tests on the scale) | D49 categories approved; earlier records keep scale 1, never converted |
+| Bowel coverage in the day review (BW-08) | Implemented and verified | local | `/v1/days/{date}/review` (`bowel_coverage`); `bowelCoverage` in `factor-patterns.ts` | `api/upgrade-p0` (4 tests on coverage), `unit/factor-patterns` | replaces BW-01 for new reviews; BW-01 answers stay readable |
+| Sleep: SL-01 hours and minutes, SL-02 Poor / Fair / Good / Not sure | Implemented and verified | local | `/v1/days/{date}/sleep`, `sleep_records`, `src/lib/domain/sleep.ts`, Add activity | `api/upgrade-p1` (7 sleep tests), `e2e/upgrade-p1` (2), `api/failed-reads` | Free (D51); ACT-11 stays separate |
+| Mood | Deferred | no | removed from the daily check, API, screens, export and comparisons | `api/upgrade-p1` (refuses `mood`), `api/food-cycle-v5` (period observations no longer ask it) | D51; never reached `bloat-test` |
+| Energy | Excluded | no | as mood | as mood | D51 |
+| Stress (ACT-12), rushed day (ACT-13) | Implemented and verified | yes | habit taps | `api/slice-a-days`, `unit/rules` | unchanged; no scale or questionnaire |
+| Water amount (ml or litres, date, optional time) | Implemented and verified | local | `/v1/water*`, `src/server/water.ts`, `water_records`, `src/components/water.tsx` | `api/water` (3), `e2e/upgrade-p1` (1) | no target, no comparison; ACT-17 separate |
+| Other lifestyle (walking, exercise, sitting, eating speed, caffeine, fizzy drinks, alcohol, travel, eating out) | Implemented and verified | yes | habit taps ACT-01 to ACT-24, exercise records | `api/slice-a-days`, `api/slice-bd-pro` | unchanged |
+| Periods: Man fully hidden; Woman shown by default and can turn off; others choose | Implemented and verified | local | `canSeePeriods` in `src/lib/domain/periods.ts`, `periodsAvailable` in `src/server/periods.ts`, every period route, History shading, Your journey, reports, reminders | `unit/upgrade-p1` (3), `api/upgrade-p1` (5), `e2e/upgrade-p1` (1) | D52; records never deleted by hiding; export and deletion kept |
+| Medicines and changes | Implemented and verified | yes | `/v1/medicines*` | `api/slice-ef` | unchanged |
+| Health conditions (HC-01, HC-02) | Implemented and verified | yes | `/v1/health/conditions` | `api/slice-ef`, `api/report-privacy` | unchanged |
+| Family history, medical tests, breath test | Implemented and verified (no longer collected) | local | write routes answer 410; earlier records exportable and deletable | `api/upgrade-p0` (3), `unit/upgrade-p0` | correction kept |
+| Health note (own words) | Implemented and verified | local | `/v1/health/notes`, `health_notes` | `api/upgrade-p0` (2), `api/failed-reads` | never analysed or sent to AI |
 
 ## Meals and food
 
-| Feature | Before | After | Entry point, API, tables | Logic, flags, plan | Tests and evidence | Change and dependencies |
-|---|---|---|---|---|---|---|
-| Typed meal, saves first | 1 | 1 | Add meal → Type it; `POST /v1/meals`; `meals` | meals always save | `meal-save-first`, `slice-a-meals` | none |
-| By hand food groups (D30) | 1 | 1 | `PUT /v1/meals/{id}/food-groups` | — | `food-groups` | none |
-| Recents and saved dishes, immutable versions | 1 | 1 | `/v1/dishes*`; `saved_dishes`, `saved_dish_versions` | V5 | `food-cycle-v5` | none |
-| Dish name suggestions (catalogue) | 4 | 7 → 1 | Add meal → Type it (chips under the name); `POST /v1/meals` checks `catalogue_key`; `src/lib/dish-catalogue.ts` (10 dishes, now 30) | names only, never food groups | `food-cycle-v5`, `upgrade-p1` (unit) | P1 done: `dish-names-v2`, provenance and licence (`food-catalogue.md`), Hinglish spellings, typo tolerance; keys unchanged |
-| Ingredient answers Had / Didn't have / Not sure with source | 2 | 2 | `PUT /v1/meals/{id}/ingredients`; `meal_ingredients` | AI check is mock or off | `slice-c-meal-ai` | none; real AI blocked (D46) |
-| Portion, pace, where eaten, preparation | 4 | 4 | `meals.portion`, `pace`, `origin` | — | `slice-a-meals` | preparation is not a field; see C (proposed, not built) |
-| Several items in one meal | 6 | 5 | — | — | — | needs a new table and a new sheet layout; specified in C, not built this round (see E) |
-| Photo meal and AI checks | 3 | 3 | Add meal → Photo; `/v1/meals/photo`, `/v1/meal-photos` | AI off on the preview | `slice-c-meal-ai` (mock) | blocked: D46 (provider key, spending limit), accuracy corpus |
-| Barcode | 6 | 6 | — | P3 | — | document only |
+| Feature | Status | Preview | Code | Tests (final commit) | Notes |
+|---|---|---|---|---|---|
+| Typed meal, saves first | Implemented and verified | yes | `POST /v1/meals` | `api/meal-save-first`, `api/slice-a-meals` | unchanged |
+| Several items per meal, each with portion and preparation (ML-13) | Implemented and verified | local | `meal_items`, `mealItemInput` and `mealItemRows` in `src/server/meals.ts`, `src/components/today/meal-items.tsx`, day page and Edit meal | `unit/upgrade-p1` (5), `api/upgrade-p1` (4), `e2e/upgrade-p1` (1) | preparation recorded only (D57) |
+| Ingredient answers per item (Had / Didn't have / Not sure) | Implemented and verified | local | `meal_ingredients.item_id`; `answeredForEveryItem` in `exposure.ts`; `refuseIfItemAnswers` | `unit/upgrade-p1`, `api/upgrade-p1` | Pro; never mixed with whole-meal answers |
+| Answer source kept apart (AI suggestion, recipe hint, added by the person, confirmed) | Implemented and verified | yes (AI off) | `meal_ingredients.source` | `api/slice-c-meal-ai`, `api/food-cycle-v5` | AI omission is never absence |
+| Recent items | Implemented but not independently verified | local | `recents()` in `src/server/today.ts`; "Recent items" chips | `e2e/upgrade-p1` (items test uses the sheet; the chips are not clicked) | last 30 days, up to 8 |
+| Recent and saved dishes, recipe versions | Implemented and verified | yes | `/v1/dishes*`, `saved_dish_versions` | `api/food-cycle-v5` | unchanged (6d) |
+| Dish-name suggestions (30 names, Hinglish, typos) | Implemented and verified | local | `src/lib/dish-catalogue.ts` | `unit/upgrade-p1` (5), `api/upgrade-p1` (1), `e2e/upgrade-p1` (1) | licence: written for the app |
+| Comprehensive food-name catalogue | Blocked by external approval | no | — | — | ICMR-NIN and Open Food Facts need licensing permission; FoodData Central needs the owner's choice (D56). `food-catalogue.md` |
+| Portion, pace, where eaten (whole meal) | Implemented and verified | yes | `meals.portion`, `pace`, `origin` | `api/slice-a-meals` | unchanged |
+| By-hand food groups (D30) | Implemented and verified | yes | `PUT /v1/meals/{id}/food-groups` | `api/food-groups`, `api/upgrade-p1` (refused with item answers) | |
+| Photo meal and AI checks | Implemented but disabled | no | `/v1/meals/photo` | `api/slice-c-meal-ai` (mock) | real AI blocked (D46) |
+| Calories, macros, MyFitnessPal data | Excluded | no | — | `e2e/core` checks no "calorie" or "kcal" | |
+| Barcode | Deferred | no | — | — | P3, architecture only (C section 13) |
 
-## Analysis
+## Analysis and scores
 
-| Feature | Before | After | Entry point, API, tables | Logic, flags, plan | Tests and evidence | Change and dependencies |
-|---|---|---|---|---|---|---|
-| Bloat Score, 7-day average (4 days), Your usual (14 days) | 1 | 1 | History, Today; `/v1/history` | `day.ts`, `insights.ts` | `rules.test`, `insights.test` | none |
-| Possible triggers (food groups and habits, 7 per group, halves check) | 1 | 1 | Patterns; `/v1/insights/triggers` | `insights.ts`, `exposure.ts`; Pro | `insights.test`, `balloons.spec` | none |
-| Meal timing windows (0–2, 2–6, 6–24, 24–48, 48–72 h) | 3 | 3 | `/v1/insights/meal-timing`; flag `BLOAT_EXPLORATORY_PATTERNS` | `meal-lag.ts`; 7 occasions, 50% coverage | `food-cycle-v5` | unchanged; stays behind its flag |
-| Cycle comparison (3 periods, 7 scores) | 1 | 1 | Your journey; `cycleView` | — | `insights.test`, `food-cycle-v5` | report and summary use `periodsAvailable` |
-| Medicine before and after (14 days, 7 usable) | 1 | 1 | Your journey | `medicineViews` | `insights.test` | D15 still open |
-| Action outcome summary (3 clear follow-ups) | 1 | 1 (new actions: 2, local only) | Bloating sheet, episode | `action-outcomes.ts`; new actions: slow breathing, a smaller next meal, a medicine | `action-outcomes` (unit, API), `upgrade-p1` | P1 built: three relief actions; old records unchanged; needs migration `20261209120000` (D48) |
-| Bowel, lifestyle and relief comparisons | 6 | 3 | `GET /v1/insights/factors` (Pro; 404 unless the flag is on) | `factor-patterns.ts` through the same `compare()`; 7 per group, both halves, 1.0; no new threshold | `factor-patterns` (unit 3, API 2 incl. a second server with the flag on) | built behind `BLOAT_EXPLORATORY_PATTERNS`; no screen yet; owner approves the assumptions in D54 before showing; sleep hours not compared (needs a cut-off); relief stays in "What helped" |
-| Combinations, portion, preparation, frequency, repeats, recipe variants, previous evening, symptom-free occasions | 4 | 4 | co-occurrence note, previous evening window exist | — | `insights.test` | specified in D; only the parts with existing thresholds are built |
+| Feature | Status | Preview | Code | Tests (final commit) | Notes |
+|---|---|---|---|---|---|
+| Bloat Score (daily worst), 7-day average (4 days), Your usual (14 days) | Implemented and verified | yes | `src/lib/domain/day.ts`, `insights.ts` | `unit/rules`, `unit/insights` | project-defined, not clinically validated (G, SC1) |
+| Possible triggers: food groups and habits | Implemented and verified | yes | `insights.ts`, `exposure.ts` | `unit/insights`, `e2e/balloons` | 7 per group, both halves, 1.0 (project-defined) |
+| Items that appear together | Implemented and verified | yes | co-occurrence in `insights.ts` | `unit/insights` | |
+| Meal timing windows | Implemented but disabled | no | `src/server/meal-lag.ts`, `/v1/insights/meal-timing` | `api/food-cycle-v5`, `api/factor-patterns` (switched-on server) | D54; item exposure rule applied |
+| Around your periods: 5 days before, during, 5 days after | Implemented and verified | local | `comparePeriods` in `periods.ts`, `cycleView` | `unit/insights`, `unit/food-cycle-v5`, `api/upgrade-p1` | no 28-day assumption; Q166 amended (D58) |
+| Next-period estimate | Deferred | no | — | — | G F18: requires specific regulatory review |
+| Medicine before and after (14 days, 7 usable) | Implemented and verified | yes | `medicineViews` | `unit/insights` | D15 still open |
+| What helped: counts per action, Nothing tried | Implemented and verified | local (new kinds) | `src/lib/domain/action-outcomes.ts` | `unit/action-outcomes`, `api/upgrade-p1` | medicine never summarised |
+| Relief figures: strength change, time to follow-up, length (3 each) | Implemented and verified | local | `actionSummary` and `startingStrength` in `action-outcomes.ts` | `unit/upgrade-p1` (2), `api/upgrade-p1` (1) | medians only, no verdict |
+| Bowel comparisons with coverage | Implemented but disabled | no | `factor-patterns.ts`, `/v1/insights/factors` | `unit/factor-patterns`, `api/factor-patterns` (switched-on server) | D54 keeps it off |
+| Sleep comparisons with a personal baseline | Implemented but disabled | no | `SLEEP_BASELINE` in `factor-patterns.ts` | `unit/factor-patterns` | baseline numbers wait for D55 |
+| Mood and energy comparisons | Excluded | no | removed | `api/factor-patterns` (switched-on output has neither word) | D51 |
+| Water, stress, activity comparisons beyond the habit taps | Missing | no | — | — | water not compared without a documented comparison (brief 7); stress and activity are compared as habit taps |
+| Preparation comparison | Blocked by external approval | no | — | — | D57 |
+| Portion comparison (small, medium, large apart) | Missing | no | — | — | needs the owner's approval of groups and minimums; D section 4 |
+| Eating frequency, repeated exposure, recipe-version comparison, symptom-free food occasions | Missing | no | — | — | each needs a documented method first (D section 4) |
+| Previous-evening meal window | Implemented and verified | yes | `insights.ts` | `unit/insights` | |
+| Episode frequency, duration, hours and weekdays | Implemented and verified | yes | `insights.ts` | `unit/insights`, `e2e/charts` | descriptive |
+| Forbidden scores (gut health, intolerance probability, risk, sleep health, energy and others) | Excluded | no | — | `unit/upgrade-p0` (banned wording) | brief section 11 |
 
-## Programmes, reports and account
+## Programmes, reminders, reports and account
 
-| Feature | Before | After | Entry point, API, tables | Logic, flags, plan | Tests and evidence | Change and dependencies |
-|---|---|---|---|---|---|---|
-| Habit experiments | 3 | 7 → 3 | `/experiments`; `/v1/experiments*`; `experiments` | off on the preview | `slice-ef` | 6.4: replaced by observations the person chooses |
-| Swap and add-back experiments | 3 | 8 → done | same | off on the preview | `slice-ef` | 6.4: no new starts; old records readable, can be ended |
-| Kiwifruit experiment | 3 | 3 | — | paused (D5) | `slice-ef` | stays disabled |
-| Doctor report, weekly report, shares | 1 | 7 → 1 | `/v1/reports*`; `reports`, `report_shares` | Pro; immutable snapshots | `report-privacy`, `report-staleness` | new reports leave out family history, tests and breath test; bowel uses both scales |
-| Export and deletion | 1 | 1 | You; `/v1/export*`, `/v1/account/delete` | — | `export`, `export-complete` | new tables and columns added to export |
-| Reminders | 6 | 2 in-app (local only) / 9 push and email | You → Reminders; `/v1/reminders`; `reminders` | optional, off by default, in the person's own time zone, no streaks; shown only while the app is open | `upgrade-p1` (unit, API, browser) | push and email blocked: no provider (D45) and no push keys; needs migration `20261209120000` (D48) |
-| Learn library, daily cards | 3 | 3 | — | off; D4, D6, D7, D16 | — | none |
-| Payments | 3 | 3 | — | off; D19 | — | none |
-| Legal texts | 4 | 4 (drafts) | `/privacy`, `/terms` stubs | D11, D12 | — | 6.6: drafts and data-flow inventory written; approval blocked |
+| Feature | Status | Preview | Code | Tests (final commit) | Notes |
+|---|---|---|---|---|---|
+| Observations the person chooses (OB-01, OB-02) | Implemented but disabled | no | `experiments.type = 'observation'` | `unit/upgrade-p0` (4) | experiments are off on the preview |
+| Swap and add-back programmes | Implemented and verified (no new starts) | no | | `unit/upgrade-p0` | correction kept |
+| Kiwifruit experiment | Implemented but disabled | no | | `api/slice-ef` | D5 |
+| Reminders: meals, evening check, review yesterday, period records, medicine record, relief follow-up | Implemented and verified | local | `src/lib/domain/reminders.ts`, `/v1/reminders`, `reminders`, `reminder-settings.tsx`, `reminders-card.tsx` | `unit/upgrade-p1` (4), `api/upgrade-p1` (7), `e2e/upgrade-p1` (1), `api/failed-reads` | Free, off by default, in-app only (D53) |
+| Push and email reminders | Excluded | no | — | — | D53 |
+| Failed reads before a save change nothing | Implemented and verified | local | sleep, reminders, health note, day review routes | `api/failed-reads` (4, real database fault injection) | brief section 13 |
+| Doctor report, weekly report, shares | Implemented and verified | yes | `/v1/reports*` | `api/report-privacy`, `api/report-staleness`, `api/upgrade-p0`, `api/upgrade-p1` | new reports: two bowel scales apart, period count only when shown |
+| Export and deletion | Implemented and verified | yes (new tables local) | `/v1/export*`, `/v1/account/delete` | `api/export`, `api/export-complete`, `api/water` | new tables included |
+| Privacy (select-own, no client writes) | Implemented and verified | yes | RLS on every table, `srv_tx` | `api/privacy` | new tables included |
+| Learn library, daily cards | Implemented but disabled | no | | | D4, D6, D7, D16 |
+| Payments | Implemented but disabled | no | | | D19 |
+| Legal texts | Partially implemented | stubs | `/privacy`, `/terms`; drafts in `legal/` | — | D50: lawyer's review is a launch requirement |
+| Real phones, Safari, screen readers | Not checked | | | | `docs/beta/real-phone-checklist.md` |

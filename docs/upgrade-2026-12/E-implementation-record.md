@@ -1,5 +1,9 @@
 # E. Implementation record: functional upgrade v4.6 (P0 to P2)
 
+Two parts: part 1 is the first round (9 Dec 2026); **part 2**, at the end, is the continuation (10 Dec 2026). Where they differ, part 2 is current: sections 5 to 7 of part 1 describe the earlier state.
+
+## Part 1 (9 Dec 2026)
+
 Branch `claude/bloat-continuation-9mjd46`. Baseline: `0c1e378`, the build the preview serves since Preview run 73. Nothing in this record has been published: the preview still serves `0c1e378`, the main addresses still serve `83fe4da`, and the hosted test database (`bloat-test`) has not been changed.
 
 ## 1. Commits
@@ -79,3 +83,50 @@ D46 (AI key and spending limit), D47 (warning-sign routing), D48 (apply the migr
 - **Regulatory:** whether the fixed warning-sign sentences stay within a general wellness product (`urgency-review.md`, D47).
 - **Statistical:** the comparison rules are deliberately simple (7 days per group, both halves, a 1.0 difference, no correction for many comparisons). A statistician could review whether the wording and minimums are proportionate before public launch.
 - **Language:** the Hinglish and South Indian dish spellings were written by the project and not checked by native speakers.
+
+
+## Part 2: continuation (owner's brief of 10 Dec 2026)
+
+Same branch. The preview still serves `0c1e378`, the main addresses still serve `83fe4da`, and `bloat-test` was only read, never changed.
+
+### 2.1 Commits
+
+| Commit | What |
+|---|---|
+| `7f4d969` | Sleep replaces the daily check (mood and energy removed); bowel coverage BW-08 and corrected absence rules; water amounts; six reminder kinds; Your cycle on before, during and after windows; failed-read fault-injection tests; migration updated (still unapplied) |
+| `55898d3` | Period records hidden everywhere while tracking is hidden; relief summary figures; water browser test |
+| `a88b12a` | Several items per meal with portion, preparation and per-item answers; migration compatibility script; rollback scripts; evidence register (G) |
+| `f63c3a3` | Third server in the Preview workflow with the exploratory analyses on; C, D and DECISIONS |
+| `be6c512` | Migration compatibility evidence; item API tests corrected |
+| `d0be096` | Meal save test expects the new `item_id` field |
+
+### 2.2 Files changed (source, `2e05ab6` to the head)
+
+- **New API routes:** `v1/days/[date]/sleep`, `v1/water`, `v1/water/[id]`. **Removed:** `v1/days/[date]/check`.
+- **Changed API routes:** `days/[date]`, `days/[date]/review`, `insights/action-outcomes`, `insights/factors`, `me/state`, `meals`, `meals/[id]`, `meals/[id]/food-groups`, `meals/[id]/ingredients`, `periods`, `periods/[id]`, `reminders`.
+- **Rules:** new `lib/domain/sleep.ts`; changed `action-outcomes.ts`, `exposure.ts`, `factor-patterns.ts`, `insights.ts`, `periods.ts`, `reminders.ts`, `types.ts`, `lib/wording.ts`.
+- **Server:** new `water.ts`; changed `export.ts`, `history.ts`, `insights.ts`, `meal-lag.ts`, `meals.ts`, `today.ts`, `userdata.ts`.
+- **Screens and components:** day page, Patterns, Your journey, Periods, the review; new `today/meal-items.tsx`, `water.tsx`; changed `reminder-settings.tsx`, `today/activity.tsx`, `today/meal.tsx`, `today/reminders-card.tsx`, `today/types.ts`.
+- **Data and database:** `docs/data/Bloat_Questions_v4.6_amendments.json` (SL-01, SL-02, BW-08, ML-13; DC-01 to DC-03 retired); migration `20261209120000` (unapplied, so edited in place); new `supabase/rollback/` scripts.
+- **Checks:** `.github/workflows/preview.yml` (third server, no skipping), `scripts/test-counts.mjs`, new `scripts/migration-compat.sh`.
+
+### 2.3 Features
+
+| Kind | Features |
+|---|---|
+| Added | Sleep (SL-01, SL-02, Free); bowel coverage (BW-08); water amounts; reminders for period records, medicine records and relief follow-ups; relief figures (strength change, time to follow-up, length) and "Nothing tried"; several items per meal with portion, preparation (ML-13) and per-item answers; recent items; sleep comparisons with a personal baseline (behind the switch) |
+| Modified | Bowel absence needs complete coverage and known answers; conflicts listed and left out; Your cycle compares 5 days before, during and 5 days after, with no "other days" group; period visibility per D52 on every page, route, chart and report; exposure needs every item's Didn't have; reminders Free |
+| Removed | Daily check, mood, energy (never on `bloat-test`); the "A smaller next meal" action (never on `bloat-test`) |
+| Not built | Next-period estimate (deferred); a comprehensive food catalogue (licensing, D56); preparation, portion, frequency, repeat and recipe-version comparisons (need documented methods and approval) |
+
+### 2.4 Migration
+
+Unchanged in principle: one additive migration, now also creating `sleep_records`, `water_records` and `meal_items`, adding `day_reviews.bowel_coverage` and `meal_ingredients.item_id`, and no longer creating `daily_checks`. Compatibility evidence, recovery and rollback: `migration-20261209120000.md`.
+
+### 2.5 Known limitations
+
+- Comparisons for bowel and sleep stay behind the switch (D54); the sleep baseline numbers wait for D55.
+- The food-name list is still the 30 names written for the app (D56).
+- Reminders show only inside the app; no push or email.
+- "Recent items" chips are shown in a browser test but not clicked by one.
+- Everything was checked in Chromium on emulated phone screens only.

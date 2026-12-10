@@ -88,3 +88,16 @@ The full feature-by-feature classification is the reconciliation matrix (B). In 
 - **Implemented but switched off:** experiments (habit and swap), Learn library, daily cards, AI photo and typed checks (mock only), the meal-timing comparison (flag), typed-meal review (flag).
 - **Not verified independently:** real AI accuracy, real phone cameras, hosted signed-in flows beyond the six smoke checks, screen readers.
 - **Missing or partial against this brief:** several meal items in one meal, Hinglish and misspelt dish names beyond a 10-dish list, lifestyle fields that are not yet habits (sleep hours and quality, mood, energy, fizzy drinks), reminders, pattern comparisons for bowel, lifestyle and relief outcomes, legal texts (stubs only, D12), and the warning-sign routing review.
+
+## 8. Continuation baseline (10 Dec 2026)
+
+Checked at the start of the continuation brief and again at its end.
+
+| Item | Value | How checked |
+|---|---|---|
+| Working branch at the start | `2e05ab6` (notes), last app change `48f4545` | `git log` |
+| Publishing branch | `claude/bloat-software-build-uxzoru` at `0c1e378`, unchanged | `git fetch` |
+| Preview | serves `0c1e378` (`{"build":"0c1e378…"}`), unchanged | `/v1/version` on `bloat-preview.vercel.app` |
+| Main addresses | expected `83fe4da`; not re-checked from this session (its network settings do not allow those hosts); nothing here moves them | — |
+| `bloat-test` | 8 migrations, up to `20261203060401`; `20261130120000_preferred_name` and `20261209120000_functional_upgrade` not applied | read-only Supabase queries (`migration-20261209120000.md`) |
+| Brief | condensed in `brief-2026-12-10-continuation.md` | — |
