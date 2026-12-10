@@ -24,6 +24,7 @@ export type State = {
     samples: Array<{ strength: number; observed_at: string }>; ask_still_happening: boolean;
   };
   pending_review: null | { date: string; highest_logged: number | null };
+  reminders_due?: Array<"meals" | "evening" | "morning_review">;
   weekly_impact_due: boolean;
   followed: string[];
   cycle_context: boolean;

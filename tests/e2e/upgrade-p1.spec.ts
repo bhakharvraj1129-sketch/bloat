@@ -89,3 +89,23 @@ test("You: period tracking is a choice for anyone not answering Man, and is neve
   await expect(man.page.getByRole("checkbox", { name: /Show period tracking/ })).toHaveCount(0);
   await other.close();
 });
+
+test("Reminders: switched on in You, shown on Today after their time while the task is open, hidden for the day on request", async ({ context }) => {
+  const { page } = await account(context, false);
+  await page.goto("/me/tracking");
+  const time = page.getByLabel("Meals time");
+  await time.fill("00:00");
+  const saved = page.waitForResponse((r) => r.url().endsWith("/v1/reminders") && r.request().method() === "PUT" && r.ok());
+  await page.getByRole("checkbox", { name: "Meals" }).check();
+  await saved;
+  await expect(page.getByRole("checkbox", { name: "Meals" })).toBeChecked();
+  await page.goto("/today");
+  const card = page.getByRole("region", { name: "Your reminders" });
+  await expect(card.getByText("No meals logged yet today.")).toBeVisible();
+  await expect(card.getByRole("button", { name: "Add meal" })).toBeVisible();
+  await card.getByRole("button", { name: "Hide for today" }).click();
+  await expect(page.getByRole("region", { name: "Your reminders" })).toHaveCount(0);
+  await page.reload();
+  await expect(page.getByRole("heading", { name: "Today" })).toBeVisible();
+  await expect(page.getByRole("region", { name: "Your reminders" })).toHaveCount(0);
+});

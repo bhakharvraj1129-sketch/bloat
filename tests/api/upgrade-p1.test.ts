@@ -181,3 +181,45 @@ describe("relief actions (v4.6): slow breathing, a smaller next meal, and a medi
     expect(kinds).not.toContain("medicine");
   });
 });
+
+describe("reminders (v4.6): optional, in-app, in the person's own time zone, no streaks", () => {
+  const day = "2026-11-10";
+  it("saves, changes and removes a reminder; refuses times that are not clock times", async () => {
+    const u = await onboarded();
+    for (const body of [{ kind: "meals", local_time: "25:00" }, { kind: "meals", local_time: "7pm" }, { kind: "lunch", local_time: "12:00" }]) {
+      expect((await call(u, "PUT", "/v1/reminders", body)).status, JSON.stringify(body)).toBe(422);
+    }
+    const first = await call(u, "PUT", "/v1/reminders", { kind: "meals", local_time: "13:00" });
+    expect(first.status, JSON.stringify(first.body)).toBe(200);
+    expect(first.body.reminder).toMatchObject({ kind: "meals", local_time: "13:00", enabled: true, revision: 1 });
+    expect((await call(u, "PUT", "/v1/reminders", { kind: "meals", local_time: "12:15" })).body.reminder.revision).toBe(2);
+    expect((await call(u, "GET", "/v1/reminders")).body.reminders).toEqual([{ kind: "meals", local_time: "12:15", enabled: true, revision: 2 }]);
+    expect((await call(u, "PUT", "/v1/reminders", { kind: "meals", local_time: null })).body.reminder).toBeNull();
+    expect((await call(u, "GET", "/v1/reminders")).body.reminders).toEqual([]);
+  });
+
+  it("Today lists a reminder only after its local time and only while its task is open", async () => {
+    const u = await onboarded(); // America/New_York
+    await call(u, "PUT", "/v1/reminders", { kind: "meals", local_time: "13:00" });
+    await call(u, "PUT", "/v1/reminders", { kind: "evening", local_time: "20:30" });
+    const due = async (time: string) => (await call(u, "GET", "/v1/me/state", undefined, { now: at(day, time, NY) })).body.reminders_due;
+    expect(await due("12:59")).toEqual([]);
+    expect(await due("13:00")).toEqual(["meals"]);
+    expect(await due("21:00")).toEqual(["meals", "evening"]);
+    // 18:30 UTC is 13:30 in New York: the local time decides, not the server's.
+    expect((await call(u, "GET", "/v1/me/state", undefined, { now: `${day}T18:30:00.000Z` })).body.reminders_due).toEqual(["meals"]);
+    const meal = await call(u, "POST", "/v1/meals", { save_key: crypto.randomUUID(), dish_text: "Synthetic soup", eaten: exact(day, "12:00") }, { now: at(day, "21:00", NY) });
+    expect(meal.status, JSON.stringify(meal.body)).toBe(201);
+    expect(await due("21:00")).toEqual(["evening"]);
+    const ep = await call(u, "POST", "/v1/episodes", { strength: 3, started: exact(day, "19:00") }, { now: at(day, "21:00", NY) });
+    expect(ep.status).toBe(201);
+    expect(await due("21:05")).toEqual([]);
+  });
+
+  it("state and export say nothing about missed days", async () => {
+    const u = await onboarded();
+    await call(u, "PUT", "/v1/reminders", { kind: "evening", local_time: "20:30" });
+    const s = (await call(u, "GET", "/v1/me/state", undefined, { now: at(day, "21:00", NY) })).body;
+    expect(JSON.stringify(s)).not.toMatch(/streak|missed/i);
+  });
+});

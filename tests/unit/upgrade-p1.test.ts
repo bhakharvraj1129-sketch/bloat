@@ -42,3 +42,20 @@ describe("relief actions", () => {
     expect(kinds).toEqual(["breathing"]);
   });
 });
+
+describe("reminders", () => {
+  it("are due only after their local time, only while the task is open, and never when switched off", async () => {
+    const { dueReminders } = await import("@/lib/domain/reminders");
+    const all = { meals: true, evening: true, morning_review: true };
+    const set = [
+      { kind: "meals" as const, local_time: "13:00", enabled: true },
+      { kind: "evening" as const, local_time: "20:30:00", enabled: true },
+      { kind: "morning_review" as const, local_time: "09:00", enabled: false },
+    ];
+    expect(dueReminders(set, { hour: 12, minute: 59 }, all)).toEqual([]);
+    expect(dueReminders(set, { hour: 13, minute: 0 }, all)).toEqual(["meals"]);
+    expect(dueReminders(set, { hour: 21, minute: 0 }, all)).toEqual(["meals", "evening"]);
+    expect(dueReminders(set, { hour: 21, minute: 0 }, { ...all, meals: false })).toEqual(["evening"]);
+    expect(dueReminders([], { hour: 23, minute: 59 }, all)).toEqual([]);
+  });
+});

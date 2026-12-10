@@ -29,6 +29,7 @@ import { FieldMessage } from "@/components/field-message";
 import { useForm, useWatch } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
+import { ReminderSettings } from "@/components/reminder-settings";
 
 type Med = { id: string; name: string; type: string; med_group: string | null; started_on: string | null; changes: Array<{ change: string; date: string | null }> };
 type Consent = { type: string; version: string; granted_at: string | null; withdrawn_at: string | null };
@@ -304,6 +305,7 @@ export function Me({ section = "menu", testMode = false, passwordSignIn = false 
             <SaveStatus state={mode.state} error={mode.error} onCheck={async () => { if ((await mode.check()).ok) st.reload(); }} />
           </Card>
         )}
+        <ReminderSettings />
         <Card className="flex flex-col gap-3">
           <p className="t-body-strong">Food preferences</p>
           <p>Cuisines: {s.profile.cuisines.map((value) => optionLabel("ON-04", value)).join(", ") || "None selected"}</p>

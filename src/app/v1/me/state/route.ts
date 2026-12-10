@@ -4,7 +4,8 @@ import { ok, route } from "@/server/http";
 import { loadAnswers, loadUser } from "@/server/userdata";
 import { daysView, mealsOn } from "@/server/days";
 import { dayRows, historyFrom, progressCounter, weekStrip } from "@/server/overview";
-import { addDays, analysisDate, weekStart, weekday } from "@/lib/time";
+import { addDays, analysisDate, localParts, weekStart, weekday, zoneForDate } from "@/lib/time";
+import { dueReminders, type Reminder } from "@/lib/domain/reminders";
 import { sevenDayAverage } from "@/lib/domain/day";
 import { isPaused } from "@/lib/domain/plan";
 import { thresholds, activity, label } from "@/lib/registry";
@@ -41,6 +42,7 @@ export const GET = route({}, async (ctx) => {
     ctx.plan === "pro" ? ctx.db.from("exercise_records").select("id,started_at,type,minutes").eq("user_id", ctx.userId).gte("started_at", start).lt("started_at", end) : Promise.resolve({ data: [] }),
     diaryActions(ctx, u, u.today),
   ]);
+  const { data: reminderRows } = await ctx.db.from("reminders").select("kind,local_time,enabled").eq("user_id", ctx.userId);
   const today = view.summaries[view.summaries.length - 1]!;
   const ySummary = view.summaries.find((s) => s.date === yesterday);
   const open = view.data.episodes.find((e) => e.state === "OPEN") ?? null;
@@ -119,6 +121,12 @@ export const GET = route({}, async (ctx) => {
     },
     open_episode: openEpisode,
     pending_review: !reviewRow && yesterday >= from ? { date: yesterday, highest_logged: ySummary?.highestLogged ?? null } : null,
+    // Optional reminders (v4.6): due after the chosen local time, only while their task is still open.
+    reminders_due: dueReminders((reminderRows ?? []) as Reminder[], (({ h, mi }) => ({ hour: h, minute: mi }))(localParts(ctx.now, zoneForDate(u.today, u.periods))), {
+      meals: mealsOn(u.today, u, view.data).length === 0,
+      evening: today.episodeCount === 0 && !today.provisionalZero && !open,
+      morning_review: !reviewRow && yesterday >= from,
+    }),
     weekly_impact_due: weekday(u.today) === 1 && !impact,
     followed: (followed ?? []).map((f) => f.activity_id),
     cycle_context: on10.includes("cycle_context"),
