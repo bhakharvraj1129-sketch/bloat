@@ -1,6 +1,6 @@
 # D. Analytical specification: the personal pattern engine
 
-Part of the functional upgrade (owner's brief, 9 Dec 2026), P2. This describes every comparison the app makes from a person's own records, what makes a day or an occasion count, and which numbers decide each result. Every number below comes from `docs/data/Bloat_Config_v4.3.json` (`thresholds`) or is named in the code with the reason. Nothing here is a medical measure, and no AI writes any result.
+Part of the functional upgrade (owner's brief, 9 Dec 2026), P2. Revised 10 Dec 2026 for the continuation brief: mood and energy removed (D51), sleep comparisons, bowel coverage (BW-08), period windows before, during and after, relief figures, and several items per meal. This describes every comparison the app makes from a person's own records, what makes a day or an occasion count, and which numbers decide each result. Every number below comes from `docs/data/Bloat_Config_v4.3.json` (`thresholds`) or is named in the code with the reason. Nothing here is a medical measure, and no AI writes any result.
 
 Status words: **live** (on the preview for Pro testers), **flag** (built and tested, behind `BLOAT_EXPLORATORY_PATTERNS`, off on the preview), **specified** (written here, not built), **excluded** (see the exclusion register in C).
 
@@ -27,31 +27,36 @@ Status words: **live** (on the preview for Pro testers), **flag** (built and tes
 | Possible triggers: large meal | live (Pro) | A large portion that day, with All or Mostly coverage. |
 | Items that appear together | live (Pro) | Two items each with 7 or more "with" days that share 80% of their days: all four counts are shown, and "can't separate them" unless each appears alone on 7 or more days. |
 | Meal timing | flag | Windows 0–2, 2–6, 6–24, 24–48, 48–72 hours after a meal with an exact time and a known Had / Didn't have answer. Highest exact reading in the window; unlogged time is never a zero. Needs 7 occasions in each group; occasions with overlapping windows, a second meal on the same date or an unfinished window are left out. Competing context is reported when its share differs by 0.6 or more between groups. (`meal-lag.ts`) |
-| Period comparison | live (Pro, when period tracking is shown) | Three groups: the 5 days before a period, period days, and other days. Needs 3 complete cycles and 7 confirmed scores in each group; both halves are shown. Not offered with perimenopause or menopause. (`cycle`) |
+| Around your periods | live (Pro, when period tracking is shown) | Revised 10 Dec 2026 (brief section 8): three windows around each recorded period, 5 days before it started, during it, and 5 days after it ended, from periods with an exact start and end in the last 180 days. Needs 3 such periods and 7 confirmed scores in each window. No fixed cycle length is assumed and no date is predicted. Not offered with perimenopause or menopause. See 6.4. |
 | Medicine before and after | live (Pro) | 14 days on each side of a recorded start or change, with at least 7 usable days on each side. (`medicine_before_after`) |
-| What helped (relief actions) | live (Pro) | A summary for an action appears after 3 clear follow-ups (better, same or worse) with no other action overlapping. (`what_helps_min_tries` = 3) Since this upgrade, "Took a medicine" is saved as a record only: it takes no follow-up and never appears in a summary. |
+| What helped (relief actions) | live (Pro) | A summary for an action appears after 3 clear follow-ups (better, same or worse) with no other action overlapping. (`what_helps_min_tries` = 3) "Took a medicine" is saved as a record only: it takes no follow-up and never appears in a summary. Since 10 Dec 2026 the summary also shows "Nothing tried", the typical change in strength, the typical time to the follow-up and the typical length, each only from 3 exact pairs (6.6). |
 | Hours and weekdays of episodes | live (Pro) | Counts of recorded episode start times. Descriptive only. |
 
-## 3. New this upgrade: bowel and daily-check comparisons (flag)
+## 3. New this upgrade: bowel and sleep comparisons (flag)
 
 Code: `src/lib/domain/factor-patterns.ts`, route `GET /v1/insights/factors` (Pro, 404 unless the flag is on). Tests: `tests/unit/factor-patterns.test.ts`, `tests/api/factor-patterns.test.ts`. They run through the same `compare()` as Possible triggers, so every shared rule in section 1 applies unchanged. No new threshold was added.
 
 | Factor | "With" day | "Without" day | Unknown (left out) |
 |---|---|---|---|
-| Days with a bowel movement | Any bowel record that date | The day review answered "No" and nothing was recorded | Everything else |
-| Hard, loose, watery (one each) | Any record that date with that consistency | Every record that date uses the new scale with a known consistency, and none is this one | A record on the earlier scale, a "Not sure" or blank consistency, or no record |
-| Urgent bowel movement | Any record that date with urgency Yes | Every record that date says urgency No | Any "Not sure" or blank, or no record |
-| Mood low | Daily check mood Low | Mood Good or Okay | Not sure, blank, or no check |
-| Energy low | Daily check energy Low | Energy Good or Okay | Not sure, blank, or no check |
+| Days with a bowel movement | Any bowel record that date | The review answered "I had no bowel movements" (BW-08), or the earlier "No" (BW-01), and nothing was recorded | Everything else, including "Some of them", "I had some but recorded none" and "Not sure" |
+| Hard, loose, watery (one each) | Any record that date on the new scale with that consistency | The review answered "Yes, all of them" (BW-08), every record that date uses the new scale with a known consistency, and none is this one | Anything less than "Yes, all of them", a record on the earlier scale, a "Not sure" or blank consistency, a day with no movements, or no record |
+| Urgent bowel movement | Any record that date on the new scale with urgency Yes | "Yes, all of them" and every record that date says urgency No | Any "Not sure" or blank, incomplete coverage, or no record |
+| Days after a night you rated poor | Sleep quality Poor for the night before | Fair or Good | Not sure, blank, or no sleep record |
+| Days after a night shorter than your usual | Sleep at least 60 minutes shorter than the person's usual night | Not that much shorter | No duration recorded, or the usual not yet worked out |
+
+A date whose review contradicts its records (for example "I had no bowel movements" with a movement recorded, or "Yes, all of them" with none recorded) is listed as a contradiction and left out of every bowel comparison until corrected.
+
+**The person's usual night** is the median of their recorded sleep durations over the last 90 days, worked out only once there are 14 of them (`SLEEP_BASELINE` in `factor-patterns.ts`). The 14 records, 90 days and 60 minutes are project-defined and wait for the owner (D55). There is no universal cut-off, such as 7 hours.
 
 Points the owner is asked to approve (DECISIONS.md D54) before any of this is shown:
 
-1. A day's bowel records are taken as all of that day's movements when deciding "without" for consistency and urgency.
+1. A day's bowel records count as all of that day's movements only when the review says "Yes, all of them".
 2. Hard, loose and watery are compared one by one, not grouped.
 3. Days with no bowel movement count only in "Days with a bowel movement".
-4. The comparison is same-day, so it cannot say which came first. The fixed note says: "Bowel movements, mood and energy can follow bloating as well as come before it."
+4. The comparison is same-day (sleep: the night before), so it cannot say which came first. The fixed note (`FACTOR_PATTERNS_NOTE`) says: "They don't show that one leads to the other: a bowel movement or a night's sleep can follow bloating as well as come before it."
+5. The sleep baseline numbers in the paragraph above (D55).
 
-Not built: **hours of sleep**. Comparing them needs a cut-off, which would be a new threshold. Two options for the owner: a fixed line (for example under 7 hours, the figure most adult sleep guidance uses) or "shorter than your own usual" (below the person's median). Until the owner chooses, sleep hours are recorded and shown, never compared. Sleep quality is already compared through the "poor sleep" habit (ACT-11).
+Mood and energy were removed on 10 Dec 2026 (D51): they are neither asked nor compared, and the route's output is tested to contain neither word.
 
 The earlier bowel shape descriptions (scale 1) are never converted to the new scale, so those days stay unknown for consistency.
 
@@ -62,8 +67,8 @@ These were asked for in the brief. Each either needs data the app does not colle
 | Idea | What it would need | Why not built now |
 |---|---|---|
 | Portion size within a food group (small against large) | The existing 7-per-group rule on meals that have a portion | Needs the owner to choose whether medium counts with small, with large, or neither |
-| Preparation (fried, raw, cooked) | A new meal field | No field exists; adding one is a new question (spec in C) |
-| Several items in one meal, per item | A new table for items, each with its own answers | Specified in C; the current meal is one item |
+| Preparation (fried, raw, cooked) | Recorded since 10 Dec 2026 for each item (ML-13); a comparison would need the 7-per-group rule on items with a known method | Recorded only. A comparison needs the owner's approval of which methods to group (D57) |
+| Several items in one meal | Built 10 Dec 2026 (`meal_items`) | Exposure rule changed so one item's "Didn't have" never speaks for another item (6.1). No per-item comparison: comparisons stay per meal |
 | Frequency (how many times a week) | A frequency cut-off | New threshold |
 | Repeats of the same dish, recipe versions | Saved dish versions exist; a per-dish comparison needs 7 occasions of each version | Few people repeat one dish 14 times in 92 days; would mostly show "not enough" |
 | Previous evening | The 18:00 boundary exists (`previous_evening_window_from`) | The meal-timing 6–24 h window already covers it behind the flag |
@@ -90,7 +95,7 @@ The brief asks for the same twelve facts about every measurement. "Score" below 
 - **Groups:** "with" and "without" as section 2 describes for each kind; unknown days in neither.
 - **Time windows:** the chosen range (default: first recorded day to yesterday, at most 92 days); a food counts for a date from 18:00 the evening before, and meals after the day's strongest episode started move to the next date.
 - **Minimum records:** 7 in each group.
-- **Missing data:** never counted as "without"; a "Mostly" day can show a food was had, never that it was not.
+- **Missing data:** never counted as "without"; a "Mostly" day can show a food was had, never that it was not. For a meal recorded as several items, a group is not had only when the answer was for the whole meal or every item answered Didn't have (`answeredForEveryItem`, `exposure.ts`); Had on any item counts.
 - **Confounding:** shared-context note at 50% (section 1); items that appear together get the four-count note.
 - **Output:** the section (worth watching, no clear difference, not enough yet, almost every day), counts, both means, the difference and both halves, with the fixed lines.
 - **Limitations:** same-day association only; self-recorded; no adjustment for several comparisons made at once, which is why the both-halves check and the 1.0 difference exist.
@@ -110,7 +115,19 @@ The brief asks for the same twelve facts about every measurement. "Score" below 
 
 ### 6.4 Period comparison
 
-- **Inputs:** period start and end records; day summaries; the cycle-context answer (ON-10). **Eligibility:** confirmed scores from 5 days before the first recorded start until 35 days after the last. **Formula:** three means (5 days before a period, period days, other days); differences "before minus other" and "period minus other", each also by half. **Minimum:** 3 complete cycles and 7 scores in each group. **Missing data:** a period with no end counts as its start day only; a gap over 14 days is not joined. **Confounding:** the result never claims a cause; it is not offered with perimenopause or menopause. **Output:** the three averages with counts and both halves. **Limitations:** irregular or partly recorded cycles reduce the usable days; no prediction of any kind. **Version:** `insights_v1`. **Tests:** Q164 to Q167 (`unit/insights.test.ts`), `api/food-cycle-v5.test.ts`, `api/upgrade-p1.test.ts` (who can see it).
+Revised 10 Dec 2026 (brief section 8). Code: `comparePeriods` in `src/lib/domain/periods.ts`, used by `cycleView` in `insights.ts` and by `GET /v1/periods`.
+
+- **Inputs:** period start and end records; day summaries; the cycle-context answer (ON-10); whether period tracking is shown (D52).
+- **Eligibility:** periods with an exact start and an exact end inside the last 180 days up to yesterday (`PERIOD_COMPARISON_DAYS`). A period with an approximate date, or one still open, is listed as uncertain and not used. Scores are confirmed scores.
+- **Windows:** the 5 days before a period started; the days of the period; the 5 days after it ended (`before_period_days` = 5, from the configuration). There is no "other days" group and no fixed cycle length.
+- **Formula:** the mean score in each window, to 0.1. No difference is labelled "worth watching".
+- **Minimum:** 3 usable periods (`min_cycles`) and 7 scores in each window (`min_usable_days_per_window`).
+- **Missing data:** a date without a confirmed score is a gap; nothing is filled in.
+- **Confounding:** never claims a cause; not offered with perimenopause or menopause; nothing at all while tracking is hidden (records kept).
+- **Output:** each window's average with its count, or how many periods and scores are still needed.
+- **Change from v4.5:** the two-halves check is not applied to this view (amended Q166, waiting for the owner's confirmation, D58), because three windows around each period are already a within-person comparison and halving 3 periods leaves too few.
+- **Next-period estimate:** not built (deferred). Cycle lengths vary widely between and within people (G, S8); any estimate would be a new kind of output, a prediction, and needs the owner's decision and a regulatory review first.
+- **Version:** `insights_v1` with the period windows of 10 Dec 2026. **Tests:** Q164, Q165 and Q166 as amended, Q167 (`unit/insights.test.ts`), `unit/food-cycle-v5.test.ts`, `api/upgrade-p1.test.ts` (who can see it; hidden tracking removes shading and counts).
 
 ### 6.5 Medicine before and after
 
@@ -118,11 +135,11 @@ The brief asks for the same twelve facts about every measurement. "Score" below 
 
 ### 6.6 What helped (relief actions)
 
-- **Inputs:** actions recorded on an episode and their follow-ups (better, same, worse, not sure). **Eligibility:** a follow-up after the action, with no other action on the same episode overlapping it; "Took a medicine" is never included. **Formula:** counts of better, same and worse for each action. **Minimum:** 3 clear follow-ups. **Missing data:** a missing follow-up is counted as missing and a "not sure" one as uncertain, never as "same"; only the latest follow-up per action counts. **Confounding:** overlapping actions are counted and left out. **Output:** counts only, never "it works", with the fixed captions "The summary uses the latest follow-up for each action. Several things can change during an episode." **Limitations:** bloating often eases by itself, and other things change during an episode. **Version:** the episode-action outcome rules of 3 Dec 2026 (`action-outcomes.ts`). **Tests:** `unit/action-outcomes.test.ts`, `api/action-outcomes.test.ts`, `api/upgrade-p1.test.ts` (record-only medicine).
+- **Inputs:** actions recorded on an episode and their follow-ups (better, same, worse, not sure). **Eligibility:** a follow-up after the action, with no other action on the same episode overlapping it; "Took a medicine" is never included. **Formula:** counts of better, same and worse for each action, including "Nothing tried". Since 10 Dec 2026 also, from exact times only: the median change in strength between the reading just before the action and the follow-up rating; the median minutes from the action to its follow-up; the median length of the action. Each median needs 3 pairs (`ACTION_SUMMARY_MIN`) and is otherwise not shown. **Minimum:** 3 clear follow-ups. **Missing data:** a missing follow-up is counted as missing and a "not sure" one as uncertain, never as "same"; only the latest follow-up per action counts. **Confounding:** overlapping actions are counted and left out. **Output:** counts only, never "it works", with the fixed captions "The summary uses the latest follow-up for each action. Several things can change during an episode." **Limitations:** bloating often eases by itself, and other things change during an episode. **Version:** the episode-action outcome rules of 3 Dec 2026 (`action-outcomes.ts`). **Tests:** `unit/action-outcomes.test.ts`, `api/action-outcomes.test.ts`, `api/upgrade-p1.test.ts` (record-only medicine).
 
-### 6.7 Bowel and daily-check comparisons (flag, new)
+### 6.7 Bowel and sleep comparisons (flag, new)
 
-- **Inputs:** bowel records (scale 2 only for consistency and urgency); the day review's bowel answer; daily check mood and energy. **Eligibility, formula, groups, minimum, output:** exactly as 6.1 (same `compare()`); the with and without days are in section 3. **Time window:** same date. **Missing data:** section 3, "Unknown" column. **Confounding:** the shared-context note of 6.1; the fixed note that these can follow bloating as well as come before it. **Limitations:** assumptions (a) to (d) in section 3, waiting for approval. **Version:** `factor_patterns_v1`. **Tests:** `unit/factor-patterns.test.ts` (3), `api/factor-patterns.test.ts` (2, one needing a second server with the flag on).
+- **Inputs:** bowel records (scale 2 only for consistency and urgency); the review's bowel coverage (BW-08) or earlier bowel answer (BW-01); sleep records (SL-01, SL-02) for the night before. **Eligibility, formula, groups, minimum, output:** exactly as 6.1 (same `compare()`); the with and without days are in section 3. **Time window:** same date. **Missing data:** section 3, "Unknown" column. **Confounding:** the shared-context note of 6.1; the fixed note that these can follow bloating as well as come before it. **Limitations:** assumptions (a) to (d) in section 3, waiting for approval. **Version:** `factor_patterns_v2`. **Tests:** `unit/factor-patterns.test.ts`, `api/factor-patterns.test.ts` (the switched-on part runs on a third server in the Preview workflow since 10 Dec 2026, and may not be skipped there).
 
 ### 6.8 Hours and weekdays of episodes
 

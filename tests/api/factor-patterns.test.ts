@@ -31,6 +31,18 @@ describe("factor comparisons, switched off (the preview's setting)", () => {
   });
 });
 
+describe.skipIf(!ON)("meal timing, switched on", () => {
+  it("answers on the switched-on server with not enough records, and stays unavailable on the preview's setting", async () => {
+    const pro = await proUser();
+    const path = "/v1/insights/meal-timing?kind=group&value=TAG-01";
+    const r = await on(pro, path);
+    expect(r.status, JSON.stringify(r.body)).toBe(200);
+    expect(r.body).toMatchObject({ method: "meal-lag-v1-exploratory", state: "not_enough" });
+    expect(JSON.stringify(r.body)).not.toMatch(/trigger confirmed|cause of your bloating|diagnos/i);
+    expect((await call(pro, "GET", path)).status).toBe(404);
+  });
+});
+
 describe.skipIf(!ON)("factor comparisons, switched on", () => {
   it("compare loose-movement days with other fully recorded days, and leave unknown days out", async () => {
     const u = await proUser();

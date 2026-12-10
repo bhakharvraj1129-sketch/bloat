@@ -1,10 +1,10 @@
 # C. Proposed Master Plan amendment v4.6: functional specification
 
-Status: **proposed, 10 Dec 2026.** Written from the owner's functional upgrade brief of 9 Dec 2026. It does not replace the Master Plan v4.5 PDF or the extracted JSON files in `docs/data/`: until the owner approves it, v4.5 (with its section 0.4) stays the authority. The new questions are in `docs/data/Bloat_Questions_v4.6_amendments.json`, applied on top of `Bloat_Questions_v4.3.json`, which is unchanged.
+Status: **proposed, 10 Dec 2026.** Written from the owner's functional upgrade brief of 9 Dec 2026 and revised the same day for the continuation brief of 10 Dec 2026 (decisions D47 to D54). It does not replace the Master Plan v4.5 PDF or the extracted JSON files in `docs/data/`: until the owner approves it, v4.5 (with its section 0.4) stays the authority. The new questions are in `docs/data/Bloat_Questions_v4.6_amendments.json`, applied on top of `Bloat_Questions_v4.3.json`, which is unchanged.
 
 It is reconciled with the V5 food and cycle engine (saved recipes with immutable versions, Had / Didn't have / Not sure answers with their source, the meal timing comparison and the cycle view). Nothing in V5 is removed.
 
-Owner decisions this amendment depends on are listed in section 15 and in `DECISIONS.md` (D46 to D54).
+Owner decisions this amendment depends on are listed in section 15 and in `DECISIONS.md` (D46 to D58). The evidence behind every field, pattern, score and claim is in `G-evidence-register.md`.
 
 ## 1. Principles that do not change
 
@@ -20,10 +20,11 @@ Owner decisions this amendment depends on are listed in section 15 and in `DECIS
 |---|---|
 | BW-05 "What was it like?" | Hard, Usual for me, Soft, Loose, Watery, Not sure. Plain descriptions written for the app; no numbered clinical scale and no pictures. |
 | BW-06 "Did you need to rush to the toilet?" | Yes, No, Not sure. Optional. |
-| BW-07 "Did you notice relief afterward?" | Yes, No, Not sure. Optional. |
+| BW-07 "Did you notice relief from bloating afterward?" | Yes, No, Not sure. Optional. A record of what the person noticed about their bloating, never a judgement about the bowel movement (D49). |
+| BW-08 "Did you record every bowel movement on [date]?" (day review) | Yes, all of them; Some of them; I had some but recorded none; I had no bowel movements; Not sure. Replaces BW-01 for new reviews; stored BW-01 answers stay readable. Only "Yes, all of them" lets a missing consistency or urgency count as absent. A review that contradicts the records is shown as a conflict and left out of comparisons. |
 | Straining, completeness | Unchanged (BW-03, BW-04). |
 | Earlier records | Keep their earlier shape description (`scale_version` 1). Never converted. A person can replace one with the new scale when they choose. Reports list the two scales apart. |
-| Frequency | Counted from the records; a day review answer "No bowel movement" is an explicit no. |
+| Frequency | Counted from the records; "I had no bowel movements" (or the earlier "No") is an explicit no. |
 | Never | Disease labels, "normal", scores, stool photos or alerts. |
 
 Data: `bowel_movements.scale_version`, `consistency`, `urgency`, `relief_after` (migration `20261209120000`, not yet on `bloat-test`, D48).
@@ -46,18 +47,18 @@ Data: `bowel_movements.scale_version`, `consistency`, `urgency`, `relief_after` 
 | OB-02 "Your plan, in your own words" | Optional private text, up to 200 characters. The app never writes a plan. |
 | Habit experiments | Unchanged, still switched off on the preview. |
 
-## 5. Lifestyle details (brief section C; daily check built)
+## 5. Lifestyle details (brief section C; sleep and water built)
 
 The brief's list, checked against what already exists. Nothing already collected is duplicated.
 
 | Requested | Already collected as | Change in v4.6 |
 |---|---|---|
-| Water | ACT-17 "Drank less water than usual" (relative) | None built. A quantity needs a unit choice (glasses or millilitres) by the owner |
-| Sleep duration | — | **DC-01 "Hours of sleep last night"**, 0 to 16 in half hours, optional |
-| Sleep quality | ACT-11 "Poor or short sleep" | None |
+| Water | ACT-17 "Drank less water than usual" (relative) | **Water records**: an amount in ml (10 to 5000) or litres (0.01 to 5) on a date, with a time if known; edit and delete. No target, no goal total, no dehydration judgement, not compared (table `water_records`). ACT-17 stays separate; neither fills the other |
+| Sleep duration | ACT-11 "Poor or short sleep" (a tap) | **SL-01 "How long did you sleep last night?"** in hours and minutes, 0 to 16 hours, optional, Free (D51) |
+| Sleep quality | ACT-11 | **SL-02 "How did you sleep?"**: Poor, Fair, Good, Not sure; optional, Free. No sleep score and no sleep-health label. SL-01, SL-02 and ACT-11 never fill each other |
 | Stress | ACT-12 "Stressed or anxious", ACT-13 "Unusually rushed day" | None (a stress level scale would duplicate ACT-12) |
-| Mood | — | **DC-02 "Your mood today"**: Good, Okay, Low, Not sure |
-| Energy | — | **DC-03 "Your energy today"**: Good, Okay, Low, Not sure |
+| Mood | — | Deferred (D51): not asked, not compared. DC-02 was never applied to `bloat-test` |
+| Energy | — | Excluded (D51): not asked, not compared. DC-03 was never applied to `bloat-test` |
 | Walking and exercise duration, intensity | Exercise records (type, minutes, intensity, relation to meals); ACT-08, ACT-09 | None |
 | Sedentary | ACT-10 "Mostly sitting today" | None |
 | Eating speed | Meal pace; ACT-01 "Ate quickly" | None |
@@ -65,16 +66,18 @@ The brief's list, checked against what already exists. Nothing already collected
 | Caffeine, fizzy drinks, alcohol | ACT-24, ACT-22; food groups for caffeine, fizzy drinks and alcohol | None |
 | Travelling, eating out | ACT-20; ACT-21 and meal origin | None |
 
-The daily check (table `daily_checks`, one row per date) is Pro through the existing `habit_taps_context` key (D51). Each answer is optional; a blank stays unknown; clearing every answer deletes the row and works on any plan. It shows in Add activity and on the day page, and is part of the export.
+Sleep (table `sleep_records`, one row per date, route `/v1/days/{date}/sleep`) is Free (D51). Each answer is optional; a blank stays unknown; clearing both answers deletes the row. It shows in Add activity and on the day page, and is part of the export. The earlier daily check (`daily_checks`, DC-01 to DC-03) was replaced before it reached `bloat-test`. Sleep is compared only behind the exploratory switch, against the person's own usual night (D section 3, D55).
 
 ## 6. Menstrual tracking (brief section D; built)
 
 | Item | Specification |
 |---|---|
 | PROFILE-PERIODS "Show period tracking" | Yes or No, in setup and in You. |
-| Who is offered it | Everyone except the gender answer Man. With Man it is never offered or shown, whatever was chosen before, on every screen, route and report. |
-| Default with no choice | Woman: shown (as before v4.6). Every other answer, and no answer: hidden (D52). |
-| Turning it off | Hides period screens and comparisons; deletes nothing. Records stay in the export and can be deleted. |
+| Who is offered it | Everyone except the gender answer Man. With Man it is never offered or shown, whatever was chosen before: the Periods page, the period routes, Your cycle, shading, counts, reminders and reports all refuse or leave it out (D52). |
+| Default with no choice | Woman: shown, and can be turned off. Every other answer, and no answer: the person chooses; hidden until they do (D52). |
+| Turning it off | Hides period screens, comparisons and reminders; deletes nothing. Records stay in the export and can be deleted from You. |
+| Comparison | Three windows around each recorded period: 5 days before it started, during it, 5 days after it ended. Needs 3 periods with exact dates and 7 confirmed scores in each window. No 28-day cycle is assumed (D section 6.4). |
+| Next-period estimate | Not built. Deferred until the owner decides and a regulatory review has been done (G, F18). |
 | Perimenopause or menopause (ON-10) | No cycle comparison is offered, as before. |
 | Never | Fertility, ovulation or pregnancy prediction, contraceptive guidance, hormonal disorder detection. |
 
@@ -82,9 +85,22 @@ The daily check (table `daily_checks`, one row per date) is Pro through the exis
 
 New actions on a bloating episode: "Slow breathing", "A smaller next meal" and "Took a medicine". The first two work like the existing actions (optional follow-up: better, same, worse, not sure; a summary after 3 clear follow-ups). "Took a medicine" is a diary record only: it takes no follow-up, never enters a summary, and shows "Saved in your diary only. Bloat Buddy never suggests a medicine and doesn't work out whether one helped."
 
+Since 10 Dec 2026 the "What helped" summary also counts "Nothing tried" and shows, only from at least 3 exact pairs each: the typical change in strength from just before the action to the follow-up, the typical time to the follow-up, and the typical length of the action. Medians, never a verdict (D section 6.6).
+
 ## 8. Reminders (brief section F; built)
 
-Three optional reminders: Meals (no meals logged yet today), Evening check (no bloating episode, no open episode and no "none today" answer recorded yet today), Review yesterday (yesterday not reviewed). Each is off until switched on in You, with a local time. They appear only on Today, after that time in the person's own time zone, while the task is still open, with "Hide for today". No push messages, emails, streaks or missed-day counts. Free (D53). Table `reminders`.
+Six optional reminders, Free (D53), each off until switched on in You:
+
+| Reminder | When it shows |
+|---|---|
+| Meals | After its local time, while no meal is logged today |
+| Evening check | After its local time, while no episode, open episode or "none today" answer is recorded today |
+| Review yesterday | After its local time, while yesterday is not reviewed |
+| Period records | After its local time; only while period tracking is shown |
+| Medicine record | After its local time, one per medicine the person added; names the medicine only. No dose, schedule or "take" wording |
+| After something you tried for bloating | 30, 60, 90 or 120 minutes after a recorded action without a follow-up, for up to 24 hours |
+
+They appear only inside the app, on Today, in the person's own time zone, with "Hide for today". No push messages, emails, streaks or missed-day counts. Table `reminders`.
 
 ## 9. Food logging (brief section A)
 
@@ -92,26 +108,30 @@ Three optional reminders: Meals (no meals logged yet today), Evening check (no b
 |---|---|---|
 | Typed meal, saves first | existing | Unchanged. |
 | Dish-name suggestions | built (v2) | 30 dish names written for the app, with Hinglish and everyday spellings and typo tolerance; country and cuisine only change the order. A suggestion fills in the name only. Provenance, licence and versions: `food-catalogue.md`. |
-| Larger catalogue from a public source | proposed | FoodData Central (public domain) for food names only, after a licence review and the owner's approval; never nutrition values. Open Food Facts (ODbL) only with barcode work (section 13). |
+| Larger catalogue from a public source | not built: requires licensing permission | FoodData Central (public domain) for names only needs the owner's choice (D56); ICMR-NIN and Open Food Facts need licensing permission. The per-source licence table is in `food-catalogue.md`. Never nutrition values. |
+| Recent items | built | The last 30 days' item names, newest first, up to 8, as chips in the meal sheet (Free and Pro). |
 | Recent foods, saved recipes, immutable versions | existing (V5) | Unchanged. An unchanged saved recipe never needs another AI request. |
 | Ingredient answers Had / Didn't have / Not sure with source | existing (V5) | Unchanged: visible photo suggestion, recipe suggestion, added by the person and confirmed by the person stay distinct; guesses, omissions and untouched items are never presence or absence. |
 | Portion | existing | Small, Medium, Large, Not sure. |
 | Meal context | existing | Pace and where eaten (home, restaurant or takeaway, someone else's home, other, not sure). |
-| Preparation | proposed, not built | Optional per meal: "How was it made?" with Fried, Roasted or baked, Boiled or steamed, Raw, Mixed, Not sure. Stored on `meals.preparation`; unknown by default; one new comparison would follow D section 4 rules. Needs the owner's approval of the question and options. |
-| Several items in one meal | proposed, not built | See below. |
+| Preparation | built, recorded only | ML-13 "How was it made?" for each item: Raw, Boiled, Steamed, Baked, Roasted, Grilled, Fried, Other, Not sure (several may apply; Not sure stands alone; blank is unanswered). Stored on `meal_items.preparation`, not on the meal. No comparison until the owner approves one (D57). |
+| Several items in one meal | built | See below. |
 | Photo and AI checks | existing, gated | Off on the preview. Real AI needs D46 (key, spending limit) and the accuracy gate of 300 typed dishes and 100 photos. The mock results are not evidence of accuracy. |
 | Editing and deletion | existing | Unchanged; corrections mark affected reports out of date. |
 
-### Several items in one meal (specification only)
+### Several items in one meal (built 10 Dec 2026)
 
-- **Data:** a new table `meal_items` (id, meal_id, user_id, position, name, portion, catalogue key and version, saved recipe and version, revision). `meal_ingredients` gains an optional `item_id`. A meal with no items stays exactly as today; old meals are never converted.
-- **Exposure:** a food group counts as had for the meal when any item has it as Had; absent only when every item answered it as Didn't have (or the existing home-meal rule applies to every item). Any Not sure item keeps the group unknown.
-- **Sheet:** "Add another item" under the name; each item opens its own ingredient step; AI is asked once per new item, never for an unchanged saved recipe.
-- **Why not built now:** it changes the meal sheet, the meal API, exposure rules, the export and the doctor report together, so it needs its own round of tests and the owner's approval of the sheet.
+- **Data:** table `meal_items` (id, meal_id, user_id, position, name, portion, preparation, catalogue key). `meal_ingredients` gains an optional `item_id`. A meal with no items stays exactly as before; old meals are never converted. Deleting a meal removes its items and their answers.
+- **Limits:** 1 to 12 items; a name of 1 to 120 characters; portion Small, Medium, Large or Not sure, optional; preparation as above.
+- **Answers:** on Pro, each item can carry its own ingredient answers (Had, Didn't have, Not sure). A meal uses either item answers or whole-meal answers, never both: mixing them is refused (422), so one item's "Didn't have" can never speak for another.
+- **Exposure:** a food group counts as had when any item answered Had; absent only when the answer was for the whole meal, or every item answered Didn't have (`answeredForEveryItem` in `exposure.ts`). Anything else stays unknown.
+- **Sheet:** "Add items separately" in Add meal; "Add another item", "Remove [item]", "Recent items" chips; each item has its own portion and "How was it made?". The day page lists the items ("Rajma · Medium · Boiled") and Edit meal replaces the list as a whole.
+- **AI:** a meal whose items carry the person's own ingredient answers is not sent for a typed dish check (the answers are already the person's); items without answers leave the typed check as before (off on the preview). Items are not offered on photo meals or saved recipes, which keep their earlier flow. Recipe versions (6d) are unchanged.
+- **Code:** `src/server/meals.ts` (`mealItemInput`, `mealItemRows`, `refuseIfItemAnswers`), `src/app/v1/meals/route.ts`, `src/app/v1/meals/[id]/route.ts`, `src/components/today/meal-items.tsx`. Tests: `unit/upgrade-p1.test.ts`, `api/upgrade-p1.test.ts`, `e2e/upgrade-p1.spec.ts`.
 
 ## 10. Patterns (brief P2; see D)
 
-Every comparison, its inputs, eligibility and minimums are in `D-analytical-spec.md`. New in v4.6: comparisons for bowel records, mood and energy, behind the existing exploratory switch and waiting for D54. Hours of sleep are not compared until a cut-off is approved. No new threshold was added.
+Every comparison, its inputs, eligibility and minimums are in `D-analytical-spec.md`. New in v4.6: comparisons for bowel records and sleep (a poor night; a night at least 60 minutes shorter than the person's usual), behind the existing exploratory switch, which stays off on the preview (D54). The sleep baseline numbers are project-defined and wait for the owner (D55). Mood and energy are not compared (D51).
 
 ## 11. Warning signs (brief 6.5; review only)
 
@@ -150,11 +170,14 @@ These are outside the product's scope. "How it is kept out" says what in the app
 |---|---|
 | D46 | AI provider key and monthly spending limit (real AI stays off until then) |
 | D47 | Warning-sign routing after a regulatory review |
-| D48 | Applying migration `20261209120000` to `bloat-test` before the next publish |
-| D49 | Wording of every new question and sentence |
+| D48 | Applying migration `20261209120000` to `bloat-test` before the next publish, after the compatibility evidence (`migration-20261209120000.md`) |
+| D49 | Bowel categories and the relief wording |
 | D50 | Legal drafts: business details, then a lawyer's review |
-| D51 | Daily check on Pro |
-| D52 | Period tracking default for Woman |
-| D53 | Reminders Free, in-app only |
-| D54 | Bowel and daily-check comparisons: assumptions, showing them, a sleep cut-off |
-| New (not yet numbered) | Preparation question and options; several items per meal; a water quantity unit; a public food-name source |
+| D51 | Mood removed, energy removed, basic sleep Free |
+| D52 | Period tracking: Man fully hidden; Woman shown and can turn it off; others choose |
+| D53 | Reminders Free, in-app only, off by default |
+| D54 | Exploratory comparisons stay off on the preview |
+| D55 | The sleep baseline numbers (14 records, 90 days, 60 minutes shorter) |
+| D56 | Whether to use FoodData Central names for a larger catalogue |
+| D57 | Whether preparation is ever compared, and which methods group together |
+| D58 | Confirming the amended Q166 (no two-halves check on the period windows) |

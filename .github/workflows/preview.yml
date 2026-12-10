@@ -115,12 +115,26 @@ jobs:
           E2E_PORT: "3200"
           E2E_SIGN_IN: password
           PLAYWRIGHT_JSON_OUTPUT_NAME: reports/beta-e2e.json
+      # The analyses behind BLOAT_EXPLORATORY_PATTERNS (bowel and sleep comparisons, meal timing) are
+      # off on the preview until the owner approves them (D54). They are still tested on every
+      # publish, on a third server from the same build, so switching them on later needs no new code.
+      - name: Start a third app server with the exploratory analyses switched on (port 3400)
+        run: |
+          BLOAT_EXPLORATORY_PATTERNS=1 nohup pnpm exec next start -p 3400 > "$RUNNER_TEMP/next-exploratory.log" 2>&1 &
+          for i in $(seq 1 30); do curl -s -o /dev/null http://127.0.0.1:3400/ && exit 0; sleep 1; done
+          echo "::error::The exploratory-analyses server did not start"; tail -30 "$RUNNER_TEMP/next-exploratory.log"; exit 1
+      - name: API checks of the exploratory analyses
+        run: pnpm exec vitest run --project api tests/api/factor-patterns.test.ts --reporter=default --reporter=json --outputFile=reports/exploratory-api.json
+        env:
+          BLOAT_EXPLORATORY_BASE_URL: http://127.0.0.1:3400
       - name: No beta check may be skipped
         run: |
           jq -e '.numTotalTests > 0 and .numPendingTests == 0 and .numTodoTests == 0' reports/beta-api.json > /dev/null \
             || { echo "::error::Some beta-settings API checks were skipped or none ran"; exit 1; }
           jq -e '.stats.expected > 0 and .stats.skipped == 0 and .stats.unexpected == 0' reports/beta-e2e.json > /dev/null \
             || { echo "::error::Some beta-settings browser checks were skipped, failed or none ran"; exit 1; }
+          jq -e '.numTotalTests > 0 and .numPendingTests == 0 and .numTodoTests == 0 and .numFailedTests == 0' reports/exploratory-api.json > /dev/null \
+            || { echo "::error::Some exploratory-analysis checks were skipped, failed or none ran"; exit 1; }
       - name: Test counts (passed, failed, skipped)
         if: always()
         run: node scripts/test-counts.mjs | tee -a "$GITHUB_STEP_SUMMARY"
