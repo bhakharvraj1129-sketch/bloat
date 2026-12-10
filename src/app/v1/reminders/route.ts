@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { ok, route } from "@/server/http";
+import { ApiError, ok, route } from "@/server/http";
 import type { Op } from "@/server/db";
 import { isClock, REMINDER_KINDS, type Reminder } from "@/lib/domain/reminders";
 
@@ -12,7 +12,8 @@ const body = z.strictObject({
 });
 
 async function list(ctx: { db: import("@/server/supabase").Db; userId: string }): Promise<Array<Reminder & { revision: number }>> {
-  const { data } = await ctx.db.from("reminders").select("kind,local_time,enabled,revision").eq("user_id", ctx.userId);
+  const { data, error } = await ctx.db.from("reminders").select("kind,local_time,enabled,revision").eq("user_id", ctx.userId);
+  if (error) throw new ApiError(503, "UNAVAILABLE", "Couldn’t load your reminders. Nothing was changed.");
   return ((data ?? []) as Array<Reminder & { revision: number }>).map((r) => ({ ...r, local_time: r.local_time.slice(0, 5) }));
 }
 

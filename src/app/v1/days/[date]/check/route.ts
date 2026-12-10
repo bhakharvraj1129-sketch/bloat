@@ -26,7 +26,9 @@ function validDay(date: string, today: string) {
 }
 
 async function current(ctx: { db: import("@/server/supabase").Db; userId: string }, date: string): Promise<Check | null> {
-  const { data } = await ctx.db.from("daily_checks").select("sleep_hours,mood,energy,revision").eq("user_id", ctx.userId).eq("date", date).maybeSingle();
+  const { data, error } = await ctx.db.from("daily_checks").select("sleep_hours,mood,energy,revision").eq("user_id", ctx.userId).eq("date", date).maybeSingle();
+  // A failed read must never look like "nothing saved": a save would then blank the other answers.
+  if (error) throw new ApiError(503, "UNAVAILABLE", "Couldn’t load these answers. Nothing was changed.");
   return data ? { ...data, sleep_hours: data.sleep_hours === null ? null : Number(data.sleep_hours) } as Check : null;
 }
 
