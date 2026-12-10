@@ -223,3 +223,19 @@ describe("reminders (v4.6): optional, in-app, in the person's own time zone, no 
     expect(JSON.stringify(s)).not.toMatch(/streak|missed/i);
   });
 });
+
+describe("dish-name suggestions v2", () => {
+  const day = "2026-11-10";
+  it("stores the chosen key with the new list version, and refuses a key that no longer matches the text", async () => {
+    const u = await onboarded();
+    const now = { now: at(day, "21:00", NY) };
+    const save = (fields: Record<string, unknown>) => call(u, "POST", "/v1/meals", { save_key: crypto.randomUUID(), eaten: exact(day, "12:00"), ...fields }, now);
+    const ok = await save({ dish_text: "Dal chawal", catalogue_key: "dal-chawal", dish_entry_text: "daal chaawal" });
+    expect(ok.status, JSON.stringify(ok.body)).toBe(201);
+    expect(sql(`select dish_catalogue_key || ' ' || dish_catalogue_version || ' ' || dish_entry_text from meals where id = '${ok.body.meal.id}'`)).toBe("dal-chawal dish-names-v2 daal chaawal");
+    // A v1 key still works and is stored with the current version.
+    expect((await save({ dish_text: "Pav bhaji", catalogue_key: "pav-bhaji" })).status).toBe(201);
+    expect((await save({ dish_text: "Dal chawal with salad", catalogue_key: "dal-chawal" })).status).toBe(422);
+    expect((await save({ dish_text: "Something", catalogue_key: "not-a-dish" })).status).toBe(422);
+  });
+});

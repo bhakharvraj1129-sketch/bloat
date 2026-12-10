@@ -2,6 +2,8 @@
 // voluntary choice and is never offered or shown with the gender answer Man.
 import { describe, expect, it } from "vitest";
 import { canSeePeriods, periodChoiceOffered } from "@/lib/domain/periods";
+import { catalogueDish, catalogueMatches, DISH_CATALOGUE_PROVENANCE, DISH_CATALOGUE_VERSION, foldSpelling } from "@/lib/dish-catalogue";
+import { BANNED_PHRASES } from "@/lib/wording";
 
 const p = (gender?: string | null, choice?: string | null) => ({ "PROFILE-GENDER": gender, "PROFILE-PERIODS": choice });
 
@@ -57,5 +59,54 @@ describe("reminders", () => {
     expect(dueReminders(set, { hour: 21, minute: 0 }, all)).toEqual(["meals", "evening"]);
     expect(dueReminders(set, { hour: 21, minute: 0 }, { ...all, meals: false })).toEqual(["evening"]);
     expect(dueReminders([], { hour: 23, minute: 59 }, all)).toEqual([]);
+  });
+});
+
+describe("dish-name suggestions v2", () => {
+  const keys = (text: string, country = "IN") => catalogueMatches(text, country).map((dish) => dish.key);
+
+  it("keeps every v1 key, so earlier meals still point to the same dish", () => {
+    for (const key of ["dal-tadka", "dal-makhani", "chana-masala", "masala-dosa", "jain-pav-bhaji", "pav-bhaji", "poutine", "burrito", "clam-chowder", "caesar-salad"]) {
+      expect(catalogueDish(key)?.key).toBe(key);
+    }
+    expect(DISH_CATALOGUE_VERSION).toBe("dish-names-v2");
+    expect(DISH_CATALOGUE_PROVENANCE.reviewed).toBe(false);
+  });
+
+  it("folds everyday Hinglish spellings together", () => {
+    expect(foldSpelling("Daal")).toBe(foldSpelling("dal"));
+    expect(foldSpelling("chhole")).toBe(foldSpelling("chole"));
+    expect(foldSpelling("chawal")).toBe(foldSpelling("chaval"));
+    expect(foldSpelling("Paneer")).toBe(foldSpelling("panir"));
+    expect(keys("daal chaawal")[0]).toBe("dal-chawal");
+    expect(keys("rajmah chawal")[0]).toBe("rajma-chawal");
+    expect(keys("aaloo parantha")[0]).toBe("aloo-paratha");
+    expect(keys("khichri")[0]).toBe("khichdi");
+  });
+
+  it("forgives a small typo but not a short word", () => {
+    expect(keys("biryni")).toContain("veg-biryani");
+    expect(keys("pancaks", "US")[0]).toBe("pancakes");
+    expect(keys("poutnie", "CA")[0]).toBe("poutine");
+    expect(keys("xq")).toEqual([]);
+    expect(keys("zzz")).toEqual([]);
+  });
+
+  it("ranks the person's own country first and never returns more than four", () => {
+    expect(keys("che", "US")[0]).not.toBe(undefined);
+    expect(keys("cheese", "US")[0]).toBe("grilled-cheese");
+    expect(keys("a").length).toBe(0);
+    expect(keys("pa").length).toBeLessThanOrEqual(4);
+  });
+
+  it("holds names only: no banned words and no health wording", () => {
+    for (const key of ["rajma-chawal", "curd-rice", "masala-chai", "mac-and-cheese", "butter-tart"]) {
+      const dish = catalogueDish(key)!;
+      for (const text of [dish.name, ...dish.aliases]) {
+        for (const phrase of BANNED_PHRASES) expect(text.toLowerCase()).not.toContain(phrase.toLowerCase());
+        expect(text).not.toMatch(/healthy|bloat|gas|safe|trigger|low fodmap/i);
+      }
+      expect(dish.hints).toBeUndefined();
+    }
   });
 });

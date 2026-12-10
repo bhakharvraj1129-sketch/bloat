@@ -31,7 +31,7 @@ Plan levels: Free / Pro as in Master Plan 0.4; every beta tester has Pro switche
 | Typed meal, saves first | 1 | 1 | Add meal → Type it; `POST /v1/meals`; `meals` | meals always save | `meal-save-first`, `slice-a-meals` | none |
 | By hand food groups (D30) | 1 | 1 | `PUT /v1/meals/{id}/food-groups` | — | `food-groups` | none |
 | Recents and saved dishes, immutable versions | 1 | 1 | `/v1/dishes*`; `saved_dishes`, `saved_dish_versions` | V5 | `food-cycle-v5` | none |
-| Dish name suggestions (catalogue) | 4 | 7 → 1 | `/v1/food-suggestions`; `src/lib/dish-catalogue.ts` (10 dishes) | — | `food-cycle-v5` | P1: larger catalogue with provenance and licence, Hinglish and regional aliases, misspellings |
+| Dish name suggestions (catalogue) | 4 | 7 → 1 | Add meal → Type it (chips under the name); `POST /v1/meals` checks `catalogue_key`; `src/lib/dish-catalogue.ts` (10 dishes, now 30) | names only, never food groups | `food-cycle-v5`, `upgrade-p1` (unit) | P1 done: `dish-names-v2`, provenance and licence (`food-catalogue.md`), Hinglish spellings, typo tolerance; keys unchanged |
 | Ingredient answers Had / Didn't have / Not sure with source | 2 | 2 | `PUT /v1/meals/{id}/ingredients`; `meal_ingredients` | AI check is mock or off | `slice-c-meal-ai` | none; real AI blocked (D46) |
 | Portion, pace, where eaten, preparation | 4 | 4 | `meals.portion`, `pace`, `origin` | — | `slice-a-meals` | preparation is not a field; see C (proposed, not built) |
 | Several items in one meal | 6 | 5 | — | — | — | needs a new table and a new sheet layout; specified in C, not built this round (see E) |

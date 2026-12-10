@@ -109,3 +109,24 @@ test("Reminders: switched on in You, shown on Today after their time while the t
   await expect(page.getByRole("heading", { name: "Today" })).toBeVisible();
   await expect(page.getByRole("region", { name: "Your reminders" })).toHaveCount(0);
 });
+
+test("Add meal suggests a dish name from a Hinglish spelling or a typo, and saves the chosen name", async ({ context }) => {
+  const { page, api, today } = await account(context, false);
+  await page.goto("/today");
+  await chooseLog(page, "Meal");
+  const meal = page.getByRole("dialog", { name: "Add meal" });
+  const name = meal.getByLabel("What did you have?");
+  const suggestions = meal.getByLabel("Dish name suggestions");
+  await name.fill("pancaks");
+  await expect(suggestions.getByRole("checkbox", { name: "Pancakes" })).toBeVisible();
+  await name.fill("daal chaawal");
+  await suggestions.getByRole("checkbox", { name: "Dal chawal" }).click();
+  await expect(name).toHaveValue("Dal chawal");
+  await expect(meal.getByLabel("Dish name suggestions")).toHaveCount(0);
+  await meal.getByRole("radio", { name: "Medium" }).click();
+  await meal.getByRole("button", { name: "Save meal" }).click();
+  await expect(meal).toHaveCount(0);
+  await expect(page.getByText("Dal chawal")).toBeVisible();
+  const day = (await api("GET", `/v1/days/${today}`)).body;
+  expect(JSON.stringify(day)).toContain("Dal chawal");
+});
