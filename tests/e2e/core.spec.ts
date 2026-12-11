@@ -173,6 +173,8 @@ test("Q59 core recording works with the keyboard alone, and controls have names 
   await page.getByRole("button", { name: "Bloating", exact: true }).focus();
   await page.keyboard.press("Enter");
   const sheet = page.getByRole("dialog", { name: "Log bloating" });
+  // The sheet puts focus on its title a frame after it opens; a keyboard user starts from there.
+  await expect(sheet.getByRole("heading", { name: "Log bloating" })).toBeFocused();
   await sheet.getByRole("radio", { name: "4", exact: true }).focus();
   await page.keyboard.press("Space");
   await expect(sheet.getByRole("radio", { name: "4", exact: true })).toHaveAttribute("aria-checked", "true");

@@ -870,6 +870,8 @@ const ACTIONS: Action[] = [
     submit: (c) => c.page.locator("section", { has: c.page.getByText("Your own observation") }).getByRole("button", { name: "Start today" }),
     write: { method: "POST", path: /\/v1\/experiments$/ },
     changed: async (c) => { const a = (await c.api("GET", "/v1/experiments")).body.active; return a?.type === "observation" && a?.plan_text === "Smaller plate at dinner"; },
+    // After the sheet closes the app opens the new observation's page; the refresh is of that page.
+    settle: async (c) => { await expect(c.page).toHaveURL(/\/experiments\/[0-9a-f-]{36}$/, { timeout: 20000 }); },
     after: async (c) => { await expect(c.page.getByText("Your plan: Smaller plate at dinner")).toBeVisible(); },
   },
   {
