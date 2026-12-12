@@ -17,7 +17,10 @@ Your approval "YES. I approve D61". Done:
   preview's Vercel settings back and stops if exploratory comparisons, the test login, AI, real payments, recovery
   emails, the Learn library, daily cards or experiments would be switched on, or if it cannot read a setting. This is
   the check that would have stopped the exploratory switch problem found on 10 Dec. It passed against today's
-  settings on GitHub (run 77, below).
+  settings on GitHub.
+- **Tests:** locally, rule tests 218 passed and API tests 247 passed (13 skipped). On GitHub, Preview run 77 (checks
+  only, on the working branch, so no build and no publishing) passed every suite: rule 218, API 247, browser 387, and
+  all the beta, exploratory and password-recovery servers, with no retries (TEST_RESULTS.md, first section).
 - **Not published, on purpose:** D61 changes only database permissions, so the live preview (`14e30d0`, run 76) did
   not need a new build; its six signed-out checks passed again afterwards. The new test and the safeguard live on the
   working branch and take effect at the next publication you approve. No other database, address or setting was
