@@ -1,288 +1,265 @@
-# Handoff: Bloat Buddy, 1 Dec 2026
+# Handoff: Bloat Buddy, 12 Dec 2026
 
-**Codex continuation.** Start from `codex/ribbon-corrections` at `f332331` or later.
-It contains the approved design, the Today ribbon fixes in `3b4cca2`, and the
-quarterly snapshot test fix in `1115e0f`. The test counts below
-describe the earlier `58eee4b` build. See `TEST_RESULTS.md` for newer evidence.
-The owner approved S1 preview publishing. [Run 34](https://github.com/bhakharvraj1129-sketch/bloat/actions/runs/46630070981) published `f332331`
-as `dpl_DPTXKL4xgwnwvP7aJ9ZZ7pSwG1xr`. All six post-publish smoke checks passed.
-The hosted preferred-name migration still requires separate approval.
-The Activity, Exercise and Bowel sheets now have sticky Save controls and keep
-their close prompts active for edits to time or period details. The morning review,
-save confirmations and shared empty states use the prototype's styling. The
-remaining visual review and owner decisions are listed in sections 7 and 8.
+For whoever continues this work: ChatGPT Codex, a person, or another AI tool. Written by Claude Code at the end
+of the 12 Dec 2026 session, when the owner moved the project to Codex. Everything here was checked on 12 Dec 2026;
+run `git log` for anything newer. The previous handoff (1 Dec 2026) is in git history: `git show c0c7820:HANDOFF.md`.
+Do not follow it: its starting branch is out of date.
 
-For whoever continues this work (a person or another AI tool). Read this first, then `CLAUDE.md`.
-Written by Claude Code at the end of the 30 Nov to 1 Dec session, because the owner's Claude Code weekly
-limit is nearly used up. Everything below was true when it was written; check `git log` for anything newer.
+Read `AGENTS.md` (the rules for agents) and `CLAUDE.md` (the full standing rules) together with this file.
 
 ---
 
-## 1. Where the work paused (one paragraph)
+## 1. The project in one minute
 
-The owner approved the complete connected prototype on 30 Nov 2026 (**D43**) and asked for it to be built into the
-real app. That integration is **done and fully tested locally** on the working branch at candidate commit
-**`58eee4b`** (every suite passed; see section 5). **Nothing has been published.** The next step is the owner's:
-**approve publishing** through the existing gated Preview workflow (section 6). After that come the owner setup
-items (section 8) and the remaining design gaps (section 7).
+- **Bloat Buddy** (repository `bhakharvraj1129-sketch/bloat`): an installable mobile-web app for tracking bloating
+  and what might go with it (meals, bowel movements, sleep, water, activity, medicines, periods). A **general
+  wellness tracker, never a medical product**: no diagnosis, no urgency classification, no advice from AI.
+- **Owner:** Krunal, a first-time builder. Plain words, short sentences, explain technical terms in one line. They
+  make every product, legal, money and publishing decision; you prepare, build, test and ask.
+- **Stack:** Next.js (App Router) and TypeScript; Supabase (PostgreSQL 17, Auth, row-level security) for data; Vercel
+  for hosting; GitHub Actions for the publishing gate; Vitest and Playwright for tests; pnpm 10 and Node 22.
+- **Stage:** a working test build on a public test preview, used by the owner's test account and five invited
+  participants. **Not launched.** Public launch is blocked on legal, regulatory and business items (section 10).
+- **The very next step:** signed-in acceptance testing of the published preview by the owner (section 10). Not new
+  features.
 
-The very last uncommitted bits (now committed with this file): a small fix to the screenshot script (the page
-clock now matches the server's fixed test time) and the comparison images in `docs/review/2026-11-30-integration/`.
-Those images were captured just **before** that clock fix, so on the Today shots the greeting says "Good morning"
-and the ribbon's "Now" sits at the left edge. That is a capture artefact, not an app bug; re-run the script (section 9)
-to get clean shots.
+## 2. Where everything is
 
----
-
-## 2. The project in one minute
-
-- **Bloat Buddy** (repo name "bloat"): an installable mobile-web bloating tracker. A general wellness tracker, never a
-  medical product. Owner: Krunal, a first-time builder: use plain words and short sentences.
-- Stack: Next.js 16 (App Router), TypeScript, Tailwind 4, Supabase (Postgres + Auth), Vercel hosting, Playwright and
-  Vitest tests. Package manager pnpm 10, Node 22+.
-- Release being built: the plan's **S1 private beta**: invitation-only, free, every tester gets Pro switched on, no
-  payments.
-- Source of truth, in order: `docs/source-pdfs/` (Master Plan v4.5 wins; its section 0.4 overrides older sections),
-  `docs/data/` (91 questions, 200 acceptance tests, config: never retype these), `DECISIONS.md`, `PROGRESS.md`,
-  `TEST_RESULTS.md`, `DEPLOYMENT.md`, and the approved prototype (section 4).
-
----
-
-## 3. Rules that must never be broken
-
-From `CLAUDE.md` and the owner's standing instructions. If anything below seems to conflict with a request, stop and
-ask the owner.
-
-1. **Never publish without the owner's explicit yes.** Only the Preview workflow moves `bloat-preview.vercel.app` and
-   the branch address. The main addresses (`bloat-olive`, `bloat-typeshi2`, `bloat-git-main-typeshi2`) stay on
-   `83fe4da` (owner's decision, 24 Nov). Never touch Vercel production settings or the `bloat-zlrr` project.
-2. **Supabase: only the `bloat-test` project** (`qntazirusbuwfmnmihzu`), read-only unless a migration is approved.
-   The preferred-name migration (D44) is **not** approved yet.
-3. **Never change, reset or delete the five participant accounts or `bloat-tester@bloat.test`.** Use disposable
-   synthetic accounts (`@example.com`) on the **local** stack for tests and screenshots.
-4. **Never print passwords** anywhere (chat, reports, logs, SQL output, the roster, the repository). Never put a
-   secret in the repository; secrets only in environment variables.
-5. **Do not send emails, texts, WhatsApp messages or invitations.** No email provider is chosen (D45).
-6. **No paid AI use**; no AI key or spending limit is chosen (D46). Locally the AI is a labelled mock.
-7. **Never bypass git hooks** (no `core.hooksPath=/dev/null`, no `--no-verify`).
-8. Privacy and data rules: clients only read their own rows (RLS) and never write tables; every write goes through
-   `srv_tx` with the server secret; `tests/api/privacy.test.ts` must pass. No health data in logs or analytics.
-9. Product rules: unknown stays unknown (never turn "not sure" or "skipped" into "No"); meals always save, whatever
-   the AI does; insights are deterministic code, AI never writes a result or advice; medical-help text is fixed NHS
-   copy ("Adapted from NHS, Bloating"), never rewritten; no emoji; none of `BANNED_PHRASES` in `src/lib/wording.ts`.
-10. Never change a rule, threshold, safety wording or price on your own: record it in `DECISIONS.md` and ask.
-11. `BLOAT_TEST_LOGIN=0` on the preview, always.
-12. Notes-only commits carry `[skip ci]`. Commit messages end with the attribution lines the session asks for; never
-    put an AI model name in commits or code.
-
----
-
-## 4. The approved design (D43) and how it was built in
-
-- Prototype (the visual and interaction specification): https://claude.ai/artifact/7irPi2Z796VmTpFPWmqqSP, source in
-  `docs/review/2026-11-30-complete/` (prototype code in `proto/`, reference screenshots in `review/shots/`,
-  completion matrix `SCOPE.md`, references `REFERENCES.md`).
-- Recorded as `DECISIONS.md` choice 44 (design tokens) and **choice 45** (how each screen was connected, and the six
-  departures kept on purpose).
-- What is now in the app (working branch):
-  - **Shell:** floating tab bar with a centre button that opens "What do you want to log?" (`/today?log=choose`;
-    `?log=1` still opens Log bloating). Sidebar on computers. Sheets are Vaul drawers (right-hand side on computers)
-    with a sticky footer for the main action.
-  - **Today** (`src/app/(app)/today/today.tsx`, `src/components/today/bloat-card.tsx`, `ribbon.tsx`, `cat.tsx`):
-    "Hey, name" greeting with a time-of-day sky, week strip, bloating card (states: nothing logged, no bloating so far,
-    ongoing, strength changed, ended, review due), day ribbon (strength steps on the fixed 0 to 10 scale, meal and
-    activity marks, a "no bloating so far" mark, all described in words for screen readers), log tiles, "Today so far"
-    timeline.
-  - **Bloating sheets** (`src/components/today/bloating.tsx`): Log bloating with a sticky Save; "Bloating ongoing" with
-    Change strength / It's gone and Save strength in the footer.
-  - **Add meal** (`src/components/today/meal.tsx`): tabs Type it / Photo / By hand.
-    - Typed, Pro: **saves first**, then the ingredient check; answers saved with `PUT /v1/meals/{id}/ingredients`
-      (which now also keeps the dish when "Save as one of my dishes" is ticked, in the same save).
-    - If the check fails, is paused or limited, or consent is declined: the meal is already saved; food groups can
-      be marked by hand (`PUT /v1/meals/{id}/food-groups`, body `{ groups: [...] }`, with `If-Match`) or skipped.
-    - Photo: **saves last**, on purpose (the dish name comes from the photo): dish check ML-07 (Keep / Edit /
-      Remove / Add a dish), then "Seen in the photo" and "Usually in this recipe", then one `POST /v1/meals`.
-    - By hand: food groups (D30) saved with the meal.
-  - **History** (`src/app/(app)/history/history.tsx`, `src/components/history-overview.tsx`, `history-pro.tsx`,
-    `history-day-panel.tsx`): stat tiles (7-day average, confirmed days, Your usual behind the 14-day gate), the NHS
-    note, one card switching Chart / Calendar / List, a chosen-day panel beside the chart on computers. Counts run
-    from the account's first day (`started` in `/v1/history`).
-  - **Patterns** (`src/components/patterns-nav.tsx`, `src/components/balloons.tsx`): one switch across Possible
-    triggers, Your journey and Weekly report (still three pages); restyled balloon cards.
-  - **Sign-in frame** (`AuthPage` in `src/components/public.tsx`), **setup** segmented progress bar
-    (`src/app/setup/setup.tsx`), **You** profile card (`src/app/(app)/me/me.tsx`).
-  - **Preferred name:** works locally. On a database without the column (hosted `bloat-test` until D44), the state
-    says `name_available: false`, Today says "Hey there", You hides the name field, and the API refuses a name with
-    `NAME_NOT_AVAILABLE`; every other setting still saves.
-- Departures from the prototype, kept for technical or accessibility reasons (choice 45): Week / Month / All written
-  in full; switches wrap at 200% zoom; days before the account began show an empty ring, not "?"; You keeps settings
-  on one page; the filled warning button uses the surface colour for its text (dark-mode contrast); Vaul's over-drag
-  strip is switched off (it covered the lower controls of sheets that scroll).
-
----
-
-## 5. Test status of the candidate `58eee4b` (all local; details in `TEST_RESULTS.md`)
-
-| Suite | Result |
+| What | Where |
 |---|---|
-| Typecheck | passed |
-| Lint | 0 errors, 5 warnings |
-| Rule tests | 126 passed |
-| API tests | 184 passed, 10 skipped (those 10 run on the beta-settings server) |
-| Browser tests, phone | 343 passed, 0 failed, 8 skipped (7 beta-only, 1 password-reset-only) |
-| Beta-settings API | 10 passed |
-| Beta-settings browser (seven gate files) | 65 passed |
-| Password reset (own server) | 1 passed |
+| Working branch (start here) | `claude/bloat-continuation-9mjd46`, head `82bc9c8` plus this handoff commit |
+| Publishing branch (push = publish) | `claude/bloat-software-build-uxzoru`, head `14e30d0`; an ancestor of the working branch (4 commits behind it: D61 code and notes) |
+| `main` | `244c80b` (24 Nov 2026), old; an ancestor of the working branch. Not used for work |
+| Old `codex/*` branches | `codex/ribbon-corrections`, `codex/public-launch`, `codex/d43-mobile-review`, `codex/food-cycle-engine-v5`, `codex/action-outcomes-typed-meals`: already merged. `codex/founder-review` (= `codex/public-launch-next`), `codex/ai-evidence`, `codex/billing-readiness`: **not merged on purpose**; commit-by-commit review in `docs/upgrade-2026-12/A-audit.md` (two small privacy fixes were brought in; the rest waits for decisions D10, D19, D46 or would undo the approved design) |
+| Public test preview | https://bloat-preview.vercel.app (also `bloat-git-claude-bloat-software-build-uxzoru-typeshi2.vercel.app`) |
+| Old "production" addresses | `bloat-olive.vercel.app`, `bloat-typeshi2.vercel.app`, `bloat-git-main-typeshi2.vercel.app`: an older test build `83fe4da` (`dpl_DoAEN2q7gxKTrfvL9pZw1nGGEekn`), set by hand on 24 Nov by the owner's decision. Not a launch. Leave them alone |
+| Vercel | Team `typeshi2` (`team_Wj95GJFGqhuogHHSfPsLO3vg`), project `bloat` (`prj_VU5KCPfstYnPIRIiKnlXC01WHich`). Automatic Git builds are off (`vercel.json`) |
+| Supabase | Project `bloat-test` (`qntazirusbuwfmnmihzu`), PostgreSQL 17, us-east-1, Free plan (no platform backups). **The only project you may ever touch, and only with the owner's yes.** A retired `bloat-staging` project and Vercel project exist (`docs/ops/staging-retirement.md`); do not use them |
+| Publishing gate | `.github/workflows/preview.yml` ("Preview") |
+| Specifications | `docs/source-pdfs/` (Master Plan v4.5 and Build Guide), `docs/data/` (questions, acceptance tests, configuration as JSON) |
+| Approved design | `docs/design/` (tokens, rules, Slice A screens) and the complete connected prototype of 30 Nov 2026 (`docs/review/2026-11-30-complete/`; also https://claude.ai/artifact/7irPi2Z796VmTpFPWmqqSP), decision D43 |
 
-**Not performed:** anything in CI or on the hosted preview, real phones, screen readers, the signed-in hosted suite.
+## 3. What is live now (12 Dec 2026)
 
----
+**Test preview.** `bloat-preview.vercel.app` serves commit `14e30d04aa99222e3ffed891d9fe4e71341a21d7` (app code
+`5c08344`), deployment `dpl_GcRGyoASZeW3tGUVWhh3uDaAYhBn`, published by Preview run 76 on 11 Dec 2026, 00:59 UTC.
+`/v1/version` answers that commit. It is public by the owner's decision (18 Nov 2026).
 
-## 6. Next step: publishing (only after the owner says yes)
+**Its Vercel Preview settings** (non-secret switches; read them with the Vercel API, not from code defaults):
 
-1. The owner approves publishing `58eee4b` (or a later commit you have fully re-tested).
-2. Bring the publishing branch `claude/bloat-software-build-uxzoru` up to the candidate. It is an ancestor of the
-   working branch, so this is a fast-forward:
-   `git push origin <commit>:claude/bloat-software-build-uxzoru`.
-3. **Important:** every recent commit message contains `[skip ci]`, and a pushed head commit with `[skip ci]` skips
-   the workflow. So after the push, start the workflow by hand: GitHub, Actions, **Preview**, **Run workflow** on
-   `claude/bloat-software-build-uxzoru` (documented in `DEPLOYMENT.md`, "Publishing the preview"). Do not push empty
-   commits to trigger it.
-4. The workflow runs the full gate (checks, local stack, API and browser tests, the beta-settings checks on a second
-   server), builds on Vercel, runs hosted smoke checks, then moves `bloat-preview.vercel.app` (about 15 to 20 minutes).
-5. After it publishes: verify live with disposable synthetic accounts only (`DEPLOYMENT.md`, "Hosted test run"),
-   delete them afterwards, record results in `PROGRESS.md`, `TEST_RESULTS.md` and `DEPLOYMENT.md`, then freeze again.
-6. Roll back (emergency only) by assigning `bloat-preview.vercel.app` to the previous deployment in Vercel; the
-   current one is run 26, `96c31de`, `dpl_DnksGeN4cRVvviFHtwyeAW1vQwdL`.
+| Variable | Value | Meaning |
+|---|---|---|
+| `BLOAT_AI_PROVIDER` | `off` | No AI anywhere, no AI spending. (If missing, the app falls back to its practice AI, so it must stay set) |
+| `BLOAT_EXPLORATORY_PATTERNS` | `0` | Exploratory comparisons off. It was wrongly `1` from 3 to 10 Dec; see `DECISIONS.md` choice 52 (c) |
+| `BLOAT_TEST_LOGIN` | `0` | No test login, shared password, mock purchase or test clock. Must stay `0` |
+| `BLOAT_BILLING_PROVIDER` | `mock` | No real payments |
+| `BLOAT_OFF_FEATURES` | `learn_library,daily_cards,experiments_habit,experiments_swap,meal_photos` | Learn library, daily cards, experiments and meal photos off |
+| `BLOAT_TYPED_MEAL_REVIEW` | `1` | With AI off, only shows a "Coming soon" label for meal photos |
+| `BLOAT_SIGN_IN_METHOD` | `password` | Temporary email-and-password sign-in while email delivery is off (`DEPLOYMENT.md`, "Sign-in method") |
+| `BLOAT_PASSWORD_RESET` | not set | No recovery or invitation emails |
+| `BLOAT_PRO_TEST_EMAILS` | (addresses) | Accounts that get Pro without paying: the owner's test account, a hosted-test address and the five participants. **Never copy these addresses anywhere** |
+| `BLOAT_SERVER_SECRET` | sensitive | The server secret for `srv_tx`; never readable, never print it |
+| `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` | `bloat-test` | Public by design (every browser receives them) |
 
----
+Supabase sign-ups are switched off in Supabase itself; nobody can create an account.
 
-## 7. Remaining design work (not blocking the publish, honest list)
+**Database `bloat-test`:** 12 migrations, the same 12 files as `supabase/migrations/` by name. The five applied
+through the Supabase connector have their own hosted version numbers:
 
-- **You:** the prototype splits settings into sub-pages (Appearance, Logging, Health background, Doctor report,
-  Export, Privacy, Account). The app keeps them on one page (departure 4). Build sub-pages only if the owner wants.
-- Screens restyled only through shared components, not compared one by one with the prototype: day detail
-  (`/day/[date]`), doctor report, export, experiments (switched off in the beta), Learn and daily cards (off in the
-  beta), upgrade, the setup steps' contents. See the scope matrix for the remaining layout differences.
-- Add meal: the prototype's "When" uses small Today / time pills; the app keeps its own time picker (it handles
-  earlier times and time zones). The prototype's camera "permission denied" state is not built: the app uses the
-  phone's own file picker, which handles permission itself.
-- Computer layouts beyond Today and History (for example a detail panel beside Patterns) follow the shared grid only.
-- `SCOPE.md` (in `docs/review/2026-11-30-complete/`) has an integration status table at the top; update its
-  "Tested" and "Live" columns after publishing.
-- Task list in the session (for reference): I1 shared toast and empty-state styles and I4 Activity /
-  Bowel / Exercise footers are implemented. I5 remaining screen comparisons and I6 publish request are open.
+| File | Hosted version |
+|---|---|
+| `20261117051631_foundation` to `20261117182606_server_functions_not_for_signed_in_users` (6 files) | same numbers |
+| `20261202164610_food_cycle_v5` | same number |
+| `20261203043000_episode_action_outcomes.sql` | `20261203060401` |
+| `20261130120000_preferred_name.sql` | `20261210125500` |
+| `20261209120000_functional_upgrade.sql` | `20261210125624` |
+| `20261210140000_client_grants_select_only.sql` (D59) | `20261210183626` |
+| `20261212153000_revoke_client_maintain.sql` (D61) | `20261212153520` |
 
----
+Every migration, its checks before and after, and how to undo it in an emergency: `docs/upgrade-2026-12/migration-20261209120000.md`
+(sections 7 to 9). On 12 Dec: 63 tables (57 public with row-level security, 6 private), 269 rows, 9 accounts
+(the owner's test account `bloat-tester@bloat.test`, five invited participants and synthetic accounts). **Never
+change or delete any account.** Treat every row as personal data: when checking, read counts and checksums only.
 
-## 8. Owner decisions and setup still open (one list: `docs/beta/owner-setup-2026-11-30.md`)
+**Browser roles can only read** (D59, D61): no write, truncate or maintenance right, counting inherited rights and
+default privileges; each account reads only its own rows; signed-out visitors read only `feature_flags` and
+`country_capabilities`. Supabase's security advisor shows two known warnings, both intended (`DECISIONS.md` choice 18):
+the 14 secret-gated `srv_*` functions are callable signed out, and leaked-password protection is off (D29).
 
-- **Approve publishing** the candidate.
-- **D44:** add the `preferred_name` column to `bloat-test` (migration `supabase/migrations/20261130120000_*`).
-  Until then the app works without names (section 4).
-- **D45:** choose an email sender (invitations, verification, password reset); until then reset and invitation
-  pages stay switched off (`BLOAT_PASSWORD_RESET` unset) and accounts are made by hand.
-- **D46:** AI key and monthly spending limit (typed and photo check); until then "By hand" food groups.
-- D29 leaked-password protection, D27 where testers' data lives (free plan: no backups, pauses when idle).
-- Content: D4 card wording, D6/D7 card sources, D16 Learn articles, D3 AI failure alert threshold.
-- Business, later: D11/D12 company name, support address, Terms and Privacy template; D19 payments.
+## 4. What the app does (short)
 
----
+- **Recording:** bloating episodes (strength, times, multi-day, suspicions, "what did you try" and follow-ups),
+  meals (several items each, names from a local FoodData Central catalogue, portion, ingredients, preparation),
+  bowel movements (BW-05 scale), sleep (hours, minutes, quality), water (amounts), activity and exercise,
+  medicines, periods (shown by default for women, can be turned off, hidden for men), reminders (in-app), a health
+  note, and warning signs with one fixed safety note and the general medical-help page.
+- **Seeing patterns:** Today (greeting, week strip, day ribbon, timeline), History (daily chart, month calendar),
+  Possible triggers (deterministic comparisons with "Balloons" charts; every chart has a table twin), Your journey
+  and the weekly report (Pro), a doctor report (PDF), sharing a stored report copy, data download, account deletion.
+- **Free and Pro:** charts are free for everyone (owner, 9 Dec). Pro is server-checked; on the preview only the
+  designated accounts have it, and no purchase is possible.
+- **Off on the preview:** AI ingredient check and meal photos, experiments, Learn library, daily cards, exploratory
+  comparisons (meal timing, bowel, sleep), real email, payments, founder tools.
+- **Medical-help page:** fixed adapted public sector text with the Open Government Licence attribution
+  (`helpPage` in `src/lib/wording.ts`, `docs/upgrade-2026-12/help-page-provenance.md`). Never attribute it to the NHS,
+  never rewrite it.
 
-## 9. Local environment and commands
+Feature by feature status, with test evidence: `docs/upgrade-2026-12/B-reconciliation-matrix.md`,
+`E-implementation-record.md` and `F-release-readiness.md`. Analytical rules: `D-analytical-spec.md`. Evidence for
+every field, pattern, score and claim: `G-evidence-register.md`.
+
+## 5. How the code is laid out
+
+- `src/lib/`: rules with no side effects. `registry.ts` (reads the JSON in `docs/data/`), `time.ts`, `wording.ts`
+  (fixed sentences, banned words, help page), `domain/` (day status, exposure, insights, experiments, cards, focus,
+  factor patterns).
+- `src/server/`: server only. `http.ts` (`route()`: sign-in check, Zod, Pro check, idempotency, error envelope),
+  `db.ts` (`tx()` writes through `srv_tx`), `env.ts`, `availability.ts` (feature switches), `auth-settings.ts`,
+  `ai/`, `reports.ts`, `billing.ts`.
+- `src/app/v1/`: the API (33 route groups). `src/app/(app)/`: signed-in screens. `src/components/`: UI
+  (`ui.tsx`, `chart-kit.tsx`; shadcn components in `src/components/shadcn`).
+- `content/`: daily cards and Learn outlines. `supabase/migrations/`: forward-only SQL. `supabase/seed.sql`:
+  local synthetic data.
+- `tests/unit` (rules, 22 files), `tests/api` (real HTTP against the local stack, 30 files), `tests/e2e` (Playwright
+  on a phone screen, 25 files), `tests/hosted` (checks against a hosted address; the signed-in ones need an
+  owner-approved account), `tests/ledger` (older long runs).
+- `scripts/`: `serve.sh` (build and serve on port 3100), `ci-env.sh` (writes local-only test settings),
+  `check-preview-settings.mjs` (the publishing safeguard), `test-counts.mjs`, `migration-compat.sh`, report builders.
+
+## 6. Running and testing
 
 ```bash
-pnpm install
-pnpm db:start                 # local Supabase in Docker
-./scripts/ci-env.sh           # writes .env.local for the local stack (only if it does not exist)
-./scripts/serve.sh            # builds and serves on port 3100 for tests
+corepack enable && pnpm install --frozen-lockfile
 pnpm typecheck && pnpm lint
-pnpm test                     # rule tests
-pnpm test:api                 # API tests (needs the two lines above)
-pnpm test:e2e                 # browser tests on a phone screen
+pnpm test                  # rule tests, no database: 218 passed on 12 Dec
+pnpm db:start              # local Supabase in Docker (needs Docker)
+./scripts/ci-env.sh        # once: writes .env.local with local-only test values (refuses to overwrite outside CI)
+./scripts/serve.sh         # build and serve on port 3100
+pnpm test:api              # 247 passed, 13 skipped on 12 Dec
+pnpm exec playwright install chromium && pnpm test:e2e   # 387 passed, 12 skipped
 ```
 
-Beta-settings gate (same build, second server):
+The publishing gate also runs four extra servers with other settings (beta settings on 3200, typed meal review
+on 3300, exploratory analyses on 3400, password recovery on 3500); the exact commands are in `CLAUDE.md` and
+`.github/workflows/preview.yml`. Latest full results: `TEST_RESULTS.md`, first section (Preview run 77, 12 Dec: every
+suite passed, no retries).
 
-```bash
-BLOAT_AI_PROVIDER=off BLOAT_OFF_FEATURES=learn_library,daily_cards,experiments_habit,experiments_swap BLOAT_SIGN_IN_METHOD=password pnpm exec next start -p 3200 &
-BLOAT_OFF_BASE_URL=http://127.0.0.1:3200 pnpm exec vitest run --project api tests/api/acceptance-round.test.ts
-E2E_PORT=3200 E2E_SIGN_IN=password pnpm exec playwright test --trace off tests/e2e/acceptance-round.spec.ts tests/e2e/chart-preference.spec.ts tests/e2e/motion.spec.ts tests/e2e/charts.spec.ts tests/e2e/interface-review.spec.ts tests/e2e/balloons.spec.ts tests/e2e/experience.spec.ts
-```
+**No Docker where you run?** Run typecheck, lint and rule tests locally, then open a pull request: the Preview
+workflow runs every check on GitHub for pull requests (about 30 minutes) and never builds on Vercel or publishes
+from a pull request. A manual run ("Run workflow") on any branch other than the publishing branch also runs only the
+checks.
 
-Password-reset test (local mail capture only):
+**Known quirks (from earlier sessions):**
+- In cloud containers Docker may be installed with its daemon stopped: start `dockerd` first. After a restart it can
+  refuse to start because of stale pid files (`/var/run/docker/containerd/containerd.pid`, `/var/run/docker.pid`):
+  remove them and start it again. Image pulls from public registries can be rate-limited; ghcr.io needs the host
+  `pkg-containers.githubusercontent.com` to be reachable.
+- After many local runs, `tests/api/photo-cleanup.test.ts` and the founder-alert test in
+  `tests/api/slice-c-meal-ai.test.ts` fail because the admin view shows only the newest 50 founder alerts. Run
+  `pnpm db:reset` (local only) and retry before treating it as a bug.
+- Browser tests can race the app when it moves focus or navigates after a save (two such races were fixed test-only
+  in `14e30d0`). If one test fails alone in the gate, look for an app step the test does not wait for; never loosen
+  the check.
+- Failure screenshots are uploaded by the workflow as the `e2e-failures` artifact.
+- Before saying what is on or off on the preview, read the Vercel Preview variables (Vercel API
+  `GET /v10/projects/{project}/env`, without decrypting); code defaults and older notes were wrong once.
 
-```bash
-BLOAT_SIGN_IN_METHOD=password BLOAT_PASSWORD_RESET=1 pnpm exec next start -p 3300 &
-E2E_PORT=3300 E2E_SIGN_IN=password E2E_PASSWORD_RESET=1 pnpm exec playwright test --trace off tests/e2e/password-reset.spec.ts
-```
+## 7. Publishing (only with the owner's yes for that publication)
 
-Screenshots of the real app with the made-up "Alex" diary (local synthetic account, never a real one):
+The only way the preview address moves is the Preview workflow, on a push to `claude/bloat-software-build-uxzoru`:
 
-```bash
-node docs/review/2026-11-30-complete/proto/scripts/current-app.cjs http://127.0.0.1:3100 <output folder>
-```
+0. **Settings check** (since 12 Dec, D61 brief): `scripts/check-preview-settings.mjs` reads the Vercel Preview
+   variables and stops unless exploratory comparisons, the test login and recovery emails are off, AI is `off`,
+   billing is `mock`, and the Learn library, daily cards and both experiments are in `BLOAT_OFF_FEATURES`. It also
+   stops on a switch it cannot read, a committed `.env` file or settings in `vercel.json`. It runs first and again
+   right before the Vercel build.
+1. **Checks** (block publishing): typecheck, lint, rule tests, local Supabase, API and browser tests, then the extra
+   servers; no beta check may be skipped.
+2. **Vercel build** (blocks): reads back the deployment controls, then builds with the Preview variables.
+3. **Hosted checks on the new build** (block): six account-free checks.
+4. **Publish:** moves `bloat-preview.vercel.app` to the tested build and confirms it.
+5. **Hosted checks after publishing** (report only) and `/v1/version` must answer the commit.
 
-After changing a migration that is not yet applied anywhere hosted: `pnpm db:reset`. Never edit an applied migration;
-add a new one.
+How a publication is done: get the owner's explicit yes for that specific commit; fast-forward the publishing branch
+to the working branch (`git push origin <commit>:claude/bloat-software-build-uxzoru`); watch the run; record the run,
+deployment and results in `DEPLOYMENT.md`, `TEST_RESULTS.md` and `PROGRESS.md`. A commit message with `[skip ci]`
+skips the whole workflow: use it only for notes-only commits, never on a release head. A changed Vercel variable
+reaches the preview only through a new workflow build. Emergency rollback: in Vercel, assign
+`bloat-preview.vercel.app` to the previous good deployment (`DEPLOYMENT.md`, "Publishing the preview"); there is no
+database rollback.
 
-**In Claude's cloud containers only:** Docker is installed but not running. Start `dockerd` in the background; if it
-fails with "process with PID … is still running", delete `/var/run/docker/containerd/containerd.pid` and
-`/var/run/docker.pid` and start it again. Image pulls need the personal cloud environment named "bloat" (it allows
-`pkg-containers.githubusercontent.com`). A worker restart stops Docker; the images survive.
+The next publication will carry the D61 privacy test and the settings check (already on the working branch). It
+needs the owner's yes like any other.
 
----
+## 8. Secrets and access (where they are; never their values)
 
-## 10. Traps learned this round (save yourself the time)
+| Secret or access | Where it lives | Who can change it |
+|---|---|---|
+| `VERCEL_TOKEN` (publishing) | GitHub repository secret | Owner |
+| `BLOAT_SERVER_SECRET` | Vercel Preview variable (sensitive); only its SHA-256 is stored in `private.server_secrets` | Owner |
+| Supabase publishable key and URL | Vercel variables and lines 52 and 53 of `preview.yml` (public by design) | Owner |
+| Supabase and Vercel dashboards, GitHub | The owner's accounts | Owner |
+| The test account's password (`bloat-tester@bloat.test`) | Only in the owner's password manager | Owner |
+| Local test values | `scripts/ci-env.sh` writes them to `.env.local` (git-ignored); local Docker only | Anyone |
+| Razorpay MCP key (unused) | Environment variable `RAZORPAY_MCP_TOKEN`, test mode only | Owner |
 
-- **Vaul sheets scroll themselves**, so Vaul's `::after` strip sat inside the content and painted over lower controls;
-  it is switched off in `globals.css`. If a sheet's bottom looks blank, check that first.
-- **Larger text vs 200% zoom:** the tests double the root font size with CSS, which media queries ignore. Use Tailwind
-  **container queries** (`@container` with `@max-[20rem]:…`) for anything that must reflow for larger text.
-- **Floating tab bar:** content can sit under it; tests that touch or swipe must scroll the target into the middle.
-- **Validation errors are 422**, not 400. Revision checks use `If-Match` and answer 409 on a mismatch.
-- `PUT /v1/meals/{id}/food-groups` takes `{ groups: [...] }` (not `food_groups`); `POST /v1/meals` takes `food_groups`.
-- Local test sign-in: `POST /v1/auth/test-login` (only when `BLOAT_TEST_LOGIN=1`, local only). API calls can fix the
-  server clock with the `x-bloat-test-now` header; the browser's own clock is separate (use `page.clock.setFixedTime`).
-- A new local account only shows days from its creation; screenshot scripts backdate `profiles.created_at` on the
-  local database for the made-up diary.
-- The dish name and "Seen in photo" fixtures for photo tests are inserted into `food_suggestions` under the photo's
-  save key (see `tests/e2e/mutations.spec.ts`, "Photo ingredient check").
+`.mcp.json` configures Claude Code's tools (Figma, Supabase scoped to `bloat-test`, Vercel, Razorpay). Codex has its
+own configuration; if it is given database or Vercel access, scope it to `bloat-test` and project `bloat` only.
 
----
+## 9. Decisions
 
-## 11. Branches, commits and addresses
+`DECISIONS.md` holds 53 numbered choices (settled, with reasons and dates) and an "Open decisions" table grouped by
+who can see the affected feature today. Do not reopen settled ones. Recent and important:
+- **D43:** the complete connected prototype of 30 Nov is the visual and interaction specification.
+- **D47:** no individualised urgency classification; one fixed safety note and the general help page.
+- **D54, D55:** exploratory comparisons stay off on the preview; project-defined thresholds need a statistician's
+  review before any public use.
+- **D56:** FoodData Central food names only (CC0, attributed), no nutrients, no guessing ingredients from a name.
+- **D59 and D61:** browser roles read only (applied to `bloat-test` 10 and 12 Dec).
+- **Choice 53 (12 Dec):** D61 applied; the privacy test reads effective permissions; the settings check guards
+  publishing.
 
-| What | Value |
-|---|---|
-| Working branch (pushing publishes nothing) | `claude/bloat-continuation-9mjd46` |
-| Candidate tested | `58eee4b` (code); later commits are notes, screenshots and this file |
-| Publishing branch (push or manual run publishes) | `claude/bloat-software-build-uxzoru`, at `b6f38b2`, an ancestor of the working branch |
-| Testing preview | `https://bloat-preview.vercel.app`, serving run 26, `96c31de` (frozen since 28 Nov) |
-| Main addresses | `bloat-olive`, `bloat-typeshi2`, `bloat-git-main-typeshi2`: older build `83fe4da`, left as they are |
-| Supabase | `bloat-test` only (`qntazirusbuwfmnmihzu`) |
-| Session commits this round | `ffb9760` … `58eee4b` (see `git log`) |
+Still open (owner's call; details and recommended defaults in the table): D1, D2, D18, D23, D24, D27 (Supabase plan
+and backups), D28 (error alerts), D29 (leaked-password protection), D8, D11 (company name and support address),
+D12 (legal text), D4, D7, D9, D13, D14, D15, D16, D42, D45 (real email through Resend), D46 (AI budget), D3, D5, D6,
+D10, D17, D19 (business entity and payments), D50 (legal review), D60.
 
----
+## 10. What is next, and what blocks a launch
 
-## 12. Where everything is written down
+**Next (the owner's own step):** signed-in acceptance testing on the preview with the approved test account: sign
+in, record a meal, a bowel movement, sleep and water, refresh, check Today, History and Possible triggers, try on a
+real phone. Guides: `docs/beta/` (tester guide, first-session checklist, owner checklist, real-phone checklist,
+feedback template). Nothing signed in has been checked on the hosted preview by an agent: the password is only in the
+owner's password manager, and new hosted test accounts need the owner's approval of the exact list.
 
-- `CLAUDE.md`: standing rules for any AI working here.
-- `PROGRESS.md`: current status first, then history. `DECISIONS.md`: open decisions (D-numbers) and engineering
-  choices (numbered; 44 and 45 are this design round). `TEST_RESULTS.md`: real results only. `DEPLOYMENT.md`: how
-  publishing, roll back, variables and hosted checks work.
-- `docs/beta/`: tester guide, owner checklists (`owner-setup-2026-11-30.md` is the latest bundled list), roster
-  template, feedback template, phone checklist.
-- `docs/review/2026-11-30-complete/`: the approved prototype, scope matrix, references.
-- `docs/review/2026-11-30-integration/`: prototype-versus-app comparisons and app screenshots (phone, computer, dark).
+**Public launch stays blocked** until these are resolved (none is development work; `F-release-readiness.md` section 6):
+regulatory review of the intended use (CDSCO software guidance, FDA general wellness, Health Canada; D47); legal
+review of the terms and privacy notice drafts (`docs/upgrade-2026-12/legal/`; D50, D12), including India's DPDP Rules
+2025 and how long data and logs must be kept against deletion; business entity, support contact and payment provider
+(D11, D19); real email (D45); real AI budget and a sourced accuracy benchmark (D46, D3); a statistician's review of
+the exploratory analyses (D55); review of the medical content and emergency information; backups (D27).
 
----
+## 11. Known gaps and gotchas
 
-## 13. A prompt you can give the next AI tool
+- Supabase's own `supabase_admin` default privileges still give the browser roles everything on objects that role
+  creates. The app's database login cannot change them; every app table is created by `postgres`, and the privacy
+  test checks the real tables. Recorded in the migration ledger, section 9.
+- `meal_photos` is off and the AI provider is off, so the typed meal review only shows a label.
+- The old test-login route answers 404 on the preview; keep it that way.
+- Founder tools are off (no staff address); founder change plus audit record are two steps (D10).
+- `docs/session-reports/` and `docs/review/` hold earlier reports, screenshots and prototypes: history, not tasks.
 
-> You are continuing work on the Bloat Buddy repository. First read `HANDOFF.md`, then `CLAUDE.md`, and follow every
-> rule in section 3 of the handoff. The approved design is integrated and tested at commit `58eee4b` on branch
-> `claude/bloat-continuation-9mjd46`. Do not publish, migrate the hosted database, send emails, or touch participant
-> accounts without the owner's explicit approval in this conversation. Use plain words with the owner. Start by
-> confirming the branch state with `git log`, then ask the owner whether to publish (section 6) or to continue the
-> remaining design work (section 7).
+## 12. Working with the owner
+
+- Write for a first-time builder: plain words, short sentences, one-line explanations of technical terms.
+- Ask before anything outward-facing or hard to undo (section "Never without the owner's explicit yes" in
+  `AGENTS.md`). Put the approval question last, on its own, naming the action and the target.
+- Report results honestly: say what ran, what passed, what failed and what was not checked. No "100% complete", no
+  claims of legal compliance, AI accuracy or launch readiness without evidence.
+- Visual work (owner's feedback, 29 and 30 Nov): start from inspected real app references with sources, show them,
+  recommend one direction and wait for approval at each step; never freehand redesigns. The owner does not want to
+  pick libraries or be reminded to include agreed features. The approved prototype (D43) is the target now.
+- Prefer the owner's chosen tools (`CLAUDE.md`, "Toolkit"): Motion, GSAP (start page only), AutoAnimate, Sonner,
+  Vaul, Recharts, React Hook Form with Zod, shadcn and Lucide, india-pincode (server only). Follow the motion and
+  chart rules there.
+- Keep `PROGRESS.md`, `DECISIONS.md`, `TEST_RESULTS.md` and `DEPLOYMENT.md` current with every piece of work.
