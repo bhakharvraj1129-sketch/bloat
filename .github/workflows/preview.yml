@@ -3,6 +3,10 @@
 # A build that compiles is not a tested release. Vercel's automatic Git builds are switched off
 # (vercel.json), so the preview addresses move only when this workflow has passed, in this order:
 #
+#   0. settings BLOCKS  Before anything else, and again just before the Vercel build, the preview's
+#                       Vercel settings are read back: exploratory comparisons, the test login, AI,
+#                       real billing, recovery emails, the Learn library, daily cards and experiments
+#                       must all stay off (scripts/check-preview-settings.mjs, DECISIONS.md choice 53).
 #   1. checks   BLOCKS  typecheck, lint, rule tests, then the local Supabase stack, the app build,
 #                       the API tests and the browser tests on a phone screen; then a second app
 #                       server from the same build with the beta settings (AI off, Learn, daily cards
@@ -59,6 +63,13 @@ jobs:
         with:
           node-version: 22
           package-manager-cache: false # pnpm is not installed yet; corepack provides it in the next step
+      # Fails fast when a preview setting would switch on something that must stay off. Read-only.
+      # Pull requests get no secrets, so they skip it; the build job runs it again before publishing.
+      - name: Check the preview settings on Vercel (read back)
+        if: github.event_name != 'pull_request'
+        env:
+          VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+        run: node scripts/check-preview-settings.mjs --from-vercel >> "$GITHUB_STEP_SUMMARY"
       - run: corepack enable
       - run: pnpm install --frozen-lockfile
       - name: Typecheck
@@ -192,6 +203,11 @@ jobs:
           echo "Vercel project Ignored Build Step, read back: $got" >> "$GITHUB_STEP_SUMMARY"
           [ "$got" = 'test -n "$VERCEL_GIT_COMMIT_SHA"' ] \
             || { echo "::error::The Vercel project's Ignored Build Step is not the expected command"; exit 1; }
+      # A Vercel build keeps the settings it was built with, so they are checked right before it.
+      # Refuses (fails closed) if exploratory comparisons, the test login, AI, real billing, recovery
+      # emails, the Learn library, daily cards or experiments would be on. Read-only.
+      - name: Check the preview settings (read back)
+        run: node scripts/check-preview-settings.mjs --from-vercel >> "$GITHUB_STEP_SUMMARY"
       # Uploaded without Git history, so Vercel cannot attach the branch address to it on its own.
       # The address moves only in the publish job, after the hosted checks.
       - name: Copy the commit's files

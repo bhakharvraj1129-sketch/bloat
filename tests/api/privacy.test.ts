@@ -81,13 +81,51 @@ describe("Privacy: the two-user test (plan B04)", () => {
     expect(still).toHaveLength(1);
   });
 
-  it("the client roles hold no table privilege beyond reading, and signed-out visitors cannot read any personal table", () => {
-    // Row-level security already refuses writes, but the grants themselves must match the rule
-    // (migration 20261210140000): tables made after the foundation once kept Supabase's defaults.
+  it("the client roles hold no effective privilege beyond reading (no write, no MAINTAIN), and signed-out visitors cannot read any personal table", () => {
+    // Row-level security already refuses writes, but the privileges themselves must match the rule
+    // (migrations 20261210140000 and 20261212153000). These checks ask PostgreSQL what each client role
+    // can actually do (has_*_privilege counts grants to PUBLIC and to any role it belongs to), instead
+    // of reading information_schema, which does not list PostgreSQL 17's MAINTAIN privilege.
     const sql = (q: string) => execFileSync("docker", ["exec", "supabase_db_bloat", "psql", "-U", "postgres", "-tAc", q], { encoding: "utf8" }).trim();
-    const writes = sql(`select coalesce(string_agg(table_name || ':' || grantee || ':' || privilege_type, ', ' order by 1), '') from information_schema.role_table_grants where table_schema = 'public' and grantee in ('anon', 'authenticated') and privilege_type <> 'SELECT'`);
-    expect(writes).toBe("");
-    const anonReads = sql(`select coalesce(string_agg(distinct g.table_name, ', '), '') from information_schema.role_table_grants g join information_schema.columns c on c.table_schema = g.table_schema and c.table_name = g.table_name and c.column_name = 'user_id' where g.table_schema = 'public' and g.grantee = 'anon'`);
+    const CLIENTS = `(values ('anon'), ('authenticated')) v(r)`;
+    const APP = `n.nspname in ('public', 'private')`;
+    const list = (expr: string, from: string) => sql(`select coalesce(string_agg(${expr}, ', ' order by ${expr}), '') from ${from}`);
+    // Tables, views and materialised views: nothing but SELECT, and nothing at all in private.
+    const tablePrivs = list(`n.nspname || '.' || c.relname || ':' || r || ':' || p`,
+      `pg_class c join pg_namespace n on n.oid = c.relnamespace cross join ${CLIENTS}
+       cross join unnest(array['INSERT', 'UPDATE', 'DELETE', 'TRUNCATE', 'REFERENCES', 'TRIGGER', 'MAINTAIN', 'SELECT']) p
+       where ${APP} and c.relkind in ('r', 'p', 'v', 'm', 'f') and has_table_privilege(r, c.oid, p) and (p <> 'SELECT' or n.nspname = 'private')`);
+    expect(tablePrivs).toBe("");
+    // Column-level rights could allow a write even without a table-level grant.
+    const columnPrivs = list(`c.relname || ':' || r || ':' || p`,
+      `pg_class c join pg_namespace n on n.oid = c.relnamespace cross join ${CLIENTS} cross join unnest(array['INSERT', 'UPDATE', 'REFERENCES']) p
+       where ${APP} and c.relkind in ('r', 'p', 'v', 'm', 'f') and has_any_column_privilege(r, c.oid, p)`);
+    expect(columnPrivs).toBe("");
+    // Sequences: no nextval (USAGE) and no setval (UPDATE).
+    const sequencePrivs = list(`c.relname || ':' || r || ':' || p`,
+      `pg_class c join pg_namespace n on n.oid = c.relnamespace cross join ${CLIENTS} cross join unnest(array['USAGE', 'UPDATE']) p
+       where ${APP} and c.relkind = 'S' and has_sequence_privilege(r, c.oid, p)`);
+    expect(sequencePrivs).toBe("");
+    // No client role may create objects, or reach the private schema.
+    expect(list(`s || ':' || r || ':' || p`, `unnest(array['public', 'private']) s cross join ${CLIENTS} cross join unnest(array['CREATE', 'USAGE']) p
+       where has_schema_privilege(r, s, p) and not (s = 'public' and p = 'USAGE')`)).toBe("");
+    // The client roles belong to no other role and carry no special attribute, so they inherit nothing.
+    expect(list(`pg_get_userbyid(member) || ' in ' || pg_get_userbyid(roleid)`, `pg_auth_members where member in ('anon'::regrole, 'authenticated'::regrole)`)).toBe("");
+    expect(list(`rolname`, `pg_roles where rolname in ('anon', 'authenticated') and (rolsuper or rolbypassrls or rolcreaterole or rolcreatedb or rolreplication)`)).toBe("");
+    // Functions that run with their owner's rights: signed-in users can call none, signed-out callers
+    // only the 14 server functions, which refuse anyone without the server secret (tested below).
+    const definer = (role: string) => list(`p.proname`, `pg_proc p join pg_namespace n on n.oid = p.pronamespace where ${APP} and p.prosecdef and has_function_privilege('${role}', p.oid, 'EXECUTE')`);
+    expect(definer("authenticated")).toBe("");
+    expect(definer("anon")).toBe("srv_admin_read, srv_admin_set, srv_ai_gate, srv_ai_record, srv_alert, srv_billing_event, srv_capability_set, srv_delete_account, srv_export_lookup, srv_reapply_tombstones, srv_share_lookup, srv_test_user, srv_tx, srv_waitlist_add");
+    // Tables, sequences and functions that postgres makes in public later give the client roles nothing
+    // but SELECT by default (each migration still decides what to grant).
+    expect(list(`d.defaclobjtype::text || ':' || pg_get_userbyid(a.grantee) || ':' || a.privilege_type`,
+      `pg_default_acl d cross join aclexplode(d.defaclacl) a where d.defaclrole = 'postgres'::regrole and d.defaclnamespace = 'public'::regnamespace
+       and a.grantee in (0, 'anon'::regrole, 'authenticated'::regrole) and a.privilege_type <> 'SELECT'`)).toBe("");
+    // Signed-out visitors read no table that holds a person's records; signed-in users can read each one.
+    const anonReads = list(`c.relname`, `pg_class c join pg_namespace n on n.oid = c.relnamespace
+       where n.nspname = 'public' and c.relkind = 'r' and has_table_privilege('anon', c.oid, 'SELECT')
+       and exists (select 1 from pg_attribute a where a.attrelid = c.oid and a.attname = 'user_id' and not a.attisdropped)`);
     expect(anonReads).toBe("");
     for (const t of TABLES) expect(sql(`select has_table_privilege('authenticated', 'public.${t}', 'select')`), t).toBe("t");
   });
