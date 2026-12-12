@@ -1,5 +1,32 @@
 # Progress
 
+## D61 and a settings check before publishing (12 Dec 2026), nothing published
+
+Your approval "YES. I approve D61". Done:
+- **D61 on the test database:** a small migration took away a maintenance permission (MAINTAIN) that the browser
+  roles still held on seven empty tables, and changed the database's defaults so tables added later do not hand the
+  browser roles write or maintenance rights. Tried on the local copy first, then applied to `bloat-test` only, where it
+  is recorded as `20261212153520`. Afterwards the browser roles can only read, counting rights they could inherit;
+  570 attempts to write, empty or lock tables were refused; each account still sees only its own rows; signed-out
+  visitors still cannot read personal tables; a server-side save still works (tried and undone); nothing was lost
+  (269 rows, the same checksums before and after). Details: `docs/upgrade-2026-12/migration-20261209120000.md`,
+  section 9.
+- **Privacy test:** it now asks the database what each browser role can really do, instead of reading a list that
+  does not show MAINTAIN, so it would have caught this.
+- **Safeguard against the wrong preview settings:** before every publication the Preview workflow now reads the
+  preview's Vercel settings back and stops if exploratory comparisons, the test login, AI, real payments, recovery
+  emails, the Learn library, daily cards or experiments would be switched on, or if it cannot read a setting. This is
+  the check that would have stopped the exploratory switch problem found on 10 Dec. It passed against today's
+  settings on GitHub (run 77, below).
+- **Not published, on purpose:** D61 changes only database permissions, so the live preview (`14e30d0`, run 76) did
+  not need a new build; its six signed-out checks passed again afterwards. The new test and the safeguard live on the
+  working branch and take effect at the next publication you approve. No other database, address or setting was
+  changed; the Vercel settings were only read.
+- **Still off:** real AI and AI spending, real email, public sign-up, payments, real health data, exploratory
+  comparisons, experiments, Learn, daily cards and the test login.
+- **Next:** signed-in acceptance testing on the preview with the approved test account. Public launch stays blocked
+  on the legal, regulatory and business items below.
+
 ## D59 and the test preview publication (10 and 11 Dec 2026), published by Preview run 76
 
 Your approval "Final approval: D59 and Bloat Buddy test preview publication". Done:
@@ -8,7 +35,7 @@ Your approval "Final approval: D59 and Bloat Buddy test preview publication". Do
   attempts to write to or empty tables directly were refused; nothing was lost (63 tables and 263 rows, the same
   checksum before and after). The free Supabase plan has no platform backup, so nothing was assumed there. One gap
   found: a maintenance permission (MAINTAIN) stays with the browser roles on seven empty tables. It does not let them
-  read or change rows. Removing it is a tiny follow-up migration that needs your yes (D61).
+  read or change rows. Removing it needed your yes (D61; done 12 Dec, see above).
 - **Published:** `bloat-preview.vercel.app` now runs the finished upgrade, commit `14e30d0` (the same app as
   `99bc2f3`), since 11 Dec 2026, 00:59 UTC. Every publishing check passed in run 76, as in run 74: the rule, API and
   browser tests, the four extra servers (beta settings, typed meal review, exploratory analyses, password recovery),

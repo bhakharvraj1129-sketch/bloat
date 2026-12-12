@@ -2,13 +2,14 @@
 
 Date: 10 Dec 2026, revised for the owner's third brief of that day ("final founder decisions, legal boundary
 corrections and release preparation"), and again that night after D59 and the test preview publication ("Final
-approval: D59 and Bloat Buddy test preview publication"). Branch `claude/bloat-continuation-9mjd46`. Final app code `5c08344`; the
+approval: D59 and Bloat Buddy test preview publication"), and on 12 Dec 2026 after D61 ("YES. I approve D61"). Branch `claude/bloat-continuation-9mjd46`. Final app code `5c08344`; the
 commits after it change notes, tests' bookkeeping and the Preview workflow only (section 5). The earlier versions of
 this report are in git history (`c827710` for the continuation, `2e05ab6` for the first round).
 
 **Short answer:** everything in the third brief that needed no outside approval is done, and the full set of automated
-checks passed, locally and then twice on GitHub in the publishing gate (section 5). The three approved migrations,
-including D59, are on `bloat-test` and were verified there. **Published to the test preview only:** `bloat-preview.vercel.app`
+checks passed, locally and then twice on GitHub in the publishing gate (section 5). The four approved migrations,
+including D59 and D61, are on `bloat-test` and were verified there; D61 changed privileges only, so the published
+build needed no republishing. **Published to the test preview only:** `bloat-preview.vercel.app`
 serves `14e30d0` (app code `5c08344`), built by Preview run 76 with the exploratory comparisons switched off; the main
 addresses still serve `83fe4da`. Only account-free checks ran on the hosted preview; nothing signed in was checked
 there. This is not a public-launch candidate and makes no claim of legal compliance, real AI accuracy or launch
@@ -24,7 +25,9 @@ matrix (B); the evidence behind every field, pattern, score and claim is in the 
 | Item | Status | Evidence |
 |---|---|---|
 | D44, D48: two migrations on `bloat-test` | Hosted and verified | Hosted versions `20261210125500`, `20261210125624`; checks before and after, existing records intact, the preview's six account-free checks passed afterwards (`migration-20261209120000.md` section 7; `876275c`) |
-| Grants correction `20261210140000` (D59) | Hosted and verified | Applied as hosted `20261210183626` after pre-flight checks; 0 of 684 client write privileges left; 456 direct write and truncation attempts refused; isolation and counts unchanged (`migration-20261209120000.md` section 8). Gap found: MAINTAIN stays on seven tables (D61) |
+| Grants correction `20261210140000` (D59) | Hosted and verified | Applied as hosted `20261210183626` after pre-flight checks; 0 of 684 client write privileges left; 456 direct write and truncation attempts refused; isolation and counts unchanged (`migration-20261209120000.md` section 8). Gap found: MAINTAIN stayed on seven tables, closed by D61 (next row) |
+| MAINTAIN correction `20261212153000` (D61) | Hosted and verified | Applied as hosted `20261212153520` (12 Dec 2026) after pre-flight checks and a local test; client MAINTAIN 0 of 14 left; no effective client right beyond reading, counting inherited rights and default privileges; 570 direct write, truncate and strong-lock attempts refused; isolation, reads, a server-side write and all counts and checksums as before (`migration-20261209120000.md` section 9) |
+| Preview settings check before publishing | Complete, Tested | `scripts/check-preview-settings.mjs`, run by the Preview workflow before the checks and before the Vercel build; refuses exploratory comparisons, the test login, AI, real billing, recovery emails and the off features being switched on, and anything it cannot read; `unit/preview-settings` (14 cases) |
 | D45: Resend SMTP for Supabase Auth | Complete as preparation; sending Disabled | `email-and-ai-setup.md` part 1; reset flow tested with local mail capture only |
 | D46: real AI off, spending zero | Disabled; benchmark Blocked by external approval (budget) | `email-and-ai-setup.md` part 2; `docs/eval/README.md` (0 of 400 cases sourced) |
 | D47: no urgency classification; records note | Complete, Tested locally | `d107c6b`, `5683537`; `api/medical-boundary` (every reachable API path), `api/slice-a-episodes`, `api/slice-a-days`, `unit/rules` |
@@ -101,7 +104,6 @@ preview, on a real phone, in Safari, with a screen reader, with real AI or with 
 
 | Blocker | Needs | Decision |
 |---|---|---|
-| MAINTAIN privilege on seven tables | the owner's yes to a small follow-up migration, and a privacy test that reads table permissions directly | D61 |
 | Signed-in checks on the hosted preview | the owner's approval of run accounts, or the owner checking with the approved test account | - |
 | Real email | sending domain and support address, Resend key set in Supabase by the owner, real delivery test | D45, D11 |
 | Real AI meal checks | approved budget, key set by the owner, sourced reference set, then the benchmark | D46, D3 |
