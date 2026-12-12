@@ -77,6 +77,12 @@ These are recorded so the owner can see them; none is silently resolved.
 | `BLOAT_TEST_LOGIN` | Vercel environment | `0` |
 | Payments | — | off (D19); mock billing only |
 
+Correction (10 Dec 2026, night): this table followed the code's defaults, not Vercel. Read from Vercel, the Preview
+settings on 9 Dec were: `BLOAT_OFF_FEATURES` also listing `meal_photos`; `BLOAT_EXPLORATORY_PATTERNS=1`; and
+`BLOAT_TYPED_MEAL_REVIEW=1` (inactive with AI off, apart from a "Coming soon" label for meal photos). All three
+were set on 3 Dec 2026. The exploratory comparisons were switched off on 10 Dec (`0`; first build with it off: Preview run 76, 11 Dec;
+`DEPLOYMENT.md`).
+
 ## 6. Baseline test evidence
 
 The release `0c1e378` passed in Preview run 73: typecheck, lint, unit tests, API tests, the full phone browser suite and the beta-settings checks on a second server. The exact counts are in `TEST_RESULTS.md` (section "Remaining design work"). The same suites were run locally on the same revision with the same results. Not checked: real phones, screen readers, and the signed-in suite on the hosted preview.

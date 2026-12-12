@@ -1,8 +1,84 @@
 # Test results
 
-Latest: 10 Dec 2026, evening (final decisions and release preparation, app code `5c08344`, tested build `fc14e41`, local only and not published; first section). Before that: 10 Dec 2026, later (functional upgrade continuation, app code `a88b12a`, final tested commit `d0be096`, local only and not published). Before that: 10 Dec 2026 (functional upgrade v4.6, P0 to P2, app code `48f4545`, local only and not published). Before that: 9 Dec 2026, later (the remaining design work, app code `5d6e699`, release commit `0c1e378`, published by Preview run 73 as `dpl_7bixPgmfshRCAfaYC1qMn3e6PiUe`; first section). Before that: 9 Dec 2026 (the full redesign, app code `3e7f306`, release commit `4bc29c7`, published by Preview run 71 as `dpl_CqwhawehhVUBmaJpePsJidKWSu59`). Before that: 8 Dec 2026 (the Today pass, build `75e5f91`, local only, not published). Before that: 8 Dec 2026 (21st.dev redesign, first pass, `c1fdf29`). Before that: 1 Dec 2026 (Codex continuation, candidate `f332331`, below). Before that: 1 Dec 2026 (the approved design built into the app, candidate `58eee4b`, working branch, local only; see the first section). Before that: 30 Nov 2026 (the complete prototype and the agreed missing features, working branch, local only). Before that: 29 Nov 2026 (the integrated candidate's second verification round, commit `04c3fa7`, local only, not published; see the first section). Before that: 29 Nov 2026 (the integrated review candidate: charts, motion and app experience, local only on branch `patterns-charts`, not published; see the first section). Before that: 29 Nov 2026 (Balloons on Possible triggers, local only on branch `patterns-charts`, not published; see the first section). Before that: 28 Nov 2026 (the outside review checked and fixed, the interface review and the stronger gate, commit `96c31de`, published by run 26 as `dpl_DnksGeN4cRVvviFHtwyeAW1vQwdL`). Before that: charts, graphs and pattern diagrams, commit `0bfa329`, published by run 25 as `dpl_7aBmbLFDaUjXm6WBcfqWm2XKDKG1`. Before that: the animated start page with before-and-after and flip cards, commit `0fc6d11`, published by run 24 as `dpl_9ZxDR1j2tSNyrWqDRtqT1RB6CV9C` (run 23 did not publish). Before that: the motion and design pass, commit `7953a6a`, published by run 22 as `dpl_FCsJjMaBkxJ87uNHu8tKyK8MUvGK`. Before that: 27 Nov 2026 (the owner's answers D33 to D35 and the state list, commit `c91169c`, published by run 21 as `dpl_9Gxh4m9E7Pf4d3nqvDoRnauck6R9`). Before that: design v2, commit `3120a26`, run 20. Before that: the first invited acceptance round, commit `35c947b`. The newest results are first; older sections follow. Local, CI and hosted results are kept apart below. Synthetic accounts and mock billing everywhere; labelled mock AI in local tests only (the candidate has AI off).
+Latest: 11 and 12 Dec 2026 (the publishing gate on GitHub and the hosted checks: Preview runs 74 and 76 passed, run 75 failed twice on two test timing races; published commit `14e30d0`, app code `5c08344`; first section). Before that: 10 Dec 2026, evening (final decisions and release preparation, app code `5c08344`, tested build `fc14e41`, local only; second section). Before that: 10 Dec 2026, later (functional upgrade continuation, app code `a88b12a`, final tested commit `d0be096`, local only and not published). Before that: 10 Dec 2026 (functional upgrade v4.6, P0 to P2, app code `48f4545`, local only and not published). Before that: 9 Dec 2026, later (the remaining design work, app code `5d6e699`, release commit `0c1e378`, published by Preview run 73 as `dpl_7bixPgmfshRCAfaYC1qMn3e6PiUe`; first section). Before that: 9 Dec 2026 (the full redesign, app code `3e7f306`, release commit `4bc29c7`, published by Preview run 71 as `dpl_CqwhawehhVUBmaJpePsJidKWSu59`). Before that: 8 Dec 2026 (the Today pass, build `75e5f91`, local only, not published). Before that: 8 Dec 2026 (21st.dev redesign, first pass, `c1fdf29`). Before that: 1 Dec 2026 (Codex continuation, candidate `f332331`, below). Before that: 1 Dec 2026 (the approved design built into the app, candidate `58eee4b`, working branch, local only; see the first section). Before that: 30 Nov 2026 (the complete prototype and the agreed missing features, working branch, local only). Before that: 29 Nov 2026 (the integrated candidate's second verification round, commit `04c3fa7`, local only, not published; see the first section). Before that: 29 Nov 2026 (the integrated review candidate: charts, motion and app experience, local only on branch `patterns-charts`, not published; see the first section). Before that: 29 Nov 2026 (Balloons on Possible triggers, local only on branch `patterns-charts`, not published; see the first section). Before that: 28 Nov 2026 (the outside review checked and fixed, the interface review and the stronger gate, commit `96c31de`, published by run 26 as `dpl_DnksGeN4cRVvviFHtwyeAW1vQwdL`). Before that: charts, graphs and pattern diagrams, commit `0bfa329`, published by run 25 as `dpl_7aBmbLFDaUjXm6WBcfqWm2XKDKG1`. Before that: the animated start page with before-and-after and flip cards, commit `0fc6d11`, published by run 24 as `dpl_9ZxDR1j2tSNyrWqDRtqT1RB6CV9C` (run 23 did not publish). Before that: the motion and design pass, commit `7953a6a`, published by run 22 as `dpl_FCsJjMaBkxJ87uNHu8tKyK8MUvGK`. Before that: 27 Nov 2026 (the owner's answers D33 to D35 and the state list, commit `c91169c`, published by run 21 as `dpl_9Gxh4m9E7Pf4d3nqvDoRnauck6R9`). Before that: design v2, commit `3120a26`, run 20. Before that: the first invited acceptance round, commit `35c947b`. The newest results are first; older sections follow. Local, CI and hosted results are kept apart below. Synthetic accounts and mock billing everywhere; labelled mock AI in local tests only (the candidate has AI off).
 
 Each result is one of: **passed** (it ran and the outcome was right), **expected failure** (marked to fail until a known defect is fixed; never counted as passed), **skipped** (did not run), **failed**, or **not performed** (nobody has run it).
+
+## Publishing gate and hosted checks (10 and 11 Dec 2026): commits `99bc2f3` and `14e30d0`, Preview runs 74 to 76
+
+App code `5c08344` throughout, the same app as the local results in the next section. `99bc2f3` adds notes only;
+`14e30d0` changes only two browser tests (below). Each run used the Preview workflow unchanged: on GitHub's machines,
+against a fresh local Supabase copy in Docker with every migration and synthetic data only, then a Vercel build with
+the Preview settings, account-free checks on that build, publishing, and the same checks on
+`bloat-preview.vercel.app`.
+
+| Suite | [Run 74](https://github.com/bhakharvraj1129-sketch/bloat/actions/runs/48619442757), `99bc2f3`, push, 10 Dec 18:42 UTC | [Run 76](https://github.com/bhakharvraj1129-sketch/bloat/actions/runs/48681427640), `14e30d0`, push, 11 Dec 00:25 UTC |
+|---|---|---|
+| Typecheck, lint | passed | passed |
+| Rule tests | 204 passed | 204 passed |
+| API tests, normal server (port 3100) | 247 passed, 0 failed, 13 skipped | 247 passed, 0 failed, 13 skipped |
+| Browser tests, normal server (port 3100) | 387 passed, 0 failed, 12 skipped | 387 passed, 0 failed, 12 skipped, no retries |
+| API, beta settings (port 3200) | 10 passed | 10 passed |
+| Browser, beta settings and password sign-in (port 3200) | 64 passed | 64 passed |
+| Browser, typed meal review, mock provider (port 3300) | 4 passed | 4 passed |
+| API, exploratory analyses switched on (port 3400) | 4 passed | 4 passed |
+| Browser, password recovery, local mail capture (port 3500) | 1 passed | 1 passed |
+| Hosted, account-free, on the new build before publishing | 6 passed | 6 passed |
+| Hosted, account-free, on `bloat-preview.vercel.app` after publishing | 6 passed | 6 passed |
+| `/v1/version?build=<commit>` on the public address | passed | passed |
+| Deployment published | `dpl_7y6whzs5Qx19JC3YSj4LChdsbyns` (exploratory switch on) | `dpl_GcRGyoASZeW3tGUVWhh3uDaAYhBn` (switch off), 00:59 UTC |
+
+[Run 75](https://github.com/bhakharvraj1129-sketch/bloat/actions/runs/48670539476) (started by hand on `99bc2f3`
+at 23:15 UTC, after `BLOAT_EXPLORATORY_PATTERNS` was set to `0`; `DEPLOYMENT.md`) **failed** in the checks job on
+both attempts, so nothing was built or published by it. In each attempt every step before the browser tests passed
+(attempt 2: rule 204; API 247, 13 skipped), and the browser tests ended 386 passed, 1 failed, 12 skipped; the later
+servers did not run.
+- Attempt 1 failed `e2e/core.spec.ts:164` (Q59, keyboard alone): after Space on the bloating radio "4" it stayed
+  unchecked. The sheet moves focus to its title one frame after it opens; the test had already focused "4", so the
+  sheet's own focus move took it back.
+- Attempt 2 (re-run of the failed job) failed `e2e/mutations.spec.ts` "Start your own observation (Pro)": the plan
+  text was not on screen after the refresh. After saving, the app closes the sheet and then opens the new
+  observation's page; the test's refresh raced that move.
+- The failure pictures could not be downloaded from this session (the artifact host is blocked here), so the causes
+  come from the error lines and the code. Both are timing in the tests: the same app passed both tests in run 74 and
+  locally. `14e30d0` makes the first test wait until the sheet's title has focus and the second wait for the
+  observation's page before refreshing. Both still check the same behaviour, and the second now also checks that the
+  app opens that page. Checked locally before pushing: the keyboard test 10 times and the observation tests 18 times
+  (6 repeats of 3), then both files whole: 212 passed; typecheck passed; lint 0 errors (3 old warnings in files not
+  touched).
+
+Skipped tests are not counted as passed. The 25 skipped on the normal server are the ones that need other settings,
+and each ran on its own server, where the gate fails on any skip: the acceptance-round API tests (10) on the beta
+server; three factor-pattern API tests on the exploratory server; seven browser tests (acceptance round 3, chart
+preference 2, password forms 1, change-password motion 1) on the beta server; the four typed-review browser tests on
+the typed-review server; the password-recovery browser test on the fourth server.
+
+The checks the owner listed, and where they are: typecheck and lint; rule tests; API and browser tests; beta
+settings; typed meal review; exploratory analyses; password reset (the rows above). Database privilege and privacy:
+`api/privacy` (10 tests, including the read-only table grants) and `api/report-privacy` (4) in the API suite, plus the
+D59 checks on `bloat-test` (`docs/upgrade-2026-12/migration-20261209120000.md`, section 8). Medical boundary:
+`api/medical-boundary` (2 tests, every reachable API path). Food-name search: `unit/food-names` (16),
+`api/upgrade-p1` (28) and `e2e/upgrade-p1` (the D56 test). Account deletion: `api/slice-a-account` (15). All passed in
+runs 74 and 76.
+
+Hosted, by this session, on 12 Dec 2026 (about 15:10 UTC), account-free, against run 76's build:
+- `/v1/version` answers `14e30d04aa99222e3ffed891d9fe4e71341a21d7`; `bloat-preview.vercel.app` points at
+  `dpl_GcRGyoASZeW3tGUVWhh3uDaAYhBn` (Vercel alias record); the six account-free checks passed again (16.9 s).
+- The old test login answers 404; the test purchase route answers 401 signed out (it is 404 for everyone unless the
+  test login is on, and the Preview variable `BLOAT_TEST_LOGIN` is `0`).
+- The help page, in a browser: the Open Government Licence sentence and its link are there; no mention of the NHS, of
+  "word for word" or of approval; the emergency line is there.
+- The start page mentions neither experiments nor the ingredient check.
+- Preview variables read on Vercel (values of secrets not read): `BLOAT_AI_PROVIDER=off`, `BLOAT_TEST_LOGIN=0`,
+  `BLOAT_EXPLORATORY_PATTERNS=0` (changed before run 76's build), no password-reset or email setting.
+- `bloat-test` lists 11 migrations, the same 11 names as `supabase/migrations/`, ending with D59's
+  `20261210183626 client_grants_select_only`.
+- The three main addresses still point at `dpl_DoAEN2q7gxKTrfvL9pZw1nGGEekn` (`83fe4da`), last changed 1 Dec
+  (`bloat-olive`) and 23 Nov (the other two).
+
+Not checked on the hosted preview: anything signed in (no approved account available to this session), so the
+exploratory switch being off on the live build rests on the variable and the build time, not on a signed-in view;
+real phones, Safari, screen readers, real AI, real email.
 
 ## Final decisions and release preparation (10 Dec 2026, third brief): app code `5c08344`, local only
 

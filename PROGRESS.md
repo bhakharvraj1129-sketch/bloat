@@ -1,6 +1,41 @@
 # Progress
 
-## Final decisions and release preparation (10 Dec 2026, third brief), not published
+## D59 and the test preview publication (10 and 11 Dec 2026), published by Preview run 76
+
+Your approval "Final approval: D59 and Bloat Buddy test preview publication". Done:
+- **D59 on the test database:** applied to `bloat-test` only, after read-only checks (recorded there as
+  `20261210183626`). The app's browser roles can now only read, and each account still sees only its own rows; 456
+  attempts to write to or empty tables directly were refused; nothing was lost (63 tables and 263 rows, the same
+  checksum before and after). The free Supabase plan has no platform backup, so nothing was assumed there. One gap
+  found: a maintenance permission (MAINTAIN) stays with the browser roles on seven empty tables. It does not let them
+  read or change rows. Removing it is a tiny follow-up migration that needs your yes (D61).
+- **Published:** `bloat-preview.vercel.app` now runs the finished upgrade, commit `14e30d0` (the same app as
+  `99bc2f3`), since 11 Dec 2026, 00:59 UTC. Every publishing check passed in run 76, as in run 74: the rule, API and
+  browser tests, the four extra servers (beta settings, typed meal review, exploratory analyses, password recovery),
+  and six signed-out checks on the hosted preview before and after publishing. `/v1/version` answers that commit.
+- **Two test failures on the way:** run 75 stopped twice, each time on one browser test that acted before the app
+  had finished a step (moving keyboard focus in a sheet; opening a new page after a save). The app was right both
+  times. I made those two tests wait for the app's step instead of re-running a third time; they check the same
+  things. Nothing was published by run 75.
+- **One problem found and fixed:** a Vercel setting had switched on the exploratory comparisons (meal timing for
+  everyone signed in, and in run 74's build also bowel and sleep comparisons for Pro) in every preview build since
+  3 Dec. You asked for them to stay off, so I turned that setting off before the build that is now live (run 76). The
+  older builds keep it on, but none of them is at the preview address. I could not see the switch signed in.
+- **Still off:** real AI and AI spending, real email (password recovery and invitations), public sign-up, payments,
+  real health data, exploratory comparisons, experiments, Learn, daily cards and the test login.
+- **Not checked:** nothing signed in on the hosted preview. The test account's password is only in your password
+  manager, and making run accounts needs your approval of the list. If you want, sign in with the test account and
+  try a meal, a bowel record, sleep and water, then refresh.
+- **Unchanged:** the main addresses still serve `83fe4da`; no other database, address or setting was touched.
+
+Before any public launch (not development work): regulatory review of the intended use; legal review of the terms
+and privacy notice; India's privacy and consumer-protection duties, including the DPDP Rules 2025 (Rule 8(3), the
+Seventh Schedule, commencement dates and corrigenda); which data and logs must be kept, and deletion against legal
+retention duties; business identity and support contact; review of the emergency information and medical content; a
+statistician's review before exploratory comparisons are switched on for the public. Details: DECISIONS.md, "Open
+decisions", and `docs/upgrade-2026-12/F-release-readiness.md`, section 6.
+
+## Final decisions and release preparation (10 Dec 2026, third brief), published by run 76 (see above)
 
 Same working branch. Your brief "final founder decisions, legal boundary corrections and release preparation".
 Done:
