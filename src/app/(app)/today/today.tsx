@@ -130,7 +130,7 @@ function EntryList({ state, date, current }: { state: State; date: string; curre
                 initial={{ opacity: 0, x: -17 }} animate={{ opacity: 1, x: 0, scaleY: 1 }} exit={{ opacity: 0, scaleY: .1, transition: { duration: reduced ? 0 : .16, ease: EASE_OUT } }}
                 transition={{ ...t, layout: t }}>
                 {row.kind === "episode" && row.open
-                  ? <button type="button" className="s-trow" onClick={() => openLog("ongoing")} aria-label={`${text}, started ${time}. Update or end it`}>{inner}</button>
+                  ? <button type="button" className="s-trow" onClick={() => openLog("ongoing", null, state)} aria-label={`${text}, started ${time}. Update or end it`}>{inner}</button>
                   : <Link href={`/day/${date}#entry-${row.id}`} className="s-trow" aria-label={`${text}, ${time}. Open in the day’s entries`}>{inner}</Link>}
               </m.li>
             );
@@ -282,7 +282,7 @@ function TodayView({ state, reload }: { state: State; reload: () => void }) {
           <div ref={cap} className="s-scaption" aria-hidden="true">{caption}</div>
         </div>
         <button ref={episode} id="episode" type="button" data-focus-key="today-bloating" className={cx("s-mainbtn", live ? "s-live" : "s-black")}
-          onClick={() => openLog(live ? "ongoing" : "log")}>
+          onClick={() => openLog(live ? "ongoing" : "log", null, state)}>
           {live
             ? <><span className="s-row"><SIcon name="balloon" />Bloating ongoing</span><SIcon name="right" /></>
             : <><SIcon name="plus" />I feel bloated</>}
@@ -293,7 +293,7 @@ function TodayView({ state, reload }: { state: State; reload: () => void }) {
             ? <Link key={tile.key} href={tile.href} data-locked={tile.locked || undefined} aria-label={tile.locked ? `${tile.label}, a Pro feature` : undefined}>
                 <i>{<SIcon name={tile.icon} />}{tile.locked && <span className="s-lock" aria-hidden="true"><SIcon name="lock" /></span>}</i>{tile.label}
               </Link>
-            : <button key={tile.key} type="button" data-focus-key={`today-${tile.key}`} onClick={() => openLog(tile.kind)}><i>{<SIcon name={tile.icon} />}</i>{tile.label}</button>)}
+            : <button key={tile.key} type="button" data-focus-key={`today-${tile.key}`} onClick={() => openLog(tile.kind, null, state)}><i>{<SIcon name={tile.icon} />}</i>{tile.label}</button>)}
         </div>
         {showNone && <div className="-mt-2 mb-[19px] text-center">
           <button type="button" className="s-plainlink" data-focus-key="today-bloating" disabled={none.saving || none.state === "unknown"} onClick={noBloating}>No bloating so far today</button>

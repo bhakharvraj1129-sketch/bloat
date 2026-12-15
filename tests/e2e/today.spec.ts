@@ -292,18 +292,18 @@ test.describe("Today score access and pending-sheet safety", () => {
 });
 
 // Redesign (27 Nov 2026, owner's design canvas): the log chooser, the theme switch and the Patterns card shown before
-// anything can be compared. Silver (choice 54): the dock has no log button on phones; a day page's "Add entry" opens
+// anything can be compared. Silver (choice 54): the dock has no log button on phones; History's chosen day's "Add entry" opens
 // the same chooser in place, and the week strip is gone.
 test.describe("Redesign: log chooser, theme and Patterns progress", () => {
   test("Add entry opens the log chooser in place: Bloating, then Bloating now once one is open", async ({ context }) => {
     const c = await account(context);
     const { page } = c;
-    await page.goto(`/day/${c.today}`);
+    await page.goto(`/history?date=${c.today}`); // History's chosen day holds "Add entry" (choice 54)
     await page.getByRole("link", { name: "Add entry", exact: true }).click();
     await page.getByRole("dialog", { name: "What do you want to log?" }).getByRole("button", { name: "Bloating", exact: true }).click();
     const log = page.getByRole("dialog", { name: "Log bloating" });
     await expect(log).toBeVisible();
-    await expect(page).toHaveURL(new RegExp(`/day/${c.today}$`)); // the shared drawer opens in place
+    await expect(page).toHaveURL(new RegExp(`/history\\?date=${c.today}$`)); // the shared drawer opens in place
     await log.getByRole("radio", { name: "4", exact: true }).click();
     await log.getByRole("button", { name: "Save" }).click();
     await expect(log).toBeHidden({ timeout: 20000 });
@@ -313,7 +313,7 @@ test.describe("Redesign: log chooser, theme and Patterns progress", () => {
     await page.goto("/today");
     await expect(page.locator("#episode")).toHaveText("Bloating ongoing");
 
-    await page.goto(`/day/${c.today}`);
+    await page.goto(`/history?date=${c.today}`);
     await page.getByRole("link", { name: "Add entry", exact: true }).click();
     await page.getByRole("dialog", { name: "What do you want to log?" }).getByRole("button", { name: "Bloating now" }).click();
     await expect(page.getByRole("dialog", { name: "Bloating ongoing" })).toBeVisible();
@@ -438,13 +438,14 @@ test("preferred name can recover from a failed save, persists through sign-in, a
   await page.getByRole("button", { name: "Sign out" }).click();
   await expect(page).toHaveURL(/\/$/);
   expect((await page.request.post("/v1/auth/test-login", { data: { email, password: PASSWORD, create: false } })).ok()).toBe(true);
-  await page.goto("/today");
-  await expect(page.getByText("Hi, Alex", { exact: true })).toBeVisible();
+  // Silver (choice 54): Today has no greeting, as in the reference; the name shows on You's "Edit profile" row.
+  await page.goto("/me");
+  await expect(page.getByRole("link", { name: "Edit profile" })).toContainText("Alex");
   await page.goto("/me/profile");
   await page.getByRole("button", { name: "Clear name" }).click();
   await name.press("Enter");
   await expect.poll(async () => (await api("GET", "/v1/me/state")).body.profile.preferred_name).toBeNull();
-  await page.goto("/today");
-  await expect(page.getByRole("heading", { name: "Today", exact: true })).toBeVisible();
-  await expect(page.getByText("Hi, Alex", { exact: true })).toHaveCount(0);
+  await page.goto("/me");
+  await expect(page.getByRole("link", { name: "Edit profile" })).toBeVisible();
+  await expect(page.getByRole("link", { name: "Edit profile" })).not.toContainText("Alex");
 });

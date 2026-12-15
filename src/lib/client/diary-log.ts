@@ -1,9 +1,13 @@
 "use client";
 
 import { createContext, useContext, useEffect } from "react";
+import type { State } from "@/components/today/types";
 
 export type LogKind = "choose" | "log" | "ongoing" | "strength" | "end" | "end-earlier" | "still" | "meal" | "activity" | "exercise" | "bowel";
-export type OpenLog = (kind?: LogKind, date?: string | null) => void;
+// `seed`: the account state the caller already shows (Today). The sheet opens on it at once, as the reference's sheets
+// do, instead of a moment of "What do you want to log?" while the drawer fetches its own copy; that copy still loads
+// and replaces it.
+export type OpenLog = (kind?: LogKind, date?: string | null, seed?: State) => void;
 export const DiaryLogContext = createContext<OpenLog>(() => {});
 export const useDiaryLog = () => useContext(DiaryLogContext);
 

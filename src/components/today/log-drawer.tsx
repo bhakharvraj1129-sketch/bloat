@@ -19,10 +19,11 @@ import { LogBloatingSheet, OngoingSheet, EndSheet, StillHappeningSheet } from ".
 import { MealSheet } from "./meal";
 import type { State } from "./types";
 
-export function LogDrawer({ kind, date, close }: { kind: LogKind; date: string | null; close: () => void }) {
+export function LogDrawer({ kind, date, seed, close }: { kind: LogKind; date: string | null; seed?: State; close: () => void }) {
   const [step, setStep] = useState(kind);
   const session = useLoad<State>("/v1/me/state");
-  const state = session.data;
+  // Today passes what it shows, so the asked-for sheet opens at once; the fresh copy replaces it when it arrives.
+  const state = session.data ?? seed ?? null;
   const today = state?.today.date;
   const past = date && isDate(date) && today && date < today && date >= addDays(today, -3650) ? date : null;
   const context = useLoad<{ date: string; entry_zone: string }>(past ? `/v1/days/${past}` : null);

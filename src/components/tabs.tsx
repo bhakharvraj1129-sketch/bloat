@@ -13,8 +13,7 @@ import { onTrailChange, previousScreen } from "@/lib/client/nav";
 
 // Silver (owner, 15 Dec 2026): the reference's dock. Five places with the reference's icons and a 30px line that
 // slides to the current one. Logging starts on Today itself (the episode button and the quick tiles); a past day is
-// logged from History's chosen day and from the day page (their "Add entry" links), and on computers also from the
-// sidebar's "Log something". Journey is Pro as a whole; its tab opens the same Pro screen as before.
+// logged from History's chosen day (its "Add entry" link), and on computers also from the sidebar's "Log something". Journey is Pro as a whole; its tab opens the same Pro screen as before.
 const TABS: Array<{ id: Owner; href: string; label: string; icon: IconName }> = [
   { id: "today", href: "/today", label: "Today", icon: "today" },
   { id: "history", href: "/history", label: "History", icon: "history" },
