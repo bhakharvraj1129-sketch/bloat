@@ -111,9 +111,9 @@ export function LogBloatingSheet({ open, onOpenChange, state, onSaved, entryDay 
       <WarningChips value={warnings} onChange={setWarnings} country={state.profile.country} />
       {pro ? (
         <>
-          <QuestionField id="EP-03" value={feel} onChange={(v) => setFeel(v as string[] | null)} hide={["skip"]} />
+          <QuestionField layout="wrap" id="EP-03" value={feel} onChange={(v) => setFeel(v as string[] | null)} hide={["skip"]} />
           <div className="flex flex-col gap-3">
-            <QuestionField id="EP-08" value={symptoms} onChange={(v) => setSymptoms(v as string[] | null)} hide={["skip"]} optionFilter={(o) => more || !hidden.includes(o.value) || (symptoms ?? []).includes(o.value)} />
+            <QuestionField layout="wrap" id="EP-08" value={symptoms} onChange={(v) => setSymptoms(v as string[] | null)} hide={["skip"]} optionFilter={(o) => more || !hidden.includes(o.value) || (symptoms ?? []).includes(o.value)} />
             {!more && hidden.length > 0 && <Button variant="quiet" full={false} onClick={() => setMore(true)}>More</Button>}
           </div>
           <div className="flex flex-col gap-3">
@@ -268,7 +268,7 @@ export function EndSheet({ open, onOpenChange, state, onSaved, earlier }: SheetP
         <p className="t-body-strong">{question("EP-06").prompt}</p>
         <TimePick name="When did it end?" value={when} onChange={setWhen} allowUnknown />
       </div>
-      {state.plan === "pro" && <QuestionField id="EP-09" value={eased} onChange={(v) => setEased(v as string | null)} />}
+      {state.plan === "pro" && <QuestionField layout="wrap" id="EP-09" value={eased} onChange={(v) => setEased(v as string | null)} />}
       <AmbiguousChoice error={save.error} onChoose={(o) => submit(o)} />
       <SaveStatus quiet id="end-save-status" state={save.state} error={save.error?.code === "AMBIGUOUS_TIME" ? null : save.error} />
       <SaveButton state={save.state} error={save.error} onSave={() => submit()} disabled={timeMissing(when)} describedBy="end-save-status"

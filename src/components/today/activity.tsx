@@ -176,12 +176,12 @@ export function ExerciseSheet({ open, onOpenChange, state, onSaved, entryDay }: 
         }}>Save</SaveButton>
       </>}
     >
-      <QuestionField id="EX-01" value={type} onChange={(v) => setType(v as string | null)} />
+      <QuestionField layout="wrap" id="EX-01" value={type} onChange={(v) => setType(v as string | null)} />
       <div className="flex flex-col gap-3"><p className="t-body-strong">{question("EX-02").prompt}</p><TimePick name="When did you start?" value={when} onChange={setWhen} day={entryDay} /></div>
-      <QuestionField id="EX-03" value={length} onChange={(v) => setLength(v as string | null)} />
+      <QuestionField layout="wrap" id="EX-03" value={length} onChange={(v) => setLength(v as string | null)} />
       {length === "enter_minutes" && <Field label="Minutes"><input className={inputClass} inputMode="numeric" value={minutes} onChange={(e) => setMinutes(e.target.value.replace(/\D/g, ""))} /></Field>}
-      <QuestionField id="EX-04" value={intensity} onChange={(v) => setIntensity(v as string | null)} />
-      <QuestionField id="EX-05" value={near} onChange={(v) => setNear(v as string | null)} />
+      <QuestionField layout="wrap" id="EX-04" value={intensity} onChange={(v) => setIntensity(v as string | null)} />
+      <QuestionField layout="wrap" id="EX-05" value={near} onChange={(v) => setNear(v as string | null)} />
       {state.plan !== "pro" && <Caption>The exercise log is part of Bloat Buddy Pro.</Caption>}
     </Sheet>
   );
@@ -215,11 +215,11 @@ export function BowelSheet({ open, onOpenChange, onSaved, entryDay }: Props) {
       </>}
     >
       <div className="flex flex-col gap-3"><p className="t-body-strong">When?</p><TimePick name="When?" value={when} onChange={setWhen} day={entryDay} /></div>
-      <QuestionField id="BW-05" value={look} onChange={(v) => setLook(v as string | null)} hide={["skip"]} />
-      <QuestionField id="BW-03" value={strain} onChange={(v) => setStrain(v as string | null)} hide={["skip"]} />
-      <QuestionField id="BW-04" value={complete} onChange={(v) => setComplete(v as string | null)} hide={["skip"]} />
-      <QuestionField id="BW-06" value={urgency} onChange={(v) => setUrgency(v as string | null)} hide={["skip"]} />
-      <QuestionField id="BW-07" value={relief} onChange={(v) => setRelief(v as string | null)} hide={["skip"]} />
+      <QuestionField layout="wrap" id="BW-05" value={look} onChange={(v) => setLook(v as string | null)} hide={["skip"]} />
+      <QuestionField layout="wrap" id="BW-03" value={strain} onChange={(v) => setStrain(v as string | null)} hide={["skip"]} />
+      <QuestionField layout="wrap" id="BW-04" value={complete} onChange={(v) => setComplete(v as string | null)} hide={["skip"]} />
+      <QuestionField layout="wrap" id="BW-06" value={urgency} onChange={(v) => setUrgency(v as string | null)} hide={["skip"]} />
+      <QuestionField layout="wrap" id="BW-07" value={relief} onChange={(v) => setRelief(v as string | null)} hide={["skip"]} />
     </Sheet>
   );
 }

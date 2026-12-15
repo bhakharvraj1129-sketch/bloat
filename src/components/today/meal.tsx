@@ -471,7 +471,7 @@ export function MealSheet({ open, onOpenChange, state, onSaved, entryDay }: Prop
             <TimePick name="When did you have it?" value={when} onChange={setWhen} allowUnknown day={entryDay} />
           </div>
           <div className="flex flex-col gap-3">
-            <QuestionField id="ML-04" value={portion} onChange={(v) => setPortion(v as string | null)} />
+            <QuestionField layout="wrap" id="ML-04" value={portion} onChange={(v) => setPortion(v as string | null)} />
             <div className="flex gap-2">
               <label className="flex-1"><span className="sr-only">Amount (optional)</span><input className={inputClass} inputMode="decimal" placeholder="Amount (optional)" value={count} onChange={(e) => setCount(e.target.value.replace(/[^0-9.]/g, ""))} /></label>
               <label className="flex-1"><span className="sr-only">Unit</span>
@@ -479,8 +479,8 @@ export function MealSheet({ open, onOpenChange, state, onSaved, entryDay }: Prop
               </label>
             </div>
           </div>
-          <QuestionField id="ML-05" value={pace} onChange={(v) => setPace(v as string | null)} hide={["skip"]} />
-          <QuestionField id="ML-06" value={origin} onChange={(v) => setOrigin(v as string | null)} hide={["skip"]} />
+          <QuestionField layout="wrap" id="ML-05" value={pace} onChange={(v) => setPace(v as string | null)} hide={["skip"]} />
+          <QuestionField layout="wrap" id="ML-06" value={origin} onChange={(v) => setOrigin(v as string | null)} hide={["skip"]} />
           {itemsOn && (items.length === 0
             ? <Button variant="quiet" onClick={() => setItems([newItem(text.trim()), newItem()])}>Add items separately</Button>
             : <MealItemsField value={items} onChange={setItems} recent={state.recent_items} ingredients={pro && !named.length && !Object.keys(groups).length} />)}
@@ -555,7 +555,7 @@ export function MealSheet({ open, onOpenChange, state, onSaved, entryDay }: Prop
               </li>
             ))}
           </ul>
-          <QuestionField id="ML-04" value={portion} onChange={(value) => setPortion(value as string | null)} />
+          <QuestionField layout="wrap" id="ML-04" value={portion} onChange={(value) => setPortion(value as string | null)} />
           <Button variant="secondary" onClick={() => setDishes([...dishes, { name: "", state: "edit" }])}><Plus size={18} strokeWidth={1.9} aria-hidden />{ml07.add ?? "Add a dish"}</Button>
         </>
       )}

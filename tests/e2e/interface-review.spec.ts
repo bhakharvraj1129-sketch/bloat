@@ -290,10 +290,12 @@ test("chart controls by keyboard: range, date selection and table toggles work w
   await page.keyboard.press("Enter");
   await expect(bars.nth(3)).toHaveAttribute("aria-pressed", "true");
   const table = page.getByRole("table", { name: "Daily Bloat Scores" });
-  const summary = page.getByText("Show as a table", { exact: true });
-  await summary.press("Enter");
+  // History's table twin is the chart kit's toggle, whose label turns into "Hide the table" while the table is open.
+  const toggle = page.getByRole("button", { name: /^(Show as a table|Hide the table)$/ }).first();
+  await toggle.press("Enter");
   await expect(table).toBeVisible();
-  await summary.press("Space");
+  await expect(toggle).toHaveAccessibleName("Hide the table");
+  await toggle.press("Space");
   await expect(table).toBeHidden();
   for (const path of ["/history", "/journey", `/day/${addDays(full.today, -1)}`, "/insights"]) {
     await page.goto(path, { waitUntil: "networkidle" });

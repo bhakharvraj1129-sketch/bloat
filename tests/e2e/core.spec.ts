@@ -147,7 +147,7 @@ test("log bloating with a warning sign, update it, end it, add a meal, and see i
   await expect(page.getByText("Masala dosa, coffee")).toBeVisible();
   await expect(page.locator("body")).not.toContainText(/calorie|kcal/i);
 
-  await page.getByRole("link", { name: "History" }).click();
+  await page.getByRole("navigation", { name: "Main" }).getByRole("link", { name: "History", exact: true }).click();
   await expect(page.getByRole("heading", { name: "History" })).toBeVisible();
   await expect(page.getByRole("group", { name: "Daily Bloat Score" })).toBeVisible();
   await expect(page.getByRole("status").filter({ hasText: "Not yet confirmed" })).toContainText("8");
@@ -391,7 +391,11 @@ test("Q102 a photo chosen before the AI consent is checked after 'I agree'; the 
   // The meal itself still saves by typing.
   await page.getByLabel("What did you have?").fill("photo test lunch");
   await page.getByRole("dialog").getByRole("button", { name: "Save meal" }).click();
-  // On Today the "Saved" line beside "Today so far" replaces the toast (choice 54); the meal joins the list.
+  // The sheet confirms the save on its follow-up step (the check could not tell, so food groups are offered); on Today
+  // the "Saved" line beside "Today so far" replaces the toast (choice 54), and the meal joins the list.
+  await expect(page.getByRole("dialog").getByText("Your meal is saved.")).toBeVisible({ timeout: 15000 });
+  await page.getByRole("dialog").getByRole("button", { name: "Done, without food groups" }).click();
+  await expect(page.getByRole("dialog")).toHaveCount(0);
   await expect(page.getByRole("region", { name: "Today so far" }).getByText("photo test lunch")).toBeVisible({ timeout: 15000 });
 });
 
