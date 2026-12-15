@@ -1,6 +1,6 @@
 "use client";
 import Link from "next/link";
-import { Info } from "lucide-react";
+import { SIcon } from "@/components/silver/art";
 import { HELP_LINK_TEXT } from "@/lib/wording";
 
 export type RecordsNoteData = { days: number; window: number; count_sentence: string; general: string };
@@ -12,12 +12,12 @@ export type RecordsNoteData = { days: number; window: number; count_sentence: st
  */
 export function RecordsNoteBox({ note, report = false }: { note: RecordsNoteData; report?: boolean }) {
   return (
-    <aside aria-label="Your records" data-testid="records-note" className="flex gap-3 rounded-[20px] bg-subtle p-4 md:p-5">
-      <Info size={20} strokeWidth={1.9} className="mt-0.5 shrink-0 text-ink-muted" aria-hidden />
-      <div className="flex min-w-0 flex-col gap-2">
-        <p className="font-semibold">{note.count_sentence}</p>
-        <p className="t-caption text-ink">{note.general} <Link href="/help">{HELP_LINK_TEXT}</Link></p>
-        {report && <Link href="/doctor" className="w-fit font-semibold text-brand-text no-underline hover:underline">Make a doctor report</Link>}
+    <aside aria-label="Your records" data-testid="records-note" className="s-card s-note">
+      <SIcon name="info" size={19} />
+      <div>
+        <h4>{note.count_sentence}</h4>
+        <p>{note.general} <Link href="/help">{HELP_LINK_TEXT}</Link></p>
+        {report && <Link href="/doctor" className="s-plainlink">Make a doctor report</Link>}
       </div>
     </aside>
   );

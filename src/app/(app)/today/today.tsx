@@ -234,7 +234,7 @@ function TodayView({ state, reload }: { state: State; reload: () => void }) {
 
   // The page rises in once and its rows and cards stagger in (reference page() and stagger()); data reloads do not
   // replay it.
-  const page = useRef<HTMLDivElement>(null);
+  const page = useRef<HTMLElement>(null);
   useLayoutEffect(() => {
     const el = page.current;
     if (!el) return;
@@ -263,7 +263,7 @@ function TodayView({ state, reload }: { state: State; reload: () => void }) {
   const showNone = !ep && !today.provisional_zero && today.episodes === 0;
 
   return (
-    <div ref={page} className="s-page s-today s-today-grid">
+    <main ref={page} className="s-page s-today s-today-grid">
       <div className="s-today-main">
         <header className="s-phead">
           <div><h1>Today</h1><small>{formatLongDate(today.date, profile.date_format)}</small></div>
@@ -316,7 +316,7 @@ function TodayView({ state, reload }: { state: State; reload: () => void }) {
           </nav>
         </div>
       </div>
-    </div>
+    </main>
   );
 }
 
@@ -361,13 +361,13 @@ export function Today() {
   const oldest = addDays(today.date, -3650);
   const selected = requestedDate && isDate(requestedDate) && requestedDate >= oldest && requestedDate < today.date ? requestedDate : null;
   if (selected) return (
-    <div className="s-page s-screen">
+    <main className="s-page s-screen">
       <header className="s-phead">
         <div><h1>{formatLongDate(selected, profile.date_format)}</h1><small>Diary</small></div>
         <Link href="/today" className="s-round" aria-label="Back to Today" title="Back to Today"><SIcon name="today" /></Link>
       </header>
       <PastDay key={pastRefresh} date={selected} />
-    </div>
+    </main>
   );
   return <TodayView state={state} reload={reload} />;
 }

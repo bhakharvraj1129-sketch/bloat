@@ -49,7 +49,7 @@ button, select, input, textarea { letter-spacing: inherit; }
 .s-today-grid { display: grid; min-width: 0; }
 .s-today-main, .s-today-side { min-width: 0; }
 @media (min-width: 64rem) {
-  .s-today-grid { grid-template-columns: minmax(0, 400px) minmax(0, 1fr); column-gap: 56px; align-items: start; max-width: 1040px; padding-top: 32px; }
+  .app-shell .s-today-grid { grid-template-columns: minmax(0, 400px) minmax(0, 1fr); column-gap: 56px; align-items: start; max-width: 1040px; padding-top: 32px; }
   .s-today-side { padding-top: 6px; }
 }
 .s-heroscore { text-align: center; position: relative; margin: 8px 0 16px; }
@@ -214,3 +214,26 @@ li:last-child > .s-trow:last-child { border-bottom: 0; }
 /* Reduced motion: the reference's ".reduced" rule, for the device setting and the app setting in You. */
 @media (prefers-reduced-motion: reduce) { .s-dock *, .s-page * { transition: none !important; } }
 :root[data-motion="reduce"] :is(.s-dock, .s-page, .s-sheet) * { transition: none !important; }
+
+/* Records note (History, Journey, report): a quiet Silver card with the info icon. */
+.s-note { display: flex; gap: 12px; }
+.s-note > svg { flex: none; margin-top: 2px; color: var(--s-body); }
+.s-note > div { display: flex; min-width: 0; flex-direction: column; gap: 6px; }
+.s-note h4 { font-size: 15px; margin: 0; }
+.s-note p a { color: inherit; text-decoration: underline; text-underline-offset: 3px; }
+.s-note .s-plainlink { width: fit-content; font-weight: 600; color: var(--ink); }
+
+/* Day entries (History day view and the day page): the reference's trow - icon, text, time on the right -
+   with the app's View, Edit and Actions kept underneath as quiet links (44px touch height kept). */
+:is(.s-page, .s-screen) .diary-rows > li { grid-template-columns: minmax(0, 1fr) auto; gap: 2px 12px; padding-block: 13px 4px; border-bottom: 1px solid var(--s-row-line); }
+:is(.s-page, .s-screen) .diary-rows > li > .ledger-time { order: 2; padding-top: 1px; color: var(--s-small); font-size: 13px; line-height: 1.35; }
+:is(.s-page, .s-screen) .diary-rows .diary-record { order: 1; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: 0 10px; font-size: 15px; line-height: 1.35; }
+:is(.s-page, .s-screen) .diary-rows .diary-record > .s-tileicon { width: 18px !important; height: 18px !important; background: none; border-radius: 0 !important; }
+:is(.s-page, .s-screen) .diary-rows .diary-record > .s-tileicon svg { width: 18px; height: 18px; }
+:is(.s-page, .s-screen) .diary-rows .diary-record .t-caption { font-size: 13px; color: var(--s-small); }
+:is(.s-page, .s-screen) .diary-rows .diary-record .font-semibold { font-weight: 500; letter-spacing: -.019em; }
+:is(.s-page, .s-screen) .diary-rows .diary-record-actions { grid-column: 2; gap: 0 14px; }
+:is(.s-page, .s-screen) .diary-rows .workspace-link { color: var(--s-plainlink); font-size: 13px; font-weight: 500; text-decoration: underline; text-underline-offset: 3px; }
+:is(.s-page, .s-screen) .workspace-ledger { border-top: 0; padding-top: 0; }
+/* A heading focused by code after a view change (History day view) shows no ring; keyboard focus elsewhere keeps it. */
+h1[tabindex="-1"]:focus { outline: none; }

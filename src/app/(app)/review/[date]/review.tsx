@@ -1,15 +1,45 @@
 "use client";
 import Link from "next/link";
 import { useState } from "react";
-import { Button, Caption, Card, Chip, ErrorState, Loading, SaveStatus, ScoreBadge, Screen, Segmented, StrengthScale } from "@/components/ui";
+import { Button, Caption, Card, Chip, DrawnCheck, ErrorState, Loading, SaveStatus, Screen, Segmented, StrengthScale } from "@/components/ui";
+import { Ring, SIcon } from "@/components/silver/art";
+import type { IconName } from "@/lib/silver/art";
 import { SaveButton } from "@/components/save-button";
 import { QuestionField } from "@/components/question";
 import { useLoad, useSave } from "@/lib/client/hooks";
 import { activity, question, tagLabel } from "@/lib/registry";
-import { formatDate } from "@/lib/time";
+import { formatClock, formatDate, formatLongDate } from "@/lib/time";
 import type { State } from "@/components/today/types";
 
-type Day = { date: string; today: string; highest_logged: number | null; date_format: "MM/DD" | "DD/MM"; review: null | { worst: number | null; cannot_remember: boolean } };
+type Day = {
+  date: string; today: string; highest_logged: number | null; date_format: "MM/DD" | "DD/MM"; zone: string; units: "us" | "metric";
+  review: null | { worst: number | null; cannot_remember: boolean };
+  episodes?: Array<{ id: string; started_at: string; samples: Array<{ strength: number }> }>;
+  meals?: Array<{ id: string; eaten_at: string; time_precision: string; dish_text: string }>;
+  exercise?: Array<{ id: string; started_at: string; minutes: number }>;
+  bowel?: Array<{ id: string; occurred_at: string }>;
+};
+
+/** The reference's "Here's what you logged yesterday" list: read-only, oldest first, from the day's own records. */
+function LoggedList({ d }: { d: Day }) {
+  const rows: Array<{ id: string; at: string | null; icon: IconName; text: string }> = [
+    ...(d.meals ?? []).map((m) => ({ id: m.id, at: m.time_precision === "unknown" ? null : m.eaten_at, icon: "meal" as const, text: m.dish_text })),
+    ...(d.episodes ?? []).map((e) => ({ id: e.id, at: e.started_at, icon: "balloon" as const, text: `Bloating${e.samples.length ? ` · ${Math.max(...e.samples.map((x) => x.strength))}/10` : ""}` })),
+    ...(d.exercise ?? []).map((x) => ({ id: x.id, at: x.started_at, icon: "exercise" as const, text: `Exercise · ${x.minutes} min` })),
+    ...(d.bowel ?? []).map((b) => ({ id: b.id, at: b.occurred_at, icon: "bowel" as const, text: "Bowel movement" })),
+  ].sort((a, b) => (a.at ?? "\uffff").localeCompare(b.at ?? "\uffff"));
+  if (!rows.length) return <p className="s-lead">Nothing was logged that day. You can still answer for the whole day.</p>;
+  return (
+    <>
+      <p className="s-lead">Here&apos;s what you logged that day.</p>
+      <ul aria-label="What you logged">
+        {rows.map((r) => (
+          <li key={r.id}><div className="s-trow"><span className="s-row"><SIcon name={r.icon} size={18} /><span>{r.text}</span></span><small>{r.at ? formatClock(Date.parse(r.at), d.zone, d.units) : "Time not recorded"}</small></div></li>
+        ))}
+      </ul>
+    </>
+  );
+}
 type Result = { status: string; score: number | null; highest_logged: number | null; conflict_reason: string | null };
 type YNN = "yes" | "no" | "not_sure";
 const YES_NO = [{ value: "yes" as const, label: "Yes" }, { value: "no" as const, label: "No" }, { value: "not_sure" as const, label: "Not sure" }];
@@ -61,25 +91,34 @@ export function Review({ date }: { date: string }) {
 
   if (result) {
     const info = STATUS[result.status] ?? STATUS.PROVISIONAL!;
+    // The reference's confirmed view: the ring draws to the score (580ms) and the number fades in after it.
+    const scored = result.score !== null && (result.status === "CONFIRMED" || result.status === "LATE");
     return (
-      <Screen title="Review saved">
-        <Card className="flex items-center gap-4">
-          <ScoreBadge size="lg" value={result.score} unknown={result.score === null} />
-          <div><p className="t-title">{info.title}</p><Caption>{dateLabel}</Caption></div>
-        </Card>
-        <p>{info.text}</p>
-        {result.status === "CONFLICT" && <Link className="font-semibold" href={`/day/${date}`}>Open this day</Link>}
-        <Link href="/today" className="inline-flex min-h-12 items-center justify-center rounded-sm bg-brand px-5 font-semibold text-on-brand no-underline">Back to Today</Link>
-      </Screen>
+      <main className="s-page">
+        <header className="s-phead"><div><h1>Morning review</h1><small>{formatLongDate(date, d.date_format)}</small></div></header>
+        <div className="s-center" role="status">
+          <p className="s-lead">{scored ? "Confirmed Bloat Score" : "No confirmed score"}</p>
+          <Ring value={scored ? result.score : "–"} percent={scored ? result.score! / 10 : 0} label={scored ? `Bloat Score ${result.score} out of 10` : "No confirmed score"} />
+          <h2 className="s-h4">{info.title}</h2>
+          <div className="s-status mt-2 justify-center"><DrawnCheck size={16} />Saved</div>
+          <div className="s-card mt-6 text-left"><p>{info.text}</p></div>
+          {result.status === "CONFLICT" && <Link className="s-mainbtn s-white mt-6" href={`/day/${date}`}>Open this day</Link>}
+          <Link href="/today" className="s-mainbtn s-black mt-6">Back to Today</Link>
+        </div>
+      </main>
     );
   }
 
   return (
-    <Screen title="Review yesterday" back="/today">
-      <p className="t-caption">{dateLabel} · Step {step} of 3</p>
+    <main className="s-page s-review">
+      <Link href="/today" className="s-back"><SIcon name="left" />Today</Link>
+      <header className="s-phead"><div><h1>Review yesterday</h1><small>{formatLongDate(date, d.date_format)} · Step {step} of 3</small></div></header>
+      <div className="s-stepbar" aria-hidden="true"><i style={{ transform: `scaleX(${step / 3})` }} /></div>
+      <div key={step} className="flex flex-col gap-[13px] rise-in">
 
       {step === 1 && (
         <>
+          <div><LoggedList d={d} /></div>
           <Card className="flex flex-col gap-3">
             <p className="t-body-strong">{prompt("DY-01")}</p>
             {d.highest_logged !== null && <Caption>You logged up to {d.highest_logged} that day.</Caption>}
@@ -155,6 +194,7 @@ export function Review({ date }: { date: string }) {
           <Button variant="quiet" onClick={() => setStep(2)}>Back</Button>
         </>
       )}
-    </Screen>
+      </div>
+    </main>
   );
 }
