@@ -3,7 +3,7 @@ import * as Dialog from "@radix-ui/react-dialog";
 import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
-import { ChevronLeft } from "lucide-react";
+import { SIcon } from "@/components/silver/art";
 import { clearUnsaved, goBack, hasUnsaved, previousScreen, recordVisit } from "@/lib/client/nav";
 import { installRadioKeys } from "@/lib/client/radio-keys";
 
@@ -48,9 +48,9 @@ export function BackLink({ fallback }: { fallback: string }) {
         if (e.defaultPrevented || !plainClick(e)) return;
         if (previousScreen()) { e.preventDefault(); router.back(); }
       }}
-      className="app-icon-control"
+      className="s-back"
     >
-      <ChevronLeft size={20} strokeWidth={2} aria-hidden /><span className="sr-only">Back</span>
+      <SIcon name="left" />Back
     </Link>
   );
 }

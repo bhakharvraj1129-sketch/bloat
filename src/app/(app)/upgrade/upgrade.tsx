@@ -1,8 +1,10 @@
 "use client";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useState } from "react";
-import { Button, Caption, Card, ErrorState, Label, Loading, SaveStatus, Screen, Chip } from "@/components/ui";
+import { useEffect, useRef, useState } from "react";
+import { Button, ErrorState, Loading, SaveStatus, Screen, Segmented } from "@/components/ui";
+import { SIcon } from "@/components/silver/art";
+import { motion as choreo } from "@/lib/silver/motion";
 import { useLoad, useSave } from "@/lib/client/hooks";
 import { api } from "@/lib/client/api";
 import type { State } from "@/components/today/types";
@@ -52,63 +54,74 @@ export function Upgrade({ testMode }: { testMode: boolean }) {
       <Screen title="You have Pro" back="/me">
         {/* Pro given for testing has no subscription: nothing to manage, pause or cancel (same wording as Me). */}
         {e.test_access ? (
-          <Card><Caption>Switched on for testing. There is no subscription, so nothing renews and nothing is charged.</Caption></Card>
+          <div className="s-card"><p>Switched on for testing. There is no subscription, so nothing renews and nothing is charged.</p></div>
         ) : (
-          <Card><Link href="/me/plan" className="font-semibold">Plan & billing</Link></Card>
+          <div className="s-card"><Link href="/me/plan" className="s-plainlink">Plan & billing</Link></div>
         )}
         {recall.data && !recall.data.offered && recall.data.meals.length > 0 && (
-          <Card className="flex flex-col gap-3">
-            <p className="t-body-strong">Add ingredients to your last 7 days of meals?</p>
-            <Caption>You have {recall.data.meals.length} {recall.data.meals.length === 1 ? "meal" : "meals"} from the last 7 days with no ingredients. Anything you add is saved as &quot;added afterwards&quot; and labelled on results. This is offered once.</Caption>
+          <div className="s-card flex flex-col">
+            <h2 className="s-h4">Add ingredients to your last 7 days of meals?</h2>
+            <p>You have {recall.data.meals.length} {recall.data.meals.length === 1 ? "meal" : "meals"} from the last 7 days with no ingredients. Anything you add is saved as &quot;added afterwards&quot; and labelled on results. This is offered once.</p>
             <Button disabled={offer.saving} onClick={() => answerOffer("yes_go_through_them")}>{offer.saving && answer === "yes_go_through_them" ? "Opening…" : "Yes, go through them"}</Button>
             <Button variant="secondary" disabled={offer.saving} onClick={() => answerOffer("not_now")}>Not now</Button>
             <SaveStatus state={offer.state === "saved" ? "idle" : offer.state} error={offer.error} onCheck={async () => { if ((await offer.check()).ok && answer) { if (answer === "yes_go_through_them") router.push("/meal/recall"); else recall.reload(); } }} />
-          </Card>
+          </div>
         )}
-        <Link href="/health" className="font-semibold">Add your health background (optional)</Link>
-        <Link href="/today" className="inline-flex min-h-12 items-center justify-center rounded-sm bg-brand px-5 font-semibold text-on-brand no-underline">Go to Today</Link>
+        <Link href="/health" className="s-plainlink self-start">Add your health background (optional)</Link>
+        <Link href="/today" data-press className="s-mainbtn s-black">Go to Today</Link>
       </Screen>
     );
   }
   const progress = st.data?.progress;
+  const adds = ADDS.filter((a) => !(a === ADDS[0] && st0.includes("ai_ingredient_check")) && !(a === ADDS[3] && !experimentsOffered(st0)) && !(a === ADDS[6] && st0.includes("learn_library") && st0.includes("daily_cards")));
   return (
     <Screen title="Bloat Buddy Pro" back="/me">
       {progress && (
-        <Card className="bg-brand-tint">
-          <p>You have {progress.confirmed_days} confirmed {progress.confirmed_days === 1 ? "day" : "days"} and {progress.days_logged} {progress.days_logged === 1 ? "day" : "days"} logged. Pro compares your days once there are enough of them.</p>
-        </Card>
+        <p className="s-lead">You have {progress.confirmed_days} confirmed {progress.confirmed_days === 1 ? "day" : "days"} and {progress.days_logged} {progress.days_logged === 1 ? "day" : "days"} logged. Pro compares your days once there are enough of them.</p>
       )}
-      <section className="flex flex-col gap-2" aria-labelledby="adds">
-        <Label id="adds">What Pro adds</Label>
-        <Card><ul className="list-disc pl-5">{ADDS.filter((a) => !(a === ADDS[0] && st0.includes("ai_ingredient_check")) && !(a === ADDS[3] && !experimentsOffered(st0)) && !(a === ADDS[6] && st0.includes("learn_library") && st0.includes("daily_cards"))).map((a) => <li key={a} className="py-0.5">{a}</li>)}</ul></Card>
-        <Caption>Free logging never stops, and safety information is never part of Pro.</Caption>
-      </section>
-      <section className="flex flex-col gap-2" aria-labelledby="price">
-        <Label id="price">Price</Label>
-        <div role="radiogroup" aria-label="Plan" className="flex flex-col gap-2">
-          <Chip role="radio" selected={plan === "annual"} onClick={() => setPlan("annual")}>{p.annual} a year <span className="text-[0.8125rem] font-normal">· {p.annual_per_month} a month</span></Chip>
-          <Chip role="radio" selected={plan === "three_month"} onClick={() => setPlan("three_month")}>{p.three_month} every 3 months <span className="text-[0.8125rem] font-normal">· {p.three_month_per_month} a month</span></Chip>
-          <Chip role="radio" selected={plan === "monthly"} onClick={() => setPlan("monthly")}>{p.monthly} a month</Chip>
-        </div>
-        <Caption>
+      <section aria-labelledby="price-title">
+        <h2 id="price-title" className="sr-only">Price</h2>
+        <Segmented label="Plan" value={plan} onChange={setPlan} options={[{ value: "annual", label: "Yearly" }, { value: "three_month", label: "3 months" }, { value: "monthly", label: "Monthly" }]} />
+        <Price plan={plan} p={p} />
+        <p className="s-sm">
           {p.tax === "added at checkout" ? "Tax is added at checkout." : "Includes 18% GST."} The plan renews until you cancel or pause in Plan &amp; billing. Your records and past reports are kept. There is no free trial. The Free plan never expires.
-        </Caption>
-        <Caption>The price charged follows the country of your payment method.</Caption>
+        </p>
+        <p className="s-sm mt-2">The price charged follows the country of your payment method.</p>
       </section>
+      <section className="s-card" aria-labelledby="adds">
+        <h2 id="adds" className="s-h4">What Pro adds</h2>
+        <ul>{adds.map((a) => <li key={a} className="s-row mt-4 items-start leading-[1.4]"><SIcon name="check" size={17} className="mt-[2px] shrink-0" />{a}</li>)}</ul>
+      </section>
+      <p className="s-sm">Free logging never stops, and safety information is never part of Pro.</p>
       {e.checkout_enabled ? <Button disabled={busy} aria-busy={busy || undefined} onClick={async () => {
         setBusy(true); setMsg("");
         try { const r = await api<{ message: string }>("POST", "/v1/billing/checkout", { interval: plan }); setMsg(r.message); } catch { setMsg("That didn't work. Nothing was charged."); }
         finally { setBusy(false); }
-      }}>{busy ? "Opening checkout…" : "Upgrade"}</Button> : <Caption>Payments are not switched on yet.</Caption>}
-      {msg && <p role="status" className="t-caption text-ink">{msg}</p>}
+      }}>{busy ? "Opening checkout…" : "Upgrade"}</Button> : <p className="s-sm">Payments are not switched on yet.</p>}
+      {msg && <p role="status" className="s-sm text-ink">{msg}</p>}
       {testMode && (
-        <Card className="flex flex-col gap-2">
-          <p className="t-body-strong">Preview tools (synthetic accounts only)</p>
-          <Caption>A mock purchase turns Pro on so its screens can be tried. No payment is involved.</Caption>
+        <div className="s-card flex flex-col">
+          <h2 className="s-h4">Preview tools (synthetic accounts only)</h2>
+          <p>A mock purchase turns Pro on so its screens can be tried. No payment is involved.</p>
           <Button variant="secondary" disabled={mock.saving || busy} onClick={async () => { if ((await mock.run("POST", "/v1/billing/mock-purchase", { interval: plan })) !== null) ent.reload(); }}>{mock.saving ? "Turning Pro on…" : "Mock purchase"}</Button>
           <SaveStatus state={mock.state === "saved" ? "idle" : mock.state} error={mock.error} onCheck={async () => { if ((await mock.check()).ok) ent.reload(); }} />
-        </Card>
+        </div>
       )}
     </Screen>
+  );
+}
+
+// The reference's big price: the figure and its period cross-fade (220ms) when the plan changes. The words are the
+// app's own price lines, split into the amount and its period.
+function Price({ plan, p }: { plan: "annual" | "three_month" | "monthly"; p: Ent["prices"] }) {
+  const ref = useRef<HTMLDivElement>(null);
+  const first = useRef(true);
+  useEffect(() => { if (first.current) { first.current = false; return; } choreo.fade(ref.current); }, [plan]);
+  const [amount, period, per] = plan === "annual" ? [p.annual, "a year", p.annual_per_month] : plan === "three_month" ? [p.three_month, "every 3 months", p.three_month_per_month] : [p.monthly, "a month", null];
+  return (
+    <div ref={ref} aria-live="polite" className="s-center my-[33px]">
+      <p className="s-price !m-0">{amount} <small>{period}</small></p>
+      {per && <p className="s-sm mt-1">{per} a month</p>}
+    </div>
   );
 }

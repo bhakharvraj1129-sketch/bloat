@@ -3,12 +3,12 @@ import { SaveButton } from "@/components/save-button";
 import { canSeePeriods, PERIOD_CHOICE_QUESTION, PERIOD_PROFILE_QUESTION, periodChoiceOffered } from "@/lib/domain/periods";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useEffect, useMemo, useRef, useState } from "react";
-import { Check, Lock } from "lucide-react";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { SIcon } from "@/components/silver/art";
 import { Button, Caption, Card, Chip, Field, Label, Loading, ProTag, SaveStatus, Segmented, inputClass } from "@/components/ui";
 import { QuestionField } from "@/components/question";
 import { Logo } from "@/components/logo";
-import { Glide } from "@/components/glide";
+import { motion as choreo } from "@/lib/silver/motion";
 import { RegionSelect, ZoneSelect } from "@/components/zone-select";
 import type { Country } from "@/lib/regions";
 import { clearPre, readPre } from "@/lib/client/pre";
@@ -128,24 +128,17 @@ export function Setup() {
   if (!ready) return <main className="mx-auto flex max-w-[38rem] flex-col gap-6 px-5 pt-8 md:pt-14"><Logo /><Loading what="Loading setup" /></main>;
 
   return (
-    <main className="mx-auto flex min-h-dvh max-w-[38rem] flex-col gap-6 px-5 pb-12 pt-8 md:pt-14">
-      <Logo />
-      <header className="journal-hero flex flex-col gap-3">
-        {/* Full redesign (9 Dec 2026), after the shadcnspace Stepper 01 (MIT, ideas only; SOURCES.md): numbered steps on
-            a line that fills up to this one, a tick on each finished step. It only shows where you are: steps are not
-            buttons, so nothing can be skipped (Back and the phone's Back button still return to earlier steps). */}
-        <ol className="setup-stepper" aria-hidden>
-          {STEPS.map((_, i) => <li key={i} data-state={i < step ? "done" : i === step ? "current" : "next"}>
-            <span className="setup-stepper-dot">{i < step ? <Check size={12} strokeWidth={3} aria-hidden /> : i + 1}</span>
-          </li>)}
-        </ol>
-        <p className="journal-hero-label font-semibold">Step {step + 1} of {STEPS.length}</p>
-        <h1 ref={top} tabIndex={-1} className="t-headline outline-none">{STEPS[step]}</h1>
+    <main className="s-page mx-auto flex min-h-dvh max-w-[38rem] flex-col gap-6 px-[21px] pb-12 pt-2 md:pt-10">
+      {/* The reference's setup: a thin step bar that fills to this step, "Step n of N", the title, and the step itself
+          sliding 26px in from the side it comes from (220ms; a fade for the first step). It only shows where you are:
+          nothing can be skipped (Back and the phone's Back button still return to earlier steps). */}
+      <header className="flex flex-col">
+        <StepBar step={step} count={STEPS.length} />
+        <p className="s-label2">Step {step + 1} of {STEPS.length}</p>
+        <h1 ref={top} tabIndex={-1} className="s-midtitle mt-1 outline-none">{STEPS[step]}</h1>
       </header>
 
-      {/* Each step glides in instead of snapping (250ms; nothing moves with reduce motion). */}
-      <Glide key={step}>
-      <div className="flex flex-col gap-6">
+      <StepSlide step={step}>
       {step === 0 && (
         <>
           <Card>
@@ -261,7 +254,7 @@ export function Setup() {
                   const on = followed.includes(a.id);
                   return pro ? (
                     <span key={a.id} className="inline-flex min-h-11 items-center gap-1.5 rounded-sm border border-line bg-surface px-4 text-ink-muted">
-                      <Lock size={16} strokeWidth={1.75} aria-hidden />{a.label}<ProTag />
+                      <SIcon name="lock" size={16} />{a.label}<ProTag />
                     </span>
                   ) : (
                     <Chip key={a.id} selected={on} disabled={!on && followed.length >= 3} onClick={() => setFollowed((f) => (on ? f.filter((x) => x !== a.id) : f.length < 3 ? [...f, a.id] : f))}>{a.label}</Chip>
@@ -283,10 +276,9 @@ export function Setup() {
           ))}
         </ol>
       )}
-      </div>
-      </Glide>
+      </StepSlide>
 
-      <div className="mt-2 flex flex-col gap-3">
+      <div className="mt-2 flex flex-col gap-[9px]">
         {step < 8 ? (
           <Button disabled={!canContinue} onClick={next}>Continue</Button>
         ) : (
@@ -295,8 +287,32 @@ export function Setup() {
             onCheck={async () => { const ok = await save.check(); if (ok.ok) { clearPre(); router.replace("/today"); } }}>Go to Today</SaveButton>
         )}
         {step === 8 && <SaveStatus quiet id="setup-save-status" state={save.state} error={save.error} />}
-        {step > 0 && <Button variant="quiet" onClick={previous} disabled={save.saving}>Back</Button>}
+        {step > 0 && <Button variant="secondary" onClick={previous} disabled={save.saving}>Back</Button>}
       </div>
     </main>
   );
+}
+
+function StepBar({ step, count }: { step: number; count: number }) {
+  const bar = useRef<HTMLElement>(null);
+  const last = useRef(step);
+  const scale = (n: number) => `scaleX(${(n + 1) / count})`;
+  useLayoutEffect(() => {
+    if (last.current !== step) choreo.fx(bar.current, [{ transform: scale(last.current) }, { transform: scale(step) }]);
+    last.current = step;
+  });
+  return <div className="s-stepbar" aria-hidden><i ref={bar} style={{ transform: scale(step) }} /></div>;
+}
+
+function StepSlide({ step, children }: { step: number; children: ReactNode }) {
+  const el = useRef<HTMLDivElement>(null);
+  const last = useRef<number | null>(null);
+  useLayoutEffect(() => {
+    const from = last.current;
+    last.current = step;
+    if (from === null || from === step) { if (from === null) choreo.fade(el.current); return; }
+    const d = from < step ? 1 : -1;
+    choreo.fx(el.current, [{ transform: `translateX(${d * 26}px)`, opacity: 0 }, { transform: "none", opacity: 1 }]);
+  }, [step]);
+  return <div ref={el} className="flex flex-col gap-6">{children}</div>;
 }

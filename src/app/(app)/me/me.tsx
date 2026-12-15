@@ -5,7 +5,9 @@ import { savedToast } from "@/lib/client/feedback";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useId, useState } from "react";
-import { BookOpen, Check, CreditCard, ChevronRight, CircleHelp, HeartPulse, Lock, ShieldCheck, SlidersHorizontal, Target, UserRound, type LucideIcon } from "lucide-react";
+import { Check } from "lucide-react";
+import { SIcon } from "@/components/silver/art";
+import type { IconName } from "@/lib/silver/art";
 import { Button, Caption, Card, Chip, ErrorState, Field, Label, Loading, ProTag, SaveStatus, Screen, Segmented, Sheet, inputClass } from "@/components/ui";
 import { HealthConditions } from "../health/health";
 import { QuestionField } from "@/components/question";
@@ -63,17 +65,18 @@ const CONSENT_NAMES: Record<string, string> = {
 };
 const REQUIRED = ["terms_privacy", "health_data", "wellness_ack"];
 
-function Row({ href, title, text, locked, icon: Icon }: { href: string; title: string; text?: string; locked?: boolean; icon?: LucideIcon }) {
+// The reference's menu row: icon, title, a short status on the right and a chevron, on one line. A longer
+// description stays as the row's accessible description (owner's Silver design, 15 Dec 2026).
+function Row({ href, title, text, status, locked, icon = "right" }: { href: string; title: string; text?: string; status?: string; locked?: boolean; icon?: IconName | null }) {
   const id = useId();
   return (
-    <Link href={href} data-press aria-labelledby={`${id}-title`} aria-describedby={text ? `${id}-description` : undefined} className="group flex min-h-14 items-center gap-3 border-b border-line px-2 py-3 text-ink no-underline last:border-0 hover:bg-subtle max-[280px]:gap-1.5 max-[280px]:px-0">
-      {locked && <Lock size={18} strokeWidth={1.75} className="shrink-0 text-ink-muted" aria-hidden />}
-      {Icon && !locked && <span className="journal-account-icon"><Icon size={18} aria-hidden /></span>}
-      <span className="flex min-w-0 grow flex-col [overflow-wrap:anywhere]">
-        <span id={`${id}-title`} className="font-semibold">{title}{locked && <ProTag />}</span>
-        {text && <span id={`${id}-description`} className="t-caption">{text}</span>}
+    <Link href={href} data-press aria-labelledby={`${id}-title`} aria-describedby={text ? `${id}-description` : undefined} className="s-menuitem">
+      <span className="s-row min-w-0">
+        {locked ? <SIcon name="lock" /> : icon && icon !== "right" ? <SIcon name={icon} /> : null}
+        <span id={`${id}-title`} className="min-w-0 [overflow-wrap:anywhere]">{title}{locked && <ProTag />}</span>
+        {text && <span id={`${id}-description`} className="sr-only">{text}</span>}
       </span>
-      <ChevronRight size={20} strokeWidth={1.75} className="shrink-0 text-ink-muted transition-transform duration-150 group-hover:translate-x-0.5 group-hover:text-ink" aria-hidden />
+      <span className="s-row shrink-0">{status && <small>{status}</small>}<SIcon name="right" size={16} /></span>
     </Link>
   );
 }
@@ -121,7 +124,9 @@ export function Me({ section = "menu", testMode = false, passwordSignIn = false 
   // A profile change being saved, and the data it was made against: once fresh data arrives, the saved value shows.
   const [pending, setPending] = useState<{ body: Record<string, unknown>; base: State | null }>({ body: {}, base: null });
 
-  const frame = { title: TITLES[section], back: section === "menu" ? undefined : "/me" };
+  // The menu's subtitle is the sign-in email, where the reference shows the journal's name.
+  const email = account.error ? undefined : account.loading && !account.data ? "Loading sign-in email…" : account.data?.email ?? "No verified sign-in email";
+  const frame = { title: TITLES[section], back: section === "menu" ? undefined : "/me", subtitle: section === "menu" ? email : undefined };
   const [switchKey, setSwitchKey] = useState("");
 
   if (st.loading && !st.data) return <Screen {...frame}><Loading /></Screen>;
@@ -182,37 +187,16 @@ export function Me({ section = "menu", testMode = false, passwordSignIn = false 
     <Screen {...frame}>
 
       {section === "menu" && <>
-        <div className="journal-hero you-overview flex flex-col gap-3">
-          <div className="flex flex-wrap items-start gap-3">
-            <span aria-hidden className="you-avatar">
-              {s.profile.preferred_name ? s.profile.preferred_name.slice(0, 1).toUpperCase() : <UserRound size={24} />}
-            </span>
-            <div className="min-w-0 grow">
-              <p className="t-title [overflow-wrap:anywhere]">{s.profile.preferred_name || "Your account"}</p>
-              <AccountEmail account={account} />
-            </div>
-          </div>
-          <Link href="/me/profile" className="journal-hero-action inline-flex min-h-11 items-center self-start rounded-sm px-4 font-semibold no-underline">Edit profile</Link>
-          <div className="journal-account-access you-access">
-            <Row href="/me/plan" title="Plan & billing" icon={CreditCard} text={ent.error ? "Access unavailable" : !ent.data ? "Checking access…" : ent.data.plan === "pro" ? "Bloat Buddy Pro" : ent.data.paused ? "Pro paused" : "Bloat Buddy Free"} />
-          </div>
-        </div>
-        <section aria-labelledby="you-diary" className="flex flex-col gap-2">
-          <Label id="you-diary" heading>Your diary</Label>
-          <div className="journal-profile-list">
-            <Row href="/me/preferences" title="Preferences" text="Appearance, units and time zone" icon={SlidersHorizontal} />
-            <Row href="/me/tracking" title="Tracking setup" text="Goals, habits and foods" icon={Target} />
-            <Row href="/health" title="Health background" icon={HeartPulse} />
-            {!(s.unavailable ?? []).includes("learn_library") && <Row href={pro ? "/learn" : "/upgrade"} title="Learn" locked={!pro} icon={BookOpen} />}
-          </div>
-        </section>
-        <section aria-labelledby="you-account" className="flex flex-col gap-2">
-          <Label id="you-account" heading>Privacy and support</Label>
-          <div className="journal-profile-list">
-            <Row href="/me/privacy" title="Privacy & data" text="Consent, downloads and deletion" icon={ShieldCheck} />
-            <Row href="/me/help" title="Help" icon={CircleHelp} />
-          </div>
-        </section>
+        <nav aria-label="Your settings" className="you-menu flex flex-col">
+          <Row href="/me/profile" title="Edit profile" icon="you" status={s.profile.preferred_name ?? undefined} />
+          <Row href="/me/plan" title="Plan & billing" icon="upgrade" status={ent.error ? "Access unavailable" : !ent.data ? "Checking access…" : ent.data.plan === "pro" ? "Bloat Buddy Pro" : ent.data.paused ? "Pro paused" : "Bloat Buddy Free"} />
+          <Row href="/me/preferences" title="Preferences" text="Appearance, units and time zone" icon="setup" />
+          <Row href="/me/tracking" title="Tracking setup" text="Goals, habits and foods" icon="review" />
+          <Row href="/health" title="Health background" icon="health" />
+          {!(s.unavailable ?? []).includes("learn_library") && <Row href={pro ? "/learn" : "/upgrade"} title="Learn" locked={!pro} icon="learn" />}
+          <Row href="/me/privacy" title="Privacy & data" text="Consent, downloads and deletion" icon="lock" />
+          <Row href="/me/help" title="Help" icon="info" />
+        </nav>
       </>}
       {section === "profile" && <>
       <section className="journal-focus-area" aria-labelledby="personal-info">
@@ -475,7 +459,7 @@ function HabitsSheet({ s, onClose, onSaved }: { s: State; onClose: () => void; o
           <div className="flex flex-wrap gap-2">
             {activities.filter((a) => a.group === group && a.id !== "ACT-16").map((a) => {
               const on = picked.includes(a.id);
-              if (PRO_ACTIVITY_IDS.has(a.id) && !pro) return <span key={a.id} className="inline-flex min-h-11 items-center gap-1.5 rounded-sm border border-line px-4 text-ink-muted"><Lock size={16} strokeWidth={1.75} aria-hidden />{a.label}<ProTag /></span>;
+              if (PRO_ACTIVITY_IDS.has(a.id) && !pro) return <span key={a.id} className="inline-flex min-h-11 items-center gap-1.5 rounded-sm border border-line px-4 text-ink-muted"><SIcon name="lock" size={16} />{a.label}<ProTag /></span>;
               return <Chip key={a.id} selected={on} disabled={!on && picked.length >= 3} onClick={() => setPicked((p) => (on ? p.filter((x) => x !== a.id) : p.length < 3 ? [...p, a.id] : p))}>{a.label}</Chip>;
             })}
           </div>

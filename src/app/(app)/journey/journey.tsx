@@ -3,9 +3,10 @@ import { PatternsNav } from "@/components/patterns-nav";
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { Caption, Card, Label, LinkButton } from "@/components/ui";
-import { CoverageDonut, Dumbbell, HourChart, TrendLine, ValueBars } from "@/components/charts";
-import { BalloonPairList } from "@/components/balloon-rows";
-import { ChartGate } from "@/components/chart-kit";
+import { CompareCard } from "@/components/silver/compare";
+import { halvesState } from "@/lib/balloons";
+import { HALVES_SHORT } from "@/lib/wording";
+import { SFigures, SHours, STrend } from "@/components/silver/journey-charts";
 import { RecordsNoteBox, type RecordsNoteData } from "@/components/records-note";
 import { Evidence } from "@/components/evidence";
 import { PeriodsUsed } from "@/components/periods-used";
@@ -32,8 +33,16 @@ type Data = {
 const IMPACT: Record<string, string> = { not_at_all: "Not at all", a_little: "A little", a_lot: "A lot" };
 const mins = (m: number | null) => (m === null ? "–" : formatDuration(m * 60000));
 
-function Fig({ label, value, note }: { label: string; value: string; note: string }) {
-  return <div className="journey-stat"><span className="t-caption">{label}</span><span className="t-title tabular">{value}</span><span className="t-caption">{note}</span></div>;
+const dp = (n: number) => Math.min(2, (String(n).split(".")[1] ?? "").length);
+const score = (label: string, n: number | null, days: number) => n === null ? `${label}, ${days} days, no average` : `${label}, ${days} days, average score ${n} out of 10`;
+
+/** The hour (0 to 23) or hours with the most starts, in words (the chart's numbers in words). */
+function hourSentence(hours: number[]) {
+  const label = (h: number) => `${String(h).padStart(2, "0")}:00`;
+  const max = Math.max(...hours);
+  const peaks = hours.map((n, h) => (n === max ? h : -1)).filter((h) => h >= 0);
+  if (max <= 0) return "No starts recorded.";
+  return peaks.length === 1 ? `Most often between ${label(peaks[0]!)} and ${label((peaks[0]! + 1) % 24)}.` : `Equally often in the hours starting ${peaks.map(label).join(", ")}.`;
 }
 
 // Screen 29. The whole story on one screen; sections follow the user's goal. Every figure has its day count.
@@ -57,28 +66,23 @@ export function Journey() {
           since: (
             <section key="since" className="flex flex-col gap-2" aria-labelledby="j-since">
               <Label id="j-since" heading>Since you started</Label>
-              <Card className="journey-overview flex flex-col gap-4">
-                <div className="@container"><div className="grid grid-cols-2 gap-2 @max-[16rem]:grid-cols-1">
-                  <Fig label="Completeness" value={d.since.completeness === null ? "–" : `${d.since.completeness}%`} note={`${d.since.confirmed_days} confirmed days`} />
-                  <Fig label="Bloating days" value={String(d.since.bloating_days_30)} note="in the last 30 days" />
-                  <Fig label="Typical strength" value={d.since.typical_strength === null ? "–" : String(d.since.typical_strength)} note={`${d.since.strength_readings} readings`} />
-                  <Fig label="Typical episode" value={mins(d.since.typical_episode_minutes)} note={`${d.since.episodes_with_length} with a known end`} />
-                </div></div>
-                <ChartGate fallback={<div className="flex flex-col gap-1">
-                  {d.since.trend.some((w) => w.value !== null) && <Caption>Weekly average Bloat Score: {d.since.trend.map((w) => `week of ${formatDate(w.week_start, d.date_format, false)} ${w.value === null ? "no scored days" : `${w.value.toFixed(1)} (${w.days} ${w.days === 1 ? "day" : "days"})`}`).join("; ")}.</Caption>}
-                  {d.monthly.coverage.days > 0 && <Caption>Of {d.monthly.coverage.days} finished days: {d.monthly.coverage.confirmed} confirmed, {d.monthly.coverage.late} late review, {d.monthly.coverage.days - d.monthly.coverage.confirmed - d.monthly.coverage.late} with no score yet (not confirmed, needs a check, or nothing logged).</Caption>}
-                </div>}>
-                  <div className="journey-chart flex flex-col gap-1">
-                    <p className="t-body-strong">Weekly average Bloat Score</p>
-                    <TrendLine points={d.since.trend.map((w) => ({ label: formatDate(w.week_start, d.date_format, false), value: w.value, days: w.days }))}
-                      usual={d.your_usual.available ? d.your_usual.usual : null} />
-                  </div>
-                  <div className="journey-chart flex flex-col gap-1.5">
-                    <p className="t-body-strong">How your finished days ended</p>
-                    <CoverageDonut confirmed={d.monthly.coverage.confirmed} late={d.monthly.coverage.late} days={d.monthly.coverage.days} period={range} />
-                  </div>
-                </ChartGate>
-              </Card>
+              <SFigures items={[
+                { key: "tracked", label: "Days tracked", value: d.since.days_tracked, note: `of ${d.since.days} days` },
+                { key: "complete", label: "Complete", value: d.since.completeness, suffix: "%", note: `${d.since.confirmed_days} confirmed days` },
+                { key: "bloating", label: "Bloating days", value: d.since.bloating_days_30, note: "in the last 30 days" },
+                { key: "strength", label: "Typical strength", value: d.since.typical_strength, decimals: d.since.typical_strength === null ? 0 : dp(d.since.typical_strength), suffix: "/10", note: `${d.since.strength_readings} readings` },
+                { key: "episode", label: "Typical episode", value: d.since.typical_episode_minutes, suffix: " min", note: `${d.since.episodes_with_length} with a known end` },
+              ]} />
+              {d.since.trend.length > 0 && <STrend label={`Weekly average Bloat Score, 0 to 10: ${d.since.trend.map((w) => `week of ${formatDate(w.week_start, d.date_format, false)} ${w.value === null ? "no scored days" : w.value.toFixed(1)}`).join(", ")}`}
+                points={d.since.trend.map((w) => ({ label: formatDate(w.week_start, d.date_format, false), value: w.value, days: w.days }))} usual={d.your_usual.available ? d.your_usual.usual : null} />}
+              {d.since.trend.some((w) => w.value !== null) && <p className="s-sm mt-2">Weekly average Bloat Score: {d.since.trend.map((w) => `week of ${formatDate(w.week_start, d.date_format, false)} ${w.value === null ? "no scored days" : `${w.value.toFixed(1)} (${w.days} ${w.days === 1 ? "day" : "days"})`}`).join("; ")}.{d.since.trend.some((w) => w.value === null) ? " A week with no scored days is a gap in the line instead of a guess (it is never 0)." : ""}{d.your_usual.available ? ` Dashed line: your usual daily score, ${d.your_usual.usual}.` : ""}</p>}
+              {d.monthly.coverage.days > 0 && (
+                <div className="mt-6"><CompareCard title="How your finished days ended" sub={range ?? undefined} rows={[
+                  { key: "confirmed", text: "Confirmed", value: d.monthly.coverage.confirmed, max: d.monthly.coverage.days, label: `Confirmed: ${d.monthly.coverage.confirmed} of ${d.monthly.coverage.days} finished days` },
+                  { key: "late", text: "Late review", value: d.monthly.coverage.late, max: d.monthly.coverage.days, label: `Late review: ${d.monthly.coverage.late} of ${d.monthly.coverage.days} finished days` },
+                  { key: "none", text: "No score yet", value: d.monthly.coverage.days - d.monthly.coverage.confirmed - d.monthly.coverage.late, max: d.monthly.coverage.days, label: `No score yet: ${d.monthly.coverage.days - d.monthly.coverage.confirmed - d.monthly.coverage.late} of ${d.monthly.coverage.days} finished days` },
+                ]} caption={`Of ${d.monthly.coverage.days} finished days. No score yet means not confirmed, needs a check, or nothing logged.`} /></div>
+              )}
             </section>
           ),
           usual: (
@@ -86,16 +90,17 @@ export function Journey() {
               <Label id="j-usual">Your usual</Label>
               {d.your_usual.available ? (
                 <Card className="flex flex-col gap-4">
-                  <div className="@container"><div className="grid grid-cols-2 gap-2 @max-[16rem]:grid-cols-1">
-                    <Fig label="Typical daily score" value={String(d.your_usual.recent.typical_score ?? "–")} note={`${d.your_usual.recent.confirmed_days} confirmed days`} />
-                    <Fig label="Episodes a week" value={String(d.your_usual.recent.episodes_per_week ?? "–")} note={`last ${d.your_usual.recent.days} days`} />
-                    <Fig label="Typical episode" value={mins(d.your_usual.recent.typical_episode_minutes)} note="median length" />
-                    <Fig label="Got in the way" value={d.your_usual.weekly_impact ? IMPACT[d.your_usual.weekly_impact] ?? "–" : "–"} note="last weekly answer" />
-                  </div></div>
+                  <SFigures items={[
+                    { key: "score", label: "Typical daily score", value: d.your_usual.recent.typical_score, decimals: d.your_usual.recent.typical_score === null ? 0 : dp(d.your_usual.recent.typical_score), note: `${d.your_usual.recent.confirmed_days} confirmed days` },
+                    { key: "week", label: "Episodes a week", value: d.your_usual.recent.episodes_per_week, decimals: d.your_usual.recent.episodes_per_week === null ? 0 : dp(d.your_usual.recent.episodes_per_week), note: `last ${d.your_usual.recent.days} days` },
+                    { key: "episode", label: "Typical episode", value: d.your_usual.recent.typical_episode_minutes, suffix: " min", note: "median length" },
+                  ]} />
+                  <p className="s-sm">Got in the way: {d.your_usual.weekly_impact ? IMPACT[d.your_usual.weekly_impact] ?? "–" : "–"} (last weekly answer)</p>
                   {d.your_usual.first_30 && d.your_usual.first_30.typical_score !== null && d.your_usual.recent.typical_score !== null && (
-                    <ChartGate>
-                      <Dumbbell fromLabel="First 30 days" toLabel="Recent" rows={[{ label: "Typical daily score", from: d.your_usual.first_30.typical_score, to: d.your_usual.recent.typical_score, note: `${d.your_usual.first_30.confirmed_days} and ${d.your_usual.recent.confirmed_days} confirmed days` }]} />
-                    </ChartGate>
+                    <CompareCard title="Typical daily score" sub={`${d.your_usual.first_30.confirmed_days} and ${d.your_usual.recent.confirmed_days} confirmed days`} rows={[
+                      { key: "first", text: "First 30 days", value: d.your_usual.first_30.typical_score, decimals: dp(d.your_usual.first_30.typical_score), label: score("First 30 days", d.your_usual.first_30.typical_score, d.your_usual.first_30.confirmed_days) },
+                      { key: "recent", text: "Recent", value: d.your_usual.recent.typical_score, decimals: dp(d.your_usual.recent.typical_score), label: score("Recent", d.your_usual.recent.typical_score, d.your_usual.recent.confirmed_days) },
+                    ]} />
                   )}
                   {d.your_usual.first_30 && (
                     <div className="rounded-sm border border-line p-3">
@@ -114,7 +119,12 @@ export function Journey() {
               <Card className="flex flex-col gap-3">
                 <p className="t-body-strong">Patterns worth watching</p>
                 {d.records.worth_watching.length ? (
-                  <BalloonPairList label="Patterns worth watching" rows={d.records.worth_watching} />
+                  <div className="s-gap !mt-0">{d.records.worth_watching.map((r) => (
+                    <CompareCard key={r.label} title={r.label} rows={[
+                      { key: "with", text: `${r.with_days} days with`, value: r.mean_with, decimals: r.mean_with === null ? 0 : dp(r.mean_with), label: score(`Days with ${r.label}`, r.mean_with, r.with_days) },
+                      { key: "without", text: `${r.without_days} days without`, value: r.mean_without, decimals: r.mean_without === null ? 0 : dp(r.mean_without), label: score(`Days without ${r.label}`, r.mean_without, r.without_days) },
+                    ]}><p className="s-sm mt-3">{HALVES_SHORT[halvesState(r.first_half, r.second_half)]}</p></CompareCard>
+                  ))}</div>
                 ) : <Caption>None yet. {d.records.header}</Caption>}
                 <Caption>{d.comparison_line}</Caption>
                 <Link href="/insights" className="font-semibold">Open possible triggers</Link>
@@ -126,7 +136,7 @@ export function Journey() {
                   {d.records.cycle.state === "ready" && d.records.cycle.windows && (
                     <>
                       <p>{d.records.cycle.windows.map((w) => `${WINDOW_LABEL[w.key]}: ${w.mean!.toFixed(1)} (${w.recorded} days)`).join(" · ")}</p>
-                      <ChartGate><ValueBars label="Average Bloat Score around your recorded periods" rows={d.records.cycle.windows.map((w) => ({ label: WINDOW_LABEL[w.key], value: w.mean!, days: w.recorded }))} /></ChartGate>
+                      <CompareCard title="Average Bloat Score around your recorded periods" rows={d.records.cycle.windows.map((w) => ({ key: w.key, text: `${WINDOW_LABEL[w.key]} · ${w.recorded} days`, value: w.mean, decimals: w.mean === null ? 0 : dp(w.mean), label: score(WINDOW_LABEL[w.key], w.mean, w.recorded) }))} />
                       <Caption>Based on {d.records.cycle.periods} periods with an exact start and end date you recorded, in the last 180 days. Days without a period record are not counted as period days or as days without one. {d.comparison_line}</Caption>
                       <Evidence><PeriodsUsed periods={d.records.cycle.contributing ?? []} windows={d.records.cycle.windows} labels={WINDOW_LABEL} dateFormat={d.date_format} /></Evidence>
                     </>
@@ -142,7 +152,10 @@ export function Journey() {
                 <Card key={`${m.medicine}-${m.event}-${m.date}`} className="flex flex-col gap-2">
                   <p className="t-body-strong">{m.medicine}: {m.event.replace(/_/g, " ")} on {formatDate(m.date, d.date_format, false)}</p>
                   {m.state === "ready" ? <><p>14 days before: {m.before_mean?.toFixed(1)} ({m.before_days} days) · 14 days after: {m.after_mean?.toFixed(1)} ({m.after_days} days)</p>
-                    <ChartGate><Dumbbell fromLabel="14 days before" toLabel="14 days after" rows={[{ label: "Average Bloat Score", from: m.before_mean, to: m.after_mean, note: `${m.before_days} and ${m.after_days} confirmed days` }]} /></ChartGate></>
+                    <CompareCard title="Average Bloat Score" sub={`${m.before_days} and ${m.after_days} confirmed days`} rows={[
+                      { key: "before", text: "14 days before", value: m.before_mean, decimals: m.before_mean === null ? 0 : dp(m.before_mean), label: score("14 days before", m.before_mean, m.before_days) },
+                      { key: "after", text: "14 days after", value: m.after_mean, decimals: m.after_mean === null ? 0 : dp(m.after_mean), label: score("14 days after", m.after_mean, m.after_days) },
+                    ]} /></>
                     : <Caption>Not enough days yet: {m.needed_before ? `${m.needed_before} more before` : ""}{m.needed_before && m.needed_after ? " and " : ""}{m.needed_after ? `${m.needed_after} more after` : ""} needed (7 confirmed days on each side).</Caption>}
                   <Caption>{d.medicine_line}</Caption>
                 </Card>
@@ -179,7 +192,7 @@ export function Journey() {
             <section key="monthly" className="flex flex-col gap-2" aria-labelledby="j-month">
               <Label id="j-month">When it starts</Label>
               <Card className="flex flex-col gap-2">
-                {d.monthly.hours.available ? <><ChartGate><HourChart hours={d.monthly.hours.hours} /></ChartGate><Caption>Start times of {d.monthly.hours.episodes} finished bloating records.</Caption></>
+                {d.monthly.hours.available ? <><SHours hours={d.monthly.hours.hours} clock24={d.date_format === "DD/MM"} /><p className="s-sm">{hourSentence(d.monthly.hours.hours)}</p><Caption>Start times of {d.monthly.hours.episodes} finished bloating records.</Caption></>
                   : <Caption>A time-of-day chart appears after 10 finished bloating records. You have {d.monthly.hours.episodes}.</Caption>}
               </Card>
             </section>
@@ -187,10 +200,7 @@ export function Journey() {
         };
         return (
           <>
-            <div className="journey-intro">
-              <div><h2>Diary overview</h2><Caption>{range ?? "No finished days yet."}</Caption></div>
-              <div><span>Days tracked</span><strong>{d.since.days_tracked}</strong><span>of {d.since.days} days</span></div>
-            </div>
+            <p className="s-sm">{range ?? "No finished days yet."}</p>
             {d.section_order.map((k) => sections[k])}
             {d.records_note && <RecordsNoteBox note={d.records_note} />}
             {!d.section_order.includes("doctor") && doctorButton}

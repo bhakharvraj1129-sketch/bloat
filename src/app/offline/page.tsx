@@ -1,19 +1,17 @@
-import { Card, Caption } from "@/components/ui";
-import { Wordmark } from "@/components/public";
+import { OfflineBalloon } from "@/components/silver/art";
 
 export const metadata = { title: "Offline" };
 
+// The reference's offline scene: the floating balloon (paused when hidden, still under reduced motion), the title,
+// two plain lines and one black button. The app's own wording is kept.
 export default function Offline() {
   return (
-    <main className="mx-auto flex min-h-dvh max-w-md flex-col justify-center gap-5 px-5">
-      <Wordmark />
-      {/* The same title panel as the sign-in and link pages. */}
-      <div className="journal-hero"><h1 className="t-headline">You&apos;re offline</h1></div>
-      <Card>
-        <p>Bloat Buddy needs a connection to open your diary. Nothing has been lost.</p>
-        <Caption className="mt-2">Your records are kept on the server, not on this device, so they stay private on a shared phone.</Caption>
-      </Card>
-      <a className="inline-flex min-h-12 items-center justify-center rounded-sm bg-brand px-5 font-semibold text-on-brand no-underline" href="/today">Try again</a>
+    <main className="s-page s-center s-offline mx-auto flex min-h-dvh max-w-md flex-col justify-center">
+      <OfflineBalloon />
+      <h1 className="s-h4">You&apos;re offline</h1>
+      <p className="s-lead mt-3">Bloat Buddy needs a connection to open your diary. Nothing has been lost.</p>
+      <p className="s-sm mt-2">Your records are kept on the server, not on this device, so they stay private on a shared phone.</p>
+      <a className="s-mainbtn s-black mt-8" href="/today">Try again</a>
     </main>
   );
 }

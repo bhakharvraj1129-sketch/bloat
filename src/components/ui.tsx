@@ -40,7 +40,7 @@ export function Spinner({ size = 17 }: { size?: number }) {
  * The sliding black marker of the reference's segmented control and strength scale: it sits under the chosen button
  * and slides from the old one to the new one in 180ms. Hidden until something is chosen.
  */
-function Slider({ index, count }: { index: number; count: number }) {
+export function Slider({ index, count }: { index: number; count: number }) {
   const ref = useRef<HTMLDivElement>(null);
   const prev = useRef<number>(index);
   useLayoutEffect(() => {
