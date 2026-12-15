@@ -73,8 +73,8 @@ test.describe("Save button on Log bloating (real local backend)", () => {
     expect(count(c, "episodes")).toBe(1);
     expect(sql(`select strength from public.strength_samples where episode_id = '${body.episode.id}'`)).toBe("6");
     await c.page.reload();
-    await expect(nowCard(c)).toContainText("Ongoing");
-    await expect(nowCard(c)).toContainText("6");
+    await expect(nowCard(c).getByRole("button", { name: "Bloating ongoing" })).toBeVisible();
+    await expect(nowCard(c).getByRole("img", { name: "Current strength: 6 out of 10" })).toBeVisible();
   });
 
   test("a double tap sends one write and stores one record", async ({ context }) => {
@@ -135,8 +135,8 @@ test.describe("Save button on Log bloating (real local backend)", () => {
     expect(count(c, "episodes")).toBe(1);
     await sheetHistorySettled(c.page); // the closed sheet steps the history back; a load sent before that is cancelled
     await c.page.reload();
-    await expect(nowCard(c)).toContainText("Ongoing");
-    await expect(nowCard(c)).toContainText("5");
+    await expect(nowCard(c).getByRole("button", { name: "Bloating ongoing" })).toBeVisible();
+    await expect(nowCard(c).getByRole("img", { name: "Current strength: 5 out of 10" })).toBeVisible();
   });
 });
 
@@ -165,7 +165,7 @@ test.describe("Save strength on Bloating ongoing (real local backend)", () => {
     await expect(sheet.getByRole("button", { name: "Change strength" })).toBeVisible();
     expect(count(c, "strength_samples")).toBe(3); // 3, then 8, then 9: never a duplicate 9
     await c.page.reload();
-    await expect(nowCard(c)).toContainText("9");
+    await expect(nowCard(c).getByRole("img", { name: "Current strength: 9 out of 10" })).toBeVisible();
   });
 });
 
@@ -196,6 +196,6 @@ test.describe("Save meal on Add meal (real local backend, Free)", () => {
     const day = (await c.api("GET", `/v1/days/${c.today}`)).body;
     expect(day.meals.map((m: any) => m.dish_text)).toEqual(["Redesign toast"]);
     await c.page.reload();
-    await expect(c.page.getByRole("region", { name: "Today’s entries" }).getByText("Redesign toast")).toBeVisible();
+    await expect(c.page.getByRole("region", { name: "Today so far" }).getByText("Redesign toast")).toBeVisible();
   });
 });

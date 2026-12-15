@@ -3,6 +3,7 @@ import { PatternsNav } from "@/components/patterns-nav";
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { Caption, Card, Label, LinkButton } from "@/components/ui";
+import { TableView } from "@/components/chart-kit";
 import { CompareCard } from "@/components/silver/compare";
 import { halvesState } from "@/lib/balloons";
 import { HALVES_SHORT } from "@/lib/wording";
@@ -75,6 +76,9 @@ export function Journey() {
               ]} />
               {d.since.trend.length > 0 && <STrend label={`Weekly average Bloat Score, 0 to 10: ${d.since.trend.map((w) => `week of ${formatDate(w.week_start, d.date_format, false)} ${w.value === null ? "no scored days" : w.value.toFixed(1)}`).join(", ")}`}
                 points={d.since.trend.map((w) => ({ label: formatDate(w.week_start, d.date_format, false), value: w.value, days: w.days }))} usual={d.your_usual.available ? d.your_usual.usual : null} />}
+              {/* The trend's table twin (chart rule, choice 36; kept in the Silver Journey, choice 54). */}
+              {d.since.trend.length > 0 && <div className="mt-2"><TableView caption="Weekly average Bloat Score" head={["Week of", "Average", "Days"]}
+                rows={d.since.trend.map((w) => [formatDate(w.week_start, d.date_format, false), w.value === null ? "No scored days" : w.value.toFixed(1), w.days])} /></div>}
               {d.since.trend.some((w) => w.value !== null) && <p className="s-sm mt-2">Weekly average Bloat Score: {d.since.trend.map((w) => `week of ${formatDate(w.week_start, d.date_format, false)} ${w.value === null ? "no scored days" : `${w.value.toFixed(1)} (${w.days} ${w.days === 1 ? "day" : "days"})`}`).join("; ")}.{d.since.trend.some((w) => w.value === null) ? " A week with no scored days is a gap in the line instead of a guess (it is never 0)." : ""}{d.your_usual.available ? ` Dashed line: your usual daily score, ${d.your_usual.usual}.` : ""}</p>}
               {d.monthly.coverage.days > 0 && (
                 <div className="mt-6"><CompareCard title="How your finished days ended" sub={range ?? undefined} rows={[
@@ -192,7 +196,9 @@ export function Journey() {
             <section key="monthly" className="flex flex-col gap-2" aria-labelledby="j-month">
               <Label id="j-month">When it starts</Label>
               <Card className="flex flex-col gap-2">
-                {d.monthly.hours.available ? <><SHours hours={d.monthly.hours.hours} clock24={d.date_format === "DD/MM"} /><p className="s-sm">{hourSentence(d.monthly.hours.hours)}</p><Caption>Start times of {d.monthly.hours.episodes} finished bloating records.</Caption></>
+                {d.monthly.hours.available ? <><SHours hours={d.monthly.hours.hours} clock24={d.date_format === "DD/MM"} /><p className="s-sm">{hourSentence(d.monthly.hours.hours)}</p>
+                  <TableView caption="Bloating starts by hour" head={["Hour", "Starts"]}
+                    rows={d.monthly.hours.hours.map((n, h) => [n, h] as const).filter(([n]) => n > 0).map(([n, h]) => [`${String(h).padStart(2, "0")}:00 to ${String((h + 1) % 24).padStart(2, "0")}:00`, n])} /><Caption>Start times of {d.monthly.hours.episodes} finished bloating records.</Caption></>
                   : <Caption>A time-of-day chart appears after 10 finished bloating records. You have {d.monthly.hours.episodes}.</Caption>}
               </Card>
             </section>

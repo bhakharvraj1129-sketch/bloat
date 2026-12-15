@@ -32,13 +32,15 @@ button, select, input, textarea { letter-spacing: inherit; }
 .s-row, .s-between { display: flex; align-items: center; gap: 11px; }
 .s-between { justify-content: space-between; }
 .s-plainlink { text-decoration: underline; text-underline-offset: 3px; font-size: 14px; color: var(--s-plainlink); line-height: 1.4; }
+/* A standalone plain link or button is at least 24px tall (minimum target size); its text looks the same. */
+:is(a, button).s-plainlink { display: inline-flex; align-items: center; min-height: 24px; }
 
 /* ---------- Pages ---------- */
 .s-page { padding: 13px 21px 25px; }
 .s-phead { display: flex; align-items: center; justify-content: space-between; gap: 6px; margin-bottom: 19px; }
 .s-phead h1, .s-phead h3 { font-size: 32px; letter-spacing: -.065em; line-height: 1.18; font-weight: 700; color: var(--ink); }
 .s-phead small, .s-sm { display: block; font-size: 14px; line-height: 1.45; color: var(--ink-muted); letter-spacing: -.018em; }
-.s-phead small { margin-top: 4px; }
+.s-phead small { margin-top: 4px; overflow-wrap: anywhere; }
 .s-page h2.s-h4, .s-page h4, .s-sheet h4, .s-h4 { font-size: 19px; letter-spacing: -.043em; line-height: 1.32; font-weight: 700; }
 .s-today { padding-top: 12px; }
 .s-today .s-phead { margin: 0; }
@@ -53,7 +55,8 @@ button, select, input, textarea { letter-spacing: inherit; }
   .s-today-side { padding-top: 6px; }
 }
 .s-heroscore { text-align: center; position: relative; margin: 8px 0 16px; }
-.s-orb { position: relative; width: 194px; height: 180px; margin: 0 auto; display: grid; place-items: center; isolation: isolate; }
+/* min(…, 100%) and the ratio keep the reference 194 × 180 orb, and let it shrink below 236px wide (200% zoom; choice 54). */
+.s-orb { position: relative; width: min(194px, 100%); height: auto; aspect-ratio: 194 / 180; margin: 0 auto; display: grid; place-items: center; isolation: isolate; }
 .s-orb .s-orbart { position: absolute; width: 100%; height: 100%; inset: 0; z-index: -1; stroke: var(--s-halo); }
 .s-bigvalue { font-size: 68px; line-height: 1.12; letter-spacing: -.082em; font-weight: 500; -webkit-text-stroke: 1.3px; display: grid; text-align: center; align-items: center; overflow: hidden; padding: 0 .12em 0 .05em; color: var(--ink); }
 .s-bigvalue > span { grid-area: 1 / 1; }
@@ -73,6 +76,8 @@ button, select, input, textarea { letter-spacing: inherit; }
 .s-trow .s-row > span { white-space: nowrap; text-overflow: ellipsis; overflow: hidden; }
 .s-trow svg, .s-menuitem svg { width: 18px; height: 18px; flex-shrink: 0; }
 .s-trow small, .s-menuitem small { font-size: 13px; color: var(--s-small); white-space: nowrap; }
+/* Below 300px (200% zoom on a phone) the right-hand note may wrap instead of pushing the row off screen (choice 54). */
+@media (max-width: 300px) { .s-trow small, .s-menuitem small { white-space: normal; text-align: right; } }
 .s-trow:last-child, .s-menuitem:last-child { border-bottom: 0; }
 /* Rows wrapped in list items (Today so far): the divider follows the item, not the row. */
 li > .s-trow:last-child { border-bottom: 1px solid var(--s-row-line); }
@@ -110,6 +115,8 @@ li:last-child > .s-trow:last-child { border-bottom: 0; }
 .s-scalelabel { display: flex; justify-content: space-between; gap: 12px; color: var(--ink-muted); margin-top: 8px; font-size: 13px; }
 .s-field { display: block; width: 100%; border: 1px solid var(--s-field); padding: 14px 12px; border-radius: 12px; resize: none; line-height: 1.35; font-size: 16px; background: var(--surface); color: var(--ink); }
 .s-field:focus { outline: 1px solid var(--ink); outline-offset: 0; }
+/* Keyboard focus: 2px, not the reference's 1px, so the ring stays clearly visible (the app's focus rule; choice 54). */
+.s-field:focus-visible { outline-width: 2px; }
 .s-label { font-size: 14px; font-weight: 600; margin: 21px 0 10px; display: block; letter-spacing: -.02em; }
 .s-label2 { font-size: 13px; letter-spacing: .006em; color: var(--s-label2); font-weight: 400; display: block; }
 

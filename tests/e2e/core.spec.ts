@@ -30,7 +30,7 @@ async function setup(page: Page) {
   await page.getByRole("button", { name: "Continue" }).click();
   await expect(page.getByRole("heading", { name: "How Bloat Buddy works" })).toBeVisible();
   await page.getByRole("button", { name: "Go to Today" }).click();
-  await expect(page.getByRole("heading", { name: "Bloating now" })).toBeVisible({ timeout: 20000 });
+  await expect(page.getByRole("heading", { name: "Today", exact: true, level: 1 })).toBeVisible({ timeout: 20000 });
 }
 
 test("Q92, Q61: sign-up shows the help page first, then setup, then Today. Q129: no third-party requests at all", async ({ page, baseURL }) => {
@@ -43,10 +43,10 @@ test("Q92, Q61: sign-up shows the help page first, then setup, then Today. Q129:
   });
   await signUp(page);
   await setup(page);
-  await expect(page.getByRole("heading", { name: "Bloating now" })).toBeVisible();
-  await expect(page.getByText("No bloating entry yet.")).toBeVisible();
-  await expect(page.getByRole("button", { name: "Log something", exact: true })).toBeEnabled();
-  await expect(page.getByRole("navigation", { name: "Main" }).getByRole("link")).toHaveText(["Today", "History", "Patterns", "You"]);
+  await expect(page.getByRole("heading", { name: "Today", exact: true, level: 1 })).toBeVisible();
+  await expect(page.getByText("Nothing logged today.")).toBeVisible();
+  await expect(page.locator("#episode")).toBeEnabled();
+  await expect(page.getByRole("navigation", { name: "Main" }).getByRole("link")).toHaveText(["Today", "History", "Patterns", "Journey", "You"]);
   expect(outside).toEqual([]);
 });
 
@@ -77,7 +77,7 @@ test("setup and You: the state and the time zone are chosen by name from searcha
   for (let i = 0; i < 6; i++) await page.getByRole("button", { name: "Continue" }).click();
   await expect(page.getByRole("heading", { name: "How Bloat Buddy works" })).toBeVisible();
   await page.getByRole("button", { name: "Go to Today" }).click();
-  await expect(page.getByRole("heading", { name: "Bloating now" })).toBeVisible({ timeout: 20000 });
+  await expect(page.getByRole("heading", { name: "Today", exact: true, level: 1 })).toBeVisible({ timeout: 20000 });
 
   await page.goto("/me/profile");
   const youState = page.getByRole("button", { name: /^State \(optional\)/ });
@@ -114,12 +114,11 @@ test("log bloating with a warning sign, update it, end it, add a meal, and see i
   // The sheet closes like any other save: no follow-up advice screen.
   await expect(sheet).toBeHidden();
   await expect(page.getByRole("dialog", { name: "Saved" })).toHaveCount(0);
-  await expect(page.getByRole("region", { name: "Bloating now" })).toContainText("Ongoing");
-  await expect(page.getByRole("region", { name: "Today’s entries" }).getByText("Bloating, ongoing")).toBeVisible();
-  // no second open episode is possible: the card offers the episode's own actions, never a new log
+  await expect(page.getByRole("region", { name: "Bloating now" })).toContainText("Bloating ongoing");
+  await expect(page.getByRole("region", { name: "Today so far" }).getByText(/^Bloating, ongoing/)).toBeVisible();
+  // no second open episode is possible: Today offers the episode itself (its sheet has the episode's own actions), never a new log
   const live = page.getByRole("region", { name: "Bloating now" });
-  await expect(live.getByRole("button", { name: "Change strength" })).toBeVisible();
-  await expect(live.getByRole("button", { name: "It's gone" })).toBeVisible();
+  await expect(live.getByRole("button", { name: "Bloating ongoing" })).toBeVisible();
   await expect(live.getByRole("button", { name: /log bloating|feel bloated/i })).toHaveCount(0);
 
   await chooseLog(page, "Bloating now");
@@ -127,17 +126,18 @@ test("log bloating with a warning sign, update it, end it, add a meal, and see i
   await ongoing.getByRole("button", { name: "Change strength" }).click();
   await ongoing.getByRole("radio", { name: "8", exact: true }).click();
   await ongoing.getByRole("button", { name: "Save strength" }).click();
-  await expect(ongoing.getByText(/ · strength \d+ → 8 · /)).toBeVisible(); // the new reading joins the line under the title
+  await expect(ongoing.getByRole("listitem").filter({ hasText: "8/10" })).toBeVisible(); // the new reading joins "Strength readings"
   await ongoing.getByRole("button", { name: "It's gone" }).click();
   const end = page.getByRole("dialog", { name: "Bloating ended" });
   await end.getByRole("radio", { name: "I don't know" }).click();
   await end.getByRole("button", { name: "Save" }).click();
   await expect(end.getByText("End time not known")).toBeVisible(); // never a made-up end
   await end.getByRole("button", { name: "Done" }).click();
-  await expect(page.getByRole("button", { name: "Log something", exact: true })).toBeVisible();
   const status = page.getByRole("region", { name: "Bloating now" });
-  await expect(status.getByText("Episode recorded")).toBeVisible();
-  await expect(status.getByText(/Ended at/)).toHaveCount(0); // never invent an end time
+  await expect(status.getByRole("button", { name: "I feel bloated" })).toBeVisible();
+  await expect(status.getByRole("img", { name: "Highest logged so far: 8 out of 10" })).toBeVisible();
+  await expect(page.getByRole("region", { name: "Today so far" }).getByText("Bloating · 8/10")).toBeVisible();
+  await expect(page.getByRole("main").getByText(/Ended at/)).toHaveCount(0); // never invent an end time
 
   await chooseLog(page, "Meal");
   const meal = page.getByRole("dialog", { name: "Add meal" });
@@ -149,7 +149,9 @@ test("log bloating with a warning sign, update it, end it, add a meal, and see i
 
   await page.getByRole("link", { name: "History" }).click();
   await expect(page.getByRole("heading", { name: "History" })).toBeVisible();
-  await expect(page.getByRole("slider", { name: "History chart date" })).toBeVisible();
+  await expect(page.getByRole("group", { name: "Daily Bloat Score" })).toBeVisible();
+  await expect(page.getByRole("status").filter({ hasText: "Not yet confirmed" })).toContainText("8");
+  await page.getByRole("button", { name: /· 8 out of 10 · Not yet confirmed\. Open this day$/ }).click();
   await expect(page.getByRole("region", { name: "Selected day entries" })).toContainText("Strength 8 / 10");
   await page.getByRole("link", { name: "Open full day" }).click();
   await expect(page.getByText("Masala dosa, coffee")).toBeVisible();
@@ -164,14 +166,12 @@ test("log bloating with a warning sign, update it, end it, add a meal, and see i
 test("Q59 core recording works with the keyboard alone, and controls have names and a visible focus ring", async ({ page }) => {
   await signUp(page);
   await setup(page);
-  const main = page.getByRole("button", { name: "Log something", exact: true });
+  const main = page.locator("#episode");
   await page.keyboard.press("Tab"); // keyboard focus shows the ring
   const ring = await page.evaluate(() => { const el = document.activeElement!; const c = getComputedStyle(el); return { style: c.outlineStyle, width: c.outlineWidth }; });
   expect(ring).toEqual({ style: "solid", width: "3px" }); // Silver: 3px ink ring
   await main.focus();
-  await page.keyboard.press("Enter");
-  await page.getByRole("button", { name: "Bloating", exact: true }).focus();
-  await page.keyboard.press("Enter");
+  await page.keyboard.press("Enter"); // "I feel bloated" opens the bloating sheet directly
   const sheet = page.getByRole("dialog", { name: "Log bloating" });
   // The sheet puts focus on its title a frame after it opens; a keyboard user starts from there.
   await expect(sheet.getByRole("heading", { name: "Log bloating" })).toBeFocused();
@@ -180,7 +180,7 @@ test("Q59 core recording works with the keyboard alone, and controls have names 
   await expect(sheet.getByRole("radio", { name: "4", exact: true })).toHaveAttribute("aria-checked", "true");
   await sheet.getByRole("button", { name: "Save" }).focus();
   await page.keyboard.press("Enter");
-  await expect(page.getByRole("region", { name: "Bloating now" })).toContainText("Ongoing");
+  await expect(page.getByRole("region", { name: "Bloating now" })).toContainText("Bloating ongoing");
   // every button and link on Today has an accessible name; the selected state is not colour-only
   for (const el of await page.getByRole("button").all()) expect((await el.textContent())?.trim() || (await el.getAttribute("aria-label"))).toBeTruthy();
   await page.goto("/help");
@@ -226,9 +226,9 @@ test("phone layout: no sideways scrolling, readable text on every filled button 
   }
   // The device setting picks the redesigned light or dark ground unless You overrides it.
   await page.emulateMedia({ colorScheme: "dark" });
-  expect(await page.evaluate(() => getComputedStyle(document.body).backgroundColor)).toBe("rgb(16, 24, 21)");
+  expect(await page.evaluate(() => getComputedStyle(document.body).backgroundColor)).toBe("rgb(14, 15, 17)"); // Silver dark ground #0e0f11
   await page.emulateMedia({ colorScheme: "light" });
-  expect(await page.evaluate(() => getComputedStyle(document.body).backgroundColor)).toBe("rgb(242, 245, 238)");
+  expect(await page.evaluate(() => getComputedStyle(document.body).backgroundColor)).toBe("rgb(251, 251, 252)"); // Silver ground #fbfbfc
 });
 
 test("Q91 another country gets the honest waitlist; Q203 a Free user who opens Your journey lands on Upgrade with no preview; Q39 sign-out; delete account", async ({ page }) => {
@@ -391,7 +391,8 @@ test("Q102 a photo chosen before the AI consent is checked after 'I agree'; the 
   // The meal itself still saves by typing.
   await page.getByLabel("What did you have?").fill("photo test lunch");
   await page.getByRole("dialog").getByRole("button", { name: "Save meal" }).click();
-  await expect(page.getByText("Meal saved.")).toBeVisible({ timeout: 15000 });
+  // On Today the "Saved" line beside "Today so far" replaces the toast (choice 54); the meal joins the list.
+  await expect(page.getByRole("region", { name: "Today so far" }).getByText("photo test lunch")).toBeVisible({ timeout: 15000 });
 });
 
 test("doctor report: the in-app preview shows everything the PDF and shared link contain, and switched-off Medicines and Health appear in none of them", async ({ page }) => {

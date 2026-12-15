@@ -105,7 +105,17 @@ async function crawl(page: Page) {
     const lum = (rgb: number[]) => { const [r, g, b] = rgb.map((v) => { const s = v / 255; return s <= 0.03928 ? s / 12.92 : ((s + 0.055) / 1.055) ** 2.4; }); return 0.2126 * r! + 0.7152 * g! + 0.0722 * b!; };
     const parse = (c: string) => { const m = c.match(/rgba?\(([^)]+)\)/); if (!m) return null; const p = m[1]!.split(/[ ,/]+/).filter(Boolean).map(Number); return { rgb: p.slice(0, 3), a: p[3] ?? 1 }; };
     const bgOf = (el: Element): number[] | null => {
+      // The segmented track's black marker (.s-slider) is a sibling drawn under the chosen option, not a parent: when it
+      // sits under this text, it is the background (Silver, choice 54).
+      const box = el.getBoundingClientRect();
+      const cx = box.left + box.width / 2, cy = box.top + box.height / 2;
       for (let p: Element | null = el; p; p = p.parentElement) {
+        const marker = p.querySelector(":scope > .s-slider");
+        if (marker) {
+          const m = marker.getBoundingClientRect();
+          const mb = parse(getComputedStyle(marker).backgroundColor);
+          if (mb && mb.a >= 0.99 && cx >= m.left && cx <= m.right && cy >= m.top && cy <= m.bottom) return mb.rgb;
+        }
         const c = getComputedStyle(p);
         if (c.backgroundImage !== "none") return null; // gradients and pictures: skipped
         const b = parse(c.backgroundColor);
@@ -258,16 +268,27 @@ test("chart controls by keyboard: range, date selection and table toggles work w
   const context = await browser.newContext({ viewport: { width: 412, height: 900 } });
   const page = await signedIn(context, full);
   await page.goto("/history", { waitUntil: "networkidle" });
-  const range = page.getByRole("group", { name: "Date range" });
-  await range.getByRole("button", { name: "14 days", exact: true }).click();
-  const plot = page.getByRole("slider", { name: "History chart date" });
-  await expect(plot).toHaveAttribute("aria-valuemax", "14");
-  await plot.press("Home");
-  await expect(plot).toHaveAttribute("aria-valuenow", "1");
-  await plot.press("ArrowRight");
-  await expect(plot).toHaveAttribute("aria-valuenow", "2");
-  await plot.press("End");
-  await expect(plot).toHaveAttribute("aria-valuenow", "14");
+  // Silver (choice 54): the range is the reference's segmented track; each day is a focusable bar, moved with the arrows.
+  const range = page.getByRole("radiogroup", { name: "Range" });
+  await range.getByRole("radio", { name: "Month", exact: true }).focus();
+  await page.keyboard.press("Enter");
+  await expect(range.getByRole("radio", { name: "Month", exact: true })).toHaveAttribute("aria-checked", "true");
+  await range.getByRole("radio", { name: "Week", exact: true }).focus();
+  await page.keyboard.press("Space");
+  await expect(range.getByRole("radio", { name: "Week", exact: true })).toHaveAttribute("aria-checked", "true");
+  const plot = page.getByRole("group", { name: "Daily Bloat Score" });
+  const bars = plot.locator("g[role=button]");
+  await expect(bars).toHaveCount(7);
+  await expect(plot.locator("g[tabindex='0']")).toHaveCount(1); // one Tab stop for the whole chart
+  await bars.last().focus();
+  await page.keyboard.press("ArrowLeft");
+  await expect(bars.nth(5)).toBeFocused();
+  await expect(bars.nth(5)).toHaveAttribute("aria-pressed", "true");
+  await page.keyboard.press("ArrowRight");
+  await expect(bars.last()).toBeFocused();
+  await bars.nth(3).focus();
+  await page.keyboard.press("Enter");
+  await expect(bars.nth(3)).toHaveAttribute("aria-pressed", "true");
   const table = page.getByRole("table", { name: "Daily Bloat Scores" });
   const summary = page.getByText("Show as a table", { exact: true });
   await summary.press("Enter");

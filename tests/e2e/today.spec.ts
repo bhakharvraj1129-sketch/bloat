@@ -49,10 +49,15 @@ async function account(context: BrowserContext, pro = false): Promise<Ctx> {
 const userId = (c: Ctx) => sql(`select id from auth.users where email = '${c.email}'`);
 const pastDay = (c: Ctx, k: number) => new Date(Date.parse(`${c.today}T12:00:00Z`) - k * 86_400_000).toISOString().slice(0, 10);
 
-// Since 27 Nov 2026 (the owner's motion spec) every save on Today answers with a toast and a tick
-// (Sonner, announced through its polite live region), wherever the person has scrolled. The newest
-// toast is the one in front. `where` only says which control started the save.
-const notice = (page: Page, _where: "bloating" | "add") => page.locator('[data-sonner-toast][data-front="true"]');
+// Silver (15 Dec 2026, DECISIONS.md choice 54): on Today a save is confirmed beside "Today so far" by the reference's
+// "Saved" line (a status screen readers announce), and the new entry joins the list there; other screens keep the
+// toast with a tick. "Saved" appears only once the server has confirmed the save.
+const soFar = (page: Page) => page.getByRole("region", { name: "Today so far" });
+const notice = (page: Page) => page.locator('[data-sonner-toast][data-front="true"]');
+async function savedOnToday(page: Page, entry: string | RegExp) {
+  await expect(soFar(page).getByRole("status")).toContainText("Saved");
+  await expect(soFar(page).getByRole("list").getByText(entry)).toBeVisible();
+}
 
 /** Press Tab (or Shift+Tab) until the target has focus. */
 async function tabTo(page: Page, target: Locator, max = 80) {
@@ -77,7 +82,7 @@ test.describe("T1: every save started on Today says what was saved", () => {
     await log.getByRole("radio", { name: "5", exact: true }).click();
     await log.getByRole("button", { name: "Save" }).click();
     await expect(log).toBeHidden({ timeout: 20000 });
-    await expect(notice(page, "bloating")).toHaveText("Bloating saved.");
+    await savedOnToday(page, "Bloating, ongoing · 5/10");
 
     // A new reading: "Saved" stays in the sheet after the reading form closes.
     await chooseLog(page, "Bloating now");
@@ -90,13 +95,12 @@ test.describe("T1: every save started on Today says what was saved", () => {
     await page.keyboard.press("Escape");
     await expect(now).toBeHidden();
 
-    // Opening another sheet clears the earlier message, so it never describes the wrong save.
     await chooseLog(page, "Meal");
     const meal = page.getByRole("dialog", { name: "Add meal" });
     await meal.getByLabel("What did you have?").fill("toast with butter");
     await meal.getByRole("button", { name: "Save meal" }).click();
     await expect(meal).toBeHidden({ timeout: 20000 });
-    await expect(notice(page, "add")).toHaveText("Meal saved.");
+    await savedOnToday(page, "toast with butter");
 
     await chooseLog(page, "Activity");
     const act = page.getByRole("dialog", { name: "Add activity" });
@@ -104,11 +108,13 @@ test.describe("T1: every save started on Today says what was saved", () => {
     await act.getByRole("checkbox", { name: "Ate quickly" }).click();
     await act.getByRole("button", { name: "Save", exact: true }).click();
     await expect(act).toBeHidden({ timeout: 20000 });
-    await expect(notice(page, "add")).toHaveText("Activity saved.");
-    // The message is not shown before the server confirms: reload shows the saved records, no message.
+    await savedOnToday(page, "Ate quickly");
+    await expect(notice(page)).toHaveCount(0); // no toast on Today
+    // The message belongs to the save, not the records: reload shows the saved records and no message.
     await sheetHistorySettled(page); // the closed sheet steps the history back; a load sent before that is cancelled
     await page.reload();
     await expect(page.getByText("toast with butter")).toBeVisible();
+    await expect(soFar(page).getByText("Saved")).toHaveCount(0);
   });
 
   test("Pro: a bowel movement and exercise", async ({ context }) => {
@@ -124,7 +130,8 @@ test.describe("T1: every save started on Today says what was saved", () => {
     await bowel.getByRole("radio", { name: "Now", exact: true }).click();
     await bowel.getByRole("button", { name: "Save" }).click();
     await expect(bowel).toBeHidden({ timeout: 20000 });
-    await expect(notice(page, "add")).toHaveText("Bowel movement saved.");
+    await expect(soFar(page).getByRole("status")).toContainText("Saved");
+    await expect(soFar(page).getByRole("listitem")).toHaveCount(1);
 
     await chooseLog(page, "Activity");
     await page.getByRole("dialog", { name: "Add activity" }).getByRole("button", { name: "Log a walk or exercise in detail" }).click();
@@ -134,7 +141,8 @@ test.describe("T1: every save started on Today says what was saved", () => {
     await ex.getByRole("radio", { name: "20 min", exact: true }).click(); // EX-03
     await ex.getByRole("button", { name: "Save" }).click();
     await expect(ex).toBeHidden({ timeout: 20000 });
-    await expect(notice(page, "add")).toHaveText("Exercise saved.");
+    await expect(soFar(page).getByRole("status")).toContainText("Saved");
+    await expect(soFar(page).getByRole("listitem")).toHaveCount(2);
   });
 });
 
@@ -144,25 +152,25 @@ test.describe("T2 and T3: inline saves on Today keep keyboard focus; the score r
   test("No bloating so far today: focus moves to I feel bloated, the save is announced, and the day reads the same to everyone", async ({ context }) => {
     const { page } = await account(context, true);
     await page.goto("/today");
-    await expect(page.getByText("No bloating entry yet.")).toBeVisible();
+    const now = page.getByRole("region", { name: "Bloating now" });
+    await expect(page.getByText("Nothing logged today.")).toBeVisible();
+    await expect(now.getByRole("img", { name: "No bloating entry yet" })).toBeVisible();
     await expect(page.getByRole("img", { name: /out of 10/ })).toHaveCount(0);
     await expect(page.getByText("?", { exact: true })).toHaveCount(0);
-    await tabTo(page, page.getByRole("button", { name: "Log something", exact: true }));
-    await page.keyboard.press("Enter");
+    // Silver: "No bloating so far today" sits on Today itself, under the quick tiles.
     await tabTo(page, page.getByRole("button", { name: "No bloating so far today" }));
     await page.keyboard.press("Enter");
-    await expect(page.getByRole("region", { name: "Bloating now" }).getByText(/^No bloating so far/)).toBeVisible({ timeout: 20000 });
-    await expect(page.getByRole("button", { name: "Log something", exact: true })).toBeFocused();
-    await expect(notice(page, "bloating")).toHaveText("Noted: no bloating so far today.");
-    // A recorded zero is different from the empty state. The ribbon also explains it in words.
-    await expect(page.getByRole("region", { name: "Bloating now" })).toContainText("0 / 10");
-    // Today pass: the ribbon sits in the card itself, no extra tap needed.
-    await expect(page.getByRole("region", { name: "Bloating now" }).getByRole("img", { name: /^Today: No bloating noted up to / })).toBeVisible();
+    // A recorded zero is different from the empty state, and reads the same in words and on screen.
+    await expect(now.getByRole("img", { name: "No bloating so far: 0 out of 10" })).toBeVisible({ timeout: 20000 });
+    await expect(now.getByText("No bloating so far", { exact: true })).toBeVisible();
+    await expect(page.locator("#episode")).toBeFocused();
+    await expect(page.locator("#episode")).toHaveText("I feel bloated");
+    await expect(soFar(page).getByRole("status")).toContainText("Saved");
+    await expect(page.getByRole("button", { name: "No bloating so far today" })).toHaveCount(0);
     await expect(page.getByText("?", { exact: true })).toHaveCount(0);
-    await expect(page.getByText("No bloating entry yet.")).toHaveCount(0);
   });
 
-  test("experiment answer: focus moves to Open experiment", async ({ context }) => {
+  test("experiment answer: focus moves to the experiment's title", async ({ context }) => {
     const c = await account(context, true);
     // Local fixture: the account started 10 days ago and the last 4 days have confirmed reviews.
     sql(`update public.profiles set created_at = now() - interval '10 days' where user_id = '${userId(c)}'`);
@@ -173,11 +181,12 @@ test.describe("T2 and T3: inline saves on Today keep keyboard focus; the score r
     }
     expect((await c.api("POST", "/v1/experiments", { key: "eat_more_slowly" })).status).toBeLessThan(300);
     await c.page.goto("/today");
-    await c.page.getByText("Day details", { exact: true }).click();
     await tabTo(c.page, c.page.getByRole("button", { name: "Partly", exact: true }));
     await c.page.keyboard.press("Enter");
-    await expect(c.page.getByText("Today's answer is saved.")).toBeVisible({ timeout: 20000 });
-    await expect(c.page.getByRole("link", { name: "Open experiment" })).toBeFocused();
+    await expect(c.page.getByText("Today’s answer is saved", { exact: true })).toBeVisible({ timeout: 20000 });
+    // The chips go once answered and nothing replaces them, so the card's own title takes focus (never the page).
+    await expect(c.page.locator("#xp-title")).toBeFocused({ timeout: 5000 });
+    await expect(c.page.getByRole("link", { name: "View experiment" })).toBeVisible();
   });
 
   test("Not useful: focus never falls back to the page", async ({ context }) => {
@@ -189,7 +198,6 @@ test.describe("T2 and T3: inline saves on Today keep keyboard focus; the score r
       expect((await c.api("PUT", `/v1/days/${d}/activities`, { taps: [{ activity_id: "ACT-03" }] }, new Date(`${d}T20:00:00-05:00`).toISOString())).status).toBeLessThan(300);
     }
     await c.page.goto("/today");
-    await c.page.getByText("Day details", { exact: true }).click();
     await expect(c.page.getByText("Next best log")).toBeVisible();
     await tabTo(c.page, c.page.getByRole("button", { name: "Not useful" }));
     await c.page.keyboard.press("Enter");
@@ -240,23 +248,19 @@ test.describe("T4: a typed time that is empty cannot be sent, and the field says
   });
 });
 
-test.describe("Today ribbon access and pending-sheet safety", () => {
-  test("the ribbon is available to Free and Pro despite the legacy preference", async ({ context }) => {
+// Silver (choice 54): the day ribbon was replaced by the reference's orb, a single number with its words.
+test.describe("Today score access and pending-sheet safety", () => {
+  test("the score is shown to Free and Pro despite the legacy chart preference", async ({ context }) => {
     const free = await account(context);
     expect((await free.api("POST", `/v1/days/${free.today}/no-bloating-so-far`)).status).toBeLessThan(300);
     await free.page.goto("/today");
-    await expect(free.page.getByRole("region", { name: "Bloating now" }).getByText(/^No bloating so far/)).toBeVisible();
-    await expect(free.page.getByRole("region", { name: "Bloating now" }).getByRole("img", { name: /^Today:/ })).toBeVisible();
+    await expect(free.page.getByRole("region", { name: "Bloating now" }).getByRole("img", { name: "No bloating so far: 0 out of 10" })).toBeVisible();
 
     const pro = await account(context, true);
     expect((await pro.api("POST", `/v1/days/${pro.today}/no-bloating-so-far`)).status).toBeLessThan(300);
-    await pro.page.goto("/today");
-    await expect(pro.page.getByRole("img", { name: /^Today: No bloating noted up to / })).toBeVisible();
     expect((await pro.api("PATCH", "/v1/me/profile", { hide_charts: true })).status).toBeLessThan(300);
-    await pro.page.reload();
-    await expect(pro.page.getByRole("img", { name: /^Today: No bloating noted up to / })).toBeVisible();
-    await pro.page.getByRole("button", { name: "Show as a table" }).click();
-    await expect(pro.page.getByRole("table", { name: "Today: logged times and strength" })).toContainText("No bloating so far");
+    await pro.page.goto("/today");
+    await expect(pro.page.getByRole("region", { name: "Bloating now" }).getByRole("img", { name: "No bloating so far: 0 out of 10" })).toBeVisible();
   });
 
   test("Add meal cannot close while its save is pending, and a failed save keeps the entry", async ({ context }) => {
@@ -287,33 +291,30 @@ test.describe("Today ribbon access and pending-sheet safety", () => {
   });
 });
 
-// Redesign (27 Nov 2026, owner's design canvas): the log button in the bottom bar, the week strip,
-// the theme switch and the Patterns card shown before anything can be compared.
-test.describe("Redesign: log button, week strip, theme and Patterns progress", () => {
-  test("the log button opens the log chooser from another screen: Bloating, then Bloating now once one is open", async ({ context }) => {
+// Redesign (27 Nov 2026, owner's design canvas): the log chooser, the theme switch and the Patterns card shown before
+// anything can be compared. Silver (choice 54): the dock has no log button on phones; a day page's "Add entry" opens
+// the same chooser in place, and the week strip is gone.
+test.describe("Redesign: log chooser, theme and Patterns progress", () => {
+  test("Add entry opens the log chooser in place: Bloating, then Bloating now once one is open", async ({ context }) => {
     const c = await account(context);
     const { page } = c;
-    await page.goto("/history");
-    // Design v3: the log button opens "What do you want to log?"; Bloating is the first choice.
-    await page.getByRole("navigation", { name: "Main" }).getByRole("button", { name: "Log something" }).click();
+    await page.goto(`/day/${c.today}`);
+    await page.getByRole("link", { name: "Add entry", exact: true }).click();
     await page.getByRole("dialog", { name: "What do you want to log?" }).getByRole("button", { name: "Bloating", exact: true }).click();
     const log = page.getByRole("dialog", { name: "Log bloating" });
     await expect(log).toBeVisible();
-    await expect(page).toHaveURL(/\/history$/); // the shared drawer opens in place
+    await expect(page).toHaveURL(new RegExp(`/day/${c.today}$`)); // the shared drawer opens in place
     await log.getByRole("radio", { name: "4", exact: true }).click();
     await log.getByRole("button", { name: "Save" }).click();
     await expect(log).toBeHidden({ timeout: 20000 });
-    await expect(notice(page, "bloating")).toHaveText("Bloating saved.");
+    await expect(notice(page)).toHaveText("Bloating saved."); // away from Today, the toast with a tick
 
     await sheetHistorySettled(page); // the closed sheet steps the history back; a load sent before that is cancelled
     await page.goto("/today");
-    // The week strip names today for screen readers; today never shows a score.
-    const week = page.getByRole("navigation", { name: "This week" });
-    await expect(week.getByRole("link", { name: /, today$/ })).toHaveCount(1);
-    await expect(week.getByRole("link", { name: /Bloat Score/ })).toHaveCount(0);
+    await expect(page.locator("#episode")).toHaveText("Bloating ongoing");
 
-    await page.goto("/me/profile");
-    await page.getByRole("navigation", { name: "Main" }).getByRole("button", { name: "Log something" }).click();
+    await page.goto(`/day/${c.today}`);
+    await page.getByRole("link", { name: "Add entry", exact: true }).click();
     await page.getByRole("dialog", { name: "What do you want to log?" }).getByRole("button", { name: "Bloating now" }).click();
     await expect(page.getByRole("dialog", { name: "Bloating ongoing" })).toBeVisible();
     await expect(page.getByRole("dialog", { name: "Log bloating" })).toHaveCount(0);
@@ -335,7 +336,7 @@ test.describe("Redesign: log button, week strip, theme and Patterns progress", (
     await expect(end.getByRole("button", { name: "Done" })).toBeVisible({ timeout: 20000 });
     await end.getByRole("button", { name: "Done" }).click();
     await expect(page.getByRole("button", { name: /Bloating ongoing/ })).toHaveCount(0);
-    await expect(page.getByRole("region", { name: "Today’s entries" }).getByLabel("Strongest 3")).toBeVisible();
+    await expect(soFar(page).getByRole("link", { name: /^Bloating · 3\/10, .*Open in the day’s entries$/ })).toBeVisible();
   });
 
   test("Appearance in You switches to dark or light at once, is kept after a reload, and Same as device clears it", async ({ context }) => {
@@ -378,7 +379,7 @@ test("D33: an account set up before the rename confirms the two renamed sentence
   await expect(card).toBeVisible();
   await expect(card.getByText("I consent to Bloat Buddy storing my health information to show me my own records.")).toBeVisible();
   await expect(card.getByText("I understand Bloat Buddy is a wellness tracker, not medical advice, and not for emergencies.")).toBeVisible();
-  await expect(page.getByRole("button", { name: "Log something", exact: true })).toBeEnabled(); // logging is not blocked
+  await expect(page.locator("#episode")).toBeEnabled(); // logging is not blocked
   const confirm = card.getByRole("button", { name: "Confirm" });
   await expect(confirm).toBeDisabled();
   await card.getByRole("checkbox").first().check();
@@ -391,56 +392,25 @@ test("D33: an account set up before the rename confirms the two renamed sentence
   await expect(page.getByRole("region", { name: "Bloat is now Bloat Buddy" })).toHaveCount(0);
 });
 
+// Silver (choice 54): the week strip is gone. A past day opened on Today (History and links use "?date=") shows that
+// day's diary under its long date, with a round button back to Today; any other date shows Today itself.
 for (const reducedMotion of ["reduce", "no-preference"] as const) {
-  test(`Today date navigation keeps the latest selection and supports keyboard and scroll (${reducedMotion})`, async ({ context }) => {
-    const { page } = await account(context);
+  test(`a past day opened on Today shows its diary and leads back to Today (${reducedMotion})`, async ({ context }) => {
+    const c = await account(context);
+    const { page } = c;
     await page.emulateMedia({ reducedMotion });
-    await page.route("**/v1/me/state", async (route) => {
-      const response = await route.fetch();
-      const state = await response.json();
-      await route.fulfill({ response, json: { ...state, today: { ...state.today, date: "2026-12-01" }, today_overview: { started: "2026-11-01", days: [], seven_day_average: null } } });
-    });
-    let release!: () => void;
-    const older = new Promise<void>((resolve) => { release = resolve; });
-    await page.route("**/v1/days/*", async (route) => {
-      const date = new URL(route.request().url()).pathname.split("/").pop();
-      if (date === "2026-11-30") await older;
-      await route.fulfill({ json: { date, today: "2026-12-01", date_format: "MM/DD", units: "us", zone: "America/New_York", plan: "free", status: "UNKNOWN", score: null, highest_logged: null,
-        episodes: [], meals: [], activities: [], bowel: [], exercise: [] } });
-    });
-    try {
-      await page.goto("/today");
-      const strip = page.getByRole("navigation", { name: "This week" });
-      const list = strip.getByRole("list");
-      await expect.poll(() => list.evaluate((node) => node.scrollLeft)).toBeGreaterThan(0);
-      const initial = await list.evaluate((node) => ({ left: node.scrollLeft, width: node.scrollWidth, view: node.clientWidth }));
-      expect(initial.width).toBeGreaterThan(initial.view);
-      await list.hover();
-      await page.mouse.wheel(-95, 0);
-      await expect.poll(() => list.evaluate((node) => node.scrollLeft)).toBeLessThan(initial.left);
-      const selected = strip.locator('[aria-current="date"]');
-      await selected.focus();
-      await page.keyboard.press("ArrowLeft");
-      await expect(strip.getByRole("link", { name: /Nov 30/ })).toBeFocused();
-      await page.keyboard.press("Enter");
-      await expect(strip.locator("time")).toHaveText(/Nov 30/);
-      await strip.getByRole("button", { name: "Previous day" }).click();
-      await expect(strip.locator("time")).toHaveText(/Nov 29/);
-      await expect(page.getByText("Nothing logged on this day")).toBeVisible();
-      release();
-      await expect(selected).toHaveAttribute("data-date", "2026-11-29");
-      await expect(selected).toBeInViewport();
-      await strip.getByRole("button", { name: "Next day" }).click();
-      await expect(strip.locator("time")).toHaveText(/Nov 30/);
-      await strip.getByRole("link", { name: "Back to Today" }).click();
-      await expect(page).toHaveURL(/\/today$/);
-      await expect(page.getByRole("heading", { name: "Today", exact: true })).toBeVisible();
-  await expect(page.getByText("Hi, Alex", { exact: true })).toHaveCount(0);
-      await strip.getByRole("link", { name: /Nov 30/ }).tap();
-      await expect(strip.locator("time")).toHaveText(/Nov 30/);
-      await expect(selected).toHaveAttribute("data-date", "2026-11-30");
-    } finally {
-      release();
+    await page.goto(`/today?date=${pastDay(c, 2)}`);
+    await expect(page.getByRole("heading", { level: 1 })).not.toHaveText("Today");
+    await expect(page.getByText("Diary", { exact: true })).toBeVisible();
+    await expect(page.getByText("Nothing logged on this day")).toBeVisible();
+    await expect(page.locator("#episode")).toHaveCount(0);
+    await page.getByRole("link", { name: "Back to Today" }).click();
+    await expect(page).toHaveURL(/\/today$/);
+    await expect(page.getByRole("heading", { name: "Today", exact: true, level: 1 })).toBeVisible();
+    for (const date of [c.today, "not-a-date", "2999-01-01"]) {
+      await page.goto(`/today?date=${date}`);
+      await expect(page.getByRole("heading", { name: "Today", exact: true, level: 1 })).toBeVisible();
+      await expect(page.locator("#episode")).toBeVisible();
     }
   });
 }

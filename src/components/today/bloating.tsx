@@ -1,7 +1,7 @@
 "use client";
 import Link from "next/link";
 import { EpisodeActions } from "@/components/episode-actions";
-import { useLayoutEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { Orb } from "@/components/silver/art";
 import { haloScale } from "@/lib/silver/art";
 import { motion as choreo } from "@/lib/silver/motion";
@@ -148,11 +148,18 @@ export function OngoingSheet({ open, onOpenChange, state, onSaved, onEnd, direct
   const [strength, setStrength] = useState<number | null>(null);
   const save = useSave();
   const change = useRef<HTMLButtonElement>(null);
+  // "Change strength" only exists again after the scale closes, so focus moves to it after that render.
+  const refocus = useRef(false);
+  useEffect(() => {
+    if (updating || !refocus.current) return;
+    refocus.current = false;
+    change.current?.focus({ preventScroll: true });
+  }, [updating]);
   const finishReading = () => {
     if (direct) { onSaved(); onOpenChange(false); return; }
+    refocus.current = true;
     setUpdating(false);
     setStrength(null);
-    change.current?.focus({ preventScroll: true });
     onSaved();
   };
   if (!ep) return null;

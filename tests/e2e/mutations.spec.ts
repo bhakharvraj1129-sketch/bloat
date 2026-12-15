@@ -146,7 +146,8 @@ async function unfollowedHabitOn6Days(c: Ctx) {
   expect(nbl?.id).toBe("follow:ACT-03");
   c.seed.nbl = nbl.id;
 }
-const todayExperiment = (c: Ctx) => c.page.locator("div", { has: c.page.getByText(/^Experiment · /) }).filter({ has: c.page.getByRole("link", { name: "Open experiment" }) }).last();
+// The experiment card on Today: a section named by the experiment's title (Silver, choice 54).
+const todayExperiment = (c: Ctx) => c.page.locator("section[aria-labelledby=xp-title]");
 /** A small synthetic photo (plain colour), made on the spot. */
 async function photo(red = 200): Promise<Buffer> {
   const sharp = (await import("sharp")).default;
@@ -159,11 +160,11 @@ const DELETE_REFUSED = "That didn't work. Nothing was deleted. Try again.";
 const ACTIONS: Action[] = [
   {
     name: "Log bloating", role: "free",
-    open: async (c) => { await c.page.goto("/today"); await chooseLog(c.page, /^(Bloating|I feel bloated again)$/); await dialog(c, "Log bloating").getByRole("radio", { name: "5", exact: true }).click(); },
+    open: async (c) => { await c.page.goto("/today"); await chooseLog(c.page, /^(Bloating|I feel bloated)$/); await dialog(c, "Log bloating").getByRole("radio", { name: "5", exact: true }).click(); },
     submit: (c) => dialog(c, "Log bloating").getByRole("button", { name: /^(Save|Retry)$/ }),
     write: { method: "POST", path: /\/v1\/episodes$/ },
     changed: async (c) => (await st(c)).open_episode?.current_strength === 5,
-    after: async (c) => { await expect(c.page.getByRole("region", { name: "Bloating now" })).toContainText("5 / 10"); },
+    after: async (c) => { await expect(c.page.getByRole("region", { name: "Bloating now" }).getByRole("img", { name: "Current strength: 5 out of 10" })).toBeVisible(); },
   },
   {
     name: "Update the strength of ongoing bloating", role: "free",
@@ -172,7 +173,7 @@ const ACTIONS: Action[] = [
     submit: (c) => dialog(c, "Bloating ongoing").getByRole("button", { name: /^(Save strength|Retry)$/ }),
     write: { method: "POST", path: /\/v1\/episodes\/[^/]+\/samples$/ },
     changed: async (c) => (await st(c)).open_episode?.current_strength === 7,
-    after: async (c) => { await expect(c.page.getByRole("region", { name: "Bloating now" })).toContainText("7 / 10"); },
+    after: async (c) => { await expect(c.page.getByRole("region", { name: "Bloating now" }).getByRole("img", { name: "Current strength: 7 out of 10" })).toBeVisible(); },
   },
   {
     name: "End bloating", role: "free",
@@ -181,15 +182,15 @@ const ACTIONS: Action[] = [
     submit: (c) => dialog(c, "Bloating ended").getByRole("button", { name: /^(Save|Retry)$/ }),
     write: { method: "POST", path: /\/v1\/episodes\/[^/]+\/end$/ },
     changed: async (c) => (await st(c)).open_episode === null,
-    after: async (c) => { await expect(c.page.getByRole("button", { name: /Bloating ongoing/ })).toHaveCount(0); await expect(c.page.getByRole("region", { name: "Today’s entries" }).getByLabel("Strongest 4")).toBeVisible(); },
+    after: async (c) => { await expect(c.page.getByRole("button", { name: /Bloating ongoing/ })).toHaveCount(0); await expect(c.page.getByRole("region", { name: "Today so far" }).getByText("Bloating · 4/10")).toBeVisible(); },
   },
   {
     name: "No bloating so far today", role: "free",
-    open: async (c) => { await c.page.goto("/today"); await c.page.getByRole("button", { name: "Log something", exact: true }).click(); },
+    open: async (c) => { await c.page.goto("/today"); await expect(c.page.getByRole("button", { name: "No bloating so far today" })).toBeVisible(); },
     submit: (c) => c.page.getByRole("button", { name: "No bloating so far today" }),
     write: { method: "POST", path: /\/no-bloating-so-far$/ },
     changed: async (c) => (await st(c)).today.provisional_zero === true,
-    after: async (c) => { await expect(c.page.getByRole("region", { name: "Bloating now" })).toContainText("No bloating so far"); },
+    after: async (c) => { await expect(c.page.getByRole("region", { name: "Bloating now" }).getByRole("img", { name: "No bloating so far: 0 out of 10" })).toBeVisible(); },
   },
   {
     name: "Add a meal", role: "free",
@@ -205,7 +206,7 @@ const ACTIONS: Action[] = [
     submit: (c) => dialog(c, "Add activity").getByRole("button", { name: /^(Save|Retry)$/ }),
     write: { method: "PUT", path: /\/v1\/days\/[^/]+\/activities$/ },
     changed: async (c) => (await day(c)).activities.some((a: any) => a.activity_id === "ACT-01"),
-    after: async (c) => { await expect(c.page.getByRole("region", { name: "Today’s entries" }).or(c.page.locator("section", { hasText: "Today’s entries" })).getByText("Ate quickly")).toBeVisible(); },
+    after: async (c) => { await expect(c.page.getByRole("region", { name: "Today so far" }).getByText("Ate quickly")).toBeVisible(); },
   },
   {
     name: "Log exercise (Pro)", role: "pro",
@@ -424,7 +425,8 @@ const ACTIONS: Action[] = [
     name: "Answer today's experiment question (Pro)", role: "pro",
     setup: (c) => startExperiment(c, "eat_more_slowly"),
     open: async (c) => { await c.page.goto(`/experiments/${c.seed.xp}`); },
-    submit: (c) => c.page.getByRole("button", { name: "Yes", exact: true }),
+    // Silver (choice 54): the answers are the reference's chips, a radio group.
+    submit: (c) => c.page.getByRole("radiogroup", { name: "Did you do it today?" }).getByRole("radio", { name: "Yes", exact: true }),
     write: { method: "POST", path: /\/v1\/experiments\/[^/]+\/days$/ },
     changed: async (c) => { const r = await xpResult(c); return r.answered_today && r.days.some((d: any) => d.date === r.today && d.answer === "yes"); },
     after: async (c) => { await expect(c.page.getByText("Today's answer is saved: Yes.", { exact: false })).toBeVisible(); },
@@ -677,12 +679,12 @@ const ACTIONS: Action[] = [
     submit: (c) => c.page.getByRole("button", { name: /^(Go to Today|Retry)$/ }),
     write: { method: "POST", path: /\/v1\/onboarding\/commit$/ },
     changed: async (c) => (await st(c)).onboarded === true,
-    after: async (c) => { await expect(c.page.getByRole("heading", { name: "Bloating now" })).toBeVisible(); },
+    after: async (c) => { await expect(c.page.getByRole("heading", { name: "Today", exact: true, level: 1 })).toBeVisible(); },
   },  // Section 5 of the verification report (23 Nov): the actions that were checked only through the API.
   {
     name: "Log bloating with a warning sign, how it feels and other symptoms (Pro)", role: "pro",
     open: async (c) => {
-      await c.page.goto("/today"); await chooseLog(c.page, /^(Bloating|I feel bloated again)$/);
+      await c.page.goto("/today"); await chooseLog(c.page, /^(Bloating|I feel bloated)$/);
       const d = dialog(c, "Log bloating");
       await d.getByRole("radio", { name: "6", exact: true }).click();
       await d.getByRole("checkbox", { name: "Vomiting", exact: true }).click();
@@ -692,7 +694,7 @@ const ACTIONS: Action[] = [
     submit: (c) => dialog(c, "Log bloating").getByRole("button", { name: /^(Save|Retry)$/ }),
     write: { method: "POST", path: /\/v1\/episodes$/ },
     changed: async (c) => (await day(c)).episodes.some((e: any) => e.warning_signs.includes("vomiting") && e.feel?.includes("visible_swelling") && e.symptoms.includes("nausea") && e.samples.some((s: any) => s.strength === 6)),
-    after: async (c) => { await expect(c.page.getByRole("region", { name: "Bloating now" })).toContainText("6 / 10"); },
+    after: async (c) => { await expect(c.page.getByRole("region", { name: "Bloating now" }).getByRole("img", { name: "Current strength: 6 out of 10" })).toBeVisible(); },
   },
   {
     name: "Mark ingredients one by one after the check (Pro)", role: "pro",
@@ -893,26 +895,22 @@ const ACTIONS: Action[] = [
   {
     name: "Answer the experiment on Today (Pro)", role: "pro",
     setup: (c) => startExperiment(c, "eat_more_slowly"),
-    open: async (c) => { await c.page.goto("/today"); await c.page.getByText("Day details", { exact: true }).click(); await expect(todayExperiment(c)).toBeVisible(); },
+    open: async (c) => { await c.page.goto("/today"); await expect(todayExperiment(c)).toBeVisible(); },
     submit: (c) => todayExperiment(c).getByRole("button", { name: "Partly", exact: true }),
     write: { method: "POST", path: /\/v1\/experiments\/[^/]+\/days$/ },
     changed: async (c) => { const r = await xpResult(c); return r.answered_today && r.days.some((d: any) => d.date === r.today && d.answer === "partly"); },
     after: async (c) => {
-      await c.page.getByText("Day details", { exact: true }).click();
-      await expect(c.page.getByText("Today's answer is saved.")).toBeVisible();
+      await expect(todayExperiment(c).getByText("Today’s answer is saved")).toBeVisible();
     },
   },
   {
     name: "Dismiss the next best log on Today: Not useful (Pro)", role: "pro",
     setup: (c) => unfollowedHabitOn6Days(c),
-    open: async (c) => { await c.page.goto("/today"); await c.page.getByText("Day details", { exact: true }).click(); await expect(c.page.getByText("Next best log")).toBeVisible(); },
+    open: async (c) => { await c.page.goto("/today"); await expect(c.page.getByText("Next best log")).toBeVisible(); },
     submit: (c) => c.page.getByRole("button", { name: "Not useful" }),
     write: { method: "POST", path: /\/v1\/insights\/suggestions\/dismiss$/ },
     changed: async (c) => (await st(c)).pro?.next_best_log?.id !== c.seed.nbl,
-    after: async (c) => {
-      await c.page.getByText("Day details", { exact: true }).click();
-      await expect(c.page.getByText("Next best log")).toHaveCount(0);
-    },
+    after: async (c) => { await expect(c.page.getByText("Next best log")).toHaveCount(0); },
   },
 ];
 
@@ -1080,7 +1078,7 @@ test("after an account is deleted on one device, the other device's earlier sign
   await pageB.goto("/");
   expect((await pageB.request.post("/v1/auth/test-login", { data: { email: c.seed.email, password: "synthetic-password-1" } })).ok()).toBe(true);
   await c.page.goto("/today");
-  await expect(c.page.getByRole("heading", { name: "Bloating now" })).toBeVisible();
+  await expect(c.page.getByRole("heading", { name: "Today", exact: true, level: 1 })).toBeVisible();
   expect((await pageB.request.post("/v1/account/delete", { data: { confirm: "DELETE" }, headers: { "idempotency-key": crypto.randomUUID() } })).status()).toBe(200);
   // Device A still holds its earlier session cookie: the app no longer accepts it.
   expect((await c.page.request.get("/v1/me/state")).status()).toBe(401);

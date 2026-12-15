@@ -264,7 +264,8 @@ test("Pro can correct bowel and exercise details without changing their saved ti
   expect(Date.parse(result.exercise[0].started_at)).toBe(Date.parse(exercise.body.exercise.started_at));
 
   await page.goto("/today");
-  const entries = page.getByRole("region", { name: "Today’s entries" });
+  const entries = page.getByRole("region", { name: "Today so far" }); // the Silver Today (choice 54)
   await expect(entries.getByText("Bowel movement", { exact: true })).toBeVisible();
-  await expect(entries.getByText("Exercise · 35 min", { exact: true })).toBeVisible();
+  // The Silver row names the exercise type with its minutes, as the reference does ("Run · 20 min").
+  await expect(entries.getByText("Walking · 35 min", { exact: true })).toBeVisible();
 });

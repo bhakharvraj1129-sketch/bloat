@@ -40,7 +40,10 @@ button[aria-expanded=true] i svg { transform:rotate(180deg) }
 .h-speeds { width:225px;display:grid }
 .h-speeds button { justify-content:space-between }
 .h-stage { position:relative;overflow:hidden;isolation:isolate;background:linear-gradient(125deg,var(--s-stage-a) 10%,var(--s-stage-b) 53%,var(--s-stage-c) 100%);border-bottom:1px solid var(--h-line) }
-.h-waves { position:absolute;inset:0;z-index:-1;pointer-events:none }
+/* The waves are wider than the stage on narrow screens; their own clip box keeps that overflow out of the stage's
+   text box (the 200% zoom check), with the same clip edges as the stage. */
+.h-wavesclip { position:absolute;inset:0;overflow:hidden;z-index:-1;pointer-events:none }
+.h-waves { position:absolute;inset:0;pointer-events:none }
 .h-waves svg { width:100%;height:100%;display:block }
 .h-stagein { width:min(81.5%,1288px);min-height:clamp(702px,calc(100svh - var(--h-nav)),990px);margin:auto;display:grid;grid-template-columns:55% 45%;align-items:center;padding:34px 0 40px }
 .h-intro { position:relative;z-index:1;max-width:100%;padding-left:1.1%;padding-bottom:1.5vh }

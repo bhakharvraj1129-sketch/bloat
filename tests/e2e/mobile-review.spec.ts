@@ -2,6 +2,7 @@ import { expect, test, type BrowserContext, type Page } from "@playwright/test";
 import { execFileSync } from "node:child_process";
 import { anon, srvRpc } from "../api/helpers";
 import { sheetHistorySettled } from "./sheet-history";
+import { chooseLog } from "./log-chooser";
 
 const password = "synthetic-password-1";
 
@@ -27,46 +28,45 @@ test("Today shows missing, recorded and ended bloating without an animated contr
   const { page } = await account(context);
   await page.emulateMedia({ reducedMotion: "reduce" });
   await page.goto("/today");
+  // The Silver Today (choice 54): the score orb and the episode button make the "Bloating now" region.
   const card = page.getByRole("region", { name: "Bloating now" });
-  await expect(card).toContainText("No bloating entry yet");
-  // Today pass (8 Dec 2026): on an empty day the logging actions lead the card.
-  for (const name of ["Log bloating", "Add meal", "Add activity", "No bloating so far"]) await expect(card.getByRole("button", { name, exact: true })).toBeVisible();
-  await expect(card.getByRole("button", { name: "Change strength" })).toHaveCount(0);
-  const log = page.getByRole("button", { name: "Log something", exact: true });
-  await expect(log).toHaveCount(1);
-  await log.click();
-  await page.getByRole("button", { name: "Bloating", exact: true }).click();
+  await expect(card.getByRole("img", { name: "No bloating entry yet" })).toBeVisible();
+  await expect(page.getByRole("region", { name: "Today so far" })).toContainText("Nothing logged today.");
+  // On an empty day the logging actions lead the screen.
+  await expect(card.getByRole("button", { name: "I feel bloated", exact: true })).toBeVisible();
+  for (const name of ["Meal", "Activity"]) await expect(page.locator(".s-quick").getByRole("button", { name, exact: true })).toBeVisible();
+  await expect(page.getByRole("button", { name: "No bloating so far today", exact: true })).toBeVisible();
+  await expect(card.getByRole("button", { name: "Bloating ongoing" })).toHaveCount(0);
+  const episode = page.locator("#episode");
+  await episode.click();
   const entry = page.getByRole("dialog", { name: "Log bloating" });
   await entry.getByRole("radio", { name: "5", exact: true }).click();
   await entry.getByRole("button", { name: "Save", exact: true }).click();
-  await expect(card).toContainText("Ongoing");
-  await expect(card).toContainText("5 / 10");
+  await expect(card.getByRole("button", { name: "Bloating ongoing" })).toBeVisible();
+  await expect(card.getByRole("img", { name: "Current strength: 5 out of 10" })).toBeVisible();
   const state = await (await request(page, "GET", "/v1/me/state")).json();
   const initial = state.open_episode.samples[0];
-  // The card shows when it started; a first reading taken at the start is not repeated as "Last reading".
-  await expect(card.getByText(/^Started/).locator("time")).toHaveAttribute("datetime", state.open_episode.started_at);
   expect(Date.parse(initial.observed_at)).toBeGreaterThanOrEqual(Date.parse(state.open_episode.started_at));
-  await log.click();
-  await page.getByRole("button", { name: "Bloating now" }).click();
+  // The ongoing sheet says when it started and lists the readings.
+  await episode.click();
   const ongoing = page.getByRole("dialog", { name: "Bloating ongoing" });
+  await expect(ongoing.getByText(/^Started (at|about)/)).toBeVisible();
   await ongoing.getByRole("button", { name: "Change strength" }).click();
   await ongoing.getByRole("radio", { name: "3", exact: true }).click();
   await ongoing.getByRole("button", { name: "Save strength" }).click();
   await expect(ongoing.getByRole("button", { name: "Change strength" })).toBeFocused();
   await page.keyboard.press("Escape");
-  await expect(card).toContainText("3 / 10");
-  await log.click();
-  await page.getByRole("button", { name: "Bloating now" }).click();
+  await expect(card.getByRole("img", { name: "Current strength: 3 out of 10" })).toBeVisible();
+  await episode.click();
   await ongoing.getByRole("button", { name: "It's gone" }).click();
   const end = page.getByRole("dialog", { name: /bloating ended/i });
   await end.getByRole("button", { name: "Save", exact: true }).click();
   await end.getByRole("button", { name: "Done" }).click();
-  await expect(card).toContainText("Ended at");
-  await expect(card.getByRole("button", { name: /change strength|it's gone/i })).toHaveCount(0);
-  await expect(card.getByRole("button", { name: "I feel bloated again" })).toBeVisible();
-  // The day's summary now sits in the card: the highest strength and when the Bloat Score is set.
-  await expect(card).toContainText("Highest today 5");
-  await expect(card).toContainText("Bloat Score: set tomorrow");
+  await expect(card.getByRole("button", { name: /change strength|it's gone|bloating ongoing/i })).toHaveCount(0);
+  await expect(card.getByRole("button", { name: "I feel bloated" })).toBeVisible();
+  // The day's highest strength so far leads; the Bloat Score is only set by the morning review.
+  await expect(card.getByRole("img", { name: "Highest logged so far: 5 out of 10" })).toBeVisible();
+  await expect(page.getByRole("region", { name: "Today so far" }).getByText("Bloating · 5/10")).toBeVisible();
 });
 
 test("Profile confirms writes, preserves a failed draft, and isolates two accounts", async ({ browser }) => {
@@ -99,8 +99,9 @@ test("Profile confirms writes, preserves a failed draft, and isolates two accoun
     await expect(page).toHaveURL(/\/$/);
     expect((await request(page, "GET", "/v1/me/profile")).status()).toBe(401);
     expect((await request(page, "POST", "/v1/auth/test-login", { email: first.email, password })).ok()).toBe(true);
-    await page.goto("/today");
-    await expect(page.getByText("Hi, Alex", { exact: true })).toBeVisible();
+    // The Silver Today has no greeting (choice 54); the name shows on You's "Edit profile" row.
+    await page.goto("/me");
+    await expect(page.getByRole("link", { name: /Edit profile/ })).toContainText("Alex");
     await page.goto("/me/profile");
     await expect(field).toHaveValue("Alex");
     const otherState = await (await request(second.page, "GET", "/v1/me/state")).json();
@@ -113,9 +114,8 @@ test("Profile confirms writes, preserves a failed draft, and isolates two accoun
     await page.getByRole("button", { name: "Clear name" }).click();
     await page.getByRole("button", { name: "Save", exact: true }).click();
     await expect.poll(async () => (await (await request(page, "GET", "/v1/me/state")).json()).profile.preferred_name).toBeNull();
-    await page.goto("/today");
-    await expect(page.getByRole("heading", { name: "Today", exact: true })).toBeVisible();
-    await expect(page.locator(".diary-greeting")).toHaveCount(0);
+    await page.goto("/me");
+    await expect(page.getByRole("link", { name: /Edit profile/ })).not.toContainText("Sam");
   } finally { await a.close(); await b.close(); }
 });
 
@@ -220,8 +220,7 @@ test("Camera and picker inputs preview files and a failed photo check keeps manu
   const sharp = (await import("sharp")).default;
   const photo = await sharp({ create: { width: 96, height: 64, channels: 3, background: "#b1a479" } }).jpeg().toBuffer();
   await page.goto("/today");
-  await page.getByRole("button", { name: "Log something", exact: true }).click();
-  await page.getByRole("button", { name: "Meal", exact: true }).click();
+  await chooseLog(page, "Meal");
   const meal = page.getByRole("dialog", { name: "Add meal" });
   await meal.getByRole("radio", { name: "Photo", exact: true }).click();
   for (const control of ["Choose photo", "Retake photo", "Take a photo"]) {
@@ -287,8 +286,7 @@ test("Manual named meals save a recipe for reuse and keep different servings edi
   const { page } = await account(context, true);
   await page.goto("/today");
   const open = async () => {
-    await page.getByRole("button", { name: "Log something", exact: true }).click();
-    await page.getByRole("button", { name: "Meal", exact: true }).click();
+    await chooseLog(page, "Meal");
     return page.getByRole("dialog", { name: "Add meal" });
   };
   let sheet = await open();
@@ -335,8 +333,7 @@ test("Mock photo review saves explicit corrections and reopens the fictional mea
     await route.fulfill({ json: result });
   });
   await page.goto("/today");
-  await page.getByRole("button", { name: "Log something", exact: true }).click();
-  await page.getByRole("button", { name: "Meal", exact: true }).click();
+  await chooseLog(page, "Meal");
   await page.getByRole("radio", { name: "Photo", exact: true }).click();
   await page.locator("[data-meal-photo-picker]").setInputFiles("docs/eval/v5-fixtures/illustrated-dal.jpg");
   await page.getByRole("button", { name: "Check photo", exact: true }).click();
@@ -363,39 +360,32 @@ test("Mock photo review saves explicit corrections and reopens the fictional mea
   await expect(page.getByText("This photo wasn’t kept.")).toBeVisible();
 });
 
-test("Desktop diary dates work with a mouse and keyboard without hiding Log", async ({ context }) => {
-  const { page } = await account(context);
+test("Desktop: a past day opened from History keeps Log for that day, by mouse and keyboard", async ({ context }) => {
+  const { page, email } = await account(context);
+  execFileSync("docker", ["exec", "supabase_db_bloat", "psql", "-U", "postgres", "-tAc",
+    `update public.profiles set created_at = now() - interval '10 days' where user_id = (select id from auth.users where email = '${email}')`,
+  ]);
   await page.setViewportSize({ width: 1440, height: 960 });
   await page.emulateMedia({ reducedMotion: "reduce" });
-  await page.goto("/today");
-  const rail = page.getByRole("navigation", { name: "This week" });
-  const current = rail.locator('[aria-current="date"]');
-  await expect(current).toBeVisible();
-  const selected = await current.getAttribute("data-date");
-  const list = rail.getByRole("list");
-  await expect.poll(() => list.evaluate((element) => element.scrollLeft)).toBeGreaterThan(0);
-  const initial = await list.evaluate((element) => element.scrollLeft);
-  const bounds = await list.boundingBox();
-  if (!bounds) throw new Error("Date strip was missing");
-  const x = bounds.x + bounds.width / 2;
-  const y = bounds.y + bounds.height / 2;
-  await page.mouse.move(x, y);
-  await page.mouse.down();
-  await page.mouse.move(x + 150, y, { steps: 8 });
-  await page.mouse.up();
-  await expect.poll(() => list.evaluate((element) => element.scrollLeft)).toBeLessThan(initial);
-  await expect(current).toHaveAttribute("data-date", selected!);
-  await current.focus();
+  // The Silver redesign replaced Today's week strip (choice 54): past days open from History's chart and rows.
+  await page.goto("/history");
+  const chart = page.getByRole("group", { name: "Daily Bloat Score" });
+  const days = chart.getByRole("button");
+  await expect(days).toHaveCount(7);
+  await days.last().focus();
   await page.keyboard.press("ArrowLeft");
-  await page.keyboard.press("Enter");
-  await expect(current).not.toHaveAttribute("data-date", selected!);
-  const date = await current.getAttribute("data-date");
-  await page.getByRole("button", { name: "Log something", exact: true }).click();
+  await expect(days.nth(5)).toHaveAttribute("aria-pressed", "true");
+  const date = await days.nth(5).getAttribute("data-date");
+  await page.getByRole("button", { name: /\. Open this day$/ }).nth(1).click();
+  await expect(page).toHaveURL(new RegExp(`date=${date}$`));
+  const log = page.getByRole("link", { name: "Add entry", exact: true }); // the chosen day's way to log (choice 54)
+  await expect(log).toBeVisible();
+  await log.click();
   const chooser = page.getByRole("dialog", { name: "What do you want to log?" });
   await expect(chooser.getByText(/Log date/)).toBeVisible();
-  await expect(page).toHaveURL(new RegExp(`date=${date}$`));
   await page.keyboard.press("Escape");
-  await expect(page.getByRole("button", { name: "Log something", exact: true })).toBeFocused();
+  await expect(chooser).toBeHidden();
+  await expect(log).toBeFocused();
 });
 
 test("the diary preserves the selected day through a historical meal save, detail view, edit and refresh", async ({ context }) => {
@@ -407,13 +397,13 @@ test("the diary preserves the selected day through a historical meal save, detai
   const prior = new Date(`${state.today.date}T12:00:00Z`);
   prior.setUTCDate(prior.getUTCDate() - 1);
   const date = prior.toISOString().slice(0, 10);
+  // A past day opens from its History row (choice 54) and keeps its date in the address.
   await page.goto("/history");
+  await page.getByRole("button", { name: /\. Open this day$/ }).nth(1).click();
+  await expect(page).toHaveURL(new RegExp(`date=${date}$`));
   await expect(page.getByText("Nothing logged on this day")).toBeVisible();
 
   // A past diary entry is entered with an explicit wall-clock time.
-  const plot = page.getByRole("slider", { name: "History chart date" });
-  await plot.press("ArrowLeft");
-  await expect(page).toHaveURL(new RegExp(`date=${date}$`));
   await page.getByRole("link", { name: "Add entry" }).click();
   await page.getByRole("button", { name: "Meal", exact: true }).click();
   const meal = page.getByRole("dialog", { name: "Add meal" });
@@ -463,11 +453,12 @@ for (const pro of [false, true]) {
   test(`Periods follow the self-reported profile on ${pro ? "Pro" : "Free"}`, async ({ context }) => {
     const { page } = await account(context, pro, "woman");
     await page.goto("/insights");
-    const views = page.getByRole("group", { name: "Pattern views" });
-    await views.getByRole("button", { name: "Periods", exact: true }).click();
+    const views = page.getByRole("radiogroup", { name: "Pattern views" });
+    await views.getByRole("radio", { name: "Periods", exact: true }).click();
     await expect(page.getByText("Not enough records yet", { exact: true })).toBeVisible();
-    await page.getByRole("button", { name: "Log something", exact: true }).click();
-    await page.getByRole("link", { name: "Period", exact: true }).click();
+    // Today's log tiles include Period for this profile (the Silver Today, choice 54).
+    await page.goto("/today");
+    await page.locator(".s-quick").getByRole("link", { name: "Period", exact: true }).click();
     await expect(page).toHaveURL(/\/periods$/);
 
     const today = (await (await request(page, "GET", "/v1/me/state")).json()).today.date;
@@ -482,9 +473,9 @@ for (const pro of [false, true]) {
     await expect(choice).toHaveValue("man");
     await page.goto("/periods");
     await expect(page).toHaveURL(/\/insights$/);
-    await expect(views.getByRole("button", { name: "Periods", exact: true })).toHaveCount(0);
-    await page.getByRole("button", { name: "Log something", exact: true }).click();
-    await expect(page.getByRole("dialog").getByRole("button", { name: "Meal", exact: true })).toBeVisible();
+    await expect(views.getByRole("radio", { name: "Periods", exact: true })).toHaveCount(0);
+    await page.goto("/today");
+    await expect(page.locator(".s-quick").getByRole("button", { name: "Meal", exact: true })).toBeVisible();
     await expect(page.getByRole("link", { name: "Period", exact: true })).toHaveCount(0);
     await page.goto("/health");
     await expect(page.getByRole("link", { name: "Period records" })).toHaveCount(0);
@@ -500,9 +491,9 @@ test("A missing choice stays hidden even with legacy cycle context", async ({ co
   expect((await request(page, "PATCH", "/v1/me/profile", { answers: { "ON-10": ["cycle_context"] } })).ok()).toBe(true);
   await page.goto("/periods");
   await expect(page).toHaveURL(/\/insights$/);
-  await expect(page.getByRole("button", { name: "Periods", exact: true })).toHaveCount(0);
-  await page.getByRole("button", { name: "Log something", exact: true }).click();
-  await expect(page.getByRole("dialog").getByRole("button", { name: "Meal", exact: true })).toBeVisible();
+  await expect(page.getByRole("radio", { name: "Periods", exact: true })).toHaveCount(0);
+  await page.goto("/today");
+  await expect(page.locator(".s-quick").getByRole("button", { name: "Meal", exact: true })).toBeVisible();
   await expect(page.getByRole("link", { name: "Period", exact: true })).toHaveCount(0);
   await page.goto("/me/profile");
   await expect(page.getByLabel("Gender (optional)")).toHaveValue("");

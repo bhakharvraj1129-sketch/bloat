@@ -50,13 +50,29 @@ async function tabTo(page: Page, target: Locator, max = 80): Promise<number> {
   }
   throw new Error(`Not reachable with Tab or Shift+Tab: ${target}`);
 }
-async function keyboardLog(page: Page, name: string) {
-  await tabTo(page, page.getByRole("button", { name: "Log something", exact: true }));
+/**
+ * Opens a log sheet with the keyboard: the computer sidebar's "Log something" chooser where it shows, otherwise
+ * Today's own controls (the Silver Today, choice 54: "I feel bloated" / "Bloating ongoing" and the log tiles).
+ * Returns the control that opened it, where focus goes back.
+ */
+async function keyboardLog(page: Page, name: string): Promise<Locator> {
+  const chooser = page.getByRole("button", { name: "Log something", exact: true });
+  if (await chooser.isVisible()) {
+    await tabTo(page, chooser);
+    await expectRing(page);
+    await page.keyboard.press("Enter");
+    await tabTo(page, page.getByRole("dialog", { name: "What do you want to log?" }).getByRole("button", { name, exact: true }));
+    await page.keyboard.press("Enter");
+    return chooser;
+  }
+  const own = /Bloating|bloated/.test(name) ? page.locator("#episode") : page.locator(".s-quick").getByRole("button", { name, exact: true });
+  await tabTo(page, own);
   await expectRing(page);
   await page.keyboard.press("Enter");
-  await tabTo(page, page.getByRole("dialog", { name: "What do you want to log?" }).getByRole("button", { name, exact: true }));
-  await page.keyboard.press("Enter");
+  return own;
 }
+/** The main navigation that is on screen (the sidebar on computers, the dock on phones). */
+const mainNav = (page: Page) => page.getByRole("navigation", { name: "Main" });
 /** The focused control shows a visible focus indicator. */
 async function expectRing(page: Page) {
   const ring = await page.evaluate(() => {
@@ -92,10 +108,10 @@ for (const [label, size] of Object.entries(SIZES)) {
       await tabTo(page, page.getByRole("button", { name: passwordMode ? "Sign in" : "Sign in with test password", exact: true }));
       await expectRing(page);
       await page.keyboard.press("Enter");
-      await expect(page.getByRole("heading", { name: "Bloating now" })).toBeVisible({ timeout: 30000 });
+      await expect(page.getByRole("heading", { name: "Today", exact: true, level: 1 })).toBeVisible({ timeout: 30000 });
 
       // 2. Log bloating: open the sheet, choose 5, save.
-      await keyboardLog(page, "Bloating");
+      const opener = await keyboardLog(page, "Bloating");
       const log = page.getByRole("dialog", { name: "Log bloating" });
       await expect(log).toBeVisible();
       expect(await focusInside(page, log), "focus moves into the sheet").toBe(true);
@@ -107,11 +123,10 @@ for (const [label, size] of Object.entries(SIZES)) {
       await page.keyboard.press("Enter");
       await expect(log).toBeHidden({ timeout: 20000 });
       await expect.poll(async () => (await api("GET", "/v1/me/state")).body.open_episode?.current_strength).toBe(5);
-      await expect(page.getByRole("button", { name: "Log something", exact: true }), "focus moves to the button that replaced I feel bloated").toBeFocused();
+      await expect(opener, "focus returns to the control that opened the sheet").toBeFocused();
 
       // 3. Escape closes a sheet and returns focus to the button that opened it.
-      const addMeal = page.getByRole("button", { name: "Log something", exact: true });
-      await keyboardLog(page, "Meal");
+      const addMeal = await keyboardLog(page, "Meal");
       const sheet = page.getByRole("dialog", { name: "Add meal" });
       await expect(sheet).toBeVisible();
       await page.keyboard.press("Escape");
@@ -130,10 +145,14 @@ for (const [label, size] of Object.entries(SIZES)) {
       await expect.poll(async () => (await api("GET", `/v1/days/${today}`)).body.meals.map((m: any) => m.dish_text)).toEqual(["Keyboard toast"]);
 
       // 5. History, then the day: edit the meal's text, then delete it.
-      await tabTo(page, page.getByRole("link", { name: "History", exact: true }));
+      await tabTo(page, mainNav(page).getByRole("link", { name: "History", exact: true }));
       await expectRing(page);
       await page.keyboard.press("Enter");
       await expect(page).toHaveURL(/\/history$/);
+      // Today's row opens the day in place (the Silver History, choice 54), then "Open full day".
+      await tabTo(page, page.getByRole("button", { name: /\. Open this day$/ }).first());
+      await page.keyboard.press("Enter");
+      await expect(page).toHaveURL(new RegExp(`date=${today}$`));
       await tabTo(page, page.locator(`a[href="/day/${today}"]`));
       await page.keyboard.press("Enter");
       await expect(page).toHaveURL(new RegExp(`/day/${today}$`));
@@ -162,7 +181,7 @@ for (const [label, size] of Object.entries(SIZES)) {
       await expect(page.getByRole("heading", { level: 1 }), "the day had no other meal, so focus goes to the screen title").toBeFocused();
 
       // 6. You: change units, export JSON.
-      await tabTo(page, page.getByRole("link", { name: "You", exact: true }));
+      await tabTo(page, mainNav(page).getByRole("link", { name: "You", exact: true }));
       await page.keyboard.press("Enter");
       await expect(page).toHaveURL(/\/me$/);
       await tabTo(page, page.getByRole("link", { name: "Preferences", exact: true }));
@@ -172,7 +191,7 @@ for (const [label, size] of Object.entries(SIZES)) {
       await expectRing(page);
       await page.keyboard.press("Space");
       await expect.poll(async () => (await api("GET", "/v1/me/state")).body.profile.units).toBe("metric");
-      await tabTo(page, page.getByRole("link", { name: "You", exact: true }));
+      await tabTo(page, mainNav(page).getByRole("link", { name: "You", exact: true }));
       await page.keyboard.press("Enter");
       await tabTo(page, page.getByRole("link", { name: "Privacy & data", exact: true }));
       await page.keyboard.press("Enter");
@@ -183,7 +202,7 @@ for (const [label, size] of Object.entries(SIZES)) {
       expect((await download).suggestedFilename()).toMatch(/\.json$/);
 
       // 7. Sign out.
-      await tabTo(page, page.getByRole("link", { name: "You", exact: true }));
+      await tabTo(page, mainNav(page).getByRole("link", { name: "You", exact: true }));
       await page.keyboard.press("Enter");
       await tabTo(page, page.getByRole("link", { name: "Edit profile", exact: true }));
       await page.keyboard.press("Enter");
@@ -318,7 +337,7 @@ test.describe("focus after a save removes the button that opened the sheet (K1)"
   test("1. saving Log bloating: focus moves to its replacement, Bloating ongoing, and the next Tab continues from there", async ({ context }) => {
     const { page } = await account(context);
     await page.goto("/today");
-    await expect(page.getByRole("heading", { name: "Bloating now" })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Today", exact: true, level: 1 })).toBeVisible();
     await keyboardLog(page, "Bloating");
     const log = page.getByRole("dialog", { name: "Log bloating" });
     await tabTo(page, log.getByRole("radio", { name: "5", exact: true }));
@@ -408,7 +427,7 @@ test.describe("focus after a save removes the button that opened the sheet (K1)"
     await tabTo(page, log.getByRole("button", { name: "Save" }));
     await page.keyboard.press("Enter");
     await expect(log).toBeHidden({ timeout: 20000 });
-    const elsewhere = page.getByRole("link", { name: "History", exact: true });
+    const elsewhere = mainNav(page).getByRole("link", { name: "History", exact: true });
     await elsewhere.focus();
     await page.waitForTimeout(5500);
     await expect(elsewhere).toBeFocused();

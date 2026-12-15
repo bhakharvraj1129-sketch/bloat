@@ -1,5 +1,6 @@
-// Today pass (8 Dec 2026): the one Today card. It answers, in order, what is happening now, what has changed today
-// (the day ribbon at its centre) and what to do next. These checks drive the card's own actions through the browser
+// Today pass (8 Dec 2026), on the Silver Today since 15 Dec 2026 (DECISIONS.md choice 54): the orb says what is
+// happening now, the episode button and the quick tiles say what to do next, and "Today so far" lists what has changed
+// today (the day ribbon was replaced by the reference's Today). These checks drive the card's own actions through the browser
 // against the real local app and the local Supabase in Docker: the API's reply is read, the record is read back
 // through the API and the database, and the screen is checked again after a refresh. Failures and lost replies
 // are SIMULATED in the browser with Playwright routes (labelled "simulated" in the test names); they never touch
@@ -41,145 +42,158 @@ const uid = (c: Ctx) => sql(`select id from auth.users where email = '${c.email}
 const samples = (c: Ctx) => sql(`select string_agg(s.strength::text, ',' order by s.observed_at) from public.strength_samples s join public.episodes e on e.id = s.episode_id where e.user_id = '${uid(c)}'`);
 const isWrite = (method: string, path: RegExp) => (r: Request) => r.method() === method && path.test(new URL(r.url()).pathname);
 const card = (c: Ctx) => c.page.getByRole("region", { name: "Bloating now" });
-const ribbon = (c: Ctx) => card(c).getByRole("img", { name: /^Today:/ });
-const toast = (page: Page) => page.locator('[data-sonner-toast][data-front="true"]');
+const soFar = (c: Ctx) => c.page.getByRole("region", { name: "Today so far" });
+const episodeButton = (c: Ctx) => c.page.locator("#episode");
+// Read by class while a sheet is open: the open sheet hides the page from the accessibility tree.
+const orb = (c: Ctx) => c.page.locator(".s-heroscore .s-orb");
+const toasts = (page: Page) => page.locator("[data-sonner-toast]");
+const ongoingSheet = (c: Ctx) => c.page.getByRole("dialog", { name: "Bloating ongoing" });
 
 async function ongoing(c: Ctx, strength = 5) {
   expect((await c.api("POST", "/v1/episodes", { strength, started: { mode: "now" } })).status).toBe(201);
   await c.page.goto("/today");
-  await expect(card(c)).toContainText(`${strength} / 10`);
+  await expect(card(c).getByRole("img", { name: `Current strength: ${strength} out of 10` })).toBeVisible();
 }
 
-test.describe("Today card during an episode (real local backend)", () => {
-  test("Change strength opens straight on the scale, saves one reading, and the number and ribbon update and survive a refresh", async ({ context }) => {
+/** Opens the ongoing sheet from Today's episode button, then its strength scale. */
+async function changeStrength(c: Ctx) {
+  await episodeButton(c).click();
+  const sheet = ongoingSheet(c);
+  await sheet.getByRole("button", { name: "Change strength" }).click();
+  return sheet;
+}
+
+test.describe("Today during an episode (real local backend)", () => {
+  test("Change strength saves one reading, and the number updates and survives a refresh", async ({ context }) => {
     const c = await account(context);
     await ongoing(c, 5);
-    await expect(ribbon(c)).toHaveAccessibleName(/still going: strength 5 at [^,]+\.$/);
-    const open = card(c).getByRole("button", { name: "Change strength" });
-    await open.click();
-    const sheet = c.page.getByRole("dialog", { name: "Bloating ongoing" });
-    // Straight to the scale: no extra "Change strength" step inside the sheet.
-    await expect(sheet.getByRole("radio", { name: "8", exact: true })).toBeVisible();
+    await expect(episodeButton(c)).toHaveText("Bloating ongoing");
+    const sheet = await changeStrength(c);
     await sheet.getByRole("radio", { name: "8", exact: true }).click();
     const reply = c.page.waitForResponse((r) => isWrite("POST", /\/v1\/episodes\/[^/]+\/samples$/)(r.request()));
     await sheet.getByRole("button", { name: "Save strength" }).click();
     expect((await reply).status()).toBe(201);
+    // The sheet stays open and says "Saved"; the reading joins its list, and the orb behind it shows what the server stored.
+    await expect(sheet.getByText("Saved", { exact: true })).toBeVisible();
+    await expect(sheet.getByRole("listitem").filter({ hasText: "8/10" })).toBeVisible();
+    await expect(orb(c)).toHaveAttribute("aria-label", "Current strength: 8 out of 10");
+    await expect(toasts(c.page)).toHaveCount(0); // Today confirms inline, never with a toast
+    await c.page.keyboard.press("Escape");
     await expect(sheet).toBeHidden();
-    await expect(toast(c.page)).toHaveText("Strength saved.");
-    // The card confirms what the server stored: the new number, the ribbon's words and the day's highest.
-    await expect(card(c)).toContainText("8 / 10");
-    await expect(ribbon(c)).toHaveAccessibleName(/still going: strength 5 at [^,]+, then 8 at [^,]+\.$/);
-    await expect(card(c)).toContainText("Strength 5 → 8");
-    await expect(card(c)).toContainText("Highest today 8");
-    await expect(open).toBeFocused(); // focus comes back to the control that opened the sheet
+    await expect(episodeButton(c)).toBeFocused(); // focus comes back to the control that opened the sheet
+    await expect(card(c).getByRole("img", { name: "Current strength: 8 out of 10" })).toBeVisible();
     // Read back: the app's API, then the database.
     expect((await c.api("GET", "/v1/me/state")).body.open_episode.current_strength).toBe(8);
     expect(samples(c)).toBe("5,8");
+    await sheetHistorySettled(c.page); // the closed sheet steps the history back; a load sent before that is cancelled
     await c.page.reload();
-    await expect(card(c)).toContainText("8 / 10");
-    await expect(card(c)).toContainText("Strength 5 → 8");
+    await expect(card(c).getByRole("img", { name: "Current strength: 8 out of 10" })).toBeVisible();
   });
 
-  test("It's gone ends the episode in the database and the card says when", async ({ context }) => {
+  test("It's gone ends the episode in the database, and Today shows the day's highest and the ended entry", async ({ context }) => {
     const c = await account(context);
     await ongoing(c, 6);
-    await card(c).getByRole("button", { name: "It's gone" }).click();
+    await episodeButton(c).click();
+    await ongoingSheet(c).getByRole("button", { name: "It's gone" }).click();
     const end = c.page.getByRole("dialog", { name: /bloating ended/i });
     const reply = c.page.waitForResponse((r) => isWrite("POST", /\/v1\/episodes\/[^/]+\/end$/)(r.request()));
     await end.getByRole("button", { name: "Save", exact: true }).click();
     expect((await reply).status()).toBeLessThan(300);
     await end.getByRole("button", { name: "Done" }).click();
-    await expect(card(c)).toContainText("Ended at");
-    await expect(card(c).getByRole("button", { name: /change strength|it's gone/i })).toHaveCount(0);
-    await expect(card(c).getByRole("button", { name: "I feel bloated again" })).toBeVisible();
+    await expect(episodeButton(c)).toHaveText("I feel bloated");
+    await expect(card(c).getByRole("img", { name: "Highest logged so far: 6 out of 10" })).toBeVisible();
+    const row = soFar(c).getByRole("link", { name: /^Bloating · 6\/10, .+\. Open in the day’s entries$/ });
+    await expect(row).toBeVisible();
     expect(sql(`select count(*) from public.episodes where user_id = '${uid(c)}' and ended_at is not null`)).toBe("1");
     expect((await c.api("GET", "/v1/me/state")).body.open_episode).toBeNull();
+    await sheetHistorySettled(c.page);
     await c.page.reload();
-    await expect(card(c)).toContainText("Ended at");
-    await expect(card(c)).toContainText("Highest today 6");
+    await expect(card(c).getByRole("img", { name: "Highest logged so far: 6 out of 10" })).toBeVisible();
+    await expect(row).toBeVisible();
   });
 
   test("simulated server failure on Change strength: the chosen strength stays, nothing is stored, and Retry then saves once", async ({ context }) => {
     const c = await account(context);
     await ongoing(c, 4);
-    await card(c).getByRole("button", { name: "Change strength" }).click();
-    const sheet = c.page.getByRole("dialog", { name: "Bloating ongoing" });
+    const sheet = await changeStrength(c);
     await sheet.getByRole("radio", { name: "6", exact: true }).click();
     await c.page.route("**/v1/episodes/*/samples", (r) => r.fulfill({ status: 500, contentType: "application/json", body: JSON.stringify({ error: { code: "ERROR", message: "Simulated failure: nothing was saved." } }) }));
     await sheet.getByRole("button", { name: "Save strength" }).click();
     await expect(sheet.getByText("Couldn’t save. Try again.")).toBeVisible();
     await expect(sheet.getByRole("radio", { name: "6", exact: true })).toBeChecked();
     expect(samples(c)).toBe("4");
-    // The card never shows an unsaved number (read by class: the open sheet hides the page from the accessibility tree).
-    await expect(c.page.locator(".today-card")).toContainText("4 / 10");
+    // Today never shows an unsaved number, and nothing says "Saved".
+    await expect(orb(c)).toHaveAttribute("aria-label", "Current strength: 4 out of 10");
+    await expect(sheet.getByText("Saved", { exact: true })).toHaveCount(0);
     await c.page.unroute("**/v1/episodes/*/samples");
     await sheet.getByRole("button", { name: "Retry" }).click();
-    await expect(sheet).toBeHidden();
-    await expect(card(c)).toContainText("6 / 10");
+    await expect(sheet.getByText("Saved", { exact: true })).toBeVisible();
+    await expect(orb(c)).toHaveAttribute("aria-label", "Current strength: 6 out of 10");
     expect(samples(c)).toBe("4,6");
   });
 
   test("simulated lost reply on Change strength: Check save status finds the reading without storing a second one", async ({ context }) => {
     const c = await account(context);
     await ongoing(c, 3);
-    await card(c).getByRole("button", { name: "Change strength" }).click();
-    const sheet = c.page.getByRole("dialog", { name: "Bloating ongoing" });
+    const sheet = await changeStrength(c);
     await sheet.getByRole("radio", { name: "7", exact: true }).click();
     await c.page.route("**/v1/episodes/*/samples", async (r) => { await r.fetch(); await r.abort(); });
     await sheet.getByRole("button", { name: "Save strength" }).click();
     await expect(sheet.getByRole("button", { name: "Check save status" })).toBeVisible();
     await c.page.unroute("**/v1/episodes/*/samples");
     await sheet.getByRole("button", { name: "Check save status" }).click();
-    await expect(sheet).toBeHidden();
-    await expect(card(c)).toContainText("7 / 10");
+    await expect(sheet.getByText("Saved", { exact: true })).toBeVisible();
+    await expect(orb(c)).toHaveAttribute("aria-label", "Current strength: 7 out of 10");
     expect(samples(c)).toBe("3,7"); // never a duplicate 7
+    await c.page.keyboard.press("Escape");
+    await expect(sheet).toBeHidden();
     await sheetHistorySettled(c.page); // the closed sheet steps the history back; a load sent before that is cancelled
     await c.page.reload();
-    await expect(card(c)).toContainText("7 / 10");
+    await expect(card(c).getByRole("img", { name: "Current strength: 7 out of 10" })).toBeVisible();
   });
 });
 
-test.describe("Today card on an empty day (real local backend)", () => {
-  test("the logging actions lead, and No bloating so far records a known zero once", async ({ context }) => {
+test.describe("Today on an empty day (real local backend)", () => {
+  test("the logging actions lead, and No bloating so far today records a known zero once", async ({ context }) => {
     const c = await account(context);
     await c.page.goto("/today");
-    await expect(card(c)).toContainText("No bloating entry yet.");
-    const names = ["Log bloating", "Add meal", "Add activity", "No bloating so far"];
-    for (const name of names) await expect(card(c).getByRole("button", { name, exact: true })).toBeVisible();
-    // Full redesign (9 Dec 2026): a genuinely empty day has nothing to draw, so the card shows the actions only:
-    // no blank chart and no zero-count legend.
-    await expect(card(c).getByText("Today so far", { exact: true })).toHaveCount(0);
-    await expect(ribbon(c)).toHaveCount(0);
-    await expect(card(c).getByText(/^0 meals|^0 activit/)).toHaveCount(0);
-    // Log bloating opens the right sheet; closing it brings focus back.
-    await card(c).getByRole("button", { name: "Log bloating", exact: true }).click();
+    await expect(card(c).getByRole("img", { name: "No bloating entry yet" })).toBeVisible();
+    await expect(soFar(c).getByText("Nothing logged today.")).toBeVisible();
+    await expect(episodeButton(c)).toHaveText("I feel bloated");
+    for (const name of ["Meal", "Activity"]) await expect(c.page.locator(".s-quick").getByRole("button", { name, exact: true })).toBeVisible();
+    await expect(c.page.getByRole("button", { name: "No bloating so far today" })).toBeVisible();
+    // A genuinely empty day has nothing to count: no zero-count legend.
+    await expect(c.page.getByText(/^0 meals|^0 activit/)).toHaveCount(0);
+    // I feel bloated opens the right sheet; closing it brings focus back.
+    await episodeButton(c).click();
     await expect(c.page.getByRole("dialog", { name: "Log bloating" })).toBeVisible();
     await c.page.keyboard.press("Escape");
-    await expect(card(c).getByRole("button", { name: "Log bloating", exact: true })).toBeFocused();
+    await expect(episodeButton(c)).toBeFocused();
 
     const reply = c.page.waitForResponse((r) => isWrite("POST", /\/no-bloating-so-far$/)(r.request()));
-    await card(c).getByRole("button", { name: "No bloating so far", exact: true }).click();
+    await c.page.getByRole("button", { name: "No bloating so far today" }).click();
     expect((await reply).status()).toBeLessThan(300);
-    await expect(toast(c.page)).toHaveText("Noted: no bloating so far today.");
-    await expect(card(c)).toContainText("0 / 10");
-    await expect(ribbon(c)).toHaveAccessibleName(/^Today: No bloating noted up to /);
+    await expect(soFar(c).getByRole("status")).toContainText("Saved");
+    await expect(card(c).getByRole("img", { name: "No bloating so far: 0 out of 10" })).toBeVisible();
     expect(sql(`select count(*) from public.day_marks where user_id = '${uid(c)}' and date = '${c.today}'`)).toBe("1");
     await c.page.reload();
-    await expect(card(c)).toContainText("0 / 10");
-    await expect(card(c).getByRole("button", { name: "I feel bloated" })).toBeVisible();
+    await expect(card(c).getByRole("img", { name: "No bloating so far: 0 out of 10" })).toBeVisible();
+    await expect(episodeButton(c)).toHaveText("I feel bloated");
+    await expect(c.page.getByRole("button", { name: "No bloating so far today" })).toHaveCount(0);
   });
 
-  test("simulated failure on No bloating so far: the card explains it, nothing is marked, and a second tap saves", async ({ context }) => {
+  test("simulated failure on No bloating so far today: Today explains it, nothing is marked, and a second tap saves", async ({ context }) => {
     const c = await account(context);
     await c.page.goto("/today");
     await c.page.route("**/no-bloating-so-far", (r) => r.fulfill({ status: 500, contentType: "application/json", body: JSON.stringify({ error: { code: "ERROR", message: "Simulated failure." } }) }));
-    await card(c).getByRole("button", { name: "No bloating so far", exact: true }).click();
-    await expect(card(c).getByText("Couldn’t save. Try again.")).toBeVisible();
-    await expect(card(c)).toContainText("No bloating entry yet.");
+    await c.page.getByRole("button", { name: "No bloating so far today" }).click();
+    await expect(c.page.getByText("Couldn’t save. Try again.")).toBeVisible();
+    await expect(card(c).getByRole("img", { name: "No bloating entry yet" })).toBeVisible();
+    await expect(soFar(c).getByText("Saved")).toHaveCount(0);
     expect(sql(`select count(*) from public.day_marks where user_id = '${uid(c)}'`)).toBe("0");
     await c.page.unroute("**/no-bloating-so-far");
-    await card(c).getByRole("button", { name: "No bloating so far", exact: true }).click();
-    await expect(card(c)).toContainText("0 / 10");
+    await c.page.getByRole("button", { name: "No bloating so far today" }).click();
+    await expect(card(c).getByRole("img", { name: "No bloating so far: 0 out of 10" })).toBeVisible();
     expect(sql(`select count(*) from public.day_marks where user_id = '${uid(c)}'`)).toBe("1");
   });
 });
@@ -206,35 +220,19 @@ async function everyControlReachable(page: Page) {
   expect(blocked).toEqual([]);
 }
 
-test.describe("Today card with meals and an activity but no bloating (real local backend)", () => {
-  test("the ribbon stays; marks logged together keep their real time in separate lanes, and every entry is in the table", async ({ context }) => {
+test.describe("Today with meals and an activity but no bloating (real local backend)", () => {
+  test("every entry is listed with its time, and the score still says there is no bloating entry", async ({ context }) => {
     const c = await account(context);
-    // Two meals and an activity saved within the same minute: their marks would cover each other.
+    // Two meals and an activity saved within the same minute.
     for (const dish of ["Sample toast", "Sample tea"]) {
       expect((await c.api("POST", "/v1/meals", { save_key: crypto.randomUUID(), dish_text: dish, eaten: { mode: "now" } })).status).toBeLessThan(300);
     }
     expect((await c.api("PUT", `/v1/days/${c.today}/activities`, { taps: [{ activity_id: "ACT-08" }] })).status).toBeLessThan(300);
     await c.page.goto("/today");
-    await expect(card(c)).toContainText("No bloating entry yet.");
-    await expect(card(c).getByText("Today so far", { exact: true })).toBeVisible();
-    await expect(ribbon(c)).toHaveAccessibleName(/2 meals\. 1 activity\.$/);
-    // Same x (the real time), three different lanes.
-    const marks = await ribbon(c).locator("[data-mark]").evaluateAll((els) => els.map((e) => {
-      const r = e.getBoundingClientRect();
-      return { kind: e.getAttribute("data-mark"), lane: e.getAttribute("data-lane"), x: Math.round(r.left + r.width / 2), title: e.querySelector("title")?.textContent };
-    }));
-    expect(marks.map((m) => m.kind).sort()).toEqual(["activity", "meal", "meal"]);
-    expect(new Set(marks.map((m) => m.lane)).size).toBe(3);
-    expect(Math.max(...marks.map((m) => m.x)) - Math.min(...marks.map((m) => m.x))).toBeLessThanOrEqual(2);
-    for (const m of marks) expect(m.title).toMatch(/^(Meal|Activity), \d/);
-    // The key counts only what is there, and the table lists every entry with its time.
-    await expect(card(c).getByText("2 meals", { exact: true })).toBeVisible();
-    await expect(card(c).getByText("1 activity", { exact: true })).toBeVisible();
-    await card(c).getByRole("button", { name: "Show as a table" }).click();
-    const rows = card(c).getByRole("table").locator("tbody tr");
+    await expect(card(c).getByRole("img", { name: "No bloating entry yet" })).toBeVisible();
+    const rows = soFar(c).getByRole("link", { name: /, \d{1,2}:\d{2}.*\. Open in the day’s entries$/ });
     await expect(rows).toHaveCount(3);
-    await expect(rows.filter({ hasText: "Meal" })).toHaveCount(2);
-    await expect(rows.filter({ hasText: "Activity" })).toHaveCount(1);
+    for (const dish of ["Sample toast", "Sample tea"]) await expect(soFar(c).getByRole("link", { name: new RegExp(`^${dish}, `) })).toBeVisible();
   });
 });
 
@@ -244,18 +242,16 @@ test.describe("Room and wrapping on a small phone", () => {
   test("the bottom bar leaves room for every control, during an episode and on an empty day", async ({ context }) => {
     const c = await account(context);
     await c.page.goto("/today");
-    await expect(card(c)).toContainText("No bloating entry yet.");
+    await expect(card(c).getByRole("img", { name: "No bloating entry yet" })).toBeVisible();
     await everyControlReachable(c.page);
     await ongoing(c, 5);
     await everyControlReachable(c.page);
-    // The first screen answers the three questions above the bar: the number, the ribbon, then the actions.
+    // The first screen answers the two questions above the bar: the number, then the action.
     await c.page.evaluate(() => window.scrollTo(0, 0));
     const bar = (await c.page.getByRole("navigation", { name: "Main" }).boundingBox())!;
-    const action = (await card(c).getByRole("button", { name: "Change strength" }).boundingBox())!;
-    const plot = (await ribbon(c).boundingBox())!;
-    const number = (await card(c).locator(".today-reading").boundingBox())!;
-    expect(number.y).toBeLessThan(plot.y);
-    expect(plot.y).toBeLessThan(action.y);
+    const action = (await episodeButton(c).boundingBox())!;
+    const number = (await orb(c).boundingBox())!;
+    expect(number.y + number.height).toBeLessThanOrEqual(action.y);
     expect(action.y + action.height).toBeLessThanOrEqual(bar.y);
   });
 });
@@ -263,7 +259,7 @@ test.describe("Room and wrapping on a small phone", () => {
 test.describe("Large text and a narrow screen", () => {
   test.use({ viewport: { width: 320, height: 700 } });
 
-  test("at 200% text the card wraps without sideways scrolling and every control stays reachable", async ({ context }) => {
+  test("at 200% text Today wraps without sideways scrolling and every control stays reachable", async ({ context }) => {
     const c = await account(context, (page) => page.addInitScript(() => document.addEventListener("DOMContentLoaded", () => {
       const s = document.createElement("style"); s.textContent = "html{font-size:200% !important}"; document.head.appendChild(s);
     })));
@@ -271,7 +267,7 @@ test.describe("Large text and a narrow screen", () => {
     expect(await c.page.evaluate(() => getComputedStyle(document.documentElement).fontSize)).toBe("32px");
     const sideways = await c.page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
     expect(sideways).toBeLessThanOrEqual(0);
-    // Nothing in the card is cut off at the side.
+    // Nothing in the region is cut off at the side.
     const outside = await card(c).evaluate((root) => {
       const r = root.getBoundingClientRect();
       return Array.from(root.querySelectorAll("button, p, strong, span")).filter((el) => {
@@ -285,17 +281,22 @@ test.describe("Large text and a narrow screen", () => {
 });
 
 test.describe("Reduce motion", () => {
-  test("the new strength appears at once with no animation on the card", async ({ context }) => {
+  test("the new strength appears at once with no animation on Today", async ({ context }) => {
     const c = await account(context);
     await c.page.emulateMedia({ reducedMotion: "reduce" });
     await ongoing(c, 5);
-    await card(c).getByRole("button", { name: "Change strength" }).click();
-    const sheet = c.page.getByRole("dialog", { name: "Bloating ongoing" });
+    const sheet = await changeStrength(c);
     await sheet.getByRole("radio", { name: "9", exact: true }).click();
     await sheet.getByRole("button", { name: "Save strength" }).click();
-    await expect(card(c)).toContainText("9 / 10");
+    await expect(sheet.getByText("Saved", { exact: true })).toBeVisible();
+    await c.page.keyboard.press("Escape");
+    await expect(sheet).toBeHidden();
+    await expect(card(c).getByRole("img", { name: "Current strength: 9 out of 10" })).toBeVisible();
     const running = await card(c).evaluate((root) => root.getAnimations({ subtree: true }).filter((a) => a.playState === "running").length);
     expect(running).toBe(0);
-    expect(await card(c).locator(".today-reading").evaluate((el) => getComputedStyle(el).opacity)).toBe("1");
+    // The number does not roll: only the final value is there, fully shown.
+    await expect(card(c).locator(".s-bigvalue span")).toHaveCount(1);
+    await expect(card(c).locator(".s-bigvalue")).toHaveText("9");
+    expect(await card(c).locator(".s-bigvalue").evaluate((el) => getComputedStyle(el).opacity)).toBe("1");
   });
 });

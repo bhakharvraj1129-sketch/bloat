@@ -1011,7 +1011,7 @@ export function SilverHome({ cta, offered, prices, plans, legal, links }: Props)
 
       <main>
         <section ref={stage} className={"h-stage" + (isHome ? " h-onhome" : "") + (touring ? " h-tour" : "")} aria-label="Interactive animation preview">
-          <div className="h-waves" aria-hidden="true"><Waves id="h-silver" /></div>
+          <div className="h-wavesclip" aria-hidden="true"><div className="h-waves"><Waves id="h-silver" /></div></div>
           <div className="h-stagein">
             <div className="h-intro">
               <div>
@@ -1088,7 +1088,7 @@ export function SilverHome({ cta, offered, prices, plans, legal, links }: Props)
         <div>{links.map((l) => <Link key={l.href} href={l.href}>{l.label}</Link>)}</div>
         <p className="h-legal">{legal}</p>
       </footer>
-      <div className="h-sr" aria-live="polite">{announce.current}</div>
+      <div className="h-sr sr-only" aria-live="polite">{announce.current}</div>
     </div>
   );
 }

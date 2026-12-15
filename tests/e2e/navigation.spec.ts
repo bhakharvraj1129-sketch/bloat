@@ -34,7 +34,7 @@ async function account(context: BrowserContext, opts: { pro?: boolean; onboard?:
 test("Back returns to the screen you came from, and falls back to the parent on a deep link", async ({ context }) => {
   const page = await account(context, { meal: "toast" });
   await page.goto("/today");
-  await page.getByRole("link", { name: "Edit today's entries" }).click();
+  await page.getByRole("link", { name: /Open in the day’s entries$/ }).first().click(); // a Today row opens the day (choice 54)
   await expect(page).toHaveURL(/\/day\//);
   await page.getByRole("link", { name: "Back" }).click();
   await expect(page).toHaveURL(/\/today$/); // came from Today, so back to Today (it used to go to History)
@@ -56,9 +56,9 @@ test("the phone's Back button closes an open sheet and stays on the screen; focu
   const page = await account(context);
   await page.goto("/me");
   await page.getByRole("navigation", { name: "Main" }).getByRole("link", { name: "Today" }).click();
-  await expect(page.getByRole("heading", { name: "Bloating now" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Today", exact: true, level: 1 })).toBeVisible();
 
-  const opener = page.getByRole("button", { name: "Log something", exact: true });
+  const opener = page.locator("#episode"); // Silver Today opens the bloating sheet from its episode button (choice 54)
   await chooseLog(page, "Bloating");
   await expect(page.getByRole("dialog", { name: "Log bloating" })).toBeVisible();
   await page.goBack();
@@ -77,31 +77,30 @@ test("the phone's Back button closes an open sheet and stays on the screen; focu
 
 test("the phone’s Back closes the shared chooser and keeps the screen", async ({ context }) => {
   const page = await account(context);
-  const log = page.getByRole("navigation", { name: "Main" }).getByRole("button", { name: "Log something", exact: true });
   const sheet = page.getByRole("dialog", { name: "What do you want to log?" });
   await page.goto("/me");
   await page.getByRole("navigation", { name: "Main" }).getByRole("link", { name: "History" }).click();
   await expect(page).toHaveURL(/\/history$/);
-  await log.click();
+  // Silver (choice 54): on a phone the chooser opens from a chosen day's "Add entry"; Today has its own tiles.
+  await page.getByRole("button", { name: /\. Open this day$/ }).first().click();
+  await expect(page).toHaveURL(/\/history\?date=/);
+  const add = page.getByRole("link", { name: "Add entry" });
+  await add.click();
   await expect(sheet).toBeVisible();
-  await expect(page).toHaveURL(/\/history$/);
+  await expect(page).toHaveURL(/\/history\?date=/);
   await page.goBack();
   await expect(sheet).toHaveCount(0);
-  await expect(page).toHaveURL(/\/history$/);
-  await page.goBack();
-  await expect(page).toHaveURL(/\/me$/);
+  await expect(page).toHaveURL(/\/history\?date=/);
 
-  await page.getByRole("navigation", { name: "Main" }).getByRole("link", { name: "Today" }).click();
-  await expect(page).toHaveURL(/\/today$/);
-  await log.click();
+  await add.click();
   await expect(sheet).toBeVisible();
   await sheet.evaluate(el => el.setAttribute("data-test-drawer", "shared"));
   await sheet.getByRole("button", { name: "Meal", exact: true }).click();
   await expect(page.getByRole("dialog", { name: "Add meal" })).toHaveAttribute("data-test-drawer", "shared");
   await page.goBack();
   await expect(page.getByRole("dialog")).toHaveCount(0);
-  await expect(page).toHaveURL(/\/today$/);
-  await expect(log).toBeFocused();
+  await expect(page).toHaveURL(/\/history\?date=/);
+  await expect(add).toBeFocused();
 });
 
 test("closing a sheet with something typed asks first, and keeps what was typed", async ({ context }) => {
@@ -155,7 +154,8 @@ test("a lost reply followed by a failed check keeps the sheet open and says so",
   await page.unroute("**/v1/commands/**");
   await sheet.getByRole("button", { name: "Check save status" }).click();
   await expect(page.getByRole("dialog")).toHaveCount(0);
-  await expect(page.getByRole("region", { name: "Bloating now" })).toContainText("Ongoing"); // saved exactly once
+  await expect(page.getByRole("region", { name: "Bloating now" }).getByRole("button", { name: "Bloating ongoing" })).toBeVisible();
+  await expect(page.getByRole("region", { name: "Today so far" }).getByText(/^Bloating, ongoing/)).toHaveCount(1); // saved exactly once
 });
 
 test("health background: a failed part of the save is reported, never shown as saved", async ({ context }) => {

@@ -207,7 +207,7 @@ function TodayView({ state, reload }: { state: State; reload: () => void }) {
   const value = live ? current : today.highest_logged ?? (today.provisional_zero ? 0 : null);
   const caption = live ? (current == null ? "Current strength not recorded" : "Current strength")
     : today.highest_logged != null ? "Highest logged so far"
-    : today.provisional_zero ? "No bloating so far" : today.episodes > 0 ? "No strength logged yet" : "Nothing logged yet";
+    : today.provisional_zero ? "No bloating so far" : today.episodes > 0 ? "No strength recorded" : "No bloating entry yet";
 
   useInlineSaveConfirm();
   const { flash } = status;
@@ -243,8 +243,10 @@ function TodayView({ state, reload }: { state: State; reload: () => void }) {
   }, []);
 
   async function noBloating() {
+    // The button goes once saved: focus moves to the episode button, which shares its focus key (T2).
+    const back = rememberOpener();
     status.flash("saving");
-    if (await none.run("POST", `/v1/days/${today.date}/no-bloating-so-far`)) notifyDiarySave({ date: today.date });
+    if (await none.run("POST", `/v1/days/${today.date}/no-bloating-so-far`)) { notifyDiarySave({ date: today.date }); returnFocus(back); }
     else status.clear();
   }
 
@@ -273,6 +275,8 @@ function TodayView({ state, reload }: { state: State; reload: () => void }) {
         </header>
         {state.paused && <section className="s-card mt-[19px]"><h2 className="s-h4">Pro is paused</h2><p className="s-sm">Your records are kept and free logging keeps working. <Link href="/me/plan" className="text-ink">Resume in Plan</Link></p></section>}
         {!!state.consents_due?.length && <div className="mt-[19px]"><Reconfirm due={state.consents_due} onDone={() => { savedToast("Confirmed. Thank you."); reload(); }} /></div>}
+        {/* Named regions for screen readers (the previous Today's "Bloating now" and entries); no visible change. */}
+        <section aria-label="Bloating now">
         <div className="s-heroscore">
           <Orb value={value} label={value == null ? caption : `${caption}: ${value} out of 10`} />
           <div ref={cap} className="s-scaption" aria-hidden="true">{caption}</div>
@@ -283,6 +287,7 @@ function TodayView({ state, reload }: { state: State; reload: () => void }) {
             ? <><span className="s-row"><SIcon name="balloon" />Bloating ongoing</span><SIcon name="right" /></>
             : <><SIcon name="plus" />I feel bloated</>}
         </button>
+        </section>
         <div className="s-quick" style={{ ["--n" as string]: tiles.length }}>
           {tiles.map((tile) => tile.href
             ? <Link key={tile.key} href={tile.href} data-locked={tile.locked || undefined} aria-label={tile.locked ? `${tile.label}, a Pro feature` : undefined}>
@@ -291,15 +296,17 @@ function TodayView({ state, reload }: { state: State; reload: () => void }) {
             : <button key={tile.key} type="button" data-focus-key={`today-${tile.key}`} onClick={() => openLog(tile.kind)}><i>{<SIcon name={tile.icon} />}</i>{tile.label}</button>)}
         </div>
         {showNone && <div className="-mt-2 mb-[19px] text-center">
-          <button type="button" className="s-plainlink" disabled={none.saving || none.state === "unknown"} onClick={noBloating}>No bloating so far today</button>
+          <button type="button" className="s-plainlink" data-focus-key="today-bloating" disabled={none.saving || none.state === "unknown"} onClick={noBloating}>No bloating so far today</button>
           {(none.state === "error" || none.state === "unknown") && <SaveStatus state={none.state} error={none.error}
             onCheck={async () => { if ((await none.check()).ok) notifyDiarySave({ date: today.date }); }} />}
         </div>}
       </div>
       <div className="s-today-side">
-        <div className="s-between"><h2 className="s-h4">Today so far</h2>{status.node}</div>
-        <EntryList state={state} date={today.date} current={current} />
-        {profile.logging_mode === "keep_an_eye" && <p className="s-sm mt-2">Watching {profile.watched_groups.map(tagLabel).join(", ")}.</p>}
+        <section aria-labelledby="today-so-far">
+          <div className="s-between"><h2 id="today-so-far" className="s-h4">Today so far</h2>{status.node}</div>
+          <EntryList state={state} date={today.date} current={current} />
+          {profile.logging_mode === "keep_an_eye" && <p className="s-sm mt-2">Watching {profile.watched_groups.map(tagLabel).join(", ")}.</p>}
+        </section>
         <div className="s-gap">
           <RemindersCard key={today.date} due={state.reminders_due ?? []} date={today.date} reviewDate={review?.date ?? null} />
           {review && <section className="s-card" aria-labelledby="review-card">

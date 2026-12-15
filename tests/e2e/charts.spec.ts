@@ -66,14 +66,20 @@ test.describe("charts", () => {
     await expect(groups.getByRole("listitem").filter({ hasText: "2.0" })).toContainText("7 days");
 
     await c.page.goto("/journey");
-    await expect(c.page.getByRole("img", { name: /Weekly average Bloat Score/ })).toBeVisible({ timeout: 20000 });
-    // The doughnut: three groups that never overlap and add up to the stated total, with the period named.
-    const donut = c.page.getByRole("img", { name: /^Your finished days, .+ to .+: \d+ days\. Confirmed 14, Late review 0, No score yet \d+\.$/ });
-    await expect(donut).toBeVisible();
-    const [, total, none] = (await donut.getAttribute("aria-label"))!.match(/: (\d+) days\..*No score yet (\d+)\.$/)!;
-    expect(14 + 0 + Number(none)).toBe(Number(total));
-    // Worth watching as small balloon rows: the exact numbers in words beside the balloons.
-    await expect(c.page.getByRole("list", { name: "Patterns worth watching" })).toContainText("7.0 on 7 days with, 2.0 on 7 days without");
+    await expect(c.page.getByRole("img", { name: /^Weekly average Bloat Score/ })).toBeVisible({ timeout: 20000 });
+    // Silver (choice 54): the doughnut became comparison bars. Three groups that never overlap and add up to the
+    // stated total, each with its numbers in words.
+    const ended = c.page.getByRole("region", { name: "How your finished days ended" });
+    await expect(ended.getByRole("img", { name: /^Confirmed: 14 of \d+ finished days$/ })).toBeVisible();
+    await expect(ended.getByRole("img", { name: /^Late review: 0 of \d+ finished days$/ })).toBeVisible();
+    const total = Number((await ended.getByRole("img", { name: /^Confirmed:/ }).getAttribute("aria-label"))!.match(/ of (\d+) /)![1]);
+    const none = Number((await ended.getByRole("img", { name: /^No score yet:/ }).getAttribute("aria-label"))!.match(/: (\d+) of /)![1]);
+    expect(14 + 0 + none).toBe(total);
+    // Worth watching as comparison bars: the exact numbers in words beside each bar.
+    const watch = c.page.getByRole("region", { name: "Ate quickly" });
+    await expect(watch.getByRole("img", { name: "Days with Ate quickly, 7 days, average score 7 out of 10" })).toBeVisible();
+    await expect(watch.getByRole("img", { name: "Days without Ate quickly, 7 days, average score 2 out of 10" })).toBeVisible();
+    await expect(watch).toContainText("7 days with");
     await c.page.getByRole("button", { name: "Show as a table" }).first().click();
     await expect(c.page.getByRole("table", { name: "Weekly average Bloat Score" })).toBeVisible();
 
@@ -85,9 +91,9 @@ test.describe("charts", () => {
     await expect(c.page.locator(".journal-meter").first()).toBeVisible();
     await c.page.goto("/journey");
     await expect(c.page.getByText("Days tracked")).toBeVisible({ timeout: 20000 });
-    await expect(c.page.getByRole("img", { name: /Weekly average Bloat Score/ })).toBeVisible();
-    await expect(c.page.getByRole("img", { name: /^Your finished days/ })).toBeVisible();
-    await expect(c.page.getByRole("list", { name: "Patterns worth watching" })).toContainText("7.0 on 7 days with, 2.0 on 7 days without");
+    await expect(c.page.getByRole("img", { name: /^Weekly average Bloat Score/ })).toBeVisible();
+    await expect(c.page.getByRole("region", { name: "How your finished days ended" })).toBeVisible();
+    await expect(watch.getByRole("img", { name: "Days with Ate quickly, 7 days, average score 7 out of 10" })).toBeVisible();
   });
 
   test("History: keyboard selection keeps a recorded zero distinct from a gap", async ({ context }) => {
@@ -95,21 +101,34 @@ test.describe("charts", () => {
     const date = addDays(c.today, -2);
     expect((await c.api("PUT", `/v1/days/${date}/review`, { worst: 0, whole_day: "yes", food_coverage: "all" }, atNY(addDays(date, 1), "08:00"))).status).toBe(200);
     await c.page.goto("/history");
-    const plot = c.page.getByRole("slider", { name: "History chart date" });
+    // Silver (choice 54): the reference's bar chart, one focusable bar per day.
+    const plot = c.page.getByRole("group", { name: "Daily Bloat Score" });
     await expect(plot).toBeVisible({ timeout: 20000 });
-    await expect(plot.locator(`[data-day-dot="${date}"][data-value="0"]`)).toHaveCount(1);
-    await expect(plot.locator(`[data-day-dot="${addDays(date, 1)}"]`)).toHaveCount(0);
-    await c.page.getByRole("button", { name: "Bars", exact: true }).click();
-    await expect(plot.locator(`[data-day-bar="${date}"][data-value="0"]`)).toHaveCount(1);
-    await expect(plot.locator(`[data-day-bar="${addDays(date, 1)}"]`)).toHaveCount(0);
-    await c.page.getByRole("button", { name: "Trend", exact: true }).click();
-    await plot.press("ArrowLeft");
-    await expect(plot).toHaveAttribute("aria-valuetext", /No recorded score/);
-    await plot.press("ArrowLeft");
-    await expect(plot).toHaveAttribute("aria-valuetext", /0 out of 10/);
-    await c.page.reload();
-    await expect(plot).toHaveAttribute("aria-valuetext", /0 out of 10/);
+    const day = (d: string) => plot.locator(`g[data-date="${d}"]`);
+    // A recorded zero has its bar (of no height) and a printed 0; the day after, with nothing logged, has no bar and a dash.
+    await expect(plot.locator(`rect[data-day="${date}"]`)).toHaveCount(1);
+    await expect(day(date).locator(".s-printed")).toHaveText("0");
+    await expect(plot.locator(`rect[data-day="${addDays(date, 1)}"]`)).toHaveCount(0);
+    await expect(day(addDays(date, 1)).locator(".s-printed")).toHaveText("–");
+    // Keyboard: today's bar takes Tab, the arrows move the selection, and the status line under the chart follows.
+    const status = c.page.locator(".s-daystatus");
+    await day(c.today).focus();
+    await c.page.keyboard.press("ArrowLeft");
+    await expect(day(addDays(date, 1))).toBeFocused();
+    await expect(day(addDays(date, 1))).toHaveAttribute("aria-pressed", "true");
+    await expect(day(addDays(date, 1))).not.toHaveAttribute("aria-label", /out of 10/);
+    await expect(status.locator("b")).toHaveText("–");
+    await c.page.keyboard.press("ArrowLeft");
+    await expect(day(date)).toBeFocused();
+    await expect(day(date)).toHaveAttribute("aria-label", /· 0 out of 10 · /);
+    await expect(status.locator("b")).toHaveText("0");
+    // The month keeps the same distinction.
+    await c.page.getByRole("radio", { name: "Month" }).click();
+    await expect(plot.locator(`rect[data-day="${date}"]`)).toHaveCount(1);
+    await expect(plot.locator(`rect[data-day="${addDays(date, 1)}"]`)).toHaveCount(0);
     await c.page.getByText("Show as a table", { exact: true }).click();
+    const table = c.page.getByRole("table", { name: "Daily Bloat Scores" });
+    await expect(table.getByRole("row").filter({ hasText: "No score" }).first()).toBeVisible();
     await expect(c.page.getByRole("table", { name: "Daily Bloat Scores" })).toBeVisible();
   });
 

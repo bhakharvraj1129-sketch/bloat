@@ -3,13 +3,15 @@
 // in a line under it, the key, then every day as a row. A row opens that day in place: its badge grows from the
 // row into the large badge (320ms), and the day's own entries follow, editable as before. "History" goes back.
 // Kept from the previous History: the records note, the figures (Pro adds the 7-day average and your usual), the
-// month calendar (behind "Show calendar"), Pro report links, and /history?date=… opening that day.
+// month calendar (behind "Show calendar"), the chart's table twin ("Show as a table"), Pro report links, and
+// /history?date=… opening that day.
 import dynamic from "next/dynamic";
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { ErrorState, Loading, Segmented, StatTile } from "@/components/ui";
 import { RecordsNoteBox, type RecordsNoteData } from "@/components/records-note";
 import { ReportLinks, type ProHistoryData } from "@/components/history-pro";
 import { MonthCalendar } from "@/components/charts";
+import { TableView } from "@/components/chart-kit";
 import { DayChart, dayValue, isOpen } from "@/components/silver/day-chart";
 import { SIcon } from "@/components/silver/art";
 import { highlightDiaryEntry, useDiarySave } from "@/lib/client/diary-log";
@@ -41,12 +43,27 @@ export function statusText(d: DayRow): string {
 
 function HistoryDiary({ date }: { date: string }) {
   const load = useLoad<DayData>(`/v1/days/${date}`);
+  const ready = load.data?.date === date;
   useDiarySave(useCallback(({ date: savedDate, id }: { date: string; id?: string }) => {
     if (savedDate !== date) return;
     load.reload();
     if (id) highlightDiaryEntry(id);
   }, [date, load]));
-  return <DayDetailContent date={date} load={load} embedded compact />;
+  // Kept from the previous History: "View" remembers the reading position, and Back from the full day returns to it
+  // once the day's entries have loaded (the browser alone restores too early, before the page is tall enough).
+  useEffect(() => {
+    if (!ready) return;
+    const position = window.history.state?.diaryPosition as { date: string; top: number } | undefined;
+    if (position?.date !== date) return;
+    const frame = requestAnimationFrame(() => {
+      window.scrollTo({ top: position.top, behavior: "instant" });
+      window.history.replaceState({ ...window.history.state, diaryPosition: null }, "");
+    });
+    return () => cancelAnimationFrame(frame);
+  }, [date, ready]);
+  return <DayDetailContent date={date} load={load} embedded compact onView={() => {
+    window.history.replaceState({ ...window.history.state, diaryPosition: { date, top: window.scrollY } }, "");
+  }} />;
 }
 
 const urlDate = () => typeof window === "undefined" ? null : new URLSearchParams(window.location.search).get("date");
@@ -70,7 +87,9 @@ export function History() {
   }, []);
   const from = useRef<DOMRect | null>(null);
   const scroll = useRef(0);
+  const opening = useRef(false);
   const open = (date: string, badge: HTMLElement | null) => {
+    opening.current = true;
     from.current = badge?.getBoundingClientRect() ?? null;
     scroll.current = window.scrollY;
     const url = new URL(window.location.href);
@@ -95,7 +114,10 @@ export function History() {
     const previous = wasDetail.current;
     wasDetail.current = detail;
     if (detail && detail !== previous) {
-      window.scrollTo({ top: 0, behavior: "instant" });
+      // Opened from a row (or another day): start at the top. On a page load (a link, or Back from the full day) the
+      // browser keeps its own scroll position.
+      if (opening.current || previous) window.scrollTo({ top: 0, behavior: "instant" });
+      opening.current = false;
       const to = el.querySelector<HTMLElement>(".s-numtag.s-lg"), rect = from.current;
       from.current = null;
       if (to && rect) {
@@ -179,7 +201,12 @@ export function History() {
         <span className="s-key-open"><i />Unconfirmed</span>
         {!!context.length && <span className="s-key-context"><i />{contextKind === "period" ? "Period" : "Context"}</span>}
       </div>
-      <button type="button" className="s-plainlink mt-3" onClick={() => setCalendar((c) => !c)}>{calendar ? "Show chart" : "Show calendar"}</button>
+      <div className="mt-3 flex flex-wrap items-center gap-x-4">
+        <button type="button" className="s-plainlink" onClick={() => setCalendar((c) => !c)}>{calendar ? "Show chart" : "Show calendar"}</button>
+        {/* The chart's table twin (chart rule, choice 36; kept in the Silver History, choice 54). */}
+        <TableView inline caption="Daily Bloat Scores" head={["Day", "Bloat Score", "Status"]}
+          rows={[...shown].reverse().map((d) => [formatDate(d.date, fmt), dayValue(d) ?? "No score", statusText(d)])} />
+      </div>
       {data.records_note && <div className="mt-5"><RecordsNoteBox note={data.records_note} report={!!data.pro} /></div>}
       <div className="s-figures mt-6">
         {avg ? <StatTile label="7-day average" value={avg.available ? avg.value.toFixed(1) : "–"} note={avg.available ? avg.label : `Needs 4 scored days of 7. You have ${avg.days}.`} />

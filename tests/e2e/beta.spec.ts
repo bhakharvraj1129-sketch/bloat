@@ -64,7 +64,8 @@ test.describe("invited beta: switched-off features are not offered", () => {
     await expect(meal.getByText("The meal saves first; the ingredient check comes after.")).toHaveCount(0);
     await meal.getByRole("button", { name: "Save meal" }).click();
     await expect(meal).toBeHidden({ timeout: 20000 });
-    await expect(page.getByText("Meal saved.")).toBeVisible();
+    // On Today the "Saved" line beside "Today so far" replaces the toast (choice 54); the meal joins the list.
+    await expect(page.getByRole("region", { name: "Today so far" }).getByText("beta soup")).toBeVisible({ timeout: 15000 });
     const state = (await api("GET", "/v1/me/state")).body;
     const day = (await api("GET", `/v1/days/${state.today.date}`)).body;
     expect(day.meals.map((m: { dish_text: string; ai_check_status: string }) => `${m.dish_text}:${m.ai_check_status}`)).toEqual(["beta soup:not_requested"]);

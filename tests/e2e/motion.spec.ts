@@ -1,9 +1,10 @@
 import { chooseLog } from "./log-chooser";
 import { expect, test, type BrowserContext, type Page } from "@playwright/test";
 
-// Every tap answers within 150ms, overlays slide and fade in within 250ms,
-// nothing takes longer than 400ms, saves end with a tick and a toast,
-// loading shows a skeleton, lists and charts animate, forms help, and "reduce motion" stops it all.
+// The Silver motion rules (CLAUDE.md; DECISIONS.md choice 54): presses and chips 150ms, interface changes 220ms,
+// charts 450ms, sheets rise on the reference spring (400ms), a save is confirmed only after the server answers
+// ("Saved" beside "Today so far" on Today, a toast with a tick elsewhere), loading shows a skeleton, and
+// "reduce motion" stops it all. The start page's own tests are in silver-home.spec.ts.
 // LOCAL stack, synthetic accounts only.
 
 const HELP_VERSION = "nhs-bloating-2026-11-07";
@@ -28,14 +29,15 @@ async function account(context: BrowserContext, opts: { country?: "US" | "IN"; p
 }
 
 test.describe("motion spec", () => {
-  test("a pressed button shrinks slightly at once, and the motion tokens stay within 400ms", async ({ context }) => {
+  test("a pressed button shrinks slightly at once, and the motion tokens are the Silver values", async ({ context }) => {
     const page = await account(context);
     await page.goto("/today");
-    const button = page.getByRole("button", { name: "Log something", exact: true });
+    const button = page.locator("#episode");
+    await expect(button).toHaveText("I feel bloated");
     const box = (await button.boundingBox())!;
     await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
     await page.mouse.down();
-    await expect.poll(() => button.evaluate(el => new DOMMatrix(getComputedStyle(el).transform).a), { timeout: 1000 }).toBeCloseTo(.97, 2); // CLAUDE.md: buttons shrink to 0.97 when pressed (full redesign, 9 Dec 2026; was .96)
+    await expect.poll(() => button.evaluate((el) => getComputedStyle(el).scale), { timeout: 1000 }).toBe("0.97"); // CLAUDE.md: buttons shrink to 0.97 when pressed
     await page.mouse.up();
     const tokens = await page.evaluate(() => {
       const st = getComputedStyle(document.documentElement);
@@ -45,25 +47,40 @@ test.describe("motion spec", () => {
         return Math.round(v.endsWith("ms") ? parseFloat(v) : parseFloat(v) * 1000);
       });
     });
-    for (const [index, max] of [150, 150, 250, 400].entries()) {
-      expect(tokens[index]).toBeGreaterThan(0);
-      expect(tokens[index]).toBeLessThanOrEqual(max);
-    }
+    expect(tokens).toEqual([150, 150, 220, 450]);
+    const ease = await page.evaluate(() => getComputedStyle(document.documentElement).getPropertyValue("--ease-out").replace(/\s|0(?=\.)/g, ""));
+    expect(ease).toBe("cubic-bezier(.22,1,.36,1)");
   });
 
-  test("a bottom sheet has a short entrance; a save produces an announced toast", async ({ context }) => {
+  test("a bottom sheet rises on the reference spring; Today confirms the save beside Today so far, and elsewhere a toast with a tick does", async ({ context }) => {
     const page = await account(context);
     await page.goto("/today");
-    await chooseLog(page, /^(Bloating|I feel bloated again)$/);
+    await chooseLog(page, /^(Bloating|I feel bloated)$/);
     const sheet = page.getByRole("dialog", { name: "Log bloating" });
     await expect(sheet).toBeVisible();
-    const seconds = await page.locator("[data-vaul-drawer]").evaluate((el) => Number.parseFloat(getComputedStyle(el).animationDuration));
-    expect(seconds).toBeGreaterThan(0);
-    expect(seconds).toBeLessThanOrEqual(0.25);
+    const drawer = page.locator("[data-vaul-drawer]");
+    expect(await drawer.evaluate((el) => Number.parseFloat(getComputedStyle(el).animationDuration))).toBeCloseTo(0.4, 2); // MS.sheetOpen
+    expect(await drawer.evaluate((el) => getComputedStyle(el).animationTimingFunction)).toMatch(/^linear\(/); // the spring (stiffness 420, damping 38)
     await sheet.getByRole("radio", { name: "4", exact: true }).click();
+    // Hold the server's answer: nothing says "Saved" before it arrives.
+    let release!: () => void;
+    const held = new Promise<void>((resolve) => { release = resolve; });
+    await page.route("**/v1/episodes", async (route) => { if (route.request().method() === "POST") await held; await route.continue(); });
     await sheet.getByRole("button", { name: "Save" }).click();
+    const so = page.getByRole("region", { name: "Today so far" });
+    await expect(sheet.getByRole("button", { name: /Saving/ })).toBeVisible();
+    await expect(so.getByText("Saved")).toHaveCount(0); // nothing says saved while the server has not answered
+    release();
+    await expect(so.getByRole("status")).toContainText("Saved");
+    await expect(so.getByRole("status").locator("svg")).toHaveCount(1); // the drawn tick
+    await expect(page.locator("[data-sonner-toast]")).toHaveCount(0); // no toast on Today (choice 54)
+    await page.unroute("**/v1/episodes");
+
+    await page.goto("/me/profile");
+    await page.getByLabel("Preferred name (optional)").fill("Sam");
+    await page.getByRole("button", { name: "Save", exact: true }).click();
     const toast = page.locator('[data-sonner-toast][data-front="true"]');
-    await expect(toast).toHaveText("Bloating saved.");
+    await expect(toast).toHaveText("Preferred name saved.");
     await expect(toast.locator("svg")).toHaveCount(1); // the tick
     await expect(page.locator("section[aria-live='polite']", { has: toast })).toHaveCount(1);
     const position = await toast.evaluate((el) => {
@@ -74,24 +91,14 @@ test.describe("motion spec", () => {
     expect(position.top).toBeLessThan(24);
   });
 
-  test("with reduce motion on, nothing animates: sheets, the start page and numbers just appear", async ({ browser }) => {
+  test("with reduce motion on, nothing animates: sheets and the app just appear", async ({ browser }) => {
     const context = await browser.newContext({ reducedMotion: "reduce" });
     const page = await account(context);
     await page.goto("/today");
-    await chooseLog(page, /^(Bloating|I feel bloated again)$/);
+    await chooseLog(page, /^(Bloating|I feel bloated)$/);
     await expect(page.getByRole("dialog", { name: "Log bloating" })).toBeVisible();
     expect(await page.locator("[data-vaul-drawer]").evaluate((el) => getComputedStyle(el).animationName)).toBe("none");
-    const visitor = await context.newPage();
-    await visitor.goto("/");
-    expect(await visitor.locator(".hero-word > span").first().evaluate((el) => getComputedStyle(el).animationName)).toBe("none");
-    expect(await visitor.locator(".hero-pattern").evaluate((el) => getComputedStyle(el).animationName)).toBe("none");
-    expect(await visitor.locator(".ticker-track").evaluate((el) => getComputedStyle(el).animationName)).toBe("none");
-    // The sample phone shows its finished state and does not play; there is nothing to pause.
-    await expect(visitor.getByText("Bloating saved.", { exact: true })).toHaveCount(1);
-    await expect(visitor.getByRole("button", { name: "Pause animation" })).toHaveCount(0);
-    // The day story is a plain list of its four moments.
-    await expect(visitor.getByRole("heading", { name: "Day done.", exact: true })).toBeVisible();
-    await expect(visitor.getByRole("heading", { name: "Morning review.", exact: true })).toBeVisible();
+    expect(await page.evaluate(() => document.getAnimations().filter((a) => a.playState === "running").length)).toBe(0);
     await context.close();
   });
 
@@ -100,10 +107,10 @@ test.describe("motion spec", () => {
     await page.route("**/v1/history", async (route) => { await new Promise((r) => setTimeout(r, 1500)); await route.continue(); });
     await page.goto("/history");
     await expect(page.getByRole("heading", { name: "History" })).toBeVisible();
-    await expect(page.locator(".skeleton").first()).toBeVisible();
+    await expect(page.locator(".s-loadcard").first()).toBeVisible();
     await expect(page.getByRole("status").filter({ hasText: "Loading history" })).toHaveCount(1);
-    await expect(page.getByRole("region", { name: "Selected diary" }).getByRole("heading", { name: /diary$/i })).toBeVisible({ timeout: 10000 });
-    await expect(page.locator(".skeleton")).toHaveCount(0);
+    await expect(page.getByRole("heading", { name: "Daily entries" })).toBeVisible({ timeout: 10000 });
+    await expect(page.locator(".s-loadcard")).toHaveCount(0);
   });
 
   test("India: a PIN code fills in the state (and shows the city); a wrong one gets a gentle message under the field", async ({ context }) => {
@@ -144,111 +151,44 @@ test.describe("motion spec", () => {
     await expect(second).toHaveAttribute("aria-invalid", "true");
   });
 
-  test("History's chart leaves provisional readings out of the score trend and has a table", async ({ context }) => {
+  test("History's chart leaves an unconfirmed reading out of the 7-day average, draws it dashed, and has a table", async ({ context }) => {
     const page = await account(context, { pro: true });
     await page.request.post("/v1/episodes", { headers: { "idempotency-key": crypto.randomUUID() }, data: { strength: 6, started: { mode: "now" } } });
     await page.goto("/history");
-    const chart = page.getByRole("slider", { name: "History chart date" });
-    await expect(chart).toHaveAttribute("aria-valuetext", /No recorded score/, { timeout: 20000 });
-    await expect(page.locator("[data-day-dot]")).toHaveCount(0);
+    const chart = page.getByRole("group", { name: "Daily Bloat Score" });
+    await expect(chart.getByRole("button").last()).toHaveAttribute("aria-label", /6 out of 10 · Not yet confirmed/, { timeout: 20000 });
+    const bar = chart.locator("rect[data-day][data-open]");
+    await expect(bar).toHaveCount(1);
+    await expect(bar).toHaveAttribute("stroke-dasharray", "4 3");
+    await expect(page.getByText("Needs 4 scored days of 7. You have 0.")).toBeVisible();
     await page.getByText("Show as a table", { exact: true }).click();
     await expect(page.getByRole("table", { name: "Daily Bloat Scores" })).toBeVisible();
   });
 
-  test("start page: sections reveal as they scroll into view, and end fully visible", async ({ page }) => {
-    await page.goto("/");
-    const cards = page.locator("[data-reveal-group] > li");
-    await cards.last().scrollIntoViewIfNeeded();
-    await expect.poll(() => cards.last().evaluate((el) => getComputedStyle(el).opacity), { timeout: 3000 }).toBe("1");
-    await expect(page.getByRole("heading", { name: "Patterns in your records" })).toBeVisible();
-  });
-
-  test("start page: the sample phone plays and can be paused with everything else that moves", async ({ page }) => {
-    await page.goto("/");
-    // The sample plays only while it is on screen: bring it into view, then its save message appears within one loop.
-    await page.getByText("The Today screen, shown with sample entries.").scrollIntoViewIfNeeded();
-    await expect(page.locator(".demo-toast[data-open]")).toHaveCount(1, { timeout: 10000 });
-    await page.getByRole("button", { name: "Pause animation" }).click();
-    await expect(page.locator("html")).toHaveAttribute("data-motion-paused", "");
-    expect(await page.locator(".ticker-track").evaluate((el) => getComputedStyle(el).animationPlayState)).toBe("paused");
-    expect(await page.locator(".hero-pattern").evaluate((el) => getComputedStyle(el).animationPlayState)).toBe("paused");
-    await page.getByRole("button", { name: "Play animation" }).click();
-    expect(await page.locator(".ticker-track").evaluate((el) => getComputedStyle(el).animationPlayState)).toBe("running");
-  });
-
-  test("start page: the try-it sample uses the real scale, fills in, and says nothing was saved or sent", async ({ page }) => {
-    const writes: string[] = [];
-    page.on("request", (r) => { if (r.method() !== "GET" && new URL(r.url()).pathname.startsWith("/v1/")) writes.push(r.url()); });
-    await page.goto("/");
-    await page.locator("#try").scrollIntoViewIfNeeded();
-    const save = page.getByRole("button", { name: "Pick a number first" });
-    await expect(save).toBeDisabled();
-    await page.getByRole("radiogroup", { name: "How strong is it right now? (sample)" }).getByRole("radio", { name: "6", exact: true }).click();
-    await page.getByRole("radio", { name: "Earlier today" }).click();
-    await page.getByRole("button", { name: "Save the sample" }).click();
-    await expect(page.getByText("Saved in this sample only. Nothing was sent.")).toBeVisible();
-    await expect(page.getByText("of 10 · since earlier today")).toBeVisible();
-    await page.getByRole("button", { name: "Start again" }).click();
-    await expect(page.getByRole("button", { name: "Pick a number first" })).toBeDisabled();
-    expect(writes).toEqual([]); // nothing was sent anywhere
-  });
-
-  test("start page: the day story moves with the scroll, and the questions open one at a time", async ({ page }) => {
-    await page.goto("/");
-    const story = page.locator("section[aria-labelledby=day-title]");
-    // Where the story is now, in page terms. Measured again before each scroll: just after loading,
-    // the story can still be its short, unscripted height (seen 28 Nov: 1397px before 3020px).
-    const where = async () => {
-      const box = (await story.boundingBox())!;
-      const [y, h] = await page.evaluate(() => [scrollY, innerHeight]);
-      return { top: y + box.y, end: y + box.y + box.height - h };
-    };
-    await story.scrollIntoViewIfNeeded();
-    await page.evaluate((y) => scrollTo(0, y + 5), (await where()).top);
-    await expect.poll(() => page.getByRole("heading", { name: "Morning review.", exact: true }).evaluate((el) => getComputedStyle(el.parentElement!).opacity)).toBe("1");
-    await page.evaluate((y) => scrollTo(0, y - 5), (await where()).end);
-    await expect.poll(() => page.getByRole("heading", { name: "Day done.", exact: true }).evaluate((el) => getComputedStyle(el.parentElement!).opacity)).toBe("1");
-
-    const first = page.getByRole("button", { name: "Who is Bloat Buddy for?" });
-    const second = page.getByRole("button", { name: "Is it a medical app?" });
-    await second.scrollIntoViewIfNeeded();
-    await expect(first).toHaveAttribute("aria-expanded", "true");
-    await second.click();
-    await expect(second).toHaveAttribute("aria-expanded", "true");
-    await expect(first).toHaveAttribute("aria-expanded", "false");
-    await expect(page.getByRole("region", { name: "Is it a medical app?" })).toContainText("does not diagnose or treat anything");
-    await expect(page.getByRole("region", { name: "Is it a medical app?" }).getByRole("link", { name: "when to get medical help" })).toHaveAttribute("href", "/help");
-  });
-
-  test("start page: the before-and-after slider works by keyboard, and the step cards flip with both sides readable", async ({ page }) => {
-    await page.goto("/");
-    const slider = page.getByRole("slider", { name: /Compare scattered notes with a Bloat Buddy record/ });
-    await slider.scrollIntoViewIfNeeded();
-    await expect(slider).toHaveValue("55");
-    await slider.focus();
-    for (let i = 0; i < 10; i++) await page.keyboard.press("ArrowLeft");
-    await expect(slider).toHaveValue("45");
-    await expect(slider).toHaveAttribute("aria-valuetext", "55% record shown");
-
-    const card = page.getByRole("button", { name: /Log as the day goes/ });
-    await card.scrollIntoViewIfNeeded();
-    await expect(card).toHaveAttribute("aria-expanded", "false");
-    await expect(card).toContainText("Two taps when bloating starts and ends."); // the details are in the page before flipping
-    await card.press("Enter");
-    await expect(card).toHaveAttribute("aria-expanded", "true");
-    await expect.poll(() => card.locator(".flip-inner").evaluate((el) => getComputedStyle(el).transform)).not.toBe("none");
-  });
-
-  test("in the app: the active tab has its pill, a chosen chip shows a tick, and logged days fill in", async ({ context }) => {
+  test("in the app: the tab line sits under the open tab and follows it, a chosen chip shows a tick, and the scale marker moves to the pick", async ({ context }) => {
     const page = await account(context);
-    await page.request.post("/v1/meals", { headers: { "idempotency-key": crypto.randomUUID() }, data: { save_key: crypto.randomUUID(), dish_text: "Sample toast", eaten: { mode: "now" } } });
     await page.goto("/today");
-    await expect(page.getByRole("navigation", { name: "Main" }).getByRole("link", { name: "Today" }).locator(".tab-pill")).toHaveCount(1);
-    await expect(page.locator(".week-fill")).toHaveCount(1);
-    await chooseLog(page, /^(Bloating|I feel bloated again)$/);
+    const nav = page.locator("nav.s-dock");
+    const under = async (name: string) => {
+      const link = (await nav.getByRole("link", { name, exact: true }).boundingBox())!;
+      const line = (await nav.locator(".s-tabline").boundingBox())!;
+      return Math.abs(line.x + line.width / 2 - (link.x + link.width / 2));
+    };
+    await expect(nav.getByRole("link", { name: "Today", exact: true })).toHaveAttribute("aria-current", "page");
+    await expect.poll(() => under("Today")).toBeLessThan(2);
+    await nav.getByRole("link", { name: "History", exact: true }).click();
+    await expect(nav.getByRole("link", { name: "History", exact: true })).toHaveAttribute("aria-current", "page");
+    await expect.poll(() => under("History")).toBeLessThan(2);
+    await nav.getByRole("link", { name: "Today", exact: true }).click();
+    await chooseLog(page, /^(Bloating|I feel bloated)$/);
     const sheet = page.getByRole("dialog", { name: "Log bloating" });
-    await expect(sheet.getByRole("radio", { name: "Now" }).locator("svg.pop-in")).toHaveCount(1);
-    await sheet.getByRole("radio", { name: "6", exact: true }).click();
-    await expect(sheet.getByRole("radio", { name: "6", exact: true })).toHaveClass(/\bpick\b/);
+    await expect(sheet.getByRole("radio", { name: "Now" }).locator("svg")).toHaveCount(1);
+    const six = sheet.getByRole("radio", { name: "6", exact: true });
+    await six.click();
+    await expect(six).toHaveAttribute("aria-checked", "true");
+    await expect.poll(async () => {
+      const marker = (await sheet.locator(".s-slider").boundingBox())!, pick = (await six.boundingBox())!;
+      return Math.abs(marker.x + marker.width / 2 - (pick.x + pick.width / 2));
+    }).toBeLessThan(4);
   });
 });

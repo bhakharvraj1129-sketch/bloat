@@ -132,7 +132,7 @@ test("the food comparison opens on a group with records, not on the first group 
   const picker = c.page.getByRole("combobox", { name: "Food group" });
   await expect(picker).toHaveValue("TAG-03");
   await expect(c.page.getByRole("heading", { name: "Onion and garlic" })).toBeVisible();
-  await expect(c.page.getByText("3 records", { exact: true })).toBeVisible();
+  await expect(c.page.getByRole("button", { name: /^Days with it · 3 records/ })).toBeVisible(); // the Silver pair rows (choice 54)
   // Every group stays in the list, and the person's own choice wins.
   await expect(picker.getByRole("option")).toHaveText(["Alcohol", "Beans, peas and lentils", "Onion and garlic"]);
   await picker.selectOption("TAG-12");

@@ -47,7 +47,22 @@ async function largerText(context: BrowserContext) {
 }
 const NOTICE = "A newer version of Bloat Buddy is ready.";
 
-const animationOf = (page: Page, selector: string) => page.locator(selector).first().evaluate((el) => getComputedStyle(el).animationName);
+/** Counts the Web Animations the app starts (the Silver motion helpers use element.animate(); choice 54). */
+async function countAnimations(page: Page) {
+  await page.addInitScript(() => {
+    const w = window as unknown as { __anims: number };
+    w.__anims = 0;
+    const animate = Element.prototype.animate;
+    Element.prototype.animate = function (this: Element, ...args: Parameters<Element["animate"]>) { w.__anims++; return animate.apply(this, args); };
+  });
+}
+/** Opens Today and returns how many animations it started while appearing. */
+async function todayAnimations(page: Page) {
+  await page.goto("/today");
+  await expect(page.getByRole("heading", { name: "Today", exact: true, level: 1 })).toBeVisible({ timeout: 20000 });
+  await page.waitForTimeout(600);
+  return page.evaluate(() => (window as unknown as { __anims: number }).__anims);
+}
 
 test.describe("app experience", () => {
   test.use({ reducedMotion: "no-preference" });
@@ -58,13 +73,13 @@ test.describe("app experience", () => {
     const box = page.getByRole("checkbox", { name: "Reduce motion" });
     await expect(box).not.toBeChecked({ timeout: 20000 });
     await expect(page.getByText("Turns off animations in Bloat Buddy on this device. Nothing else changes.")).toBeVisible();
-    // The active tab's pill animates while motion is allowed.
-    expect(await animationOf(page, ".tab-pill")).not.toBe("none");
-    await box.check();
+    // Today rises in and its rows stagger in while motion is allowed.
+    await countAnimations(page);
+    expect(await todayAnimations(page)).toBeGreaterThan(0);
+    await page.goto("/me/preferences");
+    await page.getByRole("checkbox", { name: "Reduce motion" }).check();
     await expect(page.locator("html")).toHaveAttribute("data-motion", "reduce");
-    await page.goto("/today");
-    await expect(page.getByRole("heading", { name: "Bloating now" })).toBeVisible({ timeout: 20000 });
-    expect(await animationOf(page, ".tab-pill")).toBe("none");
+    expect(await todayAnimations(page)).toBe(0);
     // Set before the first paint: the attribute is there as soon as the document is parsed.
     await page.reload({ waitUntil: "domcontentloaded" });
     expect(await page.evaluate(() => document.documentElement.dataset.motion)).toBe("reduce");
@@ -80,7 +95,8 @@ test.describe("app experience", () => {
     await page.goto("/me/preferences");
     await expect(page.getByText("Your device is set to reduce motion, so animations are already off.")).toBeVisible({ timeout: 20000 });
     await expect(page.getByRole("checkbox", { name: "Reduce motion" })).not.toBeChecked();
-    expect(await animationOf(page, ".tab-pill")).toBe("none");
+    await countAnimations(page);
+    expect(await todayAnimations(page)).toBe(0);
     await context.close();
   });
 
@@ -125,13 +141,13 @@ test.describe("app experience", () => {
     await fresh.goto("/today", { waitUntil: "domcontentloaded" });
     await expect(fresh.getByRole("heading", { name: "Today", level: 1 })).toBeVisible();
     await expect(fresh.locator(".app-shell")).toHaveCSS("animation-name", "none");
-    await expect(fresh.getByRole("button", { name: "Log something", exact: true })).toBeEnabled({ timeout: 20000 });
+    await expect(fresh.locator("#episode")).toBeEnabled({ timeout: 20000 });
     await fresh.getByRole("link", { name: "History" }).first().click();
     await expect(fresh).toHaveURL(/\/history/);
   });
 
   for (const mode of ["zoom", "text"] as const) {
-    test(`bottom bar, ${mode === "zoom" ? "195 px viewport (simulates 200% browser zoom)" : "larger text (root text doubled)"}: every tab shows its word, the center log button stays in the bar, and controls fit`, async ({ browser }) => {
+    test(`bottom bar, ${mode === "zoom" ? "195 px viewport (simulates 200% browser zoom)" : "larger text (root text doubled)"}: every tab shows its word and the tabs fit side by side`, async ({ browser }) => {
       const context = await browser.newContext(mode === "zoom" ? { viewport: { width: 195, height: 422 }, deviceScaleFactor: 2 } : { viewport: { width: 390, height: 844 } });
       if (mode === "text") await largerText(context);
       const page = await account(context);
@@ -139,22 +155,22 @@ test.describe("app experience", () => {
       const bar = page.getByRole("navigation", { name: "Main" });
       await expect(bar).toBeVisible({ timeout: 20000 });
       // A sighted person reads every destination: each tab's word is on screen, not only its icon.
-      for (const name of ["Today", "History", "Patterns", "You"]) {
+      const names = ["Today", "History", "Patterns", "Journey", "You"];
+      for (const name of names) {
         const tab = bar.getByRole("link", { name, exact: true });
         await expect(tab).toBeVisible();
         await expect(tab.getByText(name, { exact: true })).toBeVisible();
       }
-      const log = bar.getByRole("button", { name: "Log something" });
-      await expect(log).toBeVisible();
-      const tabs = await Promise.all(["Today", "History", "Patterns", "You"].map((n) => bar.getByRole("link", { name: n, exact: true }).boundingBox()));
+      // The Silver dock (choice 54) has no centre log button: logging starts from Today's own buttons.
+      await expect(bar.getByRole("button")).toHaveCount(0);
+      const tabs = await Promise.all(names.map((n) => bar.getByRole("link", { name: n, exact: true }).boundingBox()));
       for (const t of tabs) { expect(t!.width).toBeGreaterThanOrEqual(24); expect(t!.height).toBeGreaterThanOrEqual(44); }
       for (let i = 1; i < tabs.length; i++) expect(tabs[i]!.x).toBeGreaterThanOrEqual(tabs[i - 1]!.x + tabs[i - 1]!.width - 1);
       const words = await bar.locator("a .diary-nav-label").evaluateAll((els) => els.map((e) => { const r = e.getBoundingClientRect(); return { l: r.left, r: r.right }; }));
       for (let i = 1; i < words.length; i++) expect(words[i]!.l).toBeGreaterThanOrEqual(words[i - 1]!.r);
-      // The center log button stays inside its assigned nav column.
-      const navBox = (await bar.boundingBox())!; const logBox = (await log.boundingBox())!;
-      expect(logBox.y).toBeGreaterThanOrEqual(navBox.y);
-      expect(logBox.y + logBox.height).toBeLessThanOrEqual(navBox.y + navBox.height);
+      // Every tab stays inside the bar.
+      const navBox = (await bar.boundingBox())!;
+      for (const t of tabs) { expect(t!.y).toBeGreaterThanOrEqual(navBox.y - 1); expect(t!.y + t!.height).toBeLessThanOrEqual(navBox.y + navBox.height + 1); }
       expect(await page.evaluate(() => document.scrollingElement!.scrollWidth <= document.documentElement.clientWidth + 1)).toBe(true);
       await context.close();
     });
@@ -177,9 +193,10 @@ test.describe("app experience", () => {
         if (view === "table") {
           const table = page.getByRole("table", { name: "Daily Bloat Scores" });
           await expect(table).toBeVisible();
-          await expect(table.getByRole("row")).toHaveCount(7);
+          await expect(table.getByRole("rowheader")).toHaveCount(7);
           await expect(table.getByRole("rowheader").first()).toContainText(/[A-Z][a-z]{2} \d{1,2}/);
-          await expect(table.getByRole("button", { name: "Open diary" }).first()).toBeEnabled();
+          // Each day also opens from its own row under "Daily entries".
+          await expect(page.getByRole("button", { name: /\. Open this day$/ }).first()).toBeEnabled();
         }
       }
       expect(wide).toEqual([]);
@@ -192,11 +209,18 @@ test.describe("app experience", () => {
     const page = await account(context, { pro: true });
     await logDays(page);
     await page.goto("/history", { waitUntil: "networkidle" });
-    const chart = page.getByRole("slider", { name: "History chart date" });
+    // The Silver chart (choice 54): one selectable day per bar, moved with the arrow keys.
+    const chart = page.getByRole("group", { name: "Daily Bloat Score" });
     await expect(chart).toBeVisible();
-    await expect(chart).toHaveAttribute("aria-valuemax", "7");
+    const days = chart.getByRole("button");
+    await expect(days).toHaveCount(7);
+    await expect(days.last()).toHaveAttribute("aria-pressed", "true");
+    await days.last().focus();
+    await page.keyboard.press("ArrowLeft");
+    await expect(days.nth(5)).toHaveAttribute("aria-pressed", "true");
+    await expect(days.nth(5)).toBeFocused();
     await page.getByText("Show as a table", { exact: true }).click();
-    await expect(page.getByRole("table", { name: "Daily Bloat Scores" }).getByRole("row")).toHaveCount(7);
+    await expect(page.getByRole("table", { name: "Daily Bloat Scores" }).getByRole("rowheader")).toHaveCount(7);
     await context.close();
   });
 
@@ -206,7 +230,7 @@ test.describe("app experience", () => {
       const context = await browser.newContext({ serviceWorkers, viewport: { width: 320, height: 568 }, hasTouch: true, isMobile: true });
       const page = await account(context); // a first visit: the start page, then sign-in
       await page.goto("/today", { waitUntil: "networkidle" });
-      await expect(page.getByRole("heading", { name: "Bloating now" })).toBeVisible({ timeout: 20000 });
+      await expect(page.getByRole("heading", { name: "Today", exact: true, level: 1 })).toBeVisible({ timeout: 20000 });
       // The offline helper: on a first visit it installs and becomes active (its install fetches the public shell,
       // which can take a while on a busy machine, so the wait is generous but bounded); a page loaded after that
       // (the repeat visit below) is always controlled by it. With service workers blocked there is none.
@@ -214,7 +238,7 @@ test.describe("app experience", () => {
       if (serviceWorkers === "allow") await expect.poll(activeWorker, { timeout: 30_000 }).toBe("activated");
       else expect(await activeWorker()).toBeNull();
       await page.reload({ waitUntil: "networkidle" }); // a repeat visit
-      await expect(page.getByRole("heading", { name: "Bloating now" })).toBeVisible();
+      await expect(page.getByRole("heading", { name: "Today", exact: true, level: 1 })).toBeVisible();
       expect(await page.evaluate(() => navigator.serviceWorker?.controller?.state ?? null)).toBe(serviceWorkers === "allow" ? "activated" : null);
       const second = await context.newPage();
       await second.goto("/history", { waitUntil: "networkidle" });
@@ -228,7 +252,7 @@ test.describe("app experience", () => {
         if (await discard.isVisible().catch(() => false)) await discard.click();
         await sheetHistorySettled(page);
         await page.goto("/today", { waitUntil: "networkidle" });
-        await expect(page.getByRole("heading", { name: "Bloating now" })).toBeVisible();
+        await expect(page.getByRole("heading", { name: "Today", exact: true, level: 1 })).toBeVisible();
       }
       await context.close();
     }
@@ -246,7 +270,7 @@ test.describe("app experience", () => {
         : answer === "not json" ? r.fulfill({ status: 200, contentType: "text/html", body: "<html>sign in to the wifi</html>" })
         : r.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ build: answer === "no build" ? null : "local" }) }));
       await page.goto("/today");
-      await expect(page.getByRole("heading", { name: "Bloating now" })).toBeVisible({ timeout: 20000 });
+      await expect(page.getByRole("heading", { name: "Today", exact: true, level: 1 })).toBeVisible({ timeout: 20000 });
       const done = answer === "offline" ? page.waitForEvent("requestfailed", (r) => r.url().endsWith("/v1/version")) : page.waitForResponse("**/v1/version");
       await page.evaluate(() => document.dispatchEvent(new Event("visibilitychange")));
       await done;
@@ -261,7 +285,7 @@ test.describe("app experience", () => {
     const page = await account(context);
     await page.route("**/v1/version", (r) => r.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ build: "newer-build" }) }));
     await page.goto("/today");
-    await expect(page.getByRole("heading", { name: "Bloating now" })).toBeVisible({ timeout: 20000 });
+    await expect(page.getByRole("heading", { name: "Today", exact: true, level: 1 })).toBeVisible({ timeout: 20000 });
     // 1. A sheet open when the check comes back: the notice waits.
     await chooseLog(page, /^(Bloating|I feel bloated again)$/);
     await expect(page.getByRole("dialog")).toBeVisible();
@@ -314,7 +338,7 @@ test.describe("app experience", () => {
     await page.clock.install();
     await page.route("**/v1/version", (r) => r.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ build: "newer-build" }) }));
     await page.goto("/today");
-    await expect(page.getByRole("heading", { name: "Bloating now" })).toBeVisible({ timeout: 20000 });
+    await expect(page.getByRole("heading", { name: "Today", exact: true, level: 1 })).toBeVisible({ timeout: 20000 });
     await page.evaluate(() => document.dispatchEvent(new Event("visibilitychange")));
     await expect(page.getByText(NOTICE)).toBeVisible({ timeout: 10000 });
     await page.getByRole("button", { name: "Later" }).click();
@@ -331,7 +355,7 @@ test.describe("app experience", () => {
   test("offline: a quiet line says saving needs a connection, and Back online when it returns", async ({ context }) => {
     const page = await account(context);
     await page.goto("/today");
-    await expect(page.getByRole("heading", { name: "Bloating now" })).toBeVisible({ timeout: 20000 });
+    await expect(page.getByRole("heading", { name: "Today", exact: true, level: 1 })).toBeVisible({ timeout: 20000 });
     await context.setOffline(true);
     await expect(page.getByText("You're offline. Saving needs a connection; nothing you saved is lost.")).toBeVisible();
     await context.setOffline(false);
@@ -391,7 +415,7 @@ test.describe("app experience", () => {
     const PUBLIC = ["/", "/help", "/icons/icon-192.png", "/manifest.webmanifest", "/offline"];
     for (const p of await cached()) expect(PUBLIC, `cached: ${p}`).toContain(p);
     await page.goto("/history", { waitUntil: "networkidle" });
-    await expect(page.getByRole("region", { name: "Selected day entries" }).getByText("Strength 5 / 10")).toBeVisible({ timeout: 20000 });
+    await expect(page.getByRole("button", { name: / · 5 out of 10 · .*Open this day$/ })).toBeVisible({ timeout: 20000 });
     await page.goto("/me/profile");
     await page.getByRole("button", { name: "Sign out" }).click();
     await expect(page).toHaveURL(/\/$/, { timeout: 20000 });
@@ -405,8 +429,9 @@ test.describe("app experience", () => {
     expect((await page.request.post("/v1/onboarding/commit", { headers: { "idempotency-key": crypto.randomUUID() }, data: { age_18_or_older: "yes", country: "US", time_zone: "America/New_York", units: "us", help: { viewed_at: new Date().toISOString(), page_version: HELP_VERSION }, consents: ["terms_privacy", "health_data", "wellness_ack"], answers: [], medicines: [], followed: [] } })).status()).toBe(201);
     await page.goto("/today", { waitUntil: "networkidle" });
     await page.getByRole("navigation", { name: "Main" }).getByRole("link", { name: "History", exact: true }).click();
-    await expect(page.getByText("Nothing logged on this day")).toBeVisible({ timeout: 20000 });
-    await expect(page.getByText("Strength 5 / 10")).toHaveCount(0);
+    await expect(page.getByRole("heading", { name: "History", level: 1 })).toBeVisible({ timeout: 20000 });
+    await expect(page.getByRole("button", { name: /Open this day$/ }).first()).toBeVisible();
+    await expect(page.getByRole("button", { name: / \d+ out of 10 / })).toHaveCount(0); // none of the first account's days
     await context.close();
   });
 

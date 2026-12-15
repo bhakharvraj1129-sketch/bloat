@@ -39,10 +39,10 @@ for (const pro of [false, true]) {
     await page.goto("/sign-in");
     await signInByForm(page, account.email);
     await page.goto("/history");
-    await expect(page.getByRole("slider", { name: "History chart date" })).toBeVisible();
+    await expect(page.getByRole("group", { name: "Daily Bloat Score" })).toBeVisible(); // the Silver History chart (choice 54)
     await page.goto("/insights");
     await expect(page.getByText("Not enough records yet", { exact: true })).toBeVisible();
-    await page.getByRole("button", { name: "Actions", exact: true }).click();
+    await page.getByRole("radiogroup", { name: "Pattern views" }).getByRole("radio", { name: "Actions", exact: true }).click();
     await expect(page.getByText("Not enough records yet", { exact: true })).toBeVisible();
     await page.goto("/me/preferences");
     await expect(page.getByRole("checkbox", { name: "Hide charts" })).toHaveCount(0);
