@@ -933,7 +933,7 @@ export function SilverHome({ cta, offered, prices, plans, legal, links }: Props)
   }, [M.storyKey]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // ---------- Drawing ----------
-  const ctx: Ctx = { m: M, choreo, offered, prices };
+  const ctx: Ctx = { m: M, choreo, offered, prices, pro: plans.filter((p) => !p.free).map((p) => p.label) };
   const [, title, text] = SCREENS[M.scene];
   const touring = M.mode === "tour", isHome = M.scene === "home", example = M.mode === "example";
   const tourAt = tour.indexOf(M.scene);

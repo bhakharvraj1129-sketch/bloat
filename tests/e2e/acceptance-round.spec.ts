@@ -100,8 +100,20 @@ test("Free and signed out: the Pro page and the start page do not list experimen
 
   const visitor = await context.browser()!.newPage();
   await visitor.goto(page.url().replace(/\/upgrade.*$/, "/"));
-  await expect(visitor.getByRole("heading", { name: "Patterns in your records", exact: true })).toBeVisible();
+  await expect(visitor.getByRole("heading", { level: 1, name: "Understand your bloating." })).toBeVisible();
   await expect(visitor.getByText(/experiments/i)).toHaveCount(0);
   await expect(visitor.getByText("Ingredient check and saved dishes")).toHaveCount(0);
+  // The sample phone (Silver start page, choice 54 (20)): no Experiments screen, and its upgrade screen lists only the
+  // real plan table's Pro rows, so neither experiments nor the free charts appear there.
+  await visitor.locator(".h-other").click();
+  const more = visitor.locator("#h-more");
+  await expect(more.getByRole("button", { name: "Upgrade", exact: true })).toBeVisible();
+  await expect(more.getByRole("button", { name: "Experiments", exact: true })).toHaveCount(0);
+  await more.getByRole("button", { name: "Upgrade", exact: true }).click();
+  const phone = visitor.getByRole("region", { name: "Interactive sample phone" });
+  await expect(phone.getByRole("heading", { name: "Bloat Buddy Pro" })).toBeVisible();
+  await expect(phone.locator(".s-card").getByText("Patterns", { exact: true })).toBeVisible();
+  await expect(phone.getByText("Daily score chart")).toHaveCount(0);
+  await expect(visitor.getByText(/experiment/i)).toHaveCount(0);
   await visitor.close();
 });

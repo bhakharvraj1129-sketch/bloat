@@ -6,6 +6,10 @@ import { INTENDED_USE } from "@/lib/wording";
 import { signInMethod } from "@/server/auth-settings";
 import { experimentsOn, featureOff } from "@/server/availability";
 
+// The offered screens, the plan table and the sign-in link follow the running server's settings, not the build's
+// (the publishing gate starts a second server with other settings from the same build; choice 54 (20)).
+export const dynamic = "force-dynamic";
+
 // The start page, Silver (owner, 15 Dec 2026; DECISIONS.md choice 54): the approved reference page with its sample
 // phone. Everything the server knows stays on the server: which features this deployment offers (the sample phone
 // and the plan table show only those), the real prices from the configuration, the real sign-in or sign-up link and

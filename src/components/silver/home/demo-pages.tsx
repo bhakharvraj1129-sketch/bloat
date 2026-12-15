@@ -12,7 +12,9 @@ import {
 } from "./demo-data";
 import { dayStatus, type Model, type Sheet } from "./demo-model";
 
-export type Ctx = { m: Model; choreo: Choreographer; offered: Offered; prices: SamplePrices };
+/** `pro`: the Pro rows of the start page's real plan table, so the sample upgrade screen never lists a feature that
+ * is free (charts) or that this deployment does not offer (choice 54 (20)). */
+export type Ctx = { m: Model; choreo: Choreographer; offered: Offered; prices: SamplePrices; pro: string[] };
 
 const many = <T,>(n: number, f: (i: number) => T) => Array.from({ length: n }, (_, i) => f(i));
 
@@ -361,15 +363,15 @@ export function LearnPage({ m }: Ctx) {
   );
 }
 
-export function UpgradePage({ m, choreo, prices }: Ctx) {
+export function UpgradePage({ m, choreo, prices, pro, offered }: Ctx) {
   return (
     <div className="s-page">
       <Head title="Bloat Buddy Pro" sub="Sample pricing for India" />
       <Seg labels={["Monthly", "Yearly"]} sel={m.priceIdx} act="price" choreo={choreo} />
       <div className="s-center s-price" data-price>{m.priceIdx ? <>{prices.yearly} <small>/ year</small></> : <>{prices.monthly} <small>/ month</small></>}</div>
-      <div className="s-card"><h4>Included with Pro</h4>{["Daily score chart", "Pattern comparisons", "Experiments", "Weekly and doctor reports"].map((x) => <div key={x} className="s-row mt-4"><SIcon name="check" size={17} />{x}</div>)}</div>
+      {pro.length ? <div className="s-card"><h4>Included with Pro</h4>{pro.map((x) => <div key={x} className="s-row mt-4"><SIcon name="check" size={17} />{x}</div>)}</div> : null}
       <p className="s-sm mt-6">This demo has no checkout.</p>
-      <button type="button" className="s-mainbtn s-black mt-4" data-go="journey">Explore your journey</button>
+      {offered.journey ? <button type="button" className="s-mainbtn s-black mt-4" data-go="journey">Explore your journey</button> : null}
     </div>
   );
 }
