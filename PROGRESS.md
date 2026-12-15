@@ -1,5 +1,51 @@
 # Progress
 
+## Silver redesign (15 Dec 2026), on its own branch, not published
+
+Your brief of 15 Dec with `Bloat-Silver.html` (revision dc37bf18), the Inter font licence and `CLAUDE-REDESIGN.md`.
+All work is on the branch `claude/bloat-redesign-silver`, made from `1dbb50a`, in local commits only. Nothing was
+pushed, merged, published or changed on `bloat-test`; sign-in, the database, the API, scores and Free and Pro checks
+are unchanged. DECISIONS.md choice 54 lists every place the app differs from the reference, and why.
+
+Done:
+- **Design system:** the reference's Inter fonts (taken out of the file by a script, with their licence), colours,
+  shapes and motion timings, kept as tokens and shared code (`src/app/silver.css`, `src/lib/silver/`,
+  `src/components/silver/`). The SVG drawings are the reference's own geometry; a rule test compares them as text with
+  what the reference's drawing code prints. Light, dark and system themes. Reduce motion turns every animation off.
+- **Start page:** the reference page as one component: headline, waves, metal phone, the sample phone that plays by
+  itself and stops when off screen, Try the demo, Play tour (12 screens), speed menu, pause, scene jumps, replay, the
+  three scroll pictures, the review explainer and the plan table. Real sign-in, sign-up, prices from the settings and
+  the real public pages and footer. The sample phone saves nothing.
+- **Signed-in app:** Today (score circle, "I feel bloated" turning into "Bloating ongoing", quick logs, "Today so far"
+  with "Saving…" then "Saved", review banner), the logging sheets (bloating, ongoing, change strength, end, meal,
+  activity, exercise, bowel) with the reference's chips and spring, Review with the score ring, History (daily chart,
+  ranges, chosen day), Patterns, Your journey, You, daily card, Learn, Upgrade, experiments, setup and offline. Phones
+  get the reference's bottom bar; computers keep the sidebar.
+- **Fixes found by the comparisons:** the bloating sheet now opens at once from Today (it briefly showed the "What do
+  you want to log?" sheet first); sheet answers wrap as chips like the reference.
+- **Fixes found by the publishing gate's beta checks:** the start page was built once with the build's settings, so
+  a server with experiments switched off still offered them in the sample phone and the plan table; it is now made
+  for each visit, like the sign-in and Upgrade pages. The sample phone's upgrade screen listed the reference's sample
+  rows "Daily score chart" (free for everyone) and "Experiments" under "Included with Pro"; it now lists the Pro rows
+  of the real plan table (choice 54 (20)).
+- **Tests:** all suites pass locally, including the publishing gate's extra servers (TEST_RESULTS.md, first section).
+
+Comparisons with the reference (kept outside the repository and sent to you separately): still pictures at 390x844,
+430x932, 885x808, 1366x768 and 1440x900 and in-phone screens at 366x733, with overlays and pixel differences;
+recordings at 1x, 0.5x and 0.25x and side-by-side videos. The app shows real records, so screens with data differ from
+the reference's sample records by design.
+
+Remaining differences (all recorded in choice 54): the name "Bloat Buddy"; real prices, sign-in, footer and public
+pages; on phones the real "Get started" link sits under the hero buttons, so the sample phone starts a little lower;
+"Plans" instead of "Sample plans"; "and" instead of "&"; the app's own wording where the reference has none or sample
+text; the real logging sheets are taller and keep the app's questions, titles and "Save" labels, and nothing is picked
+in advance; the review keeps its three steps and result wording; no greeting on Today (the preferred name shows in You
+and the computer sidebar); on phones the log chooser opens from History's chosen day ("Add entry"); screens the
+reference does not draw keep the app's text sizes; the old start page components are still in the repository, unused.
+
+Waiting for you: whether to push the branch to GitHub (it starts no build and publishes nothing), and whether to
+publish it to the test preview later through the Preview workflow.
+
 ## D61 and a settings check before publishing (12 Dec 2026), nothing published
 
 Your approval "YES. I approve D61". Done:
