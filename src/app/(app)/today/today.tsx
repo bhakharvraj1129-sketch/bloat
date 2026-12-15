@@ -1,60 +1,45 @@
 "use client";
+// Today in the Silver design (redesign of 15 Dec 2026, DECISIONS.md choice 54). The reference's in-phone Today,
+// built as a real screen on /v1/me/state: page head with the date and a round button, the score orb, the episode
+// button that morphs between "I feel bloated" and "Bloating ongoing", the quick-log tiles, "Today so far" (newest
+// first, rows slide in and out), then the review, experiment and menu cards. On a computer the orb and actions sit
+// in a left column and the day's entries and cards in a right one (an adaptation; the reference is phone only).
+//
+// Rules kept from the previous Today: the orb shows the current strength during an episode and the highest logged
+// strength otherwise, never the Bloat Score; unknown stays "–"; 0 appears only after "No bloating so far today";
+// nothing here calculates a score. Logging opens the same sheets and API calls as before.
 import Link from "next/link";
 import dynamic from "next/dynamic";
 import { useRouter, useSearchParams } from "next/navigation";
-import { useEffect, useRef, useState } from "react";
-import { ChevronLeft, ChevronRight } from "lucide-react";
-import { Button, Caption, Card, ErrorState, Loading, SaveStatus, ScoreBadge, Screen, cx } from "@/components/ui";
-import { CatTile } from "@/components/cat";
-import { TodayCard } from "@/components/today/today-card";
-import { LayoutGroup } from "motion/react";
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
+import { AnimatePresence, LayoutGroup } from "motion/react";
 import * as m from "motion/react-m";
-import { useReduceMotion } from "@/lib/client/motion-pref";
+import { DrawnCheck, ErrorState, Loading, SaveStatus, Screen, cx } from "@/components/ui";
+import { Orb, SIcon } from "@/components/silver/art";
+import { RemindersCard } from "@/components/today/reminders-card";
+import type { State } from "@/components/today/types";
 import { savedToast } from "@/lib/client/feedback";
 import { rememberOpener, returnFocus } from "@/lib/client/nav";
-import { highlightDiaryEntry, useDiaryLog, useDiarySave } from "@/lib/client/diary-log";
-import { SELECTION_SPRING } from "@/lib/motion";
-import { useDateRail } from "@/lib/client/date-rail";
-import { useLoad, useNow, useSave } from "@/lib/client/hooks";
-import { addDays, diffDays, formatClock, formatDate, isDate, weekday } from "@/lib/time";
-import type { State } from "@/components/today/types";
-import { RemindersCard } from "@/components/today/reminders-card";
+import { highlightDiaryEntry, notifyDiarySave, useDiaryLog, useDiarySave, useInlineSaveConfirm, type LogKind } from "@/lib/client/diary-log";
+import { useLoad, useSave } from "@/lib/client/hooks";
+import { useReduceMotion } from "@/lib/client/motion-pref";
+import { DUR, EASE_OUT } from "@/lib/motion";
+import { motion as choreo } from "@/lib/silver/motion";
+import type { IconName } from "@/lib/silver/art";
+import { addDays, formatClock, formatLongDate, isDate, weekdayName } from "@/lib/time";
 import { question, tagLabel } from "@/lib/registry";
 import type { DayData } from "../day/[date]/day";
 
-const DayRibbon = dynamic(() => import("@/components/today/ribbon").then((module) => module.DayRibbon), { loading: () => null });
-const ProToday = dynamic(() => import("@/components/today/pro").then((module) => module.ProToday));
 const DayDetailContent = dynamic(() => import("../day/[date]/day").then((module) => module.DayDetailContent), { loading: () => <Loading what="Loading diary entries" /> });
 
 function PastDay({ date }: { date: string }) {
-  // Start the read as soon as a date is selected, alongside the editor bundle.
   const load = useLoad<DayData>(`/v1/days/${date}`);
   const selected = load.data?.date === date ? load.data : null;
   return <>
-    {selected && <p className="past-diary-score">
-      <span>Daily Bloat Score</span>
-      <strong>{selected.score !== null && (selected.status === "CONFIRMED" || selected.status === "LATE") ? `${selected.score} / 10` : "No confirmed score"}</strong>
-    </p>}
+    {selected && <p className="s-sm">Daily Bloat Score: <b className="text-ink">{selected.score !== null && (selected.status === "CONFIRMED" || selected.status === "LATE") ? `${selected.score} / 10` : "no confirmed score"}</b></p>}
     <DayDetailContent date={date} load={load} embedded compact />
   </>;
 }
-
-function TodayRibbon({ state }: { state: State }) {
-  const { today, profile, timeline } = state;
-  const now = useNow();
-  return (
-    <DayRibbon date={today.date} hide={false} inCard label="Today" zone={profile.time_zone} units={profile.units}
-      now={now} noBloatingAt={today.provisional_zero && today.no_bloating_at ? Date.parse(today.no_bloating_at) : null}
-      episodes={timeline.flatMap((entry) => entry.kind === "episode" && entry.at ? [{
-        start: Date.parse(entry.at), end: entry.ended_at ? Date.parse(entry.ended_at) : null, open: entry.open === true,
-        samples: (entry.samples ?? []).map((sample) => ({ at: Date.parse(sample.observed_at), strength: sample.strength })),
-      }] : [])}
-      meals={timeline.flatMap((entry) => entry.kind === "meal" && entry.at ? [Date.parse(entry.at)] : [])}
-      activities={timeline.flatMap((entry) => entry.kind === "activity" && entry.at ? [Date.parse(entry.at)] : [])}
-    />
-  );
-}
-
 
 const CONSENT_QUESTION = { health_data: "CN-02", wellness_ack: "CN-03" } as const;
 
@@ -69,121 +54,278 @@ function Reconfirm({ due, onDone }: { due: Array<keyof typeof CONSENT_QUESTION>;
     if (ok) { onDone(); returnFocus(back); }
   };
   return (
-    <Card as="section" aria-labelledby="reconfirm" className="flex flex-col gap-4 border-brand">
-      <div className="flex flex-col gap-1">
-        <h2 id="reconfirm" className="t-title">Bloat is now Bloat Buddy</h2>
-        <p className="text-ink-muted">The app has a new name. Please confirm {due.length === 1 ? "this sentence" : "these sentences"} with the new name. Nothing else has changed.</p>
+    <section aria-labelledby="reconfirm" className="s-card flex flex-col gap-3">
+      <div>
+        <h2 id="reconfirm" className="s-h4">Bloat is now Bloat Buddy</h2>
+        <p className="s-sm">The app has a new name. Please confirm {due.length === 1 ? "this sentence" : "these sentences"} with the new name. Nothing else has changed.</p>
       </div>
       {due.map((t) => (
-        <label key={t} className="flex items-start gap-3 rounded-md border border-line bg-surface p-4">
+        <label key={t} className="flex items-start gap-3 rounded-[13px] border border-line bg-surface p-4">
           <input type="checkbox" className="mt-0.5 h-6 w-6 shrink-0 accent-(--brand)" checked={!!ticks[t]} onChange={(e) => setTicks((x) => ({ ...x, [t]: e.target.checked }))} />
           <span>{question(CONSENT_QUESTION[t]).prompt}</span>
         </label>
       ))}
-      <Button data-focus-key="today-reconfirm" disabled={!all || save.saving} onClick={confirm}>{save.saving ? "Saving…" : "Confirm"}</Button>
+      <button type="button" className="s-mainbtn s-black" data-focus-key="today-reconfirm" disabled={!all || save.saving} onClick={confirm}>{save.saving ? "Saving…" : "Confirm"}</button>
       <SaveStatus state={save.state === "saved" ? "idle" : save.state} error={save.error} onCheck={async () => { if ((await save.check()).ok) onDone(); }} />
-    </Card>
+    </section>
   );
 }
 
-type HistoryDay = { date: string; status: string; score: number | null; highest_logged: number | null; meals?: number; episodes?: number };
+type Entry = State["timeline"][number];
+const ENTRY_ICON: Record<Entry["kind"], IconName> = { episode: "balloon", meal: "meal", activity: "activity", exercise: "exercise", bowel: "bowel", action: "health" };
 
-/** A day mark on the fixed score ramp: confirmed score, dashed highest logged, "?" for no score. */
-function DayMark({ d, today }: { d: HistoryDay | null; today: boolean }) {
-  // Today: a ring, filled with a dot once anything is logged (it fills in, 250ms; at once with reduce motion).
-  if (today) return <span aria-hidden className="inline-flex h-6 w-6 items-center justify-center rounded-full border-2 border-brand/60">{d && (d.status !== "UNKNOWN" || (d.meals ?? 0) > 0 || (d.episodes ?? 0) > 0) && <span className="week-fill h-2.5 w-2.5 rounded-full bg-brand" />}</span>;
-  // Before the account began there is nothing to know: an empty ring, not a "?".
-  if (!d) return <span aria-hidden className="h-6 w-6 rounded-full border-[1.5px] border-edge" />;
-  if (d.status === "UNKNOWN") return <span aria-hidden className="inline-flex h-6 w-6 items-center justify-center rounded-full border-[1.5px] border-dashed border-ink-faint/70 bg-surface text-[0.6875rem] font-semibold text-ink-faint">?</span>;
-  if (d.score !== null && (d.status === "CONFIRMED" || d.status === "LATE")) return <ScoreBadge size="xs" value={d.score} />;
-  return <span aria-hidden className="inline-flex h-6 w-6 items-center justify-center rounded-full border-[1.5px] border-dashed border-ink-faint bg-surface text-[0.6875rem] font-semibold tabular">{d.highest_logged ?? "?"}</span>;
+function entryText(t: Entry, current: number | null) {
+  if (t.kind === "episode") {
+    const n = t.open ? current : t.strongest ?? null;
+    return `Bloating${t.open ? ", ongoing" : ""}${n != null ? ` · ${n}/10` : ""}`;
+  }
+  if (t.kind === "exercise") return `${t.text}${t.minutes ? ` · ${t.minutes} min` : ""}`;
+  if (t.kind === "action") return `${t.followup ? "Follow-up: " : ""}${t.text}`;
+  return t.text;
 }
 
-const dateHref = (date: string, today: string) => date === today ? "/today" : `/today?date=${date}`;
+/** The "Saving…" / "Saved" line beside "Today so far" (reference saveStatus): Saved fades out after 1650ms. */
+function useSavedFlash() {
+  const [shown, setShown] = useState<"saving" | "saved" | null>(null);
+  const key = useRef(0);
+  const box = useRef<HTMLDivElement>(null);
+  const flash = useCallback((what: "saving" | "saved") => {
+    const serial = ++key.current;
+    setShown(what);
+    if (what !== "saved") return;
+    choreo.after(1650, () => {
+      if (serial !== key.current) return;
+      choreo.fx(box.current?.firstElementChild ?? null, [{ opacity: 1 }, { opacity: 0 }], 150);
+      choreo.after(choreo.reduced() ? 0 : 145, () => { if (serial === key.current) setShown(null); });
+    });
+  }, []);
+  const clear = useCallback(() => { key.current++; setShown(null); }, []);
+  useLayoutEffect(() => { if (shown) choreo.fade(box.current?.firstElementChild ?? null, 150); }, [shown]);
+  const node = (
+    <div ref={box} className="s-status" role="status">
+      {shown === "saving" && <span>Saving…</span>}
+      {shown === "saved" && <span className="flex items-center gap-[5px]"><DrawnCheck size={16} />Saved</span>}
+    </div>
+  );
+  return { flash, clear, node };
+}
 
-function WeekStrip({ state, selected, select, oldest }: { state: State; selected: string; select: (date: string) => void; oldest: string }) {
-  const { today, profile } = state;
-  const strip = useRef<HTMLOListElement>(null);
+function EntryList({ state, date, current }: { state: State; date: string; current: number | null }) {
+  const openLog = useDiaryLog();
   const reduced = useReduceMotion();
-  const rail = useDateRail();
-  // Overlapping windows leave room to scroll on either side of the selected date.
-  const pagesBack = Math.floor(diffDays(today.date, selected) / 14);
-  const end = addDays(today.date, -Math.max(0, pagesBack - 1) * 14);
-  const start = addDays(today.date, -((pagesBack + 2) * 14 - 1));
-  const dates = Array.from({ length: diffDays(end, start) + 1 }, (_, i) => addDays(start, i)).filter((date) => date >= oldest);
-  const overview = state.today_overview;
-  const byDate = new Map((overview?.days ?? []).filter((d) => !overview?.started || d.date >= overview.started).map((d) => [d.date, d]));
-
-  useEffect(() => {
-    const viewport = strip.current;
-    const item = viewport?.querySelector<HTMLElement>('[aria-current="date"]');
-    if (!viewport || !item) return;
-    const reveal = () => {
-      const outer = viewport.getBoundingClientRect(), inner = item.getBoundingClientRect();
-      if (inner.left < outer.left || inner.right > outer.right) {
-        viewport.scrollLeft += inner.left - outer.left - (outer.width - inner.width) / 2;
-      }
-    };
-    reveal();
-    const observer = new ResizeObserver(reveal);
-    observer.observe(viewport);
-    return () => observer.disconnect();
-  }, [selected, start, end]);
-
+  const { profile } = state;
+  const rows = [...state.timeline].sort((a, b) => (b.at ?? "").localeCompare(a.at ?? ""));
+  const t = { duration: reduced ? 0 : DUR.base, ease: EASE_OUT };
+  if (!rows.length) return <p className="s-sm py-[13px]">Nothing logged today.</p>;
   return (
-    <LayoutGroup><nav aria-label="This week" className="journal-date-strip min-w-0 px-1 py-1.5">
-      <div className="diary-week-nav">
-        <button type="button" className="grid size-11 shrink-0 place-items-center rounded-full disabled:opacity-40" aria-label="Previous day" disabled={selected <= oldest} onClick={() => select(addDays(selected, -1))}><ChevronLeft aria-hidden size={20} /></button>
-        <time dateTime={selected}>{formatDate(selected, profile.date_format)}</time>
-        <ol ref={strip} {...rail} className="date-rail flex min-w-0 grow gap-1 overflow-x-auto overscroll-x-contain py-1" onKeyDown={(event) => {
-          if (!["ArrowLeft", "ArrowRight", "Home", "End"].includes(event.key) || event.altKey || event.metaKey || event.ctrlKey) return;
-          event.preventDefault();
-          const focused = (event.target as HTMLElement).closest<HTMLElement>("[data-date]")?.dataset.date ?? selected;
-          const target = event.key === "Home" ? dates[0]! : event.key === "End" ? dates[dates.length - 1]! : addDays(focused, event.key === "ArrowLeft" ? -1 : 1);
-          const viewport = strip.current;
-          const link = viewport?.querySelector<HTMLElement>(`[data-date="${target}"]`);
-          if (!viewport || !link) return;
-          select(target);
-          link.focus({ preventScroll: true });
-          const outer = viewport.getBoundingClientRect();
-          const inner = link.getBoundingClientRect();
-          if (inner.left < outer.left) viewport.scrollLeft += inner.left - outer.left;
-          if (inner.right > outer.right) viewport.scrollLeft += inner.right - outer.right;
-        }}>
-          {dates.map((date) => {
-            const isToday = date === today.date;
-            const d = byDate.get(date) ?? null;
-            const spoken = `${formatDate(date, profile.date_format)}${isToday ? ", today" : d && d.score !== null && (d.status === "CONFIRMED" || d.status === "LATE") ? `, Bloat Score ${d.score}` : d?.status === "PROVISIONAL" ? `, highest logged ${d.highest_logged ?? "unknown"}, not confirmed` : d ? ", no score" : ""}`;
+    <LayoutGroup>
+      <ul id="entrylist">
+        <AnimatePresence initial={false}>
+          {rows.map((row) => {
+            const text = entryText(row, current);
+            const time = row.at ? formatClock(Date.parse(row.at), profile.time_zone, profile.units) : "Time not recorded";
+            const inner = <><span className="s-row">{<SIcon name={ENTRY_ICON[row.kind]} size={18} />}<span>{text}</span></span><small>{time}</small></>;
             return (
-              <li key={date} className="shrink-0">
-                <Link href={dateHref(date, today.date)} prefetch={false} scroll={false} onNavigate={(event) => { event.preventDefault(); if (date !== selected) select(date); }} data-date={date} aria-label={spoken} aria-current={date === selected ? "date" : undefined} data-press
-                  tabIndex={date === selected ? 0 : -1}
-                  className="diary-week-date flex w-11 flex-col items-center gap-1 py-1.5 text-ink no-underline focus-visible:outline-offset-[-2px]">
-                  {date === selected && <m.span className="diary-week-marker" layoutId={reduced ? undefined : "diary-week-marker"} transition={SELECTION_SPRING} aria-hidden/>}
-                  <span aria-hidden className="text-[0.6875rem] font-semibold text-ink-faint">{WEEKDAY_SHORT[weekday(date)]}</span>
-                  <span aria-hidden className={cx("text-[0.875rem] font-semibold tabular", date === selected && "text-brand-text")}>{Number(date.slice(8))}</span>
-                  <DayMark d={d} today={isToday} />
-                </Link>
-              </li>
+              <m.li key={`${row.kind}-${row.id}`} layout="position" data-diary-entry={row.id} className="s-trow-item" style={{ transformOrigin: "50% 0" }}
+                initial={{ opacity: 0, x: -17 }} animate={{ opacity: 1, x: 0, scaleY: 1 }} exit={{ opacity: 0, scaleY: .1, transition: { duration: reduced ? 0 : .16, ease: EASE_OUT } }}
+                transition={{ ...t, layout: t }}>
+                {row.kind === "episode" && row.open
+                  ? <button type="button" className="s-trow" onClick={() => openLog("ongoing")} aria-label={`${text}, started ${time}. Update or end it`}>{inner}</button>
+                  : <Link href={`/day/${date}#entry-${row.id}`} className="s-trow" aria-label={`${text}, ${time}. Open in the day’s entries`}>{inner}</Link>}
+              </m.li>
             );
           })}
-        </ol>
-        <button type="button" className="grid size-11 shrink-0 place-items-center rounded-full disabled:opacity-40" aria-label="Next day" disabled={selected >= today.date} onClick={() => select(addDays(selected, 1))}><ChevronRight aria-hidden size={20} /></button>
-      </div>
-      {selected !== today.date && <Link href="/today" scroll={false} onNavigate={(event) => { event.preventDefault(); select(today.date); }} className="inline-flex min-h-11 items-center px-2 text-sm font-semibold">Back to Today</Link>}
-    </nav></LayoutGroup>
+        </AnimatePresence>
+      </ul>
+    </LayoutGroup>
   );
 }
-const WEEKDAY_SHORT = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
+
+/** The experiment check-in card (reference "Lunch break"): Yes, Partly or No saves at once. */
+function ExperimentCard({ xp, onChanged }: { xp: NonNullable<NonNullable<State["pro"]>["experiment"]>; onChanged: () => void }) {
+  const save = useSave();
+  const answer = async (a: "yes" | "partly" | "no") => {
+    const back = rememberOpener();
+    if (await save.run("POST", `/v1/experiments/${xp.id}/days`, { answer: a })) { onChanged(); returnFocus(back); }
+  };
+  const phase = xp.phase === "ADDING_BACK" ? "Adding back" : xp.phase === "PAUSED" ? "Paused" : `Day ${xp.day} of ${xp.of}`;
+  return (
+    <section className="s-card" aria-labelledby="xp-title">
+      <h2 id="xp-title" className="s-h4">{xp.name}</h2>
+      <p className="s-sm">{phase}{xp.phase === "RUNNING" && !xp.answered_today ? ". Did you follow it today?" : ""}</p>
+      {xp.phase === "RUNNING" && !xp.answered_today && <>
+        <div className="s-chips" role="group" aria-label="Today’s answer">
+          {(["yes", "partly", "no"] as const).map((a) => (
+            <button key={a} type="button" className="s-chip" data-focus-key="today-experiment" disabled={save.saving} onClick={() => answer(a)}>
+              <span>{a === "yes" ? "Yes" : a === "partly" ? "Partly" : "No"}</span>
+            </button>
+          ))}
+        </div>
+        <SaveStatus state={save.state === "saved" ? "idle" : save.state} error={save.error} onCheck={async () => { if ((await save.check()).ok) onChanged(); }} />
+      </>}
+      {xp.answered_today && <p className="s-sm mt-[13px]">Today’s answer is saved</p>}
+    </section>
+  );
+}
+
+function NextBestLog({ item, onChanged }: { item: { id: string; text: string }; onChanged: () => void }) {
+  const dismiss = useSave();
+  return (
+    <section className="s-card" aria-labelledby="next-log">
+      <h2 id="next-log" className="s-h4">Next best log</h2>
+      <p className="s-sm">{item.text}</p>
+      <button type="button" className="s-mainbtn s-white" data-focus-key="today-next-log" disabled={dismiss.saving} onClick={async () => {
+        const back = rememberOpener();
+        if (await dismiss.run("POST", "/v1/insights/suggestions/dismiss", { id: item.id })) { onChanged(); returnFocus(back); }
+      }}>{dismiss.saving ? "Saving…" : "Not useful"}</button>
+      <SaveStatus state={dismiss.state === "saved" ? "idle" : dismiss.state} error={dismiss.error} onCheck={async () => { if ((await dismiss.check()).ok) onChanged(); }} />
+    </section>
+  );
+}
+
+function MenuItem({ icon, name, note, href }: { icon: IconName; name: string; note?: string; href: string }) {
+  return (
+    <Link href={href} className="s-menuitem">
+      <span className="s-row"><SIcon name={icon} size={18} />{name}</span>
+      <span className="s-row">{note && <small>{note}</small>}<SIcon name="right" size={16} /></span>
+    </Link>
+  );
+}
+
+type Tile = { key: string; label: string; icon: IconName; kind?: LogKind; href?: string; locked?: boolean };
+
+function TodayView({ state, reload }: { state: State; reload: () => void }) {
+  const openLog = useDiaryLog();
+  const none = useSave();
+  const status = useSavedFlash();
+  const { today, profile, open_episode: ep } = state;
+  const pro = state.plan === "pro";
+  const off = new Set(state.unavailable ?? []);
+  const live = !!ep;
+  const latest = ep?.samples.reduce<{ strength: number; observed_at: string } | undefined>((p, s) => !p || Date.parse(s.observed_at) > Date.parse(p.observed_at) ? s : p, undefined);
+  const current = ep ? ep.current_strength ?? latest?.strength ?? null : null;
+  const value = live ? current : today.highest_logged ?? (today.provisional_zero ? 0 : null);
+  const caption = live ? (current == null ? "Current strength not recorded" : "Current strength")
+    : today.highest_logged != null ? "Highest logged so far"
+    : today.provisional_zero ? "No bloating so far" : today.episodes > 0 ? "No strength logged yet" : "Nothing logged yet";
+
+  useInlineSaveConfirm();
+  const { flash } = status;
+  useDiarySave(useCallback(() => flash("saved"), [flash]));
+
+  // The episode button morphs when an episode starts or ends (reference morph()): it narrows slightly and its label
+  // slides in from the side it is heading to. Not on first show, and not with reduce motion (fx checks that).
+  const episode = useRef<HTMLButtonElement>(null);
+  const wasLive = useRef(live);
+  useLayoutEffect(() => {
+    if (wasLive.current === live) return;
+    wasLive.current = live;
+    const b = episode.current;
+    choreo.fx(b, [{ transform: "scaleX(.975)", opacity: .83 }, { transform: "none", opacity: 1 }]);
+    choreo.fx(b?.firstElementChild ?? null, [{ transform: `translateX(${live ? 57 : -50}px)`, opacity: .5 }, { transform: "none", opacity: 1 }]);
+  }, [live]);
+  const cap = useRef<HTMLDivElement>(null);
+  const lastCaption = useRef(caption);
+  useLayoutEffect(() => {
+    if (lastCaption.current === caption) return;
+    lastCaption.current = caption;
+    choreo.fade(cap.current, 150);
+  }, [caption]);
+
+  // The page rises in once and its rows and cards stagger in (reference page() and stagger()); data reloads do not
+  // replay it.
+  const page = useRef<HTMLDivElement>(null);
+  useLayoutEffect(() => {
+    const el = page.current;
+    if (!el) return;
+    choreo.rise(el);
+    choreo.stagger(Array.from(el.querySelectorAll(".s-trow, .s-card")));
+  }, []);
+
+  async function noBloating() {
+    status.flash("saving");
+    if (await none.run("POST", `/v1/days/${today.date}/no-bloating-so-far`)) notifyDiarySave({ date: today.date });
+    else status.clear();
+  }
+
+  const tiles: Tile[] = [
+    { key: "meal", label: "Meal", icon: "meal", kind: "meal" },
+    { key: "activity", label: "Activity", icon: "activity", kind: "activity" },
+  ];
+  if (!off.has("exercise_log")) tiles.push(pro ? { key: "exercise", label: "Exercise", icon: "exercise", kind: "exercise" } : { key: "exercise", label: "Exercise", icon: "exercise", href: "/upgrade", locked: true });
+  tiles.push(pro ? { key: "bowel", label: "Bowel", icon: "bowel", kind: "bowel" } : { key: "bowel", label: "Bowel", icon: "bowel", href: "/upgrade", locked: true });
+  if (state.periods_available) tiles.push({ key: "period", label: "Period", icon: "health", href: "/periods" });
+
+  const review = state.pending_review;
+  const xp = pro ? state.pro?.experiment ?? null : null;
+  const card = pro && !off.has("daily_cards") ? state.pro?.card ?? null : null;
+  const learn = !off.has("learn_library");
+  const showNone = !ep && !today.provisional_zero && today.episodes === 0;
+
+  return (
+    <div ref={page} className="s-page s-today s-today-grid">
+      <div className="s-today-main">
+        <header className="s-phead">
+          <div><h1>Today</h1><small>{formatLongDate(today.date, profile.date_format)}</small></div>
+          {review
+            ? <Link href={`/review/${review.date}`} className="s-round" aria-label="Review yesterday" title="Review yesterday"><SIcon name="history" /></Link>
+            : <Link href="/history" className="s-round" aria-label="History" title="History"><SIcon name="history" /></Link>}
+        </header>
+        {state.paused && <section className="s-card mt-[19px]"><h2 className="s-h4">Pro is paused</h2><p className="s-sm">Your records are kept and free logging keeps working. <Link href="/me/plan" className="text-ink">Resume in Plan</Link></p></section>}
+        {!!state.consents_due?.length && <div className="mt-[19px]"><Reconfirm due={state.consents_due} onDone={() => { savedToast("Confirmed. Thank you."); reload(); }} /></div>}
+        <div className="s-heroscore">
+          <Orb value={value} label={value == null ? caption : `${caption}: ${value} out of 10`} />
+          <div ref={cap} className="s-scaption" aria-hidden="true">{caption}</div>
+        </div>
+        <button ref={episode} id="episode" type="button" data-focus-key="today-bloating" className={cx("s-mainbtn", live ? "s-live" : "s-black")}
+          onClick={() => openLog(live ? "ongoing" : "log")}>
+          {live
+            ? <><span className="s-row"><SIcon name="balloon" />Bloating ongoing</span><SIcon name="right" /></>
+            : <><SIcon name="plus" />I feel bloated</>}
+        </button>
+        <div className="s-quick" style={{ ["--n" as string]: tiles.length }}>
+          {tiles.map((tile) => tile.href
+            ? <Link key={tile.key} href={tile.href} data-locked={tile.locked || undefined} aria-label={tile.locked ? `${tile.label}, a Pro feature` : undefined}>
+                <i>{<SIcon name={tile.icon} />}{tile.locked && <span className="s-lock" aria-hidden="true"><SIcon name="lock" /></span>}</i>{tile.label}
+              </Link>
+            : <button key={tile.key} type="button" data-focus-key={`today-${tile.key}`} onClick={() => openLog(tile.kind)}><i>{<SIcon name={tile.icon} />}</i>{tile.label}</button>)}
+        </div>
+        {showNone && <div className="-mt-2 mb-[19px] text-center">
+          <button type="button" className="s-plainlink" disabled={none.saving || none.state === "unknown"} onClick={noBloating}>No bloating so far today</button>
+          {(none.state === "error" || none.state === "unknown") && <SaveStatus state={none.state} error={none.error}
+            onCheck={async () => { if ((await none.check()).ok) notifyDiarySave({ date: today.date }); }} />}
+        </div>}
+      </div>
+      <div className="s-today-side">
+        <div className="s-between"><h2 className="s-h4">Today so far</h2>{status.node}</div>
+        <EntryList state={state} date={today.date} current={current} />
+        {profile.logging_mode === "keep_an_eye" && <p className="s-sm mt-2">Watching {profile.watched_groups.map(tagLabel).join(", ")}.</p>}
+        <div className="s-gap">
+          <RemindersCard key={today.date} due={state.reminders_due ?? []} date={today.date} reviewDate={review?.date ?? null} />
+          {review && <section className="s-card" aria-labelledby="review-card">
+            <h2 id="review-card" className="s-h4">Review yesterday</h2>
+            <p className="s-sm">Confirm {weekdayName(review.date)}’s score when you’re ready.</p>
+            <Link href={`/review/${review.date}`} className="s-mainbtn s-white">Review your day</Link>
+          </section>}
+          {xp && <ExperimentCard xp={xp} onChanged={reload} />}
+          {pro && state.pro?.next_best_log && <NextBestLog item={state.pro.next_best_log} onChanged={reload} />}
+          <nav aria-label="More for today">
+            {xp && <MenuItem icon="experiment" name="View experiment" href={`/experiments/${xp.id}`} />}
+            {card && <MenuItem icon="card" name="Today’s card" note={card.title} href="/cards" />}
+            {learn && <MenuItem icon="learn" name="Learn" note={pro ? undefined : "Pro"} href={pro ? "/learn" : "/upgrade"} />}
+          </nav>
+        </div>
+      </div>
+    </div>
+  );
+}
 
 export function Today() {
   const router = useRouter();
   const params = useSearchParams();
   const { data: state, error, loading, reload } = useLoad<State>("/v1/me/state");
-  const reduced = useReduceMotion();
   const openLog = useDiaryLog();
   const stillDismissed = useRef<string | null>(null);
-  const [detailsOpen, setDetailsOpen] = useState(false);
   const [pastRefresh, setPastRefresh] = useState(0);
   const wantLog = params.get("log");
   const requestedDate = params.get("date");
@@ -206,81 +348,27 @@ export function Today() {
       openLog("still");
     }
   }, [openLog, requestedDate, state?.open_episode, state?.today?.date, wantLog]);
-  useDiarySave(({ id }) => {
+  useDiarySave(useCallback(({ id }: { id?: string }) => {
     reload();
-    setPastRefresh(n => n + 1);
+    setPastRefresh((n) => n + 1);
     if (id) highlightDiaryEntry(id);
-  });
+  }, [reload]));
   if (loading && !state) return <Screen title="Today" width="wide"><Loading what="Loading today" /></Screen>;
   if (error && !state) return <Screen title="Today" width="wide"><ErrorState error={error} onRetry={reload} /></Screen>;
   if (!state || !state.onboarded) return null;
 
   const { today, profile } = state;
   const oldest = addDays(today.date, -3650);
-  const requested = params.get("date");
-  const selected = requested && isDate(requested) && requested >= oldest && requested <= today.date ? requested : today.date;
-  const viewingToday = selected === today.date;
-  const selectDate = (date: string) => window.history.pushState(null, "", dateHref(date, today.date));
-  const pro = state.plan === "pro";
-  const name = profile.preferred_name?.trim() || null;
-
-  const timeline = (
-    <section aria-labelledby="so-far" className="workspace-ledger">
-      <div className="flex flex-wrap items-center justify-between gap-x-2"><h2 id="so-far" className="workspace-serif">Today’s entries</h2>{state.timeline.length > 0 && <Link href={`/day/${today.date}`} className="inline-flex min-h-11 items-center text-sm font-semibold text-brand-text">Edit today&apos;s entries</Link>}</div>
-      {state.timeline.length === 0 ? <Caption className="py-3">Nothing logged today.</Caption> : <ol className="@container journal-timeline">
-          {[...state.timeline].sort((a,b)=>(a.at ?? "\uffff").localeCompare(b.at ?? "\uffff")).map((t) => (
-            // At 200% zoom or larger text the time goes above its card, so nothing runs off the screen.
-            <li key={`${t.kind}-${t.id}`} className="ledger-line" data-diary-entry={t.id}>
-              <span className="ledger-time">{t.at ? formatClock(Date.parse(t.at), profile.time_zone, profile.units) : "Time not recorded"}</span>
-              <div className="flex min-w-0 grow flex-wrap items-center gap-2 [overflow-wrap:anywhere]">
-                <CatTile cat={t.kind === "episode" ? "bloat" : t.kind === "meal" ? "meal" : t.kind === "bowel" ? "bowel" : "move"} />
-                <div className="min-w-0 grow">
-                  <p className="font-semibold leading-5">{t.kind === "episode" ? `Bloating${t.open ? ", ongoing" : ""}` : t.text}</p>
-                  <p className="t-caption">{t.kind === "episode" ? `Strength ${(t.samples ?? []).map((x) => x.strength).join(" → ") || (t.strongest ?? "–")}${t.ended_at ? ` · until ${formatClock(Date.parse(t.ended_at), profile.time_zone, profile.units)}` : ""}` : t.kind === "meal" ? "Meal" : t.kind === "exercise" ? `Exercise · ${t.minutes} min` : t.kind === "bowel" ? null : t.kind === "action" ? t.followup ? "Follow-up" : "What I tried" : "Activity"}</p>
-                </div>
-                {t.kind === "episode" && <ScoreBadge size="sm" value={t.strongest ?? null} label={t.strongest != null ? `Strongest ${t.strongest}` : "No strength"} />}
-              </div>
-            </li>
-          ))}
-      </ol>}
-    </section>
+  const selected = requestedDate && isDate(requestedDate) && requestedDate >= oldest && requestedDate < today.date ? requestedDate : null;
+  if (selected) return (
+    <div className="s-page s-screen">
+      <header className="s-phead">
+        <div><h1>{formatLongDate(selected, profile.date_format)}</h1><small>Diary</small></div>
+        <Link href="/today" className="s-round" aria-label="Back to Today" title="Back to Today"><SIcon name="today" /></Link>
+      </header>
+      <PastDay key={pastRefresh} date={selected} />
+    </div>
   );
-
-  return (
-    <Screen title="" width="wide" bare>
-      {state.paused && <Card><p className="t-body-strong">Pro is paused</p><Caption>Your records are kept and free logging keeps working. <Link href="/me/plan">Resume in Plan</Link></Caption></Card>}
-      {!!state.consents_due?.length && <Reconfirm due={state.consents_due} onDone={() => { savedToast("Confirmed. Thank you."); reload(); }} />}
-      <div className="workspace-canvas today-page">
-        <div className="diary-week">
-          {/* Full redesign (9 Dec 2026): title and greeting share one line, so the card's actions sit higher. */}
-          <div className="diary-week-head">
-            <h1>Today</h1>{name && <p className="diary-greeting">Hi, {name}</p>}
-          </div>
-          <WeekStrip state={state} selected={selected} select={selectDate} oldest={oldest} />
-          {!viewingToday && <m.div key={selected} className="diary-week-feed" initial={{opacity:reduced?1:.45}} animate={{opacity:1}} transition={{duration:reduced?0:.18}}>
-            <h2 className="workspace-serif">{formatDate(selected, profile.date_format)} diary</h2>
-            <PastDay key={pastRefresh} date={selected} />
-          </m.div>}
-        </div>
-        {viewingToday && <>
-          {/* Today pass (8 Dec 2026): one card answers what is happening now, what has changed today and what
-              to do next, with the day ribbon at its centre. The day's entries follow it. */}
-          <TodayCard state={state} ribbon={<TodayRibbon state={state} />} />
-          <RemindersCard key={state.today.date} due={state.reminders_due ?? []} date={state.today.date} reviewDate={state.pending_review?.date ?? null} />
-          {state.pending_review && <Link href={`/review/${state.pending_review.date}`} className="today-review-link">
-            <span>Review yesterday</span><span aria-hidden className="text-ink-muted">{formatDate(state.pending_review.date, profile.date_format)}</span>
-          </Link>}
-          <div className="diary-week today-entries"><div className="diary-week-feed">{timeline}</div></div>
-          {(pro || profile.logging_mode === "keep_an_eye") && <details className="journal-evidence" onToggle={(event) => setDetailsOpen(event.currentTarget.open)}>
-            <summary>Day details</summary>
-            <div className="flex flex-col gap-4 pb-4">
-              {profile.logging_mode === "keep_an_eye" && <Caption>Watching {profile.watched_groups.map(tagLabel).join(", ")}.</Caption>}
-              {pro && detailsOpen && <ProToday state={state} onChanged={reload} />}
-            </div>
-          </details>}
-        </>}
-      </div>
-
-    </Screen>
-  );
+  return <TodayView state={state} reload={reload} />;
 }
+

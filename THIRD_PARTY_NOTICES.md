@@ -38,3 +38,13 @@ LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
+
+## Inter, by Rasmus Andersson and the Inter project authors
+
+Used for: the app's typeface in the Silver redesign (DECISIONS.md choice 54). Two static WOFF files,
+`public/fonts/inter-silver-400-599.woff` (Regular, served for weights 400 to 599) and
+`public/fonts/inter-silver-600-900.woff` (Bold, served for weights 600 to 900), taken unchanged from the approved
+Bloat-Silver reference package (revision dc37bf185e777712f031c5cf7ec220e3cd84eea0), where they are embedded.
+
+Licence: SIL Open Font License, Version 1.1. The full licence text, as supplied with the reference package, is in
+`public/fonts/Inter-OFL.txt` and is served with the fonts.

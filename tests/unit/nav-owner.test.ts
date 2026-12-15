@@ -9,7 +9,7 @@ describe("navigation ownership", () => {
     expect(ownerOf("/report")).toBe("insights");
     expect(ownerOf("/doctor")).toBe("insights");
     expect(ownerOf("/experiments/abc")).toBe("insights");
-    expect(ownerOf("/journey")).toBe("insights");
+    expect(ownerOf("/journey")).toBe("journey");
     expect(ownerOf("/health")).toBe("me");
     expect(ownerOf("/upgrade")).toBe("me");
     expect(ownerOf("/help")).toBeNull();

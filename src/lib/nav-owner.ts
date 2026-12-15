@@ -1,12 +1,14 @@
 // Which main destination owns each screen, so the right tab is marked wherever a screen is opened.
 // Today owns logging, the morning review and recall; History owns day detail (and a review opened
-// from History); Patterns owns insights, experiments and reports; You owns settings and health.
-export type Owner = "today" | "history" | "insights" | "me";
+// from History); Patterns owns insights, experiments and reports; Journey (Silver dock, 15 Dec 2026) owns itself;
+// You owns settings and health.
+export type Owner = "today" | "history" | "insights" | "journey" | "me";
 
 const RULES: Array<[RegExp, Owner]> = [
   [/^\/(today|meal|cards)(\/|$)/, "today"],
   [/^\/(history|day)(\/|$)/, "history"],
-  [/^\/(insights|triggers|experiments|report|reports|doctor|journey)(\/|$)/, "insights"],
+  [/^\/journey(\/|$)/, "journey"],
+  [/^\/(insights|triggers|experiments|report|reports|doctor)(\/|$)/, "insights"],
   [/^\/(me|health|periods|learn|upgrade)(\/|$)/, "me"],
 ];
 

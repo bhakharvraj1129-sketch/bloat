@@ -11,8 +11,8 @@
 // every other save in the app does (saveActionLabel), and what was entered stays in place; design tokens, the
 // app's icons and no spring or blur (Reduce motion shows the new face at once).
 import { useEffect, useRef, useState, type ReactNode } from "react";
-import { AlertCircle, Check, LoaderCircle, RefreshCw } from "lucide-react";
-import { Button, saveActionLabel } from "@/components/ui";
+import { Button, DrawnCheck, saveActionLabel } from "@/components/ui";
+import { SIcon } from "@/components/silver/art";
 import type { ApiFailure } from "@/lib/client/api";
 import type { SaveState } from "@/lib/client/hooks";
 
@@ -57,10 +57,11 @@ export function SaveButton({ state, error = null, onSave, onCheck, children, sav
 
   const content: Record<typeof face, ReactNode> = {
     idle: children,
-    saving: <><LoaderCircle size={18} strokeWidth={2.2} className="shrink-0 animate-spin" aria-hidden />{savingLabel}</>,
-    saved: <><Check size={18} strokeWidth={2.6} className="shrink-0" aria-hidden />{savedLabel}</>,
-    error: <><AlertCircle size={18} strokeWidth={2.2} className="shrink-0" aria-hidden />{saveActionLabel({ state, error }, children)}</>,
-    unknown: <><RefreshCw size={17} strokeWidth={2.2} className="shrink-0" aria-hidden />Check save status</>,
+    // Silver (choice 54): the label itself turns to "Saving…" (the reference's saveSheet), no spinner; "Saved" draws its tick.
+    saving: savingLabel,
+    saved: <><DrawnCheck size={18} />{savedLabel}</>,
+    error: <><SIcon name="info" size={18} className="shrink-0" />{saveActionLabel({ state, error }, children)}</>,
+    unknown: <><SIcon name="replay" size={18} className="shrink-0" />Check save status</>,
   };
 
   return (

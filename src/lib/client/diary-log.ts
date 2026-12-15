@@ -22,6 +22,14 @@ export function useDiarySave(update: (receipt: Receipt) => void) {
   }, [update]);
 }
 
+// Today confirms a save inline ("Saved" beside Today so far, the reference's saveStatus) instead of a toast. While a
+// screen that does so is mounted, the log sheets skip their toast for saves to today.
+let inlineConfirmers = 0;
+export function useInlineSaveConfirm() {
+  useEffect(() => { inlineConfirmers++; return () => { inlineConfirmers--; }; }, []);
+}
+export const savesConfirmedInline = () => inlineConfirmers > 0;
+
 export function highlightDiaryEntry(id: string) {
   const selector = `[data-diary-entry="${CSS.escape(id)}"]`;
   const mark = () => {

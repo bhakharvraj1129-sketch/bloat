@@ -9,7 +9,7 @@ import { CatTile, type Cat } from "@/components/cat";
 import { Button, ErrorState, Loading, SaveStatus } from "@/components/ui";
 import { useLoad, useSave } from "@/lib/client/hooks";
 import { useReduceMotion } from "@/lib/client/motion-pref";
-import { notifyDiarySave, type LogKind } from "@/lib/client/diary-log";
+import { notifyDiarySave, savesConfirmedInline, type LogKind } from "@/lib/client/diary-log";
 import { savedToast } from "@/lib/client/feedback";
 import { addDays, formatDate, isDate } from "@/lib/time";
 import { SELECTION_SPRING } from "@/lib/motion";
@@ -34,7 +34,7 @@ export function LogDrawer({ kind, date, close }: { kind: LogKind; date: string |
   const dismiss = (open: boolean) => { if (!open) close(); };
 
   function saved(message?: string, id?: string) {
-    if (message) savedToast(message);
+    if (message && (past || !savesConfirmedInline())) savedToast(message);
     if (today) notifyDiarySave({ date: past ?? today, id });
     session.reload();
   }
@@ -52,7 +52,7 @@ export function LogDrawer({ kind, date, close }: { kind: LogKind; date: string |
   const resolved = state?.onboarded && (!past || entryDay);
   const formProps = state && { state, entryDay, open: true, onOpenChange: dismiss, onSaved: () => saved() };
 
-  return <SharedLogSurface date={state && today ? `Log date · ${formatDate(past ?? today, state.profile.date_format)}` : undefined}
+  return <SharedLogSurface date={state && past ? `Log date · ${formatDate(past, state.profile.date_format)}` : undefined}
     step={activeStep} close={dismiss}>
     {!resolved || !formProps || !state ? (
       <LogSurface open onOpenChange={dismiss} title="What do you want to log?">

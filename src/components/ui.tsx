@@ -2,48 +2,85 @@
 import { Drawer } from "vaul";
 import { m } from "motion/react";
 import Link from "next/link";
-import { Check, LoaderCircle, Phone, X } from "lucide-react";
-import { useEffect, useId, useLayoutEffect, useRef, useState, useSyncExternalStore, type ComponentProps, type ReactNode } from "react";
+import { Phone } from "lucide-react";
+import { useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore, type ComponentProps, type ReactNode } from "react";
 import type { ApiFailure } from "@/lib/client/api";
 import { question } from "@/lib/registry";
 import { emergencyLine, HELP_LINK_TEXT, SAFETY_REFERENCE } from "@/lib/wording";
 import type { SaveState } from "@/lib/client/hooks";
 import { openSheet, rememberOpener, returnFocus, useUnsavedGuard } from "@/lib/client/nav";
 import { useReduceMotion } from "@/lib/client/motion-pref";
-import { SELECTION_SPRING } from "@/lib/motion";
+import { DUR, EASE_OUT } from "@/lib/motion";
+import { motion as silver } from "@/lib/silver/motion";
+import { SIcon } from "./silver/art";
 import { BackLink } from "./nav";
 import { CatTile } from "./cat";
+
+const PRESS = { duration: DUR.press, ease: EASE_OUT } as const;
 
 const cx = (...c: Array<string | false | null | undefined>) => c.filter(Boolean).join(" ");
 export { cx };
 
-export const ICON = { size: 20, strokeWidth: 1.75 } as const;
+/** Lucide icons where the reference has no icon of its own: the reference's size and stroke (20px, 1.7). */
+export const ICON = { size: 20, strokeWidth: 1.7 } as const;
+
+/** A tick that draws itself in 150ms when it appears (the reference's trace()). */
+export function DrawnCheck({ size = 15, className }: { size?: number; className?: string }) {
+  const ref = useRef<HTMLSpanElement>(null);
+  useLayoutEffect(() => { silver.trace(ref.current); }, []);
+  return <span ref={ref} className={cx("inline-grid shrink-0", className)}><SIcon name="check" size={size} /></span>;
+}
+
+/** The reference's loading arc, turning while a save or check is in flight. */
+export function Spinner({ size = 17 }: { size?: number }) {
+  return <SIcon name="loading" size={size} className="shrink-0 animate-spin" />;
+}
+
+/**
+ * The sliding black marker of the reference's segmented control and strength scale: it sits under the chosen button
+ * and slides from the old one to the new one in 180ms. Hidden until something is chosen.
+ */
+function Slider({ index, count }: { index: number; count: number }) {
+  const ref = useRef<HTMLDivElement>(null);
+  const prev = useRef<number>(index);
+  useLayoutEffect(() => {
+    const old = prev.current;
+    prev.current = index;
+    const el = ref.current;
+    if (!el || index < 0) return;
+    if (old < 0) silver.fade(el, 150);
+    else if (old !== index) silver.fx(el, [{ transform: `translateX(${old * 100}%)` }, { transform: `translateX(${index * 100}%)` }], 180);
+  }, [index]);
+  if (index < 0) return null;
+  return <div ref={ref} aria-hidden className="s-slider" style={{ width: `calc((100% - 6px) / ${count})`, transform: `translateX(${index * 100}%)` }} />;
+}
 
 type ButtonVariant = "primary" | "secondary" | "quiet" | "danger";
 type ButtonProps = ComponentProps<"button"> & { variant?: ButtonVariant; size?: "lg" | "md"; full?: boolean; busy?: boolean };
 
-const buttonBase = "inline-flex items-center justify-center gap-2 rounded-sm border px-5 font-semibold no-underline disabled:cursor-not-allowed";
+// Silver buttons (the reference's .mainbtn: 52px, radius 13, 17px medium; black, or white with a hairline border).
+const buttonBase = "s-mainbtn no-underline disabled:cursor-not-allowed";
 const buttonTone: Record<ButtonVariant, string> = {
-  primary: "border-brand bg-brand text-on-brand hover:bg-brand-strong active:bg-brand-strong",
-  secondary: "border-edge bg-surface text-ink hover:bg-subtle active:bg-line",
-  quiet: "border-transparent bg-transparent text-brand-text hover:bg-brand-tint active:bg-brand-tint",
-  danger: "border-alert-edge bg-alert-tint text-alert hover:border-alert active:border-alert",
+  primary: "s-black",
+  secondary: "s-white",
+  quiet: "border border-transparent bg-transparent text-ink hover:bg-[var(--s-hover)]",
+  danger: "border border-alert-edge bg-alert-tint text-alert hover:border-alert",
 };
 
 export function Button({ variant = "primary", size = "md", full = true, busy, className, children, type, ...rest }: ButtonProps) {
   const reduced = useReduceMotion();
   const working = busy ?? (rest["aria-busy"] === true || (typeof children === "string" && /^(Saving|Checking|Signing|Deleting|Sending|Loading|Creating|Opening|Keeping).*…$/.test(children)));
   return (
-    <m.button data-motion-press {...(rest as Pick<React.ComponentProps<typeof m.button>, keyof typeof rest>)} type={type} whileTap={rest.disabled || reduced ? undefined : { scale: .97 }} transition={SELECTION_SPRING} aria-busy={working || rest["aria-busy"] || undefined}
-      className={cx(buttonBase, "app-button select-none", size === "lg" ? "min-h-14 text-[1.03rem]" : "min-h-12", full && "w-full", buttonTone[variant], className)}>
-      {working && <LoaderCircle size={17} strokeWidth={2.2} className="shrink-0 animate-spin" aria-hidden />}
+    <m.button data-motion-press {...(rest as Pick<React.ComponentProps<typeof m.button>, keyof typeof rest>)} type={type} whileTap={rest.disabled || reduced ? undefined : { scale: .97 }} transition={PRESS} aria-busy={working || rest["aria-busy"] || undefined}
+      className={cx(buttonBase, "app-button select-none", size === "lg" && "!min-h-[55px] !text-base", full ? "w-full" : "!w-auto px-7", buttonTone[variant], className)}>
+      {working && <Spinner />}
       {children}
     </m.button>
   );
 }
 
 export function LinkButton({ href, children, variant = "primary", className }: { href: string; children: ReactNode; variant?: Exclude<ButtonVariant, "danger">; className?: string }) {
-  return <Link href={href} data-press className={cx(buttonBase, "min-h-12 w-full", buttonTone[variant], className)}>{children}</Link>;
+  return <Link href={href} data-press className={cx(buttonBase, buttonTone[variant], className)}>{children}</Link>;
 }
 
 export function IconButton({ className, children, type = "button", ...rest }: ComponentProps<"button">) {
@@ -51,7 +88,7 @@ export function IconButton({ className, children, type = "button", ...rest }: Co
 }
 
 export function Card({ children, className, as: Tag = "div", "aria-labelledby": labelledBy }: { children: ReactNode; className?: string; as?: "div" | "section" | "li"; "aria-labelledby"?: string }) {
-  return <Tag aria-labelledby={labelledBy} className={cx("min-w-0 rounded-lg border border-line bg-surface p-5 shadow-card md:p-6", className)}>{children}</Tag>;
+  return <Tag aria-labelledby={labelledBy} className={cx("s-card md:p-6", className)}>{children}</Tag>;
 }
 
 export function Label({ children, className, id, heading = false }: { children: ReactNode; className?: string; id?: string; heading?: boolean }) {
@@ -65,31 +102,25 @@ export function Caption({ children, className }: { children: ReactNode; classNam
 
 type ChipProps = { selected?: boolean; onClick?: () => void; children: ReactNode; tone?: "brand" | "alert"; disabled?: boolean; role?: "checkbox" | "radio"; title?: string };
 
-/** A selectable option. Selection is shown with a fill, a check mark and its state, never by colour alone. */
+/**
+ * A selectable option (the reference's .chip): a hairline box that takes an ink border and a drawn tick when chosen.
+ * Selection is shown with the tick, the border and its state, never by colour alone. Warning signs use the alert tone.
+ */
 export function Chip({ selected = false, onClick, children, tone = "brand", disabled, role = "checkbox", title }: ChipProps) {
   const reduced = useReduceMotion();
   return (
-    <m.button data-motion-press whileTap={disabled || reduced ? undefined : { scale: .97 }} transition={SELECTION_SPRING}
-      type="button" role={role} aria-checked={selected} disabled={disabled} onClick={onClick} title={title}
-      className={cx(
-        // Design v3: a single choice is a tile that fills when chosen; a multiple choice is a pill that tints.
-        "inline-flex select-none items-center gap-1.5 border text-left transition-colors duration-150",
-        role === "radio" ? "min-h-12 justify-between rounded-[14px] px-3.5" : "min-h-11 rounded-pill px-4",
-        selected && tone === "brand" && (role === "radio" ? "border-brand bg-brand font-semibold text-on-brand" : "border-brand bg-brand-tint font-semibold text-brand-text"),
-        selected && tone === "alert" && "border-alert bg-alert-tint font-semibold text-alert",
-        !selected && "border-edge bg-surface text-ink hover:bg-subtle",
-        disabled && !selected && "cursor-not-allowed border-line text-ink-muted hover:bg-surface",
-      )}
+    <m.button data-motion-press whileTap={disabled || reduced ? undefined : { scale: .97 }} transition={PRESS}
+      type="button" role={role} aria-checked={selected} disabled={disabled} onClick={onClick} title={title} data-tone={tone}
+      className={cx("s-chip select-none", disabled && !selected && "cursor-not-allowed text-ink-muted")}
     >
-      {role !== "radio" && selected && <Check size={16} strokeWidth={2.8} className="pop-in shrink-0" aria-hidden />}
+      {selected && <DrawnCheck />}
       <span>{children}</span>
-      {role === "radio" && selected && <Check size={16} strokeWidth={2.8} className="pop-in shrink-0" aria-hidden />}
     </m.button>
   );
 }
 
 export function ChipGroup({ label, children, labelledBy, layout = "wrap" }: { label?: string; children: ReactNode; labelledBy?: string; layout?: "wrap" | "grid" }) {
-  return <div role="group" aria-label={label} aria-labelledby={labelledBy} className={layout === "grid" ? "grid grid-cols-2 gap-2 [&>button]:w-full" : "flex flex-wrap gap-2"}>{children}</div>;
+  return <div role="group" aria-label={label} aria-labelledby={labelledBy} className={layout === "grid" ? "grid grid-cols-2 gap-[7px] [&>button]:w-full" : "s-chips"}>{children}</div>;
 }
 
 export function ProTag() {
@@ -104,57 +135,45 @@ export function scoreTone(n: number | null): { bg: string; fg: string } {
   return { bg: "bg-score-severe", fg: "text-on-score-severe" };
 }
 
-/** The round score badge. The number is always printed; colour only supports it. */
-export function ScoreBadge({ value, size = "md", unknown = false, label }: { value: number | null; size?: "xs" | "sm" | "md" | "lg"; unknown?: boolean; label?: string }) {
-  const tone = scoreTone(unknown ? null : value);
-  const dims = size === "lg" ? "h-22 w-22 text-5xl" : size === "md" ? "h-12 w-12 text-xl" : size === "sm" ? "h-9 w-9 text-base" : "h-6 w-6 text-[0.6875rem]";
+/**
+ * The round score badge (the reference's .numtag): the number in a white circle with a grey hairline; dashed while the
+ * day is still provisional. The number is always printed; an unknown score is "–", never 0.
+ */
+export function ScoreBadge({ value, size = "md", unknown = false, label, provisional = false }: { value: number | null; size?: "xs" | "sm" | "md" | "lg"; unknown?: boolean; label?: string; provisional?: boolean }) {
+  const dims = size === "lg" ? "s-lg" : size === "xs" ? "!h-6 !w-6 !text-[0.6875rem]" : "";
   return (
-    <span aria-label={label} className={cx("inline-flex shrink-0 items-center justify-center rounded-pill font-display font-semibold tabular", dims, tone.bg, tone.fg, (value ?? 0) <= 3 && "border border-control")}>
-      {unknown || value === null ? "?" : value}
+    <span aria-label={label} className={cx("s-numtag tabular", dims, provisional && "s-dashed")}>
+      {unknown || value === null ? "–" : value}
     </span>
   );
 }
 
-const rampClass = (n: number) => (n <= 3 ? "bg-score-mild text-on-score shadow-[inset_0_0_0_1px_var(--control)]" : n <= 6 ? "bg-score-moderate text-on-score" : n <= 8 ? "bg-score-strong text-on-score-strong" : "bg-score-severe text-on-score-severe");
 const EP01_ANCHORS = (question("EP-01").input.anchors ?? {}) as Record<string, string>;
 
 /**
- * Strength 1–10 (EP-01), design v3: the chosen number large, then ten steps in one row that fill up to it on
- * the fixed score ramp. The number is always printed; it is the person's own sense, not a danger scale.
+ * Strength 1–10 (EP-01), Silver: the reference's scale, ten numbers on a grey track with a black marker that slides to
+ * the chosen one. The ends carry the question's own anchors. It is the person's own sense, not a danger scale.
  */
 export function StrengthScale({ value, onChange, min = 1, name }: { value: number | null; onChange: (n: number) => void; min?: 0 | 1; name: string }) {
   const numbers = Array.from({ length: 10 }, (_, i) => i + 1);
   return (
-    <div className="flex flex-col gap-3">
-      <div className="flex items-end justify-between gap-3" aria-hidden>
-        <div className="flex items-baseline gap-1">
-          <span key={value ?? "none"} className="pop-in font-display text-[2.75rem] font-bold leading-none tabular">{value === null ? "–" : value}</span>
-          <span className="font-semibold text-ink-faint">/ 10</span>
-        </div>
-        <p className="max-w-[17ch] pb-1 text-right t-caption">{value === 1 ? EP01_ANCHORS["1"] : value === 10 ? EP01_ANCHORS["10"] : value === 0 ? "No bloating" : value ? "Your own sense of it, not a danger scale" : "Choose a number"}</p>
-      </div>
+    <div className="flex flex-col">
       <div role="radiogroup" aria-label={name} className="flex flex-col gap-2">
         {min === 0 && (
-          <button type="button" role="radio" aria-checked={value === 0} onClick={() => onChange(0)}
-            className={cx("inline-flex min-h-12 items-center justify-center gap-1.5 rounded-pill border font-semibold transition-colors duration-150", value === 0 ? "pick border-brand bg-brand text-on-brand" : "border-edge bg-surface hover:bg-subtle")}>
-            {value === 0 && <Check size={16} strokeWidth={2.8} className="pop-in" aria-hidden />}0 · No bloating
+          <button type="button" role="radio" aria-checked={value === 0} onClick={() => onChange(0)} className="s-chip w-full justify-center">
+            {value === 0 && <DrawnCheck />}0 · No bloating
           </button>
         )}
-        <div className="grid grid-cols-10 gap-1">
-          {numbers.map((n) => {
-            const on = value === n;
-            const filled = value !== null && value > 0 && n <= value;
-            return (
-              <button key={n} type="button" role="radio" aria-checked={on} aria-label={`${n}`} onClick={() => onChange(n)}
-                style={filled ? { transitionDelay: `${(n - 1) * 12}ms` } : undefined}
-                className={cx("flex min-h-12 items-end justify-center rounded-[10px] pb-1.5 text-[0.8125rem] font-semibold tabular transition-colors duration-150", filled ? rampClass(n) : "bg-subtle text-ink-muted hover:bg-line", on && "pick ring-2 ring-ink")}>
-                {n}
-              </button>
-            );
-          })}
+        <div className="s-scale">
+          <Slider index={value !== null && value > 0 ? value - 1 : -1} count={10} />
+          {numbers.map((n) => (
+            <button key={n} type="button" role="radio" aria-checked={value === n} aria-label={`${n}`} onClick={() => onChange(n)} className="tabular">
+              {n}
+            </button>
+          ))}
         </div>
       </div>
-      <div className="flex justify-between t-caption"><span>1 · Very mild</span><span>10 · Worst imaginable</span></div>
+      <div className="s-scalelabel"><span>{EP01_ANCHORS["1"]}</span><span className="text-right">{EP01_ANCHORS["10"]}</span></div>
     </div>
   );
 }
@@ -194,6 +213,13 @@ export function Sheet({ open, onOpenChange, title, children, description, dirty 
   useUnsavedGuard(open && (dirty || busy));
   const wide = useWide();
   const content = useRef<HTMLDivElement>(null);
+  // The reference closes a dragged sheet past 85px; Vaul takes a share of the sheet's height, so it is worked out here.
+  const [closeShare, setCloseShare] = useState(.25);
+  useEffect(() => {
+    if (!open || wide) return;
+    const frame = requestAnimationFrame(() => { const h = content.current?.offsetHeight; if (h) setCloseShare(Math.min(.5, 85 / h)); });
+    return () => cancelAnimationFrame(frame);
+  }, [open, wide, focusStep]);
   const reduced = useReduceMotion();
   const heading = useRef<HTMLHeadingElement>(null);
   useEffect(() => {
@@ -230,9 +256,9 @@ export function Sheet({ open, onOpenChange, title, children, description, dirty 
   return (
     // Vaul bottom sheet: slides and fades in over 250ms (globals.css), can be dragged down to close
     // when nothing unsaved would be lost. Closing with unsaved input always asks first.
-    <Drawer.Root open={open} onOpenChange={request} dismissible={!dirty && !busy} handleOnly repositionInputs={false} autoFocus direction={wide ? "right" : "bottom"}>
+    <Drawer.Root open={open} onOpenChange={request} dismissible={!dirty && !busy} handleOnly repositionInputs={false} autoFocus direction={wide ? "right" : "bottom"} closeThreshold={closeShare}>
       <Drawer.Portal>
-        <Drawer.Overlay className="fixed inset-0 z-40 bg-ink/40" />
+        <Drawer.Overlay className="s-veil fixed inset-0 z-40" />
         <Drawer.Content
           ref={content}
           data-log-drawer={focusStep ? "" : undefined}
@@ -242,21 +268,21 @@ export function Sheet({ open, onOpenChange, title, children, description, dirty 
             else request(false);
           }}
           // The content is the scroll container, so Vaul's swipe to close works on a scrolled page too.
-          className={cx("fixed z-50 flex flex-col overflow-y-auto overscroll-contain scroll-pt-24 scroll-pb-6 bg-surface shadow-float outline-none",
-            wide ? "inset-y-0 right-0 h-full w-[460px] max-w-[92vw] rounded-l-[24px]" : "journal-mobile-sheet inset-x-0 mx-auto w-full max-w-lg rounded-t-[26px] pb-[env(safe-area-inset-bottom)] md:max-w-xl")}
+          className={cx("s-sheet fixed z-50 flex flex-col overflow-y-auto scroll-pt-24 scroll-pb-6 !px-0 outline-none",
+            wide ? "inset-y-0 right-0 h-full w-[460px] max-w-[92vw] !rounded-l-[29px] !rounded-tr-none" : "journal-mobile-sheet inset-x-0 mx-auto max-h-[91dvh] w-full max-w-lg !pb-[env(safe-area-inset-bottom)] md:max-w-xl")}
         >
-          <div className="journal-sheet-title sticky top-0 z-10 border-b border-line">
-            {!wide && <Drawer.Handle preventCycle className="!mt-2 !h-[5px] !w-10 !bg-edge" />}
-            <div className="flex items-start justify-between gap-3 px-5 pb-2 pt-3 md:px-7 md:pt-4">
-              <Drawer.Title ref={heading} tabIndex={focusStep ? -1 : undefined} className="t-title pt-1">{title}</Drawer.Title>
-              <IconButton disabled={busy} onClick={() => request(false)} aria-label="Close">
-                <X size={18} strokeWidth={2} aria-hidden />
-              </IconButton>
+          <div className="journal-sheet-title sticky top-0 z-10 bg-surface">
+            {wide ? <div className="h-6" /> : <Drawer.Handle preventCycle className="s-vaul-grip" />}
+            <div className="s-shead !mb-0 px-[22px] pb-[21px] md:px-7">
+              <Drawer.Title ref={heading} tabIndex={focusStep ? -1 : undefined} className="t-title">{title}</Drawer.Title>
+              <button type="button" className="s-round" disabled={busy} onClick={() => request(false)} aria-label="Close" title="Close">
+                <SIcon name="close" size={17} />
+              </button>
             </div>
           </div>
-          {description ? <Drawer.Description className="px-5 t-caption md:px-7">{description}</Drawer.Description> : <Drawer.Description className="sr-only">{title}</Drawer.Description>}
+          {description ? <Drawer.Description className="px-[22px] t-caption md:px-7">{description}</Drawer.Description> : <Drawer.Description className="sr-only">{title}</Drawer.Description>}
           {confirming && (
-            <div role="alert" className="rise-in mx-5 mt-2 flex flex-col gap-3 rounded-[18px] bg-subtle p-4 md:mx-7">
+            <div role="alert" className="rise-in mx-[22px] mt-2 flex flex-col gap-3 rounded-[18px] border border-line p-[17px] md:mx-7">
               <p className="t-body-strong">Close without saving?</p>
               <div className="flex flex-col gap-2">
                 <Button variant="secondary" autoFocus onClick={() => setConfirming(false)}>Keep editing</Button>
@@ -264,9 +290,10 @@ export function Sheet({ open, onOpenChange, title, children, description, dirty 
               </div>
             </div>
           )}
-          <m.div initial={focusStep && !reduced ? { opacity: .7, y: 12 } : false} animate={{ opacity: 1, y: 0 }} transition={SELECTION_SPRING} hidden={confirming} className={cx("flex flex-col gap-5 px-5 pt-4 md:px-7", footer ? "pb-6" : "pb-8")}>{children}</m.div>
-          {/* Design v3: the main action stays in reach at the bottom while the sheet scrolls. */}
-          {footer && !confirming && <div className="journal-sheet-footer sticky bottom-0 z-10 mt-auto flex flex-col gap-2 border-t border-line bg-surface px-5 pb-[max(env(safe-area-inset-bottom),1rem)] pt-3 md:px-7">{footer}</div>}
+          {/* A new step of the same sheet rises 8px into place (the reference's rise when one sheet follows another). */}
+          <m.div key={focusStep} initial={focusStep && !reduced ? { opacity: 0, y: 8 } : false} animate={{ opacity: 1, y: 0 }} transition={{ duration: DUR.base, ease: EASE_OUT }} hidden={confirming} className={cx("flex flex-col gap-5 px-[22px] md:px-7", footer ? "pb-6" : "pb-[33px]")}>{children}</m.div>
+          {/* The main action stays in reach at the bottom while a long sheet scrolls (an adaptation: the reference's sheets are short). */}
+          {footer && !confirming && <div className="journal-sheet-footer sticky bottom-0 z-10 mt-auto flex flex-col gap-[9px] bg-surface px-[22px] pb-[max(env(safe-area-inset-bottom),33px)] pt-3 md:px-7">{footer}</div>}
         </Drawer.Content>
       </Drawer.Portal>
     </Drawer.Root>
@@ -281,16 +308,16 @@ export function Sheet({ open, onOpenChange, title, children, description, dirty 
 export function Screen({ title, children, back, action, eyebrow, width = "page", bare = false, subtitle, tabs, section }: { title: string; children: ReactNode; back?: string; action?: ReactNode; eyebrow?: ReactNode; width?: "form" | "page" | "wide"; bare?: boolean; subtitle?: ReactNode; tabs?: ReactNode; section?: string }) {
   return (
     <main className={cx(
-      "mx-auto flex min-h-dvh w-full flex-col gap-5 px-4 pb-32 pt-5 md:px-8 md:pb-16 md:pt-10",
+      "s-screen mx-auto flex min-h-dvh w-full flex-col gap-[19px] px-[21px] pb-32 pt-[13px] md:px-8 md:pb-16 md:pt-10",
       width === "form" ? "max-w-[38rem]" : width === "wide" ? "max-w-[76rem] lg:px-12" : "max-w-[49rem]",
     )}>
-      {!bare && <header className="flex flex-col gap-2">
+      {!bare && <header className="flex flex-col">
         {back && <BackLink fallback={back} />}
-        {eyebrow && <p className="t-label">{eyebrow}</p>}
-        <div className="flex flex-wrap items-end justify-between gap-x-4 gap-y-3">
-          <div className="flex flex-col gap-1">
-            <h1 className="t-headline">{title}</h1>
-            {subtitle && <p className="text-[1rem] text-ink-muted">{subtitle}</p>}
+        {eyebrow && <p className="t-label mb-1">{eyebrow}</p>}
+        <div className="s-phead !mb-0 flex-wrap">
+          <div className="min-w-0">
+            <h1>{title}</h1>
+            {subtitle && <small>{subtitle}</small>}
           </div>
           {action}
         </div>
@@ -302,36 +329,28 @@ export function Screen({ title, children, back, action, eyebrow, width = "page",
   );
 }
 
-/** A figure in a small card (design v3): label, number, a short note. Numbers appear at once (no count-up). */
+/** A figure on the reference's grey tile: the number, then its label, then a short note. */
 export function StatTile({ label, value, note }: { label: string; value: ReactNode; note?: ReactNode }) {
   return (
-    <div className="flex min-w-0 flex-col gap-1 rounded-[20px] bg-surface p-4 shadow-card">
-      <span className="text-[0.875rem] font-medium leading-5 text-ink-muted">{label}</span>
-      <span className="font-display text-[1.75rem] font-bold leading-8 tabular">{value}</span>
-      {note && <span className="t-caption">{note}</span>}
+    <div className="s-fig flex min-w-0 flex-col">
+      <b className="tabular">{value}</b>
+      <span>{label}</span>
+      {note && <span className="t-caption mt-1 !whitespace-normal">{note}</span>}
     </div>
   );
 }
 
-/** While a screen loads: a skeleton of the page (cards with lines), never a blank screen or a spinner. */
+/**
+ * While a screen loads: the reference's grey cards (one tall, three short) with a light sweeping across each, 60ms
+ * apart. Never a blank screen or a lone spinner. Reduce motion: the cards stay still.
+ */
 export function Loading({ what = "Loading" }: { what?: string }) {
   return (
-    <div role="status" aria-live="polite" className="flex flex-col gap-4">
+    <div role="status" aria-live="polite" className="flex flex-col">
       <span className="sr-only">{what}…</span>
-      <div aria-hidden className="flex flex-col gap-4 rounded-lg bg-surface p-5 shadow-card md:p-6">
-        <div className="skeleton h-5 w-2/5" />
-        <div className="skeleton h-14 w-full" />
-        <div className="skeleton h-11 w-full" />
-      </div>
-      <div aria-hidden className="grid grid-cols-2 gap-3">
-        <div className="flex flex-col gap-3 rounded-lg bg-surface p-5 shadow-card"><div className="skeleton h-9 w-9" /><div className="skeleton h-4 w-3/5" /></div>
-        <div className="flex flex-col gap-3 rounded-lg bg-surface p-5 shadow-card"><div className="skeleton h-9 w-9" /><div className="skeleton h-4 w-3/5" /></div>
-      </div>
-      <div aria-hidden className="flex flex-col gap-3 rounded-lg bg-surface p-5 shadow-card md:p-6">
-        <div className="skeleton h-4 w-1/3" />
-        <div className="skeleton h-4 w-4/5" />
-        <div className="skeleton h-4 w-3/5" />
-      </div>
+      {[0, 1, 2, 3].map((i) => (
+        <div key={i} aria-hidden className={cx("s-loadcard", i === 0 && "s-tall")}><div className="s-shimmer" style={{ animationDelay: `${i * 60}ms` }} /></div>
+      ))}
     </div>
   );
 }
@@ -344,7 +363,7 @@ export function ErrorState({ error, onRetry }: { error: ApiFailure | null; onRet
       <Card className="flex flex-col gap-3">
         <p className="t-body-strong">Not available</p>
         <Caption>{error.message}</Caption>
-        <Link href="/today" className="font-semibold">Go to Today</Link>
+        <Link href="/today" className="s-plainlink">Go to Today</Link>
       </Card>
     );
   }
@@ -360,7 +379,7 @@ export function ErrorState({ error, onRetry }: { error: ApiFailure | null; onRet
 export function Empty({ title, children }: { title: string; children?: ReactNode }) {
   return (
     <Card className="flex flex-col items-center gap-2 px-6 py-7 text-center">
-      <CatTile cat="none" size={44} />
+      <CatTile cat="none" size={47} />
       <p className="t-body-strong pt-1">{title}</p>
       {children && <Caption className="max-w-[34ch]">{children}</Caption>}
     </Card>
@@ -382,8 +401,8 @@ export function SaveStatus({ state, error, onCheck, quiet = false, id }: { state
   if (state === "idle" || (quiet && (state === "saving" || state === "saved"))) return null;
   return (
     <div id={id} role={state === "error" ? "alert" : "status"} aria-live={state === "error" ? "assertive" : "polite"} className={cx("flex flex-col gap-2", state === "error" && "rounded-sm border border-alert-edge bg-alert-tint p-3")}>
-      {state === "saving" && <p className="t-caption flex items-center gap-1.5"><LoaderCircle size={14} strokeWidth={2.4} className="animate-spin" aria-hidden />Saving…</p>}
-      {state === "saved" && <p className="rise-in t-caption flex items-center gap-1.5 font-semibold text-brand-text"><Check size={15} strokeWidth={2.8} aria-hidden />Saved</p>}
+      {state === "saving" && <p className="s-status">Saving…</p>}
+      {state === "saved" && <p className="s-status fade-in"><DrawnCheck size={16} />Saved</p>}
       {state === "error" && <p className="t-caption text-ink">{error && error.status < 500 && error.status >= 400 ? error.message : "Couldn’t save. Try again."}</p>}
       {state === "unknown" && (
         <>
@@ -397,43 +416,38 @@ export function SaveStatus({ state, error, onCheck, quiet = false, id }: { state
 
 export function Field({ label, children, hint }: { label: string; children: ReactNode; hint?: string }) {
   return (
-    <label className="flex flex-col gap-2">
-      <span className="t-body-strong">{label}</span>
+    <label className="flex flex-col">
+      <span className="s-label !mt-0">{label}</span>
       {children}
-      {hint && <span className="t-caption">{hint}</span>}
+      {hint && <span className="t-caption mt-2">{hint}</span>}
     </label>
   );
 }
 
-export const inputClass = "min-h-12 w-full rounded-[14px] border border-control bg-surface px-3.5 text-ink placeholder:text-ink-muted focus:border-brand";
+/** The reference's .field: hairline box, radius 12, 16px text, an ink outline when focused. */
+export const inputClass = "s-field min-h-12 placeholder:text-ink-muted";
 
 /**
- * A choice among a few short options. Up to four short labels: a track with a sliding raised segment (design v3,
- * Motion layout; off with Reduce motion). Longer lists fall back to tiles. Nothing is chosen until tapped.
+ * A choice among a few short options (the reference's .seg): a grey track with a black marker that slides to the
+ * chosen option in 180ms. Longer lists fall back to chips. Nothing is chosen until tapped.
  */
 export function Segmented<T extends string>({ value, onChange, options, label }: { value: T | null; onChange: (v: T) => void; options: Array<{ value: T; label: string }>; label: string }) {
-  const id = useId();
   const track = options.length <= 4 && options.every((o) => o.label.length <= 18);
   if (!track) {
     return (
-      <div role="radiogroup" aria-label={label} className="flex flex-wrap gap-2">
+      <div role="radiogroup" aria-label={label} className="s-chips">
         {options.map((o) => <Chip key={o.value} role="radio" selected={value === o.value} onClick={() => onChange(o.value)}>{o.label}</Chip>)}
       </div>
     );
   }
   return (
-    // Wraps onto a second row when the words don't fit (200% zoom, larger text) instead of running off the screen.
-    <div role="radiogroup" aria-label={label} className="flex min-h-11 flex-wrap gap-0.5 rounded-[1.375rem] bg-subtle p-[3px]">
-      {options.map((o) => {
-        const on = value === o.value;
-        return (
-          <button key={o.value} type="button" role="radio" aria-checked={on} onClick={() => onChange(o.value)}
-            className={cx("relative min-h-[2.375rem] flex-auto whitespace-nowrap rounded-pill px-3 text-[0.875rem] font-semibold", on ? "text-ink" : "text-ink-muted hover:text-ink")}>
-            {on && <m.span layoutId={`seg-${id}`} transition={{ duration: 0.25, ease: [0.2, 0, 0, 1] }} className="absolute inset-0 rounded-pill bg-surface shadow-card" />}
-            <span className="relative">{o.label}</span>
-          </button>
-        );
-      })}
+    <div role="radiogroup" aria-label={label} className="s-seg">
+      <Slider index={options.findIndex((o) => o.value === value)} count={options.length} />
+      {options.map((o) => (
+        <button key={o.value} type="button" role="radio" aria-checked={value === o.value} onClick={() => onChange(o.value)} className="min-w-0 whitespace-nowrap px-1">
+          {o.label}
+        </button>
+      ))}
     </div>
   );
 }
@@ -446,7 +460,7 @@ export function Segmented<T extends string>({ value, onChange, options, label }:
 export function SafetyNote({ country }: { country: string | null | undefined }) {
   const [before, after] = SAFETY_REFERENCE.split(HELP_LINK_TEXT);
   return (
-    <div className="flex flex-col gap-2 rounded-[16px] border border-line bg-subtle p-4" role="note" aria-label="Safety information" data-testid="safety-note">
+    <div className="flex flex-col gap-2 rounded-[18px] border border-line bg-subtle p-[17px]" role="note" aria-label="Safety information" data-testid="safety-note">
       <p className="flex items-start gap-2 font-semibold text-ink"><Phone {...ICON} className="mt-0.5 shrink-0" aria-hidden />{emergencyLine(country)}</p>
       <p className="t-caption text-ink">{before}<Link href="/help">{HELP_LINK_TEXT}</Link>{after}</p>
     </div>

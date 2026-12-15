@@ -1,8 +1,6 @@
 import type { Metadata, Viewport } from "next";
-import "@fontsource-variable/inter";
-import "@fontsource/plus-jakarta-sans/700.css";
-import "@fontsource/plus-jakarta-sans/800.css";
 import "./globals.css";
+import "./silver.css";
 import { TAGLINE } from "@/lib/wording";
 import { Suspense } from "react";
 import { PwaRegister } from "@/components/pwa";
@@ -12,7 +10,8 @@ import { MOTION_KEY } from "@/lib/motion";
 import { MotionPrefs } from "@/components/motion-prefs";
 import { AppToaster } from "@/components/toaster";
 
-// Fonts are bundled with the app (no font service), so nothing is fetched from elsewhere.
+// Fonts are bundled with the app (no font service), so nothing is fetched from elsewhere. Silver (15 Dec 2026) uses the
+// reference's own two Inter files (public/fonts, OFL 1.1), declared in silver.css.
 
 export const metadata: Metadata = {
   title: { default: "Bloat Buddy: bloating diary", template: "%s · Bloat Buddy" },
@@ -25,8 +24,8 @@ export const metadata: Metadata = {
 export const viewport: Viewport = {
   width: "device-width", initialScale: 1, viewportFit: "cover",
   themeColor: [
-    { media: "(prefers-color-scheme: light)", color: "#f6f8f8" },
-    { media: "(prefers-color-scheme: dark)", color: "#0e1213" },
+    { media: "(prefers-color-scheme: light)", color: "#fbfbfc" },
+    { media: "(prefers-color-scheme: dark)", color: "#0e0f11" },
   ],
   colorScheme: "light dark",
 };

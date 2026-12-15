@@ -1,9 +1,12 @@
 "use client";
 import Link from "next/link";
 import { EpisodeActions } from "@/components/episode-actions";
-import { useRef, useState } from "react";
+import { useLayoutEffect, useRef, useState } from "react";
+import { Orb } from "@/components/silver/art";
+import { haloScale } from "@/lib/silver/art";
+import { motion as choreo } from "@/lib/silver/motion";
 import { Lock } from "lucide-react";
-import { SafetyNote, Button, Caption, Chip, ChipGroup, Label, ProTag, SaveStatus, StrengthScale, ScoreBadge, cx } from "@/components/ui";
+import { SafetyNote, Button, Caption, Chip, ChipGroup, Label, ProTag, SaveStatus, StrengthScale, ScoreBadge } from "@/components/ui";
 import { LogSurface as Sheet } from "./log-surface";
 import { QuestionField } from "@/components/question";
 import { AmbiguousChoice, TimePick, entryTime, timeMissing, type EntryDay, type TimeValue } from "@/components/timepick";
@@ -97,7 +100,7 @@ export function LogBloatingSheet({ open, onOpenChange, state, onSaved, entryDay 
         <p className="t-body-strong">{question("EP-01").prompt}</p>
         <StrengthScale name="Strength, 1 to 10" value={strength} onChange={setStrength} />
         <details className="text-sm">
-          <summary className="cursor-pointer py-2 font-semibold">About this rating</summary>
+          <summary className="s-plainlink cursor-pointer py-2">About this rating</summary>
           <Caption>This is how it feels to you. It is a record, not a danger scale.</Caption>
         </details>
       </div>
@@ -129,7 +132,7 @@ export function LogBloatingSheet({ open, onOpenChange, state, onSaved, entryDay 
       ) : (
         <ProLocked label="How it feels, other symptoms" />
       )}
-      <Link href="/help" className="font-semibold">When to get medical help</Link>
+      <div><Link href="/help" className="s-plainlink">When to get medical help</Link></div>
       <AmbiguousChoice error={save.error} onChoose={(o) => submit(o)} />
     </Sheet>
   );
@@ -155,48 +158,72 @@ export function OngoingSheet({ open, onOpenChange, state, onSaved, onEnd, direct
   if (!ep) return null;
   const startedMs = Date.parse(ep.started_at);
   const zone = state.profile.time_zone, units = state.profile.units;
-  const readings = ep.samples.map((x) => x.strength).join(" → ");
   // Design v3 (D43): what is open, in one line, then two choices; the new strength saves from the sheet's footer.
   return (
     <Sheet open={open} onOpenChange={onOpenChange} title="Bloating ongoing" busy={save.saving} dirty={updating && strength !== null}
-      description={`Started ${ep.start_precision === "approximate" ? "about " : ""}${formatClock(startedMs, zone, units)} · strength ${readings || ep.current_strength} · open ${formatDuration(Math.max(0, now - startedMs))}`}
+      description={`Open ${formatDuration(Math.max(0, now - startedMs))}`}
       footer={updating ? <>
         <SaveStatus quiet id="reading-save-status" state={save.state} error={save.error} />
         <SaveButton state={save.state} error={save.error} disabled={strength === null} describedBy="reading-save-status"
           onSave={async () => { const ok = await save.run("POST", `/v1/episodes/${ep.id}/samples`, { strength }); if (ok) finishReading(); }}
           onCheck={async () => { if ((await save.check()).ok) finishReading(); }}>Save strength</SaveButton>
       </> : undefined}>
-      <div className="grid grid-cols-2 gap-2">
-        <button ref={change} type="button" data-press aria-pressed={updating} onClick={() => setUpdating(true)}
-          className={cx("min-h-12 rounded-pill px-4 font-semibold", updating ? "bg-ink text-surface" : "bg-subtle text-ink hover:bg-edge")}>Change strength</button>
-        <button type="button" data-press disabled={save.saving || (updating && strength !== null)} onClick={() => onEnd(false)} className="min-h-12 rounded-pill bg-subtle px-4 font-semibold text-ink hover:bg-edge">It&apos;s gone</button>
+      {/* Reference "Bloating ongoing": when it started and the current strength, then the two choices. */}
+      <div className="s-between">
+        <p>Started {ep.start_precision === "approximate" ? "about" : "at"} {formatClock(startedMs, zone, units)}<br />Current strength</p>
+        <ScoreBadge value={ep.current_strength ?? ep.samples.at(-1)?.strength ?? null} />
       </div>
+      {!updating && <>
+        <button ref={change} type="button" data-press className="s-mainbtn s-black" onClick={() => setUpdating(true)}>Change strength</button>
+        <button type="button" data-press className="s-mainbtn s-white" disabled={save.saving} onClick={() => onEnd(false)}>It&apos;s gone</button>
+      </>}
       {updating ? (
-        <div className="flex flex-col gap-3">
-          <p className="t-body-strong">How strong is it now?</p>
+        <div className="mt-6 flex flex-col">
+          <h3 className="s-h4 !text-base">How strong is it now?</h3>
           <StrengthScale name="New strength reading" value={strength} onChange={setStrength} />
+          {!direct && <button type="button" className="s-plainlink mt-4 self-start" onClick={() => { setUpdating(false); setStrength(null); }}>Back</button>}
         </div>
       ) : (
         <>
           {/* Outside the form, so "Saved" stays on screen after the form closes. */}
           <SaveStatus state={save.state} error={save.error} onCheck={async () => { if ((await save.check()).ok) finishReading(); }} />
-          <div className="flex flex-col gap-2">
-            <Label>Strength readings</Label>
-            <ul className="rounded-[16px] bg-subtle px-4">
+          <div className="mt-6 flex flex-col">
+            <span className="s-label !mt-0">Strength readings</span>
+            <ul>
               {ep.samples.map((x, i) => (
-                <li key={i} className="flex items-center justify-between border-b border-line py-3 last:border-0">
-                  <span className="t-caption tabular">{formatClock(Date.parse(x.observed_at), zone, units)}</span>
-                  <ScoreBadge value={x.strength} size="sm" />
+                <li key={i} className="s-trow">
+                  <span className="tabular">{formatClock(Date.parse(x.observed_at), zone, units)}</span>
+                  <small className="!text-[15px] !text-ink">{x.strength}/10</small>
                 </li>
               ))}
             </ul>
           </div>
-          <Button variant="quiet" onClick={() => onEnd(true)}>It ended earlier</Button>
+          <div><button type="button" className="s-plainlink" onClick={() => onEnd(true)}>It ended earlier</button></div>
         </>
       )}
       {!updating && <EpisodeActions episodeId={ep.id} started={ep.started_at} past={false} zone={zone} units={units} samples={ep.samples} />}
-      <Link href="/help" className="font-semibold">When to get medical help</Link>
+      <div><Link href="/help" className="s-plainlink">When to get medical help</Link></div>
     </Sheet>
+  );
+}
+
+/**
+ * The reference's End episode view: the orb with the strongest reading settles from its full size to .74 while the
+ * number eases from 1.24 to 1 (450ms). Unknown strength shows "–".
+ */
+function EndOrb({ strongest, lasted }: { strongest: number | null; lasted?: string }) {
+  const box = useRef<HTMLDivElement>(null);
+  useLayoutEffect(() => {
+    const el = box.current;
+    choreo.fx(el?.querySelector(".s-orbart") ?? null, [{ transform: `scale(${haloScale(strongest ?? 0)})` }, { transform: "scale(.74)" }], 450);
+    choreo.fx(el?.querySelector(".s-bigvalue") ?? null, [{ transform: "scale(1.24)" }, { transform: "scale(1)" }], 450);
+  }, [strongest]);
+  return (
+    <div ref={box} className="s-endorb text-center">
+      <Orb value={strongest} scale={.74} label={strongest == null ? "Strongest reading not recorded" : `Strongest reading ${strongest} out of 10`} />
+      <p>Strongest reading · {strongest == null ? "not recorded" : `${strongest}/10`}</p>
+      {lasted && <p className="mt-2">{lasted}</p>}
+    </div>
   );
 }
 
@@ -221,20 +248,15 @@ export function EndSheet({ open, onOpenChange, state, onSaved, earlier }: SheetP
   if (summary) {
     return (
       <Sheet open={open} onOpenChange={onOpenChange} title="Bloating ended">
-        <div className="flex items-center gap-4">
-          <ScoreBadge value={summary.strongest} size="lg" />
-          <div>
-            <Label>Strongest</Label>
-            <p className="t-title">{summary.lasted ? `Lasted ${summary.lasted}` : "End time not known"}</p>
-            <Caption>Your Bloat Score for today is set in tomorrow&apos;s review.</Caption>
-          </div>
-        </div>
+        <EndOrb strongest={summary.strongest} lasted={summary.lasted ? `Lasted ${summary.lasted}` : "End time not known"} />
+        <p className="text-center">Your Bloat Score for today is set in tomorrow&apos;s review.</p>
         <Button onClick={() => onOpenChange(false)}>Done</Button>
       </Sheet>
     );
   }
   return (
     <Sheet open={open} onOpenChange={onOpenChange} title="Bloating ended" busy={save.saving} dirty={eased !== null || when.mode !== (earlier ? "exact" : "now") || (when.mode === "exact" && !!when.local)}>
+      {ep && <EndOrb strongest={ep.samples.length ? Math.max(...ep.samples.map((x) => x.strength)) : null} />}
       <div className="flex flex-col gap-3">
         <p className="t-body-strong">{question("EP-06").prompt}</p>
         <TimePick name="When did it end?" value={when} onChange={setWhen} allowUnknown />
@@ -262,12 +284,12 @@ export function StillHappeningSheet({ open, onOpenChange, state, onSaved, onEnd 
   return (
     <Sheet open={open} onOpenChange={onOpenChange} title="Is it still happening?">
       <p>You logged bloating {formatDuration(Math.max(0, now - Date.parse(ep.started_at)))} ago and it is still open.</p>
-      <div className="flex flex-col gap-2">
-        <Button variant="secondary" onClick={() => answer("yes")} disabled={save.saving}>Yes</Button>
-        <Button variant="secondary" onClick={() => answer("no")} disabled={save.saving}>No, it ended</Button>
-        <Button variant="secondary" onClick={() => answer("not_sure")} disabled={save.saving}>Not sure</Button>
+      <div>
+        <button type="button" className="s-mainbtn s-black" onClick={() => answer("yes")} disabled={save.saving}>Yes</button>
+        <button type="button" className="s-mainbtn s-white" onClick={() => answer("no")} disabled={save.saving}>No, it ended</button>
+        <button type="button" className="s-mainbtn s-white" onClick={() => answer("not_sure")} disabled={save.saving}>Not sure</button>
       </div>
-      <Caption>Not sure keeps the record open. Bloat Buddy never fills in an end time for you.</Caption>
+      <p className="s-sm">Not sure keeps the record open. Bloat Buddy never fills in an end time for you.</p>
       <SaveStatus state={save.state === "saved" ? "idle" : save.state} error={save.error} />
     </Sheet>
   );

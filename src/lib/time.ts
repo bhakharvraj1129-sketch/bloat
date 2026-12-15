@@ -170,6 +170,16 @@ export function formatDate(date: string, dateFormat: "MM/DD" | "DD/MM", withWeek
   return withWeekday ? `${DAYS[weekday(date)]} ${body}` : body;
 }
 
+const MONTHS_LONG = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
+const DAYS_LONG = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
+/** "Saturday, December 12" (MM/DD) or "Saturday, 12 December" (DD/MM): the Silver page heading date. */
+export function formatLongDate(date: string, dateFormat: "MM/DD" | "DD/MM"): string {
+  const [, m, d] = date.split("-").map(Number) as [number, number, number];
+  return `${DAYS_LONG[weekday(date)]}, ${dateFormat === "MM/DD" ? `${MONTHS_LONG[m - 1]} ${d}` : `${d} ${MONTHS_LONG[m - 1]}`}`;
+}
+/** "Friday": the weekday of a date in full. */
+export function weekdayName(date: string): string { return DAYS_LONG[weekday(date)]!; }
+
 /** "Nov 1 to Nov 22", or null when the range has no finished day yet (it would start after it ends). */
 export function formatRange(from: string, to: string, dateFormat: "MM/DD" | "DD/MM"): string | null {
   return from > to ? null : `${formatDate(from, dateFormat, false)} to ${formatDate(to, dateFormat, false)}`;
