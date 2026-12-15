@@ -134,6 +134,8 @@ export function OfflineBalloon({ choreo = appMotion }: { choreo?: Choreographer 
     const el = float.current;
     if (!el || choreo.reduced() || !el.animate) return;
     const a = el.animate([{ transform: "translate(0,0) rotate(-3deg)" }, { transform: "translate(4px,-11px) rotate(3deg)" }, { transform: "translate(0,0) rotate(-3deg)" }], { duration: 5300, easing: "ease-in-out", iterations: Infinity });
+    // The home page's sample phone steers it with its own speed, pause and visibility.
+    if (choreo !== appMotion) { choreo.track(a); return () => a.cancel(); }
     const vis = () => (document.hidden ? a.pause() : a.play());
     document.addEventListener("visibilitychange", vis);
     return () => { document.removeEventListener("visibilitychange", vis); a.cancel(); };

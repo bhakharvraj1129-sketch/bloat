@@ -55,6 +55,8 @@
   --s-story-pic-a: #f5f6f7; --s-story-pic-b: #e8eaed; --s-trio-sub: #73767b; --s-trio-p: #656971; --s-typenote-line: #d3d6da;
   --s-example: #eef0f2; --s-sampleday-line: #babdc3; --s-sampleday-ink: #5c6065; --s-footer: #666970; --s-sep: #dedfe2;
   --s-timeline: #d8dadd; --s-timeline-on: #222427; --s-timeline-hover: #a4a7af; --s-playback: #565a61;
+  --s-story-ink: #16171a; --s-story-bar: #191a1d; --s-story-ring: #858990; --s-story-plus: #ffffff;
+  --s-logo: #0b0c0d; --s-runner: #111111; --s-h1-two: #64666d; --s-h1-two-small: #5f6167; --s-tools-hover: #75777d; --s-dock-on: #0b0c0d;
 }
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) {
@@ -88,6 +90,8 @@
     --s-story-pic-a: #1b1c1f; --s-story-pic-b: #26282c; --s-trio-sub: #9a9da5; --s-trio-p: #a9acb3; --s-typenote-line: #3b3e43;
     --s-example: #1b1c1f; --s-sampleday-line: #44474d; --s-sampleday-ink: #a9acb3; --s-footer: #a4a7af; --s-sep: #3b3e43;
     --s-timeline: #3b3e43; --s-timeline-on: #f1f2f4; --s-timeline-hover: #63666c; --s-playback: #a9acb3;
+    --s-story-ink: #e4e5e8; --s-story-bar: #e4e5e8; --s-story-ring: #8b8e95; --s-story-plus: #111214;
+    --s-logo: #ffffff; --s-runner: #f1f2f4; --s-h1-two: #a4a7af; --s-h1-two-small: #a4a7af; --s-tools-hover: #a4a7af; --s-dock-on: #ffffff;
     --journal-panel: #1f2124; --journal-on-panel: #f1f2f4; --journal-panel-quiet: #a4a7af; --journal-panel-line: #3b3e43;
     --journal-panel-button: #f1f2f4; --journal-panel-button-hover: #d9dbe0; --journal-panel-button-ink: #111214;
     --night: var(--ground); --on-night: var(--ink); --night-accent: var(--brand-text);
@@ -125,6 +129,8 @@
   --s-story-pic-a: #1b1c1f; --s-story-pic-b: #26282c; --s-trio-sub: #9a9da5; --s-trio-p: #a9acb3; --s-typenote-line: #3b3e43;
   --s-example: #1b1c1f; --s-sampleday-line: #44474d; --s-sampleday-ink: #a9acb3; --s-footer: #a4a7af; --s-sep: #3b3e43;
   --s-timeline: #3b3e43; --s-timeline-on: #f1f2f4; --s-timeline-hover: #63666c; --s-playback: #a9acb3;
+  --s-story-ink: #e4e5e8; --s-story-bar: #e4e5e8; --s-story-ring: #8b8e95; --s-story-plus: #111214;
+  --s-logo: #ffffff; --s-runner: #f1f2f4; --s-h1-two: #a4a7af; --s-h1-two-small: #a4a7af; --s-tools-hover: #a4a7af; --s-dock-on: #ffffff;
   --journal-panel: #1f2124; --journal-on-panel: #f1f2f4; --journal-panel-quiet: #a4a7af; --journal-panel-line: #3b3e43;
   --journal-panel-button: #f1f2f4; --journal-panel-button-hover: #d9dbe0; --journal-panel-button-ink: #111214;
   --night: var(--ground); --on-night: var(--ink); --night-accent: var(--brand-text);

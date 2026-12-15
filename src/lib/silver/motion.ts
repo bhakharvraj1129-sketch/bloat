@@ -120,6 +120,15 @@ export class Choreographer {
     const final = target.toFixed(decimals) + suffix;
     return this.tween(ms, t => { node.nodeValue = t >= 1 ? final : (target * t).toFixed(decimals) + suffix; }, delay);
   }
+  /** Let speed, pause and visibility steer an animation made elsewhere (the offline balloon's endless drift). */
+  track(a: Animation) {
+    a.playbackRate = this.speed;
+    if (!this.playing()) a.pause();
+    this.animations.add(a);
+    a.oncancel = a.onfinish = () => { this.animations.delete(a); };
+  }
+  /** Forget the last frame time, so time spent hidden is not counted (reference visibilitychange). */
+  rest() { this.prev = 0; }
   /** Stop everything and jump to the end (scene changes, leaving the page). */
   clear() {
     this.tasks = [];
