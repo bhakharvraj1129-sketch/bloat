@@ -18,7 +18,8 @@ Done:
   test was not changed (TEST_RESULTS.md, first section). Run 81 passed every job and published the fixed commit, `0e930b3`.
 - **Sheet titles:** a last live measurement found the sheet titles about half a pixel higher than the reference's
   (a different line height). Fixed; the sheet tops with the same title now differ by 1.8 to 4.0%, from sub-pixel
-  smoothing of the letters. Run 82 checks and publishes this fix.
+  smoothing of the letters. Run 82 passed every job and published it, `2241b00`; the preview was then checked in a
+  browser at phone and laptop sizes.
 - **Same content, side by side.** A synthetic local account was given the reference phone's own sample records and
   clock, so the app and the reference could be compared screen by screen with the same content. That separated
   real design differences from differences caused by real records and the app's own questions.
