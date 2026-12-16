@@ -147,7 +147,7 @@ li:last-child > .s-trow:last-child { border-bottom: 0; }
 .s-grip { width: 100%; padding: 11px 0 15px; touch-action: none; cursor: grab; display: block; }
 .s-grip::before { display: block; content: ""; background: var(--s-grip); height: 5px; width: 41px; border-radius: 9px; margin: auto; }
 .s-shead { display: flex; align-items: center; justify-content: space-between; gap: 11px; margin-bottom: 21px; }
-.s-shead h2, .s-shead h3 { font-size: 25px; letter-spacing: -.055em; font-weight: 700; line-height: 1.25; }
+.s-shead h2, .s-shead h3 { font-size: 25px; letter-spacing: -.055em; font-weight: 700; line-height: normal; }
 .s-shead .s-round { width: 32px; height: 32px; border: 0; background: var(--subtle); }
 .s-shead .s-round svg { width: 17px; }
 .s-sheet h4, .s-sheet .t-body-strong, .s-sheet h3.s-h4 { font-size: 16px; font-weight: 700; letter-spacing: -.043em; line-height: 1.32; margin-bottom: 12px; color: var(--ink); }

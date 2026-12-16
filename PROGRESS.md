@@ -15,7 +15,10 @@ Done:
   its checks, so it published nothing: one browser test waited a full minute for a reloaded page to finish loading.
   The cause is not proven, but one possible cause was this pass's own: the logging sheets' code was fetched while the
   browser was idle, which can be before the page has finished loading. It now waits for the page to load first; the
-  test was not changed (TEST_RESULTS.md, first section). Run 81 checks and publishes the fixed commit.
+  test was not changed (TEST_RESULTS.md, first section). Run 81 passed every job and published the fixed commit, `0e930b3`.
+- **Sheet titles:** a last live measurement found the sheet titles about half a pixel higher than the reference's
+  (a different line height). Fixed; the sheet tops with the same title now differ by 1.8 to 4.0%, from sub-pixel
+  smoothing of the letters. Run 82 checks and publishes this fix.
 - **Same content, side by side.** A synthetic local account was given the reference phone's own sample records and
   clock, so the app and the reference could be compared screen by screen with the same content. That separated
   real design differences from differences caused by real records and the app's own questions.
@@ -27,7 +30,7 @@ Done:
   fetched while the screen is idle, so the first sheet opens sooner.
 - **Measured with the same content** (TEST_RESULTS.md, first section): start page first screen 0.3 to 0.5% different at
   all five sizes (was 17% on phones); Today 5.4% (was 7.3%); History 8.3%; You 5.2%. The logging sheets' own top
-  (handle, title, close button) differs by 4 to 8%, all of it title wording; the rest of a sheet is the app's
+  (handle, title, close button) differs by 1.8 to 4.0% where the title is the same and 6 to 8% where it differs; the rest of a sheet is the app's
   required questions, which make it taller than the reference's sample sheets.
 - **Tests:** every suite passes on the final build, including the publishing gate's extra servers. One browser test
   expected the old grey background on Today on a phone; it now expects the reference's in-phone surface there and
