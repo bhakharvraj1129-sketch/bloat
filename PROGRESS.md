@@ -11,6 +11,11 @@ Done:
 - **Pushed and published.** The 10 redesign commits were pushed (remote and local both `2c285ac`). Preview run 78
   (redesign branch, checks only) passed. The publishing branch was moved forward to `2c285ac` with a normal push, and
   Preview run 79 passed every job and published it: `bloat-preview.vercel.app/v1/version` answers `2c285ac`.
+- **Second publication.** This pass was pushed as `28b0974` (both branches, normal pushes). Preview run 80 stopped in
+  its checks, so it published nothing: one browser test waited a full minute for a reloaded page to finish loading.
+  The cause is not proven, but one possible cause was this pass's own: the logging sheets' code was fetched while the
+  browser was idle, which can be before the page has finished loading. It now waits for the page to load first; the
+  test was not changed (TEST_RESULTS.md, first section). Run 81 checks and publishes the fixed commit.
 - **Same content, side by side.** A synthetic local account was given the reference phone's own sample records and
   clock, so the app and the reference could be compared screen by screen with the same content. That separated
   real design differences from differences caused by real records and the app's own questions.

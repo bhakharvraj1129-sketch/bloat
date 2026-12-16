@@ -12,6 +12,7 @@ Each result is one of: **passed** (it ran and the outcome was right), **expected
 |---|---|---|
 | Preview run 78 | `claude/bloat-redesign-silver`, `2c285ac` | passed (checks only; other branches do not publish) |
 | Preview run 79 | `claude/bloat-software-build-uxzoru`, `2c285ac` (moved forward with a normal push) | passed every job: checks, build on Vercel, hosted checks on the new build, publish to the beta preview address, hosted checks on the public address |
+| Preview run 80 | `claude/bloat-software-build-uxzoru`, `28b0974` (this pass, moved forward with a normal push) | **failed** in "Checks (block publishing)", so nothing was built or published: browser tests 388 passed, 1 failed, 12 skipped. The failure is described below |
 
 After run 79, `https://bloat-preview.vercel.app/v1/version` answered `2c285ac`. Read through Vercel the same day:
 `bloat-olive`, `bloat-typeshi2` and `bloat-git-main-typeshi2` still point at `dpl_DoAEN2q7gxKTrfvL9pZw1nGGEekn`
@@ -41,6 +42,17 @@ sideways-scroll and 44px touch-target checks, which run first, had passed. Five 
 read capital AM and PM, as the app now writes times (in place for the full run above). The full run was on the same
 app code; only `core.spec.ts:197` was edited after it, and it was run again and passed.
 
+**Run 80's failure, kept as it happened.** `mobile-review.spec.ts:122` ("Plan & billing separates access from the payment
+status and recovers an entitlement error") timed out after 60 seconds inside `page.reload()`, which was still waiting for
+the reloaded page's load event. The test normally takes 3 to 4 seconds (3.3s in run 79, 4.3s locally). The run's
+failure files could not be read from here (their storage host is blocked in this environment), so the cause is not
+proven. One cause this pass could have introduced: the logging sheets' code was fetched as soon as the browser was
+idle, which can be before the page has finished loading, and a script added then holds back the load event. The app
+now starts that fetch only after the load event (`src/app/(app)/shell.tsx`); the test was not changed. Afterwards,
+locally: the sheets' 14 script files start after the load event; the test passed 20 times out of 20; the files
+`mobile-review`, `core`, `today`, `motion` and `experience` passed (69 tests); typecheck and lint passed. Run 81 runs the
+whole gate again on the fixed commit (its result is added to the table above when it finishes).
+
 **Matched comparison** (not tests; evidence for review, kept outside the repository). A synthetic local account was
 given the reference phone's own sample records and clock (Saturday 12 December 2026, 9:41, New York), so the app and
 the reference show the same content. In-phone screens at 366x733; share of pixels that differ:
@@ -64,8 +76,8 @@ Start page, first screen: 390x844 0.4% (was 17.0%), 430x932 0.4% (was 16.6%), 88
 - History bars: the same 450ms growth 15ms apart, numbers fading in after them; they start once the day data has
   arrived (the reference's own loading cards show meanwhile; nothing is cached, so nothing stale is shown).
 - History range switch: the same 180ms slider and 450ms bar widths.
-- Logging sheet: the same rise and veil curve; its first frame comes 30 to 54ms after the tap, against about 21ms in the
-  reference (it builds its questions first).
+- Logging sheet: the same rise and veil curve; the first sheet of a visit shows its first frame 68ms after the tap,
+  against 21ms in the reference (it builds its questions for the first time); later sheets 22ms, against 17ms.
 - Morning review step change: the bar, the 26px slide and the fade match the reference's setup steps within 0.02 at
   every sampled frame, from the same frame.
 

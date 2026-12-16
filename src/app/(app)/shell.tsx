@@ -20,12 +20,19 @@ export function DiaryShell({ children }: { children: ReactNode }) {
   }, []);
   const close = useCallback(() => setLog(null), []);
   // Fetch the logging sheets' code once the screen is idle, so the first sheet rises at the tap, as the reference's
-  // does, instead of waiting for a download (choice 54 (21)). Nothing is shown or saved by this.
+  // does, instead of waiting for a download (choice 54 (21)). Nothing is shown or saved by this. It starts only after
+  // the page's load event, so it never holds back the page's own loading.
   useEffect(() => {
     const idle = window.requestIdleCallback ?? ((run: () => void) => window.setTimeout(run, 1200));
     const cancel = window.cancelIdleCallback ?? window.clearTimeout;
-    const id = idle(() => { void loadLogDrawer().catch(() => {}); });
-    return () => cancel(id);
+    let id: number | undefined;
+    const start = () => { id = idle(() => { void loadLogDrawer().catch(() => {}); }); };
+    if (document.readyState === "complete") start();
+    else window.addEventListener("load", start, { once: true });
+    return () => {
+      window.removeEventListener("load", start);
+      if (id !== undefined) cancel(id);
+    };
   }, []);
 
   return <DiaryLogContext.Provider value={open}>
