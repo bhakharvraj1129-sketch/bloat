@@ -9,13 +9,13 @@ import { DUR_MS, SELECTION_SPRING } from "@/lib/motion";
 // before the app starts); every move between screens after that glides in.
 let settled = false;
 
-/** A screen glides in once when navigation changes. */
+/** A screen glides in once when navigation changes: the reference's rise(), 8px up and in over 220ms. */
 export function Glide({ children }: { children: ReactNode }) {
   const reduce = useReduceMotion();
   const [animate] = useState(() => settled);
   useEffect(() => { settled = true; }, []);
   return (
-    <m.div initial={animate && !reduce ? { opacity: 0, y: 12 } : false} animate={{ opacity: 1, y: 0 }}
+    <m.div initial={animate && !reduce ? { opacity: 0, y: 8 } : false} animate={{ opacity: 1, y: 0 }}
       transition={reduce ? { duration: 0 } : SELECTION_SPRING}>{children}</m.div>
   );
 }

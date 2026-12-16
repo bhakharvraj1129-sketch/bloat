@@ -189,12 +189,13 @@ export function formatClock(ms: number, zone: string, units: "us" | "metric"): s
   const p = localParts(ms, zone);
   if (units === "metric") return `${p.h}:${pad(p.mi)}`;
   const h12 = p.h % 12 === 0 ? 12 : p.h % 12;
-  return `${h12}:${pad(p.mi)} ${p.h < 12 ? "am" : "pm"}`;
+  // Capital AM and PM, as the Silver reference writes clock times (choice 54 (21)).
+  return `${h12}:${pad(p.mi)} ${p.h < 12 ? "AM" : "PM"}`;
 }
 
 /**
  * A clock time that says which one it was when that clock time happened twice (the clocks went back):
- * "1:50 am (before the clocks went back)", "1:10 am (after the clocks went back)". Otherwise the same
+ * "1:50 AM (before the clocks went back)", "1:10 AM (after the clocks went back)". Otherwise the same
  * as formatClock. Compares clock offsets, so seconds do not matter.
  */
 export function formatClockNoted(ms: number, zone: string, units: "us" | "metric"): string {

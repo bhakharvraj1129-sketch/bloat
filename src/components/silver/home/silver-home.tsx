@@ -1024,7 +1024,6 @@ export function SilverHome({ cta, offered, prices, plans, legal, links }: Props)
                 <button type="button" className="h-btn s-white" data-act={touring ? "stop" : M.reduced ? "more" : "tour"}>
                   {touring ? <><SIcon name="stop" />Exit tour</> : M.reduced ? "All screens" : <><SIcon name="play" />Play tour</>}
                 </button>
-                <Link className="h-signin-m" href={cta.href}>{cta.label}</Link>
               </div>
               <div className="h-playback">
                 {M.mode === "idle" ? (
@@ -1075,6 +1074,7 @@ export function SilverHome({ cta, offered, prices, plans, legal, links }: Props)
                 </div>
               </div>
             </div>
+            <Link className="h-signin-m" href={cta.href}>{cta.label}</Link>
           </div>
         </section>
 

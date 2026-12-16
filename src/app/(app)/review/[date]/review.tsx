@@ -1,6 +1,6 @@
 "use client";
 import Link from "next/link";
-import { useState } from "react";
+import { useLayoutEffect, useRef, useState } from "react";
 import { Button, Caption, Card, Chip, DrawnCheck, ErrorState, Loading, SaveStatus, Screen, Segmented, StrengthScale } from "@/components/ui";
 import { Ring, SIcon } from "@/components/silver/art";
 import type { IconName } from "@/lib/silver/art";
@@ -10,6 +10,7 @@ import { useLoad, useSave } from "@/lib/client/hooks";
 import { activity, question, tagLabel } from "@/lib/registry";
 import { formatClock, formatDate, formatLongDate } from "@/lib/time";
 import type { State } from "@/components/today/types";
+import { motion as silver } from "@/lib/silver/motion";
 
 type Day = {
   date: string; today: string; highest_logged: number | null; date_format: "MM/DD" | "DD/MM"; zone: string; units: "us" | "metric";
@@ -66,6 +67,26 @@ export function Review({ date }: { date: string }) {
   const [xp, setXp] = useState<"yes" | "partly" | "no" | null>(null);
   const [result, setResult] = useState<Result | null>(null);
   const save = useSave<Result>();
+  // The reference's step motion: the bar grows from the old step to the new one, and the new step slides in 26px from
+  // the side it comes from (forward from the right, back from the left), 220ms. The first step's rows rise 30ms apart
+  // when they first appear, as the reference's review rows do. Reduce motion turns all of it off (the choreographer).
+  const bar = useRef<HTMLElement>(null);
+  const host = useRef<HTMLDivElement>(null);
+  const shown = useRef<number | null>(null);
+  const ready = !!day.data && !!st.data && !result;
+  useLayoutEffect(() => {
+    if (!ready) return;
+    const old = shown.current;
+    shown.current = step;
+    if (old === null) { silver.stagger(host.current?.querySelectorAll(".s-trow") ?? []); return; }
+    if (old === step) return;
+    silver.fx(bar.current, [{ transform: `scaleX(${old / 3})` }, { transform: `scaleX(${step / 3})` }]);
+    const side = old < step ? 1 : -1;
+    silver.fx(host.current, [{ transform: `translateX(${side * 26}px)`, opacity: 0 }, { transform: "none", opacity: 1 }]);
+  }, [ready, step]);
+  // The confirmed view fades in over 160ms as the reference's showConfirmed() does; the ring and tick then draw.
+  const done = useRef<HTMLDivElement>(null);
+  useLayoutEffect(() => { if (result) silver.fade(done.current, 160); }, [result]);
 
   if ((day.loading && !day.data) || (st.loading && !st.data)) return <Screen title="Review" back="/today"><Loading /></Screen>;
   if (day.error && !day.data) return <Screen title="Review" back="/today"><ErrorState error={day.error} onRetry={day.reload} /></Screen>;
@@ -96,7 +117,7 @@ export function Review({ date }: { date: string }) {
     return (
       <main className="s-page">
         <header className="s-phead"><div><h1>Morning review</h1><small>{formatLongDate(date, d.date_format)}</small></div></header>
-        <div className="s-center" role="status">
+        <div ref={done} className="s-center" role="status">
           <p className="s-lead">{scored ? "Confirmed Bloat Score" : "No confirmed score"}</p>
           <Ring value={scored ? result.score : "–"} percent={scored ? result.score! / 10 : 0} label={scored ? `Bloat Score ${result.score} out of 10` : "No confirmed score"} />
           <h2 className="s-h4">{info.title}</h2>
@@ -111,10 +132,9 @@ export function Review({ date }: { date: string }) {
 
   return (
     <main className="s-page s-review">
-      <Link href="/today" className="s-back"><SIcon name="left" />Today</Link>
-      <header className="s-phead"><div><h1>Review yesterday</h1><small>{formatLongDate(date, d.date_format)} · Step {step} of 3</small></div></header>
-      <div className="s-stepbar" aria-hidden="true"><i style={{ transform: `scaleX(${step / 3})` }} /></div>
-      <div key={step} className="flex flex-col gap-[13px] rise-in">
+      <header className="s-phead"><div><h1>Morning review</h1><small>{formatLongDate(date, d.date_format)} · Step {step} of 3</small></div></header>
+      <div className="s-stepbar" aria-hidden="true"><i ref={bar} style={{ transform: `scaleX(${step / 3})` }} /></div>
+      <div key={step} ref={host} className="flex flex-col gap-[13px]">
 
       {step === 1 && (
         <>

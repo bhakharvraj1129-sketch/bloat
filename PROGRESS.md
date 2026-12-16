@@ -1,6 +1,37 @@
 # Progress
 
-## Silver redesign (15 Dec 2026), on its own branch, not published
+## Silver redesign: published to the test preview, and a closer match (16 Dec 2026)
+
+Your approval of 16 Dec: push `claude/bloat-redesign-silver`, publish it through the existing Preview workflow only,
+no merge into `main`, no production build, and improve the match with the reference. You also chose to move the
+publishing branch `claude/bloat-software-build-uxzoru` to the redesign now and again after this work, always with a
+normal push.
+
+Done:
+- **Pushed and published.** The 10 redesign commits were pushed (remote and local both `2c285ac`). Preview run 78
+  (redesign branch, checks only) passed. The publishing branch was moved forward to `2c285ac` with a normal push, and
+  Preview run 79 passed every job and published it: `bloat-preview.vercel.app/v1/version` answers `2c285ac`.
+- **Same content, side by side.** A synthetic local account was given the reference phone's own sample records and
+  clock, so the app and the reference could be compared screen by screen with the same content. That separated
+  real design differences from differences caused by real records and the app's own questions.
+- **Design fixes it found** (choice 54 (21)): line height on the signed-in screens, the white in-phone background on
+  phones, 17px card headings, Today's spacing, capital AM and PM, the morning review's title, the phone start page's
+  sign-in link (now under the sample phone, so the phone sits where the reference puts it).
+- **Motion fixes:** pages rise 8px like the reference; the morning review's steps slide and its step bar grows like the
+  reference's setup steps, its rows rise one after another and its result fades in; the logging sheets' code is
+  fetched while the screen is idle, so the first sheet opens sooner.
+- **Measured with the same content** (TEST_RESULTS.md, first section): start page first screen 0.3 to 0.5% different at
+  all five sizes (was 17% on phones); Today 5.4% (was 7.3%); History 8.3%; You 5.2%. The logging sheets' own top
+  (handle, title, close button) differs by 4 to 8%, all of it title wording; the rest of a sheet is the app's
+  required questions, which make it taller than the reference's sample sheets.
+- **Tests:** every suite passes on the final build, including the publishing gate's extra servers. One browser test
+  expected the old grey background on Today on a phone; it now expects the reference's in-phone surface there and
+  still checks the grey on pages outside the app.
+
+Not changed: `main` stays `244c80b`; the three main addresses stay on `83fe4da`; no production build; no database
+schema, sign-in or settings change; `bloat-test` was not touched for this work.
+
+## Silver redesign (15 Dec 2026), on its own branch (published on 16 Dec, above)
 
 Your brief of 15 Dec with `Bloat-Silver.html` (revision dc37bf18), the Inter font licence and `CLAUDE-REDESIGN.md`.
 All work is on the branch `claude/bloat-redesign-silver`, made from `1dbb50a`, in local commits only. Nothing was
@@ -43,8 +74,7 @@ in advance; the review keeps its three steps and result wording; no greeting on 
 and the computer sidebar); on phones the log chooser opens from History's chosen day ("Add entry"); screens the
 reference does not draw keep the app's text sizes; the old start page components are still in the repository, unused.
 
-Waiting for you: whether to push the branch to GitHub (it starts no build and publishes nothing), and whether to
-publish it to the test preview later through the Preview workflow.
+Answered on 16 Dec: pushed and published to the test preview (above).
 
 ## D61 and a settings check before publishing (12 Dec 2026), nothing published
 

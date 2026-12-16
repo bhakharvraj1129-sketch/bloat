@@ -119,7 +119,7 @@ function EntryList({ state, date, current }: { state: State; date: string; curre
   if (!rows.length) return <p className="s-sm py-[13px]">Nothing logged today.</p>;
   return (
     <LayoutGroup>
-      <ul id="entrylist">
+      <ul id="entrylist" className="s-entrylist">
         <AnimatePresence initial={false}>
           {rows.map((row) => {
             const text = entryText(row, current);

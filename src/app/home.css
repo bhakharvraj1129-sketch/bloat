@@ -273,17 +273,19 @@ button[aria-expanded=true] i svg { transform:rotate(180deg) }
 .h-dock .s-tabline { opacity:1;background:var(--s-tabline) }
 .h-dock button { display:flex;align-items:center;justify-content:center }
 .h-view .s-page { padding:13px 21px 25px }
+.h-view .s-page.s-today { padding-top:12px }
 .h-story-ink { fill:var(--s-story-ink) }
 .h-trio .h-storypic { color:var(--s-story-ink) }
 .h-footer .h-legal { flex-basis:100%;max-width:60rem;font-size:13px;line-height:1.5 }
 .h-tools .h-signin { color:var(--s-tools-ink);font-size:15px;letter-spacing:-.026em;font-weight:500;-webkit-text-stroke:.17px;white-space:nowrap }
 .h-tools .h-signin:hover { color:var(--s-tools-hover) }
 /* Phones: "Bloat Buddy", the reference's three header controls and the real sign-in link do not fit in one row, so
-   on phones the sign-in link sits under the two hero buttons on the home screen (DECISIONS.md choice 54). */
+   on phones the sign-in link sits just under the sample phone on the home screen, leaving the first screen as the
+   reference has it (DECISIONS.md choice 54). */
 .h-signin-m { display:none }
 @media(max-width:760px) {
   .h-tools .h-signin { display:none }
-  .h-onhome .h-signin-m { display:inline-flex;flex-basis:100%;justify-content:center;align-items:center;min-height:36px;margin-top:-2px;font-size:15px;font-weight:500;letter-spacing:-.026em;color:var(--s-tools-ink);text-decoration:underline;text-underline-offset:3px;text-decoration-thickness:1px }
+  .h-onhome .h-signin-m { display:inline-flex;justify-content:center;align-items:center;min-height:36px;margin-top:-9px;font-size:15px;font-weight:500;letter-spacing:-.026em;color:var(--s-tools-ink);text-decoration:underline;text-underline-offset:3px;text-decoration-thickness:1px }
 }
 /* The reference's lone plan button, here with the real sign-in link beside it; table ticks stay inline (the app's
    reset makes SVGs block-level). */

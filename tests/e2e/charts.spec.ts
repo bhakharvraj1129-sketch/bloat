@@ -203,9 +203,9 @@ test.describe("day picture across clock changes", () => {
     const glance = c.page.getByRole("region", { name: "The day at a glance" });
     await glance.getByRole("button", { name: "Show as a table" }).click();
     const table = glance.getByRole("table");
-    await expect(table).toContainText("1:50 am (before the clocks went back)");
-    await expect(table).toContainText("ended 1:10 am (after the clocks went back)");
-    await expect(table).toContainText("1:05 am (after the clocks went back)");
+    await expect(table).toContainText("1:50 AM (before the clocks went back)");
+    await expect(table).toContainText("ended 1:10 AM (after the clocks went back)");
+    await expect(table).toContainText("1:05 AM (after the clocks went back)");
   });
 
   test("spring: a record from 01:30 to 03:30 on the 23-hour day lasted one hour and is drawn one hour long", async ({ context }) => {
@@ -227,14 +227,14 @@ test.describe("day picture across clock changes", () => {
     expect(s.status, JSON.stringify(s.body)).toBe(201);
     expect((await c.api("POST", `/v1/episodes/${s.body.episode.id}/end`, { ended: local("2026-11-11T02:00") }, "2026-11-11T07:01:00Z")).status).toBe(200);
     await c.page.goto("/day/2026-11-10");
-    await expect(c.page.getByText("Mon Nov 9, 10:00 pm – Wed Nov 11, 2:00 am")).toBeVisible({ timeout: 20000 });
+    await expect(c.page.getByText("Mon Nov 9, 10:00 PM – Wed Nov 11, 2:00 AM")).toBeVisible({ timeout: 20000 });
     await expect(c.page.getByRole("img", { name: /^The day from midnight to midnight: Bloating 1/ })).toBeVisible();
     let g = await geom(c.page);
     expect((g.bars[0]!.x - g.track.x) / g.track.w).toBeCloseTo(0, 2);
     expect(g.bars[0]!.w / g.track.w).toBeCloseTo(1, 2);
     await expect(c.page.getByText(/clocks went/)).toHaveCount(0);
     await c.page.goto("/day/2026-11-09");
-    await expect(c.page.getByText("10:00 pm – Wed Nov 11, 2:00 am")).toBeVisible({ timeout: 20000 });
+    await expect(c.page.getByText("10:00 PM – Wed Nov 11, 2:00 AM")).toBeVisible({ timeout: 20000 });
     await expect(c.page.getByRole("img", { name: /^The day from midnight to midnight: Bloating 1/ })).toBeVisible();
     g = await geom(c.page);
     expect((g.bars[0]!.x - g.track.x) / g.track.w).toBeCloseTo(22 / 24, 2);

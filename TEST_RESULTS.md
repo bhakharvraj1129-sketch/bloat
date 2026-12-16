@@ -1,10 +1,75 @@
 # Test results
 
-Latest: 15 Dec 2026 (the Silver redesign on the branch `claude/bloat-redesign-silver`, app code `5f45798`, local only, not pushed or published; first section). Before that: 12 Dec 2026 (D61 on `bloat-test`, the new privacy and preview-settings checks, locally and in Preview run 77, checks only, nothing published; second section). Before that: 11 and 12 Dec 2026 (the publishing gate on GitHub and the hosted checks: Preview runs 74 and 76 passed, run 75 failed twice on two test timing races; published commit `14e30d0`, app code `5c08344`; third section). Before that: 10 Dec 2026, evening (final decisions and release preparation, app code `5c08344`, tested build `fc14e41`, local only; second section). Before that: 10 Dec 2026, later (functional upgrade continuation, app code `a88b12a`, final tested commit `d0be096`, local only and not published). Before that: 10 Dec 2026 (functional upgrade v4.6, P0 to P2, app code `48f4545`, local only and not published). Before that: 9 Dec 2026, later (the remaining design work, app code `5d6e699`, release commit `0c1e378`, published by Preview run 73 as `dpl_7bixPgmfshRCAfaYC1qMn3e6PiUe`; first section). Before that: 9 Dec 2026 (the full redesign, app code `3e7f306`, release commit `4bc29c7`, published by Preview run 71 as `dpl_CqwhawehhVUBmaJpePsJidKWSu59`). Before that: 8 Dec 2026 (the Today pass, build `75e5f91`, local only, not published). Before that: 8 Dec 2026 (21st.dev redesign, first pass, `c1fdf29`). Before that: 1 Dec 2026 (Codex continuation, candidate `f332331`, below). Before that: 1 Dec 2026 (the approved design built into the app, candidate `58eee4b`, working branch, local only; see the first section). Before that: 30 Nov 2026 (the complete prototype and the agreed missing features, working branch, local only). Before that: 29 Nov 2026 (the integrated candidate's second verification round, commit `04c3fa7`, local only, not published; see the first section). Before that: 29 Nov 2026 (the integrated review candidate: charts, motion and app experience, local only on branch `patterns-charts`, not published; see the first section). Before that: 29 Nov 2026 (Balloons on Possible triggers, local only on branch `patterns-charts`, not published; see the first section). Before that: 28 Nov 2026 (the outside review checked and fixed, the interface review and the stronger gate, commit `96c31de`, published by run 26 as `dpl_DnksGeN4cRVvviFHtwyeAW1vQwdL`). Before that: charts, graphs and pattern diagrams, commit `0bfa329`, published by run 25 as `dpl_7aBmbLFDaUjXm6WBcfqWm2XKDKG1`. Before that: the animated start page with before-and-after and flip cards, commit `0fc6d11`, published by run 24 as `dpl_9ZxDR1j2tSNyrWqDRtqT1RB6CV9C` (run 23 did not publish). Before that: the motion and design pass, commit `7953a6a`, published by run 22 as `dpl_FCsJjMaBkxJ87uNHu8tKyK8MUvGK`. Before that: 27 Nov 2026 (the owner's answers D33 to D35 and the state list, commit `c91169c`, published by run 21 as `dpl_9Gxh4m9E7Pf4d3nqvDoRnauck6R9`). Before that: design v2, commit `3120a26`, run 20. Before that: the first invited acceptance round, commit `35c947b`. The newest results are first; older sections follow. Local, CI and hosted results are kept apart below. Synthetic accounts and mock billing everywhere; labelled mock AI in local tests only (the candidate has AI off).
+Latest: 16 Dec 2026 (the Silver redesign pushed and published to the test preview by Preview run 79 as `2c285ac`, then the closer match with the reference; first section). Before that: 15 Dec 2026 (the Silver redesign on the branch `claude/bloat-redesign-silver`, app code `5f45798`, local only at the time; second section). Before that: 12 Dec 2026 (D61 on `bloat-test`, the new privacy and preview-settings checks, locally and in Preview run 77, checks only, nothing published; second section). Before that: 11 and 12 Dec 2026 (the publishing gate on GitHub and the hosted checks: Preview runs 74 and 76 passed, run 75 failed twice on two test timing races; published commit `14e30d0`, app code `5c08344`; third section). Before that: 10 Dec 2026, evening (final decisions and release preparation, app code `5c08344`, tested build `fc14e41`, local only; second section). Before that: 10 Dec 2026, later (functional upgrade continuation, app code `a88b12a`, final tested commit `d0be096`, local only and not published). Before that: 10 Dec 2026 (functional upgrade v4.6, P0 to P2, app code `48f4545`, local only and not published). Before that: 9 Dec 2026, later (the remaining design work, app code `5d6e699`, release commit `0c1e378`, published by Preview run 73 as `dpl_7bixPgmfshRCAfaYC1qMn3e6PiUe`; first section). Before that: 9 Dec 2026 (the full redesign, app code `3e7f306`, release commit `4bc29c7`, published by Preview run 71 as `dpl_CqwhawehhVUBmaJpePsJidKWSu59`). Before that: 8 Dec 2026 (the Today pass, build `75e5f91`, local only, not published). Before that: 8 Dec 2026 (21st.dev redesign, first pass, `c1fdf29`). Before that: 1 Dec 2026 (Codex continuation, candidate `f332331`, below). Before that: 1 Dec 2026 (the approved design built into the app, candidate `58eee4b`, working branch, local only; see the first section). Before that: 30 Nov 2026 (the complete prototype and the agreed missing features, working branch, local only). Before that: 29 Nov 2026 (the integrated candidate's second verification round, commit `04c3fa7`, local only, not published; see the first section). Before that: 29 Nov 2026 (the integrated review candidate: charts, motion and app experience, local only on branch `patterns-charts`, not published; see the first section). Before that: 29 Nov 2026 (Balloons on Possible triggers, local only on branch `patterns-charts`, not published; see the first section). Before that: 28 Nov 2026 (the outside review checked and fixed, the interface review and the stronger gate, commit `96c31de`, published by run 26 as `dpl_DnksGeN4cRVvviFHtwyeAW1vQwdL`). Before that: charts, graphs and pattern diagrams, commit `0bfa329`, published by run 25 as `dpl_7aBmbLFDaUjXm6WBcfqWm2XKDKG1`. Before that: the animated start page with before-and-after and flip cards, commit `0fc6d11`, published by run 24 as `dpl_9ZxDR1j2tSNyrWqDRtqT1RB6CV9C` (run 23 did not publish). Before that: the motion and design pass, commit `7953a6a`, published by run 22 as `dpl_FCsJjMaBkxJ87uNHu8tKyK8MUvGK`. Before that: 27 Nov 2026 (the owner's answers D33 to D35 and the state list, commit `c91169c`, published by run 21 as `dpl_9Gxh4m9E7Pf4d3nqvDoRnauck6R9`). Before that: design v2, commit `3120a26`, run 20. Before that: the first invited acceptance round, commit `35c947b`. The newest results are first; older sections follow. Local, CI and hosted results are kept apart below. Synthetic accounts and mock billing everywhere; labelled mock AI in local tests only (the candidate has AI off).
 
 Each result is one of: **passed** (it ran and the outcome was right), **expected failure** (marked to fail until a known defect is fixed; never counted as passed), **skipped** (did not run), **failed**, or **not performed** (nobody has run it).
 
-## Silver redesign (15 Dec 2026): branch `claude/bloat-redesign-silver`, local only
+## Silver redesign published, and the closer match (16 Dec 2026): branch `claude/bloat-redesign-silver`
+
+**On GitHub (approved by the owner on 16 Dec):**
+
+| Run | Branch and commit | Result |
+|---|---|---|
+| Preview run 78 | `claude/bloat-redesign-silver`, `2c285ac` | passed (checks only; other branches do not publish) |
+| Preview run 79 | `claude/bloat-software-build-uxzoru`, `2c285ac` (moved forward with a normal push) | passed every job: checks, build on Vercel, hosted checks on the new build, publish to the beta preview address, hosted checks on the public address |
+
+After run 79, `https://bloat-preview.vercel.app/v1/version` answered `2c285ac`. Read through Vercel the same day:
+`bloat-olive`, `bloat-typeshi2` and `bloat-git-main-typeshi2` still point at `dpl_DoAEN2q7gxKTrfvL9pZw1nGGEekn`
+(commit `83fe4da`), and `main` is still `244c80b`.
+
+**Local, on the final build of this pass** (local Supabase in Docker, synthetic accounts only):
+
+| Suite | Result |
+|---|---|
+| Typecheck | passed |
+| Lint | passed (0 errors; the 3 earlier warnings) |
+| Production build (`next build`) | passed |
+| Rule tests | 223 passed (23 files) |
+| API tests, normal server (port 3100) | 247 passed, 13 skipped (29 files passed, 1 skipped) |
+| Browser tests, normal server (port 3100), phone screen | 388 passed, 1 failed, 12 skipped (21.8 minutes); the failed test then passed after the change below |
+| Beta settings: API (port 3200) | 10 passed |
+| Beta settings and password sign-in: browser (port 3200) | 59 passed |
+| Typed meal review, mock provider, photo off: browser (port 3300) | 4 passed |
+| Exploratory analyses switched on: API (port 3400) | 4 passed |
+| Password recovery, local mail capture: browser (port 3500) | 1 passed |
+
+The one failure: `core.spec.ts:197` expected the grey page colour (`#fbfbfc`, dark `#0e0f11`) behind Today on a phone.
+This pass puts the signed-in phone screens on the surface colour, as the reference puts its screens on its phone's
+white glass (`.glass{background:#fff}`; choice 54 (21)). The test now expects the surface on Today (`#ffffff`, dark
+`#17181b`) and also checks that a page outside the app (`/help`) keeps the grey in both themes. Its contrast,
+sideways-scroll and 44px touch-target checks, which run first, had passed. Five expectations in `charts.spec.ts` now
+read capital AM and PM, as the app now writes times (in place for the full run above). The full run was on the same
+app code; only `core.spec.ts:197` was edited after it, and it was run again and passed.
+
+**Matched comparison** (not tests; evidence for review, kept outside the repository). A synthetic local account was
+given the reference phone's own sample records and clock (Saturday 12 December 2026, 9:41, New York), so the app and
+the reference show the same content. In-phone screens at 366x733; share of pixels that differ:
+
+| Screen | Before this pass | Now | What remains |
+|---|---|---|---|
+| Today | 7.3% | 5.4% | the app's region names and status line |
+| History | 8.7% | 8.3% | safety notice, chart switches, "Confirmed late" key, today chosen by default |
+| You | not measured | 5.2% | the app's rows |
+| Morning review | 17.7% | 16.0% | the app's three steps and questions (choice 54 (18)) |
+| Patterns | 14.8% | 15.0% | tabs, food-group comparison, extra sections, table twins |
+| Your journey | 13.8% | 14.0% | the fixed 0 to 10 scale, extra sections, table twins |
+| Logging sheets, top 72px aligned at the sheet's edge | not measured | 4.2 to 7.7% | the titles' wording ("Log bloating" and others) |
+| Logging sheets, whole screen | 50 to 77% (real records) | 47 to 64% | the app's required questions make the sheets taller |
+
+Start page, first screen: 390x844 0.4% (was 17.0%), 430x932 0.4% (was 16.6%), 885x808 0.5%, 1366x768 0.4%,
+1440x900 0.3%; what remains is the name "Bloat Buddy" and the real sign-in link.
+
+**Motion, frame by frame** (each animation frame sampled in the app and in the reference, same tap):
+- Page change: the same rise (8px) and fade curve, about one frame later.
+- History bars: the same 450ms growth 15ms apart, numbers fading in after them; they start once the day data has
+  arrived (the reference's own loading cards show meanwhile; nothing is cached, so nothing stale is shown).
+- History range switch: the same 180ms slider and 450ms bar widths.
+- Logging sheet: the same rise and veil curve; its first frame comes 30 to 54ms after the tap, against about 21ms in the
+  reference (it builds its questions first).
+- Morning review step change: the bar, the 26px slide and the fade match the reference's setup steps within 0.02 at
+  every sampled frame, from the same frame.
+
+## Silver redesign (15 Dec 2026): branch `claude/bloat-redesign-silver`, local only at the time
 
 App and tests on the redesign branch (made from `1dbb50a`; app code as of `5f45798`), checked on this machine against
 the local Supabase stack in Docker with synthetic accounts only. Not run on GitHub: the branch was not pushed (the

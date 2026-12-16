@@ -224,11 +224,19 @@ test("phone layout: no sideways scrolling, readable text on every filled button 
     const box = await b.boundingBox();
     if (box) expect(box.height, await b.textContent() ?? "").toBeGreaterThanOrEqual(44);
   }
-  // The device setting picks the redesigned light or dark ground unless You overrides it.
+  // The device setting picks the redesigned light or dark colours unless You overrides it. On a phone the signed-in
+  // screens sit on the surface, as the reference's screens sit on its phone's white glass (choice 54 (21)); pages
+  // outside the app keep the ground.
+  const ground = () => page.evaluate(() => getComputedStyle(document.body).backgroundColor);
   await page.emulateMedia({ colorScheme: "dark" });
-  expect(await page.evaluate(() => getComputedStyle(document.body).backgroundColor)).toBe("rgb(14, 15, 17)"); // Silver dark ground #0e0f11
+  expect(await ground()).toBe("rgb(23, 24, 27)"); // Silver dark surface #17181b
   await page.emulateMedia({ colorScheme: "light" });
-  expect(await page.evaluate(() => getComputedStyle(document.body).backgroundColor)).toBe("rgb(251, 251, 252)"); // Silver ground #fbfbfc
+  expect(await ground()).toBe("rgb(255, 255, 255)"); // Silver surface #ffffff
+  await page.goto("/help");
+  await page.emulateMedia({ colorScheme: "dark" });
+  expect(await ground()).toBe("rgb(14, 15, 17)"); // Silver dark ground #0e0f11
+  await page.emulateMedia({ colorScheme: "light" });
+  expect(await ground()).toBe("rgb(251, 251, 252)"); // Silver ground #fbfbfc
 });
 
 test("Q91 another country gets the honest waitlist; Q203 a Free user who opens Your journey lands on Upgrade with no preview; Q39 sign-out; delete account", async ({ page }) => {

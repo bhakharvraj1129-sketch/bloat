@@ -36,6 +36,11 @@ button, select, input, textarea { letter-spacing: inherit; }
 :is(a, button).s-plainlink { display: inline-flex; align-items: center; min-height: 24px; }
 
 /* ---------- Pages ---------- */
+/* The reference sets no line height on its page, so text without its own takes the font's normal height; the app's
+   global 1.5rem would make rows, keys and labels taller than the reference's (matched-fixture check, choice 54 (21)). */
+.s-page, .s-sheet { line-height: normal; }
+/* On phones the signed-in screens sit on the reference's in-phone white (.glass), not the page grey around it. */
+@media (max-width: 63.999rem) { html:has(.app-shell), html:has(.app-shell) body { background: var(--surface); } }
 .s-page { padding: 13px 21px 25px; }
 .s-phead { display: flex; align-items: center; justify-content: space-between; gap: 6px; margin-bottom: 19px; }
 .s-phead h1, .s-phead h3 { font-size: 32px; letter-spacing: -.065em; line-height: 1.18; font-weight: 700; color: var(--ink); }
@@ -43,6 +48,8 @@ button, select, input, textarea { letter-spacing: inherit; }
 .s-phead small { margin-top: 4px; overflow-wrap: anywhere; }
 .s-page h2.s-h4, .s-page h4, .s-sheet h4, .s-h4 { font-size: 19px; letter-spacing: -.043em; line-height: 1.32; font-weight: 700; }
 .s-today { padding-top: 12px; }
+/* The shell's own top room (13px or the safe area) would otherwise win over the reference's 12px on Today. */
+@media (max-width: 63.999rem) { .app-shell main.s-today { padding-top: max(12px, env(safe-area-inset-top)); } }
 .s-today .s-phead { margin: 0; }
 .s-today .s-phead small { font-size: 14.5px; }
 
@@ -89,7 +96,7 @@ li:last-child > .s-trow:last-child { border-bottom: 0; }
 .s-gap { display: grid; gap: 13px; margin-top: 17px; }
 .s-today .s-gap { margin-top: 48px; }
 .s-card { padding: 17px; border: 1px solid var(--line); border-radius: 18px; background: var(--surface); min-width: 0; }
-.s-card h4, .s-card .s-h4 { font-size: 17px; margin-bottom: 6px; }
+.s-card h4, .s-card .s-h4, .s-page .s-card :is(h2, h3).s-h4 { font-size: 17px; margin-bottom: 6px; }
 .s-card .s-mainbtn, .s-card .s-chips { margin-top: 13px; }
 .s-card .s-chip { flex: auto; }
 .s-sheet p, .s-card p, .s-textbody p, .s-lead { font-size: 15px; line-height: 1.55; color: var(--s-body); text-wrap: pretty; letter-spacing: -.019em; }
