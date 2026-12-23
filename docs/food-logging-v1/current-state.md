@@ -26,7 +26,7 @@ Read from the code at `6a06657` on 23 December 2026.
 | Restaurant chains | None. McDonald's, Big Mac, Burger King and Taco Bell all find nothing. "Burrito bowl" exists as a generic name. USDA does have some chain items, but this list leaves out names with a brand in brackets | A restaurant source |
 | Customizable meals | Separate items with a portion each | A way to pick a base and add, remove or change parts |
 | Detailed portions | See above | Amounts on items, and label serving sizes |
-| Barcode | None | Scanner, lookup, and a clear "not found" path |
+| Barcode | None | **Not in V1** (owner, 23 Dec 2026, FL-05). Future version |
 | Private custom foods | Saved dishes, Pro only | A simple private food, and a decision on Free or Pro |
 | Meal labels (handoff) | None | Optional Breakfast, Lunch, Dinner, Snacks or drinks |
 | Favorites (handoff) | None. Recent and frequent foods only | A way to mark a food as a favorite |
@@ -38,12 +38,12 @@ These are settled rules, so V1 cannot quietly change them. Each has a question i
 
 | Rule | Where | What V1 would change | Question |
 |---|---|---|---|
-| Food names from USDA only: no brand names, no nutrients, no Open Food Facts | Decision D56, 10 Dec 2026 | Branded and restaurant foods, and possibly Open Food Facts | FL-06, FL-05 |
+| Food names from USDA only: no brand names, no nutrients, no Open Food Facts | Decision D56, 10 Dec 2026 | Branded and restaurant foods | FL-06 |
 | Feature freeze | Brief of 10 Dec 2026, item 13 | Starts a new feature | FL-13 |
 | No calorie or nutrient number on any meal screen | Master Plan, change C34; acceptance test Q104 | All three sources return nutrition with each food | FL-08 |
 | Portions in everyday units | Master Plan, change C33 | "Detailed portions" means optional grams and ounces in the handoff | FL-07 |
 | Ingredient answers are Pro | Master Plan, change C26 | Branded labels list ingredients for everyone | FL-10 |
-| Reading packaged-food labels is listed as "Later" | Master Plan, release stages | Barcode scanning comes close to this | FL-13 |
+| Reading packaged-food labels is listed as "Later" | Master Plan, release stages | Nothing now: V1 scans nothing | None (FL-05) |
 
 ## Rules V1 should keep
 

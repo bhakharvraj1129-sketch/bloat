@@ -3,6 +3,9 @@
 Run on 23 December 2026, 10:00 to 10:03 UTC, with the owner's USDA key. All searches were made up for this test. No
 person's data was used. **FatSecret was not tested:** access is pending, so every FatSecret result is still open.
 
+> **Added later on 23 December 2026:** the owner deferred barcodes to a future version (FL-05). The barcode results below
+> are kept as a record. They are no longer a V1 target.
+
 ## Result in short
 
 | Group | Searches | Right answer first | Right answer in top five | Target | Met? |
@@ -298,8 +301,9 @@ Lookup exactly as printed (12 digits). See "Barcodes" above for the other format
 
 | Test | Waits for |
 |---|---|
-| The same 100 searches on FatSecret, above all the 14 restaurant misses | FatSecret approval |
-| More barcodes, including less common products | A larger independent list; the plan is 500 searches before launch |
+| 93 of the same searches on FatSecret, above all the 14 restaurant misses. The seven barcode searches are left out (FL-05) | FatSecret approval |
+| More searches, up to 500 before launch, without barcodes | Phase 2, not approved |
+| More barcodes, including less common products | A future version (FL-05) |
 | Search quality of our own index | Phase 2, not approved |
 
 The test script and USDA's raw replies are kept outside this repository. The key is in neither.

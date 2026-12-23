@@ -3,6 +3,8 @@
 Updated 23 December 2026, from official pages, live counts and the USDA search test ([BENCHMARK.md](BENCHMARK.md)). Licence notes are a plain reading, not legal advice.
 "Not verified" means nobody has checked it yet.
 
+**Barcodes are not in V1** (owner, 23 Dec 2026, FL-05). Barcode facts below are kept for a future version.
+
 ## Short answer
 
 **No single source covers V1.**
@@ -13,12 +15,12 @@ Updated 23 December 2026, from official pages, live counts and the USDA search t
 | Supermarket brands | Yes | Yes | Yes |
 | Restaurant chains | Partly: about 178 items from 10 chains, mostly from 2018. No Chipotle or Starbucks menu | **Yes, the only one of the three with a restaurant brand type** | Hardly any |
 | Ingredient lists | **Yes, for branded foods** | None found in the pages read | Yes, where volunteers added them |
-| Barcode lookup | Yes, but only after converting the number format | Only on Premier or Premier Free | Yes |
+| Barcode lookup (future version) | Yes, but only after converting the number format | Only on Premier or Premier Free | Yes |
 | May we keep the data? | **Yes, freely** | **Only ID numbers; the rest for 24 hours,** unless it gives written permission | Yes, with share-alike duties |
 | Cost | Free | Free tiers, then a quote | Free |
 
-**Recommendation for discussion:** use USDA as the base we store ourselves. Use Open Food Facts only as a barcode
-fallback, kept apart, if the owner allows it. Do not build on FatSecret until it agrees in writing to storage and to
+**Recommendation for discussion:** use USDA as the base we store ourselves. Leave Open Food Facts out of V1: its only
+proposed use was barcodes. Do not build on FatSecret until it agrees in writing to storage and to
 this kind of app. Restaurant chains remain the hardest need.
 
 ## How this compares with the handoff
@@ -29,7 +31,7 @@ The handoff ([PLAN.md](PLAN.md), section 3) and this research were written separ
 |---|---|---|
 | USDA | Selected core, once the scope is approved | Same |
 | FatSecret | Conditional: US restaurants, only with confirmed access and storage rights | Same. One more risk: its terms forbid health advice (FL-15) |
-| Open Food Facts | Conditional, after a licence review | Same. Kept apart from other data |
+| Open Food Facts | Conditional, after a licence review | Not in V1, since barcodes are deferred. Later: the same, kept apart from other data |
 | UK CoFID and France Ciqual | Later, with those countries | Not researched yet |
 | Restaurants' own menus | To check gaps only, no bulk copying | Same. Reuse terms not read yet |
 
@@ -81,7 +83,7 @@ USDA publishes all of these as public domain (CC0), so all may be stored. Whethe
 |---|---|---|
 | Name, record number, release | Yes | Allowed today for everyday foods (D56) |
 | Brand and brand owner | Yes | As plain text. No logos, and no hint of a partnership |
-| Barcode | Yes | Store as 14 digits |
+| Barcode | No, future version | FL-05. USDA mixes 12 and 14 digits |
 | Serving size and household serving | Yes | Units need tidying |
 | Package size | Yes | Missing for 27% of the records seen |
 | Ingredients | As suggestions only | Supplied by companies. May be old |
@@ -156,7 +158,7 @@ should confirm. The owner excluded this source on 10 Dec 2026 (D56).
 | 3 | FatSecret's written answer on storage and purpose | Owner sends the question (FL-15) |
 | 4 | Whether SR Legacy names restaurant chains | **Done** 23 Dec: yes, 10 of those checked |
 | 5 | Reuse terms of chain nutrition pages | Reading each chain's terms |
-| 6 | Barcode scanning in iPhone and Android browsers | Technical research, then a real phone |
+| 6 | Barcode scanning in iPhone and Android browsers | **Not needed for V1.** Future version |
 | 7 | Database size against the current Supabase plan | Rough estimate in [CATALOGUE.md](CATALOGUE.md); needs the plan's limit |
 
 ## Sources
