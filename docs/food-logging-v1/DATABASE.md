@@ -1,171 +1,335 @@
 # Food logging V1: proposed database
 
-A proposal, written on 23 December 2026 (Prompt C). **No database was changed, and this is not a migration.** Phase 2 needs
-FL-06, FL-13, FL-19 and a separate yes. Barcodes are not in V1 (FL-05): no barcode number is stored anywhere below.
+Revised on 23 December 2026 for the hybrid (Prompt C.1). **No database was changed, and this is not a migration.** It waits
+for technical review and separate Phase 2 authorization. Barcodes are not in V1 (FL-05): no barcode number is stored below.
 
 ## 1. In short
 
-- **One meal system.** Meals stay in `meals`, `meal_items` and `meal_ingredients`. They gain optional columns. There is no
-  second diary.
-- **A separate, read-only catalogue** holds USDA foods in its own schema, away from people's records.
-- **Three small private tables** hold a person's own foods, favorites and saved meals.
-- **A meal keeps its own copy** of the name, brand, amount and serving. Changing or deleting the catalogue never changes it.
-- **Size is the main decision** (FL-19). All of USDA's packaged foods need about 360 MB. The Free plan allows 500 MB.
+- **One meal system.** Meals stay in `meals`, `meal_items` and `meal_ingredients`, with new optional columns.
+- **A closed area named `catalogue`** holds public food facts: our small list and the cache. Nothing in it names a person.
+- **Three private tables** hold a person's own foods, favorites and saved meals.
+- **Three small counters** in the existing `private` area keep outside requests within limits.
+- **A meal keeps its own copy** of what was eaten. The cache can be emptied without touching a meal.
+- **Space:** about 40 MB with a full cache, against 500 MB on the Free plan.
 
 ## 2. What was tested
 
-The SQL below was run on 23 December 2026 in a throwaway in-memory PostgreSQL, outside this repository. This project's 12
-existing migrations were applied first, unchanged. **48 checks passed, 0 failed.**
+Run on 23 December 2026 in a throwaway in-memory PostgreSQL, outside this repository, after this project's 12 real
+migrations. **88 checks passed, 0 failed.** The previous version had 48.
 
 | Area | Result |
 |---|---|
-| Existing records after the change | Identical |
-| An old-style save through `srv_tx` | Works |
-| A new-style save with foods, amounts, groups, favorites and a saved meal | Works |
-| Another person's rows | Cannot be read. Another person's private food cannot be attached to a meal |
-| Direct insert, update, delete and truncate by a signed-in browser | Refused on all three new tables |
-| Signed-out visitors | No permission at all on the new tables or the catalogue |
-| Search without the server secret | Refused |
-| Switching to a new release, and back | Works |
-| Dropping all catalogue data | Saved meals unchanged |
-| Deleting a private food | Old meals keep its name. Its favorite goes |
-| Deleting an account | Every row of theirs goes. Other people's stay |
-| The undo script | Runs, and old-style saves work after it |
+| Existing records | Identical after the change |
+| Old-style and new-style saves through `srv_tx` | Work |
+| Another person's rows | Cannot be read. Another person's own food cannot be attached |
+| Direct writes from a signed-in browser | Refused on every new table |
+| Signed-out visitors | No permission on the new tables |
+| Every catalogue and counter table | Closed to all browsers |
+| All 8 new functions | Need the server secret. Closed to signed-in browsers. Fixed search path |
+| Cache | Same search answered in the same order; not used after 7 days; refreshed when asked again; never half an answer |
+| The search cache's columns | Hold no typed words and no person |
+| Limits | One person stops at their limit. All together stop at the shared one, which is never passed |
+| Failures | Three in a row pause USDA. "Too many requests" pauses it for an hour |
+| Tidying | Keeps both limits. Runs at most once an hour |
+| Emptying the whole catalogue and cache | Saved meals unchanged |
+| Deleting an account | All rows go, including the search count. Other people's stay |
+| Undo script | Runs, and old saves work after it |
 
-The first run found a real gap: Supabase gives signed-out visitors read permission on new tables by default. Row security
-still hid every row, but it broke the D59 rule. The `revoke all` line fixes it.
+**Limits of this test.** PGlite (PostgreSQL 19 in memory) with stand-ins for Supabase's own parts. The hosted database is
+PostgreSQL 17. It did not test many people at once, or real speed. The independent security review has not happened yet.
 
-**Limits of this test.** It used PGlite (PostgreSQL 19 in memory) with stand-ins for Supabase's own parts. The hosted
-database is PostgreSQL 17. It says nothing about speed. The real check is the local Supabase stack in Phase 2.
-
-## 3. The catalogue
-
-Why its own schema: `srv_tx` can only write to tables in `public` that have a `user_id`, so no person's request can ever
-write here. Browsers get no access. The app's server reads it through one function.
+## 3. The catalogue: small list and cache
 
 ```sql
 create extension if not exists pg_trgm with schema extensions;
 create schema catalogue;
 revoke all on schema catalogue from public;
 
+-- A. The small list we load ourselves: everyday foods and older chain items (about 6,000 rows).
 create table catalogue.releases (
   id smallint primary key,
-  source text not null check (source in ('usda')),
-  label text not null unique,                 -- for example 'fdc-2026-10'
+  label text not null unique,                 -- for example 'usda-everyday-2026-10'
   files jsonb not null,                       -- file names, release dates and SHA-256 checksums
-  row_count integer not null default 0,
   status text not null check (status in ('loading','ready','current','previous','withdrawn')),
   loaded_at timestamptz not null default now()
 );
 create unique index releases_one_current on catalogue.releases (status) where status = 'current';
 
 create table catalogue.foods (
-  release_id smallint not null references catalogue.releases (id),
-  food_key text not null check (food_key ~ '^fdc-[0-9]+$'),
-  kind text not null check (kind in ('everyday','branded','chain')),
-  dataset text not null check (dataset in ('foundation','fndds','sr_legacy','branded')),
+  release_id smallint not null references catalogue.releases (id) on delete cascade,
+  food_key text not null check (food_key ~ '^fdc-[0-9]{1,12}$'),
+  kind text not null check (kind in ('everyday','chain')),
+  dataset text not null check (dataset in ('foundation','fndds','sr_legacy')),
   name text not null check (char_length(name) between 1 and 120),
-  brand text check (char_length(brand) between 1 and 120),
   place text check (char_length(place) between 1 and 80),
-  market text not null default 'US' check (market ~ '^[A-Z]{2}$'),
+  portions jsonb not null default '[]'::jsonb check (jsonb_typeof(portions) = 'array'),
+  published_on date not null,
+  search_text text not null check (char_length(search_text) <= 300),
+  words tsvector generated always as (to_tsvector('pg_catalog.english'::regconfig, search_text)) stored,
+  primary key (release_id, food_key)
+);
+create index foods_words_idx on catalogue.foods using gin (words);
+create index foods_typo_idx on catalogue.foods using gin (search_text extensions.gin_trgm_ops);
+
+-- Words used in food and brand names, for "Did you mean…". No text typed by a person is ever added.
+create table catalogue.name_words (
+  word text primary key check (word ~ '^[a-z]{3,40}$'),
+  uses integer not null default 1
+);
+create index name_words_typo_idx on catalogue.name_words using gin (word extensions.gin_trgm_ops);
+
+-- B. The cache: packaged-food records that USDA returned for an earlier search.
+create table catalogue.cached_foods (
+  food_key text primary key check (food_key ~ '^fdc-[0-9]{1,12}$'),
+  name text not null check (char_length(name) between 1 and 120),
+  source_name text not null check (char_length(source_name) <= 500),
+  brand text check (char_length(brand) between 1 and 120),
+  market text not null check (market ~ '^[A-Z]{2}$'),
   package_text text check (char_length(package_text) <= 80),
   serving_amount numeric check (serving_amount > 0),
   serving_unit text check (serving_unit in ('g','ml')),
   serving_text text check (char_length(serving_text) <= 60),
-  portions jsonb not null default '[]'::jsonb check (jsonb_typeof(portions) = 'array'),
-  ingredients text,
-  supplier_date date,
-  as_of_year smallint,
-  variant_group text not null,
-  search_text text not null,
+  ingredients text check (char_length(ingredients) <= 4000),
+  published_on date not null,                 -- USDA's date for this record
+  supplier_date date,                         -- when the company last changed it
+  variant_group text not null check (char_length(variant_group) <= 300),
+  search_text text not null check (char_length(search_text) <= 300),
+  fetched_at timestamptz not null default now(),
+  last_used_on date not null default current_date,
   words tsvector generated always as (to_tsvector('pg_catalog.english'::regconfig, search_text)) stored,
-  primary key (release_id, food_key),
-  constraint foods_serving_pair check ((serving_amount is null) = (serving_unit is null))
-) partition by list (release_id);
+  constraint cached_foods_serving_pair check ((serving_amount is null) = (serving_unit is null))
+);
+create index cached_foods_words_idx on catalogue.cached_foods using gin (words);
+create index cached_foods_age_idx on catalogue.cached_foods (last_used_on);
 
-create index foods_words_idx on catalogue.foods using gin (words);
-create index foods_typo_idx on catalogue.foods using gin (search_text extensions.gin_trgm_ops);
-create index foods_group_idx on catalogue.foods (release_id, variant_group);
+-- The answer to an earlier search. The typed words are never stored, only a keyed fingerprint of them.
+create table catalogue.cached_searches (
+  fingerprint bytea primary key check (octet_length(fingerprint) = 32),
+  food_keys text[] not null check (cardinality(food_keys) <= 50),
+  total integer not null check (total >= 0),
+  fetched_at timestamptz not null default now(),
+  last_used_on date not null default current_date
+);
+create index cached_searches_age_idx on catalogue.cached_searches (last_used_on, fetched_at);
 ```
 
 | Topic | How it works |
 |---|---|
-| Everyday foods | FNDDS and Foundation, about 5,850 records. The app's existing exclusions, such as infant foods, still apply |
-| Packaged foods | Branded, US market only |
-| Older chain items | The chain items in SR Legacy and FNDDS, about 178, with `as_of_year` (FL-18) |
-| Brand | `brandName`, or the owner's name when it is empty (4% of records sampled) |
-| Variants | Each flavor or type is its own record, as USDA publishes it |
-| Name length | Up to 120 letters, the limit `meal_items.name` already has. 1% of sampled names are longer and are shortened at a word |
-| Serving units | `g`, `GRM` and `GM` become g. `ml` and `MLT` become ml. mg and IU make no sense as a serving, so the serving is left empty (1% of records sampled) |
-| Everyday portions | `portions` holds the record's own list, such as "1 cup, cooked, 163 g" |
-| Ingredients | The label text as published. Used only to suggest which food groups to ask about |
-| Region | `market` is US in V1. Another country is a new source and a new review, never a guess. The same name in two countries is two products (test Q68) |
-| Provenance | Every food belongs to a release with its files, dates and checksums |
-| Left out | Nutrients (FL-08) and barcode numbers (FL-05) |
+| `foods` | About 5,200 everyday names, as today, plus portions, plus 227 older chain items. Loaded by us, one release at a time |
+| `cached_foods` | Packaged foods from USDA. Filled only by searches |
+| `cached_searches` | Which foods answered a search, under a fingerprint |
+| `name_words` | For spelling help. Built from published names, never from what people type |
+| Dates | `published_on` is USDA's date for the record. `supplier_date` is the company's |
+| Region | `market` keeps the country. V1 asks for and shows US products only |
+| Left out | Nutrients (FL-08), barcode numbers (FL-05), and anything about a person |
 
-### Duplicates
+The fingerprint is HMAC-SHA256 of the cleaned words, the kind and the method's version, with its own server secret
+(`BLOAT_FOOD_CACHE_SECRET`). Without the secret it cannot be guessed back from a list of common foods. Changing the secret empties
+the search cache safely.
 
-- No barcode appeared twice in the benchmark, so USDA already removes exact repeats.
-- Records with the same brand and name share a `variant_group`. Search shows one row and the number of sizes.
-- Different flavors have different names, so they are never merged.
-- Nothing is deleted as a "duplicate". Grouping only affects how results are shown.
-
-## 4. Search
+## 4. Reading our own copy
 
 ```sql
-create function public.srv_food_search(
-  p_secret text, p_text text, p_words text, p_kinds text[], p_limit integer, p_offset integer
-) returns jsonb language plpgsql stable security definer set search_path = '' as $$
+-- Candidates from our own copy: the small list and the cache. The server ranks and groups them.
+create function public.srv_food_local(p_secret text, p_text text, p_words text, p_kinds text[], p_limit integer)
+returns jsonb language plpgsql stable security definer set search_path = '' as $$
 declare rel catalogue.releases; res jsonb;
 begin
   perform private.assert_secret(p_secret);
   select * into rel from catalogue.releases where status = 'current';
-  if rel.id is null then return jsonb_build_object('release', null, 'foods', '[]'::jsonb); end if;
-  with exact as (
-    select f.*, 1 as tier, extensions.similarity(f.search_text, p_text) as closeness
+  with hits as (
+    select f.food_key, f.kind, f.name, null::text as brand, f.place, null::text as package_text,
+      null::numeric as serving_amount, null::text as serving_unit, null::text as serving_text,
+      f.published_on, null::text as variant_group, f.search_text
     from catalogue.foods f
     where f.release_id = rel.id and f.kind = any (p_kinds)
       and f.words @@ to_tsquery('pg_catalog.english'::regconfig, p_words)
-  ), close_ones as (
-    select f.*, 2 as tier, extensions.word_similarity(p_text, f.search_text) as closeness
-    from catalogue.foods f
-    where (select count(*) from exact) < 5
-      and f.release_id = rel.id and f.kind = any (p_kinds)
-      and p_text operator(extensions.<%) f.search_text
-      and not exists (select 1 from exact e where e.food_key = f.food_key)
-  ), grouped as (
-    select distinct on (variant_group) *, count(*) over (partition by variant_group) as sizes
-    from (select * from exact union all select * from close_ones) hits
-    order by variant_group, tier, closeness desc, food_key desc
-  ), page as (
-    select * from grouped
-    order by tier, (search_text = p_text) desc, closeness desc, char_length(name), name, food_key
-    limit least(p_limit, 50) offset p_offset
+    union all
+    select c.food_key, 'branded', c.name, c.brand, null, c.package_text, c.serving_amount, c.serving_unit,
+      c.serving_text, c.published_on, c.variant_group, c.search_text
+    from catalogue.cached_foods c
+    where 'branded' = any (p_kinds) and c.words @@ to_tsquery('pg_catalog.english'::regconfig, p_words)
+  ), best as (
+    select * from hits order by extensions.similarity(search_text, p_text) desc, char_length(name), food_key limit least(p_limit, 200)
   )
-  select coalesce(jsonb_agg(jsonb_build_object(
-    'key', food_key, 'kind', kind, 'name', name, 'brand', brand, 'place', place, 'package', package_text,
-    'serving_text', serving_text, 'serving_amount', serving_amount, 'serving_unit', serving_unit,
-    'as_of_year', as_of_year, 'sizes', sizes, 'close', tier = 2)
-    order by tier, (search_text = p_text) desc, closeness desc, char_length(name), name, food_key), '[]'::jsonb)
-  into res from page;
+  select coalesce(jsonb_agg(to_jsonb(best)), '[]'::jsonb) into res from best;
   return jsonb_build_object('release', rel.label, 'foods', res);
 end $$;
-revoke all on function public.srv_food_search(text, text, text, text[], integer, integer) from public;
-grant execute on function public.srv_food_search(text, text, text, text[], integer, integer) to anon;
+
+create function public.srv_food_spelling(p_secret text, p_word text)
+returns text language plpgsql stable security definer set search_path = '' as $$
+begin
+  perform private.assert_secret(p_secret);
+  return (select w.word from catalogue.name_words w
+    where w.word operator(extensions.%) p_word and abs(char_length(w.word) - char_length(p_word)) <= 2
+      and extensions.similarity(w.word, p_word) >= 0.35
+    order by extensions.similarity(w.word, p_word) desc, w.uses desc, w.word limit 1);
+end $$;
 ```
 
-- **Brand and name are searched together** in `search_text`, in lower case, without accents or apostrophes.
-- **First, every typed word must match**, also as the start of a word. This uses PostgreSQL's built-in word search.
-- **If fewer than five match, close spellings are added** and marked as close. This uses the `pg_trgm` add-on.
-- The server builds the word query from letters and digits only, so typed symbols cannot break it.
+The server ranks and groups the result, so the same rules apply to our copy and to USDA's answer.
 
-**What a small trial showed.** On 7,631 records, which included the benchmark's own results, four of the five products that
-USDA had ranked badly came first: Great Value whole milk, Great Value creamy peanut butter, the
-Kirkland protein bar and Half Baked. "chobanni vanila yogurt" found Chobani vanilla. **Oreo is not solved:** US Oreos are
-named "chocolate sandwich cookies", so "original" matches nothing. Words such as "original" and "classic" need to become
-optional. This trial shows the method works. It is not an accuracy score: the full test needs the loaded catalogue.
+## 5. Limits for outside services
 
-## 5. People's own foods, favorites and saved meals
+```sql
+create table private.food_provider_state (
+  provider text primary key check (provider in ('usda','fatsecret')),
+  blocked_until timestamptz not null default '-infinity',
+  failures smallint not null default 0,
+  tidied_at timestamptz not null default '-infinity'
+);
+insert into private.food_provider_state (provider) values ('usda'), ('fatsecret');
+create table private.food_provider_usage (
+  provider text not null references private.food_provider_state (provider),
+  hour timestamptz not null,
+  calls integer not null default 0,
+  primary key (provider, hour)
+);
+-- How many live searches a person made this hour. Never what they searched for. Removed after a day.
+create table private.food_live_counts (
+  user_id uuid not null references auth.users (id) on delete cascade,
+  hour timestamptz not null,
+  calls integer not null default 0,
+  primary key (user_id, hour)
+);
+
+-- Ask before every outside call. Counts for all servers together, so the shared limit really holds.
+-- p_searches is 1 for a new search and 0 for a second try, which counts for the shared limit only.
+create function public.srv_food_live_take(p_secret text, p_provider text, p_user uuid, p_searches integer,
+  p_calls integer, p_hour_limit integer, p_user_limit integer)
+returns text language plpgsql security definer set search_path = '' as $$
+declare h timestamptz := date_trunc('hour', now()); st private.food_provider_state; n integer;
+begin
+  perform private.assert_secret(p_secret);
+  select * into st from private.food_provider_state where provider = p_provider;
+  if st.provider is null then return 'off'; end if;
+  if st.blocked_until > now() then return 'provider_paused'; end if;
+  insert into private.food_live_counts as c (user_id, hour, calls) values (p_user, h, p_searches)
+    on conflict (user_id, hour) do update set calls = c.calls + p_searches where c.calls + p_searches <= p_user_limit returning c.calls into n;
+  if n is null then return 'person_limit'; end if;
+  insert into private.food_provider_usage as u (provider, hour, calls) values (p_provider, h, p_calls)
+    on conflict (provider, hour) do update set calls = u.calls + p_calls where u.calls + p_calls <= p_hour_limit returning u.calls into n;
+  if n is null then return 'provider_limit'; end if;
+  return 'ok';
+end $$;
+
+-- After every outside call. Three failures in a row pause the provider; a refusal for too many calls pauses it for an hour.
+create function public.srv_food_live_report(p_secret text, p_provider text, p_result text)
+returns void language plpgsql security definer set search_path = '' as $$
+begin
+  perform private.assert_secret(p_secret);
+  if p_result = 'ok' then
+    update private.food_provider_state set failures = 0 where provider = p_provider and failures > 0;
+  elsif p_result = 'too_many' then
+    update private.food_provider_state set blocked_until = now() + interval '1 hour', failures = 0 where provider = p_provider;
+  else
+    update private.food_provider_state set blocked_until = case when failures >= 2 then now() + interval '2 minutes' else blocked_until end,
+      failures = case when failures >= 2 then 0 else failures + 1 end where provider = p_provider;
+  end if;
+end $$;
+```
+
+## 6. Writing and tidying the cache
+
+```sql
+create function public.srv_food_cache_get(p_secret text, p_fingerprint bytea, p_max_age interval)
+returns jsonb language plpgsql security definer set search_path = '' as $$
+declare s catalogue.cached_searches; res jsonb;
+begin
+  perform private.assert_secret(p_secret);
+  select * into s from catalogue.cached_searches where fingerprint = p_fingerprint and fetched_at > now() - p_max_age;
+  if s.fingerprint is null then return null; end if;
+  select coalesce(jsonb_agg(to_jsonb(c) - 'words' - 'ingredients' order by k.ord), '[]'::jsonb) into res
+  from unnest(s.food_keys) with ordinality k (key, ord) join catalogue.cached_foods c on c.food_key = k.key;
+  if jsonb_array_length(res) <> cardinality(s.food_keys) then return null; end if;   -- part of it was tidied away: ask again
+  if s.last_used_on < current_date then
+    update catalogue.cached_searches set last_used_on = current_date where fingerprint = p_fingerprint;
+    update catalogue.cached_foods set last_used_on = current_date where food_key in (
+      select food_key from catalogue.cached_foods where food_key = any (s.food_keys) and last_used_on < current_date
+      order by food_key for update skip locked);
+  end if;
+  return jsonb_build_object('total', s.total, 'foods', res);
+end $$;
+
+create function public.srv_food_cache_put(p_secret text, p_fingerprint bytea, p_total integer, p_foods jsonb)
+returns integer language plpgsql security definer set search_path = '' as $$
+declare n integer;
+begin
+  perform private.assert_secret(p_secret);
+  if jsonb_array_length(p_foods) > 50 then raise exception 'TOO_MANY'; end if;
+  insert into catalogue.cached_foods as c (food_key, name, source_name, brand, market, package_text, serving_amount,
+    serving_unit, serving_text, ingredients, published_on, supplier_date, variant_group, search_text)
+  select r.food_key, r.name, r.source_name, r.brand, r.market, r.package_text, r.serving_amount,
+    r.serving_unit, r.serving_text, r.ingredients, r.published_on, r.supplier_date, r.variant_group, r.search_text
+  from jsonb_populate_recordset(null::catalogue.cached_foods, p_foods) r
+  order by r.food_key                            -- one order for everyone, so two saves cannot block each other
+  on conflict (food_key) do update set name = excluded.name, source_name = excluded.source_name, brand = excluded.brand,
+    market = excluded.market, package_text = excluded.package_text, serving_amount = excluded.serving_amount,
+    serving_unit = excluded.serving_unit, serving_text = excluded.serving_text, ingredients = excluded.ingredients,
+    published_on = excluded.published_on, supplier_date = excluded.supplier_date, variant_group = excluded.variant_group,
+    search_text = excluded.search_text, fetched_at = now(), last_used_on = current_date;
+  get diagnostics n = row_count;
+  if p_fingerprint is not null then
+    insert into catalogue.cached_searches (fingerprint, food_keys, total)
+    values (p_fingerprint, array(select f->>'food_key' from jsonb_array_elements(p_foods) with ordinality e (f, o) order by o), p_total)
+    on conflict (fingerprint) do update set food_keys = excluded.food_keys, total = excluded.total, fetched_at = now(), last_used_on = current_date;
+  end if;
+  return n;
+end $$;
+
+-- One or more records by key, for the amount step and for the copy kept with a meal.
+create function public.srv_food_get(p_secret text, p_keys text[])
+returns jsonb language plpgsql stable security definer set search_path = '' as $$
+begin
+  perform private.assert_secret(p_secret);
+  return (select coalesce(jsonb_agg(x), '[]'::jsonb) from (
+    select to_jsonb(f) - 'words' - 'search_text' as x from catalogue.foods f
+      join catalogue.releases r on r.id = f.release_id and r.status = 'current' where f.food_key = any (p_keys[1:50])
+    union all
+    select to_jsonb(c) - 'words' - 'search_text' - 'fetched_at' - 'last_used_on' from catalogue.cached_foods c where c.food_key = any (p_keys[1:50])) t);
+end $$;
+
+-- Keeps the cache inside its limits. Runs at most once an hour, whoever calls it.
+create function public.srv_food_cache_tidy(p_secret text, p_max_foods integer, p_max_searches integer, p_search_age interval, p_food_age interval)
+returns jsonb language plpgsql security definer set search_path = '' as $$
+declare a integer; b integer; c integer; d integer; state private.food_provider_state;
+begin
+  perform private.assert_secret(p_secret);
+  if not pg_try_advisory_xact_lock(4207131) then return jsonb_build_object('ran', false); end if;
+  select * into state from private.food_provider_state where provider = 'usda' for update;
+  if state.tidied_at > now() - interval '1 hour' then return jsonb_build_object('ran', false); end if;
+  delete from catalogue.cached_searches where fetched_at < now() - p_search_age;
+  get diagnostics a = row_count;
+  delete from catalogue.cached_searches where fingerprint in (
+    select fingerprint from catalogue.cached_searches order by last_used_on desc, fetched_at desc, fingerprint offset p_max_searches);
+  get diagnostics b = row_count;
+  delete from catalogue.cached_foods where last_used_on < current_date - p_food_age;
+  get diagnostics c = row_count;
+  delete from catalogue.cached_foods where food_key in (
+    select food_key from catalogue.cached_foods order by last_used_on desc, fetched_at desc, food_key offset p_max_foods);
+  get diagnostics d = row_count;
+  delete from private.food_provider_usage where hour < now() - interval '30 days';
+  delete from private.food_live_counts where hour < now() - interval '1 day';
+  update private.food_provider_state set tidied_at = now() where provider = 'usda';
+  return jsonb_build_object('ran', true, 'searches', a + b, 'foods', c + d);
+end $$;
+
+revoke all on all tables in schema private from public, anon, authenticated;
+do $$ declare f record; begin
+  for f in select p.oid::regprocedure as name from pg_proc p join pg_namespace n on n.oid = p.pronamespace
+    where n.nspname = 'public' and p.proname like 'srv\_food\_%' loop
+    execute format('revoke all on function %s from public, anon, authenticated', f.name);
+    execute format('grant execute on function %s to anon', f.name);     -- each one checks the server secret first
+  end loop;
+end $$;
+```
+
+- Only the server writes here, and only with checked USDA records.
+- Two saves at once cannot block each other, because rows are always taken in the same order.
+- Suggested settings: 50,000 foods, 3,000 searches, 7 days, 90 days. They are values passed in, so they can change without a
+  migration.
+
+## 7. People's own foods, favorites and saved meals
 
 ```sql
 create table public.custom_foods (
@@ -221,11 +385,11 @@ revoke all on public.custom_foods, public.favorite_foods, public.saved_meals fro
 grant select on public.custom_foods, public.favorite_foods, public.saved_meals to authenticated;
 ```
 
-- A saved meal's `items` hold the same fields as a meal's items, checked by the server on every save.
-- Saved meals hold no ingredient answers. Pro's `saved_dishes` still do that and are unchanged.
-- Limits checked by the server: 500 own foods, 200 favorites and 100 saved meals per person.
+- Free (FL-10, FL-20). A saved meal's `items` are checked by the server on every save, and hold no ingredient answers.
+- **Pro's saved recipes** (`saved_dishes`) are not changed in any way.
+- Limits checked by the server: 500 own foods, 200 favorites, 100 saved meals per person.
 
-## 6. The existing meal tables
+## 8. The existing meal tables
 
 ```sql
 alter table public.meals
@@ -261,118 +425,75 @@ alter table public.meal_ingredients
 | Column | Meaning |
 |---|---|
 | `meals.meal_label` | Breakfast, lunch, dinner, snack, or empty |
-| `catalogue_key`, `catalogue_version` | Already there. The version now also names a catalogue release |
-| `brand`, `place`, `serving_*` | The meal's own copy, taken by the server from the catalogue. Never trusted from the browser |
+| `catalogue_key`, `catalogue_version` | Already there. For USDA foods the version is `usda:` and the record's date, for example `usda:2026-04-23` |
+| `brand`, `place`, `serving_*` | The meal's own copy, taken by the server. Never trusted from the browser |
 | `amount_count`, `amount_unit` | What the person entered. Nothing is converted before saving |
 | `group_no`, `group_name` | Parts of one restaurant meal. There is no row for the bowl itself, so nothing is counted twice |
-| `part_amount` | Light, regular, extra, half, double or not sure. Empty means not answered |
+| `part_amount` | Light, regular, extra, half, double or not sure |
 | `left_out` | Notes such as "pickles". Never read as "Didn't have" |
-| `custom_food_id` | Link to a private food, emptied if that food is deleted |
-| `source_label = 'on_label'` | The question came from a label. The answer is still the person's |
+| `custom_food_id` | Link to an own food, emptied if that food is deleted |
+| `source_label = 'on_label'` | The question came from a label. The answer is still the person's (FL-22) |
 
 ### Rules that must not change
 
-- `exposure.ts` needs no change. A group counts as had when any item has it. It counts as not had only when every item
-  says so, or the whole meal does.
-- A meal with answers from this feature keeps `ai_check_status = 'manual'`. It must never be "checked": that status makes
-  unlisted groups count as "not had" for home meals.
-- An amount never sets `portion`. Only the person's Small, Medium or Large feeds the large-meal comparison.
+- `exposure.ts` needs no change. A group counts as not had only when every item says so, or the whole meal does.
+- These meals keep `ai_check_status = 'manual'`, never "checked". "Checked" would make unlisted groups count as "not had".
+- **An amount never sets `portion`** (FL-07). Only the person's Small, Medium or Large feeds the large-meal comparison.
+- Old rows are not rewritten or matched to foods afterwards.
 
-### Old meals
+## 9. Who owns what
 
-Existing rows are not rewritten. New columns are empty or, for `left_out`, an empty list. Today's list version stays valid
-for meals saved with it. Old meals are never matched to the catalogue afterwards.
+| Data | Where | Who can read it | Who can write it |
+|---|---|---|---|
+| Meals, items, answers | `public` | The person | Server, through `srv_tx` |
+| Own foods, favorites, saved meals | `public` | The person | Server, through `srv_tx` |
+| Food facts and cache | `catalogue` | Server only | Server only, through `srv_food_*` |
+| Counters | `private` | Server only | Server only |
 
-## 7. Loading, updating and going back
+## 10. Loading, updating and going back
 
-USDA publishes the packaged-food download each April and October.
-
-| Step | What happens |
+| Data | How it changes |
 |---|---|
-| 1. Get | Download on a trusted computer. Record the file's date and SHA-256 |
-| 2. Prepare | A script outside the app cleans names and units, applies exclusions and writes the rows. It can be run again with the same result |
-| 3. Load | A new release in its own partition, in small batches, with status `loading` |
-| 4. Check | Row counts, empty fields, banned wording, and the search tests in [QA-GATE.md](QA-GATE.md). Then status `ready` |
-| 5. Switch | In one transaction the old release becomes `previous` and the new one `current` |
-| 6. Watch | Keep the previous release for at least two weeks |
-| 7. Go back | The same switch in reverse. No meal is touched |
-| 8. Tidy | Drop the oldest partition |
+| Small everyday list | A new release each April and October, by hand, with the owner's yes. The old one is kept for two weeks. Going back is one switch |
+| Cache | Fills and empties by itself. "Going back" is emptying it |
+| Favorites | Keep their own name and brand. If USDA's number is gone, the app looks for the same brand and name, or says the record changed. It never swaps silently |
 
-**Favorites after an update.** USDA gives a food a new number when its data changes. A favorite keeps its own name and brand.
-If its number is gone, the app looks for the same brand and name, and otherwise says the record changed. It never swaps in
-a different food silently.
+## 11. Size
 
-**Loading is a manual step by the owner's approval.** It is not a migration, not part of a build, and not automatic.
+| Part | Size |
+|---|---:|
+| Small list, 5,212 foods | 1.9 MB (measured) |
+| 50,000 cached foods | 32.4 MB (measured) |
+| 3,125 cached searches | 3.4 MB (measured) |
+| 200,000 cached foods | About 130 MB (estimate) |
 
-## 8. Size
+The founder's rule of no spending holds: this stays on the Free plan. That plan has no backups, and pauses a project after a week
+without use. Both matter more once real people depend on it.
 
-Measured on 3,483 records taken evenly across all 434,125 packaged foods, loaded with the indexes above and scaled up.
+**Kept from the earlier design:** all 434,125 packaged foods would need about 360 MB, and 720 MB during a safe update.
 
-| Part | All packaged foods | 100,000 foods |
-|---|---:|---:|
-| Table, including ingredients (77 MB) | 240 MB | 55 MB |
-| Close-spelling index | 62 MB | 14 MB |
-| Grouping index | 33 MB | 8 MB |
-| Word index | 13 MB | 3 MB |
-| Key | 13 MB | 3 MB |
-| **One release** | **about 360 MB** | **about 83 MB** |
-| **Two releases, needed for a safe switch** | **about 720 MB** | **about 166 MB** |
-
-Everyday foods and chain items add a few MB. People's own records are small by comparison. These are projections, so allow
-a quarter more. They replace the rough 150 MB text figure from the first catalogue note.
-
-### Supabase plans
-
-Read on 23 December 2026 from Supabase's own pages. The hosted project was not opened.
-
-| | Free, as used now | Pro |
-|---|---|---|
-| Price | $0 | From $25 a month |
-| Database size | 500 MB. The docs count all projects in the organization together | 8 GB disk included, then $0.125 per GB |
-| Disk | 2 GB, fixed. At 95% full the database becomes read-only | Grows |
-| Over the size limit | Requests can be refused (error 402) | Not at this size |
-| Backups | None | Daily, kept 7 days |
-| Unused for a week | Paused | Not paused |
-
-**So the full catalogue does not fit safely on Free.** One copy nearly fills it, and a safe switch needs two.
-
-**Recommendation (FL-19).** Build and test with up to 100,000 packaged foods on Free: the named priority brands first, then the
-newest records. About 41% of sampled records were last changed in 2019 or earlier, so leaving old ones out costs less than it
-seems. How much it costs in coverage is **not measured**. Run the benchmark on the chosen set before deciding on Pro.
-
-## 9. FatSecret
-
-**Nothing of FatSecret's is stored, and no table is prepared for it.** Its approval, coverage test and written storage
-permission are all pending ([fatsecret-questions.md](fatsecret-questions.md)).
-
-| If the answer is | Then |
-|---|---|
-| Storage allowed | A small later migration adds a source and serving number to `meal_items`. Names are saved as for USDA |
-| Only ID numbers | The person's own typed name is saved, with the ID next to it. FatSecret's name is not copied |
-| No, or no reply | FatSecret stays out. Private entries cover the gap |
-
-Its data never enters the `catalogue` schema, so it can be removed at once if access ends.
-
-## 10. Privacy, export and deletion
+## 12. Export and deletion
 
 | Topic | Rule |
 |---|---|
-| Row security | On for every new table. People read only their own rows |
-| Writing | Only through `srv_tx` with the server secret, as now |
 | Export | Add `custom_foods`, `favorite_foods` and `saved_meals` to `EXPORT_TABLES` and `EXPORT_KEYS`. New columns are included by themselves. The version becomes `bloat-export-3` |
-| Account deletion | `srv_delete_account` already removes everything through the user link. Tested above |
-| Searches | Not stored anywhere |
-| Catalogue | Public domain data. Holds nothing about any person |
+| Account deletion | `srv_delete_account` removes everything through the user link. Tested |
+| Cache after deletion | Food facts stay. They were never linked to the person |
+| Search counts | A number per person and hour, kept one day, never what was searched. Not in the export, because it is a limit counter. The security review should confirm that |
 
-## 11. Undoing it
+## 13. Undoing it
 
-First choice: switch the feature off. Old screens keep working and nothing is lost.
-
-If the tables must go, this works **only before people save new-style records**, because it removes their contents:
+First choice: switch the feature off. Old screens keep working and nothing is lost. If the tables must go, this works
+**only before people save new-style records**:
 
 ```sql
 -- Only while no new-style record has been saved: this removes the new columns and their contents.
-drop function public.srv_food_search(text, text, text, text[], integer, integer);
+do $$ declare f record; begin
+  for f in select p.oid::regprocedure as name from pg_proc p join pg_namespace n on n.oid = p.pronamespace
+    where n.nspname = 'public' and p.proname like 'srv\_food\_%' loop execute format('drop function %s', f.name); end loop;
+end $$;
+drop table private.food_live_counts, private.food_provider_usage, private.food_provider_state;
+drop schema catalogue cascade;
 update public.meal_ingredients set source_label = null where source_label = 'on_label';
 alter table public.meal_ingredients
   drop constraint meal_ingredients_source_label_check,
@@ -383,20 +504,21 @@ alter table public.meal_items
   drop column serving_unit, drop column amount_count, drop column amount_unit, drop column brand, drop column place;
 alter table public.meals drop column meal_label;
 drop table public.saved_meals, public.favorite_foods, public.custom_foods;
-drop schema catalogue cascade;
 ```
 
-The Free plan has no backups. So take a full export first, as was done for the earlier migrations.
+Take a full export first, because the Free plan has no backups.
 
-## 12. Still open
+## 14. Still open
 
-- FL-06, FL-13, FL-18, FL-19, FL-20 and FL-22 in [DECISIONS.md](DECISIONS.md).
-- Whether `pg_trgm` is available on the hosted project. It is a standard add-on, but the page that should confirm it did not load.
-- Real speed and size, on the local Supabase stack with the chosen catalogue.
-- Which brands make the first 100,000.
+- Technical review of this file, and the independent security review.
+- Whether `pg_trgm` is available on the hosted project.
+- Whether the hosted database writes function inputs to its logs when a request is slow or fails (SECURITY-HANDOFF.md, R5).
+- Real speed, on the local Supabase stack.
+- FatSecret: no column or table is prepared for it. It gets its own migration if its five checks pass.
 
 ## Sources
 
 [Database size](https://supabase.com/docs/guides/platform/database-size) ·
 [Pricing](https://supabase.com/pricing) ·
-[USDA downloads](https://fdc.nal.usda.gov/download-datasets/)
+[USDA API guide](https://fdc.nal.usda.gov/api-guide/) ·
+[USDA help](https://fdc.nal.usda.gov/help/)

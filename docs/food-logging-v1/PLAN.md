@@ -5,10 +5,20 @@
 > move to a future version. V1 has no scanner screen, no new camera permission, no barcode API and no barcode acceptance
 > test. The affected lines below are marked "Owner, 23 Dec 2026". Prompt B is already done, so its text is unchanged.
 >
+> **Founder change, 23 December 2026 (Prompt C.1).** Nine decisions were approved, and the food data plan became a **hybrid**: USDA live, plus
+> a small list and a cache of our own. See [DECISIONS.md](DECISIONS.md) and [CATALOGUE.md](CATALOGUE.md). Where the text below says to load USDA's
+> branded release, the hybrid replaces it. Work is now split:
+>
+> | Who | Owns |
+> |---|---|
+> | GPT Astra | Screens, prototypes, frontend code, accessibility, visual tests ([FRONTEND-HANDOFF.md](FRONTEND-HANDOFF.md)) |
+> | Claude Code | Backend, database, providers, search, ingredient recognition, backend tests and security controls |
+> | Security agent | The independent audit ([SECURITY-HANDOFF.md](SECURITY-HANDOFF.md)) |
+>
 > Read these with it:
 >
 > - Section 1 says the branch has not been created. It now exists, made from the expected baseline `6a06657`.
-> - The plan is a proposal. Nothing in it is approved except the Phase 1 limits. See [DECISIONS.md](DECISIONS.md).
+> - The plan is a proposal. What is approved, and with which limits, is in [DECISIONS.md](DECISIONS.md).
 > - It does not mention the feature freeze of 10 Dec 2026 (FL-13).
 > - Status is kept only in [TRACKER.md](TRACKER.md).
 
@@ -59,7 +69,7 @@ From now to Sunday: planning only. Add new markdown files exclusively under `doc
 | Restaurant official menus | CONDITIONAL gap validation/fallback | Verify current menu names, components and variants | No bulk scraping or reuse of protected assets/compiled data without permission. Manual user entry remains available independently |
 | MyFitnessPal, Monash, unlicensed third-party sites | EXCLUDED | Inspiration only, not source | No copying data, artwork, proprietary interface or FODMAP scores |
 
-Decision rule: start with USDA's downloadable generic and branded release. Apply to FatSecret Premier Free for US coverage only if founder authorizes signup, confirm actual terms and test search/restaurant coverage; subscription not authorized. FatSecret search API response storage restrictions also apply through MCP; do not bulk import it into Supabase. Only provider IDs explicitly permitted may be stored until approved terms say otherwise. OFF is deferred until separate ODbL/legal and storage review; if enabled, source-specific bulk dataset and index under appropriate license, not an unlicensed merge. An API call returns product data, not proof the provider's information is the user's consumption. Product ingredient labels may be missing/outdated. No nutrition/ingredient fields displayed unless separately approved, licensed, and appropriate.
+Decision rule (Founder, C.1: replaced by the hybrid. USDA branded foods are searched live and cached, not loaded): start with USDA's downloadable generic and branded release. Apply to FatSecret Premier Free for US coverage only if founder authorizes signup, confirm actual terms and test search/restaurant coverage; subscription not authorized. FatSecret search API response storage restrictions also apply through MCP; do not bulk import it into Supabase. Only provider IDs explicitly permitted may be stored until approved terms say otherwise. OFF is deferred until separate ODbL/legal and storage review; if enabled, source-specific bulk dataset and index under appropriate license, not an unlicensed merge. An API call returns product data, not proof the provider's information is the user's consumption. Product ingredient labels may be missing/outdated. No nutrition/ingredient fields displayed unless separately approved, licensed, and appropriate.
 
 Official links (review 23 Dec 2026):
 - https://fdc.nal.usda.gov/api-guide/ ; https://fdc.nal.usda.gov/download-datasets/ ; https://fdc.nal.usda.gov/

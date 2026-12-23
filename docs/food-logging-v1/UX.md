@@ -1,7 +1,13 @@
 # Food logging V1: screens and flows
 
-A specification, written on 23 December 2026 (Prompt C). **Nothing here is built or approved.** Items that need a yes
-from the owner carry an FL number from [DECISIONS.md](DECISIONS.md). Barcodes are not in V1 (FL-05): there is no scanner,
+> **Input for GPT Astra, not a final design.** Since Prompt C.1, Astra owns all UI and UX design and frontend work. The layouts,
+> steps and wording below are an earlier draft by Claude Code, kept as reference. **The rules about data and safety are binding.** They are
+> listed in [FRONTEND-HANDOFF.md](FRONTEND-HANDOFF.md), section 10. If the two files differ, the handoff wins.
+>
+> **Needs revalidation** by Astra.
+
+Written on 23 December 2026 (Prompt C) and adjusted for the hybrid (Prompt C.1). **Nothing here is built.** FL numbers
+refer to [DECISIONS.md](DECISIONS.md). Barcodes are not in V1 (FL-05): there is no scanner,
 no barcode box and no new camera permission.
 
 ## 1. The idea in five lines
@@ -120,7 +126,8 @@ How much did you have?     (as today)
 
 - **Search starts at two letters**, 250ms after the last key, as today. The newest text wins; older replies are dropped.
 - **Up to four matches** show under the box. "See all results" opens Find food.
-- **Order:** your own recent foods, favorites and private foods first, then the catalogue.
+- **Order:** your own recent foods, favorites and private foods first, then our small list and cached foods.
+- **The wider USDA search** starts only when the person asks, with a button or Enter. The words then leave our server (FL-16).
 - **Tapping a match** adds it to the meal and opens its amount. The typed words leave the box.
 - **The typed text can always be saved as it is.** No match is ever required.
 - **The meal's name** is made from its foods ("Chobani vanilla yogurt and granola"), up to 300 letters, and can be edited.
@@ -160,6 +167,8 @@ Back to meal
 | Close matches | Under the heading "Close matches" when the words do not match exactly, so a guess never looks like a hit |
 | Same name, different sizes | One row. The size is chosen in the next step |
 | Show more | Adds 20 rows, up to 100. Then: "Try adding a brand or flavor." |
+| Quick and wider results | Quick results come from our own copy and are **not complete**. The wider search replaces them after about 0.6 seconds |
+| Nothing in the quick results | Never "not found". Offer the wider search |
 | Restaurants | See section 9 |
 
 **Exact product choice.** Flavor, fat level and variety are separate rows, because they are separate products. Pack size
@@ -236,7 +245,7 @@ One serving is  [ 1 bowl ]  [ 250 ] [ g v ]     (optional)
 
 ## 9. Restaurants
 
-USDA has nothing for Chipotle, Starbucks menus, Panda Express, Five Guys or Dunkin ([BENCHMARK.md](BENCHMARK.md)). So V1
+USDA has no menu items for Chipotle, Starbucks, Panda Express, Five Guys, Panera or Dunkin ([BENCHMARK.md](BENCHMARK.md)). So V1
 says so and helps the person record the meal.
 
 **When a chain is typed and there is no item for it:**
@@ -302,12 +311,15 @@ place to look. Whether saved meals are Free is FL-20.
 |---|---|
 | Searching | Three `.skeleton h-12` rows. Earlier results stay until new ones arrive. "Searching…" for screen readers |
 | Slow, after 2 seconds | "Still searching. You can keep typing or save what you have." |
-| No match | "No match for "xyz"." and "Add it yourself" |
+| No match in the quick search | Offer the wider search. Do not say "no match" |
+| No match in the wider search | "No match for "xyz"." and "Add it yourself" |
+| Wider search running | Quick results stay usable. It takes about 0.6 seconds, and at most 4 |
+| Words that look personal | "Those words weren't sent. Try just the food's name." |
 | Close matches only | Heading "Close matches" |
 | Search not available | "Food search isn't available right now. Type what you had. Your meal saves as usual." |
 | Too many searches | "Please wait a moment, then search again." |
 | No connection | "Connection lost. Check your connection and try again." What was typed stays |
-| One provider down | Other results show as normal. One quiet line: "Some restaurant results aren't available right now." |
+| USDA down or over its limit | Our own results show as normal. One quiet line: "The wider food search isn't available right now." |
 | Food changed since it was chosen | "This food's record changed. Check it and add it again." |
 | Nothing yet in Favorites, Recent or Your foods | The section is not shown |
 | Save failed, or no reply | The existing "Retry" and "Check save status" |
@@ -333,7 +345,7 @@ Search trouble never blocks **Save meal**, bloating, or anything else on Today.
 
 ## 14. Existing files Phase 2 would touch
 
-Listed so the change stays small. **None has been changed.**
+Listed so the change stays small. **None has been changed.** These files are Astra's to change, in Phase 2 only.
 
 | File | Smallest change |
 |---|---|
@@ -386,8 +398,7 @@ not alter it.
 Saved: one meal, "Chicken burrito bowl, Chipotle", with five parts in one group. Beans and dairy count as had. Onion and
 garlic stays unknown. No other group is ruled out.
 
-## 16. Questions the owner needs to answer first
+## 16. What is decided, and what is not
 
-FL-06 (brands and labels), FL-07 (grams and ounces), FL-08 (no calories), FL-10 and FL-20 (Free or Pro), FL-17 (meal
-labels), FL-18 (older chain items), FL-21 (wording of the new questions) and FL-22 (label word list). This file uses the
-recommended answers. If an answer differs, the matching section changes.
+Approved: FL-06, FL-07, FL-08, FL-10 and FL-20, as this file assumed. FL-21 is approved in principle, and its wording comes from Astra's design
+phase. FL-22 may be switched on only after the 200-label check. Still open, and assumed here: FL-09, FL-16, FL-17 and FL-18.

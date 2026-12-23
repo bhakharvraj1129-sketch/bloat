@@ -5,6 +5,9 @@ Updated 23 December 2026, from official pages, live counts and the USDA search t
 
 **Barcodes are not in V1** (owner, 23 Dec 2026, FL-05). Barcode facts below are kept for a future version.
 
+**Since Prompt C.1:** USDA is used live, with a cache of our own (FL-19). The design is in [CATALOGUE.md](CATALOGUE.md), and the comparison in
+[BENCHMARK.md](BENCHMARK.md), Part 2.
+
 ## Short answer
 
 **No single source covers V1.**
@@ -13,13 +16,13 @@ Updated 23 December 2026, from official pages, live counts and the USDA search t
 |---|---|---|---|
 | Everyday foods | Yes | Yes | Weak: it is a packaged-product database |
 | Supermarket brands | Yes | Yes | Yes |
-| Restaurant chains | Partly: about 178 items from 10 chains, mostly from 2018. No Chipotle or Starbucks menu | **Yes, the only one of the three with a restaurant brand type** | Hardly any |
+| Restaurant chains | Partly: 227 items from 17 chains, 213 of them from 2018. No Chipotle or Starbucks menu | **Yes, the only one of the three with a restaurant brand type** | Hardly any |
 | Ingredient lists | **Yes, for branded foods** | None found in the pages read | Yes, where volunteers added them |
 | Barcode lookup (future version) | Yes, but only after converting the number format | Only on Premier or Premier Free | Yes |
 | May we keep the data? | **Yes, freely** | **Only ID numbers; the rest for 24 hours,** unless it gives written permission | Yes, with share-alike duties |
 | Cost | Free | Free tiers, then a quote | Free |
 
-**Recommendation for discussion:** use USDA as the base we store ourselves. Leave Open Food Facts out of V1: its only
+**Decided (FL-19):** USDA is searched live, and we keep a small list and a cache. Open Food Facts is out of V1: its only
 proposed use was barcodes. Do not build on FatSecret until it agrees in writing to storage and to
 this kind of app. Restaurant chains remain the hardest need.
 
@@ -60,13 +63,19 @@ do not show what share of supermarket products is covered. Several requests fail
 | Branded content | Barcode number, brand, ingredients, serving size, nutrition, market country. Companies supply it voluntarily, so gaps are normal |
 | Freshness | Monthly through the API; downloads every April and October. The update log shows a release on 17 Dec 2026 |
 | Known change | One supplier, Label Insight, stopped feeding it in November 2023. Its older records remain, so some may be out of date |
-| Restaurants | FNDDS has generic fast-food and restaurant dishes. SR Legacy names items from 10 of the chains checked, and FNDDS has 14 from McDonald's and Burger King. Our app's own list leaves these out, because brand names in brackets were removed |
+| Restaurants | FNDDS has generic fast-food and restaurant dishes. SR Legacy names 213 items from 17 chains, and FNDDS has 14 from McDonald's and Burger King. Our app's own list leaves these out, because brand names in brackets were removed |
 | Access | Free data.gov key, kept on the server |
-| Limits | 1,000 requests an hour per IP address, then a one-hour block, says the guide. Replies to our key stated 3,600 an hour. Plan for 1,000 |
+| Limits | 1,000 requests an hour per IP address, then a one-hour block, says the guide. Its gateway's manual says per key. Replies to our key stated 3,600 an hour. Plan for 1,000. Vercel's outgoing addresses change and are shared, so counting by address is a risk (FL-23) |
+| Updates | Packaged foods monthly in the API. A record gets a new number whenever its data changes, so a cached record stays true to its number |
+| Better questions | Marking each word as required (`+word`) finds store brands that the normal search buries. Described on USDA's help page for its website, not in the API guide |
+| Keeping copies | Nothing on its pages forbids storing or caching. The data is CC0, and "no permission is needed" |
+| Request logs | Not known. USDA's privacy policy page refused our request (403) |
 | Licence | Public domain (CC0). Commercial use and storage are allowed. USDA asks for credit |
 | Size | Branded download: 187 MB zipped, 3 GB unpacked (JSON). Far too big for the file method used for today's 5,212 names |
 
 ### Releases to use
+
+Only the everyday sets and the chain items are loaded by us. Packaged foods come live from the API.
 
 | Set | Release | Licence |
 |---|---|---|
@@ -77,7 +86,7 @@ do not show what share of supermarket products is covered. Several requests fail
 
 ### Fields: may we keep them, and should V1 use them?
 
-USDA publishes all of these as public domain (CC0), so all may be stored. Whether V1 **may use** them depends on FL-06.
+USDA publishes all of these as public domain (CC0), so all may be stored. FL-06 allows them for USDA.
 
 | Field | Use in V1? | Note |
 |---|---|---|
@@ -156,7 +165,7 @@ should confirm. The owner excluded this source on 10 Dec 2026 (D56).
 | 1 | Branded food count, Chobani, and share of entries with ingredients | **Done** 23 Dec: [BENCHMARK.md](BENCHMARK.md) |
 | 2 | FatSecret coverage of the four examples and of the largest US chains | FatSecret approval, applied for (tracker task P08) |
 | 3 | FatSecret's written answer on storage and purpose | Owner sends the question (FL-15) |
-| 4 | Whether SR Legacy names restaurant chains | **Done** 23 Dec: yes, 10 of those checked |
+| 4 | Whether SR Legacy names restaurant chains | **Done** 23 Dec: yes, 17 found so far |
 | 5 | Reuse terms of chain nutrition pages | Reading each chain's terms |
 | 6 | Barcode scanning in iPhone and Android browsers | **Not needed for V1.** Future version |
 | 7 | Database size against the current Supabase plan | **Done** 23 Dec: about 360 MB for everything, against 500 MB on the Free plan ([DATABASE.md](DATABASE.md)) |

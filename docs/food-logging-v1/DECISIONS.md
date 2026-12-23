@@ -1,10 +1,16 @@
 # Decision register for food logging V1
 
-Updated 23 December 2026. **Settled so far:** FL-01 (the limits on Phase 1), FL-05 (no barcodes in V1) and
-FL-14 (the USDA key). The owner has not yet approved any of the other proposals below.
+Updated 23 December 2026, after the founder's Prompt C.1.
+
+| State | Decisions |
+|---|---|
+| **Approved** | FL-01, FL-05, FL-06, FL-07, FL-08, FL-10, FL-13, FL-14, FL-19, FL-20, FL-21, FL-22. Some have conditions: see below |
+| **Still open** | FL-02, FL-03, FL-04, FL-09, FL-11, FL-12, FL-15, FL-16, FL-17, FL-18, FL-23, FL-24 |
+
+An approval here covers only what its row says. **None of them starts Phase 2.**
 
 - FL-01 to FL-12 come from the supplied tracker and keep its numbers.
-- FL-13 to FL-22 were added here, because the tracker does not cover them.
+- FL-13 to FL-24 were added here, because the tracker does not cover them.
 - "FL" numbers belong to this folder. "D" numbers are in the root `DECISIONS.md`, which Phase 1 does not edit.
 
 ## In force now: the Phase 1 scope freeze (FL-01)
@@ -26,7 +32,7 @@ Set by the owner's request of 23 Dec 2026 and by the handoff ([PLAN.md](PLAN.md)
 | Scanner screens and buttons | Finding packaged foods by name and brand |
 | Any new camera permission | Pack size, serving size and flavor choices |
 | A box to type a barcode number | Private entry for anything not found |
-| Barcode APIs and stored barcode numbers | USDA as the packaged-food source, if FL-06 is approved |
+| Barcode APIs and stored barcode numbers | USDA as the packaged-food source, approved in FL-06 |
 | Barcode acceptance tests and targets | All other tests |
 
 What follows from this:
@@ -39,59 +45,76 @@ What follows from this:
 
 Bringing barcodes back needs a new owner decision.
 
-## The D56 conflict
+## Approved by the founder on 23 December 2026 (Prompt C.1)
 
-D56 (owner, 10 Dec 2026) allows **USDA food names only**. It rules out nutrients, guessing ingredients from a name,
-Open Food Facts, MyFitnessPal, Monash and recipe collections. Brand names were also left out when the list was built.
+| # | What was approved | Conditions and limits | What it does not approve |
+|---|---|---|---|
+| FL-06 | D56 is widened: USDA food names, brands, variants, record numbers, market, published serving sizes, package sizes and ingredient labels | USDA only | Any other provider. Each needs its own approval |
+| FL-07 | Optional grams, ounces and everyday units | Never guess a weight. Never change the meal-size answer by itself | Conversions the record does not support |
+| FL-08 | Calories, macros and nutrition targets stay out of V1 | | |
+| FL-10 | Free: food search, brands, restaurant logging, amounts, favorites, own foods. Pro: ingredient answers, ingredient suggestions and advanced insights | | Any change to what Pro has today |
+| FL-13 | The feature freeze is lifted for Food Logging V1 only | **Takes effect only when Phase 2 is authorized separately** | Phase 2 itself |
+| FL-19 | The hybrid: USDA live, plus a small list and a cache in Supabase. It replaces the 100,000-food proposal | The design still needs technical review. No spending | Sending real people's searches to USDA (FL-16). A paid plan (FL-11) |
+| FL-20 | Saved meals with foods and amounts are Free | Pro's saved recipes stay exactly as they are | Ingredient answers in saved meals |
+| FL-21 | Optional questions on meal type, amount and left-out parts, **in principle** | Final wording is reviewed in Astra's design phase | Any wording |
+| FL-22 | Building a separate word list for reading labels | **May be switched on only after a documented check by people on at least 200 real labels.** It never confirms a food group by itself | Switching it on now |
 
-Food logging V1 needs brands, restaurant items and serving sizes. These go beyond D56. **D56 stays in force
-until the owner approves FL-06.** Nothing in this folder changes it.
+**In force now:** the approvals guide the planning. The app and its rules are unchanged, because Phase 2 has not been authorized.
 
-Three more owner rules are affected. The handoff covers calories, and notes that the app has no gram portions today. It
-does not mention the feature freeze. The Master Plan's "Later" listing for label scanning is no longer affected, because
-V1 scans nothing.
+### How D56 stands
 
-| Rule | Where | Question |
-|---|---|---|
-| Feature freeze: no new development cycle, no unrelated features | Root `DECISIONS.md`, 10 Dec 2026, evening | FL-13 |
-| No calorie number anywhere | Master Plan C34, test Q104 | FL-08 |
-| Portions in everyday units; portion weight is never estimated | Master Plan C33 and the photo-meal rules | FL-07 |
+D56 (10 Dec 2026) allowed USDA food **names** only. FL-06 widens it for USDA, as listed above. Everything else D56 rules out stays
+ruled out: Open Food Facts, MyFitnessPal, Monash, recipe collections, nutrients, and guessing ingredients from a name.
+The root `DECISIONS.md` still shows the old text, because Phase 1 may not change it. **Copying FL-06, FL-07 and FL-13 there is the first
+step of Phase 2.** FL-07 also changes the Master Plan's rule on everyday units (C33).
 
 ## Closed
 
 - **FL-05, barcodes** (owner, 23 Dec 2026): deferred to a future version. Details above.
 - **FL-14, USDA key** (owner, 23 Dec 2026): obtained. It is stored outside the repository, and the USDA test is done.
+- **The nine approvals of Prompt C.1** are in the table above.
 
-## Decisions the owner still needs to make
+## Decisions still open
 
-**These are recommendations, not approvals.** Every row is open. To answer, name the number and say yes, no, or what you want instead.
+**These are recommendations, not approvals.** To answer, name the number and say yes, no, or what you want instead.
 
 | # | Decision required | Recommended answer | Reason | Alternatives | Risks and dependencies |
 |---|---|---|---|---|---|
-| | **Before Phase 2 can start** | | | | |
-| FL-06 | Add to D56: may V1 use USDA brands, market, record numbers, serving sizes and weights, package sizes and label ingredients? | Yes, for USDA only | Without it V1 can only show today's plain names. USDA data is public domain | Names and brands only, no labels. Or keep D56 as it is, and V1 stops here | Label data can be old. Brand names are trademarks: plain text only, and a qualified person should confirm. Every other source needs its own yes |
-| FL-13 | Lift the feature freeze of 10 Dec 2026? | Yes, for food logging only, from the start of Phase 2 | V1 is a new feature, and the freeze forbids that | Keep the freeze until after launch. The plans stay ready | Other launch work may slow down. Needs FL-06 |
-| FL-08 | Keep calories, macros and nutrition targets out? | Yes | The Master Plan says no calories (C34, test Q104), and they do not feed the food-group comparisons | Show them later, as a separate reviewed decision | People used to calorie apps may miss them |
-| FL-07 | May people also enter grams and ounces? | Yes, optional | Labels use them, and you asked for detailed portions | Today's everyday units only (Master Plan C33) | Changes C33. Never a guessed weight. Amounts must not feed the large-meal comparison |
-| FL-10 | What is Free and what is Pro? | Free: search, amounts, own foods, favorites. Pro: ingredient answers and insights, as now | Meals are Free today and ingredients are Pro (C26) | Make own foods or favorites Pro. Or show label suggestions to everyone | Label suggestions for Free would change C26 and what Pro sells |
-| FL-20 | Are saved meals Free? | Yes, holding foods and amounts only | Logging the same breakfast again should be quick for everyone | Pro only, like today's saved recipes | Two similar features. The screens show both in one list (UX.md section 10) |
-| FL-19 | How much of USDA's packaged-food data should be loaded, and on which Supabase plan? | Up to 100,000 foods on the Free plan first: priority brands, then the newest | All 434,125 need about 360 MB, and a safe update needs two copies. Free allows 500 MB | All of it on Pro, from $25 a month. Or everyday foods only | Coverage of the smaller set is not measured. Free has no backups. Pro needs FL-11 |
-| FL-21 | Approve the wording of the new questions: which meal it was, how much, and what was left out? | Approve them as an amendment, as was done for v4.6 | The project loads questions only from its approved files, so code may not invent them | Reuse only existing questions, without meal labels or amounts | Needed before the screens are built. Linked to FL-07 and FL-17 |
-| FL-22 | Approve a separate word list for reading labels? | Yes, checked on 200 real labels first | Today's list reads coconut milk as dairy and rice flour as wheat | No label suggestions in V1. People mark food groups themselves | Wrong suggestions could mislead. Someone must decide on words such as lactose, casein and inulin, which today's list misses |
-| | **Before the screens are final** | | | | |
-| FL-04 | How do restaurant meals work? | Always offer private entry and Build a meal. Add FatSecret only with confirmed access, coverage and storage rights | USDA found 53% of the restaurant searches and nothing for Chipotle | Wait for FatSecret before launch. Or offer private entry only | People may expect full menus. The app must say plainly that it does not have them |
-| FL-09 | How is a customized meal recorded? | One meal whose parts share a group. A part not picked is unknown. "Left out" is only a note | No double counting, and unknown stays unknown | One line of text with no parts | At most 12 parts and foods in a meal, as today |
-| FL-18 | Offer USDA's older chain items, mostly from 2018? | Yes, as names only, with the year shown | They cover McDonald's and others well | Only the 14 newer ones from McDonald's and Burger King. Or none | Menus have changed since. None lists ingredients |
-| FL-17 | Add optional Breakfast, Lunch, Dinner and Snack labels? | Yes, with nothing chosen in advance | Familiar, and you asked for them | No labels. Time is enough | New question wording (FL-21). Not used in any comparison |
-| FL-03 | Is USDA the main food source? | Yes, credited and stored by us | Right answer in the top five for 96% of everyday and 77% of supermarket searches | FatSecret as the main source, if its terms allow storage | Store brands are weak: 2 of 8. Our own search should help, but that is not yet measured |
-| FL-16 | May typed food text go to an outside service? | No for USDA, because we search our own copy. For FatSecret, only in the Restaurants tab | What someone eats, in this app, is close to health data | Call outside services for every search | An outside service needs a privacy text change and a legal check |
-| | **Can be settled later** | | | | |
-| FL-15 | Send FatSecret the drafted storage and use questions? | Yes, now | Its rules allow only ID numbers to be kept, and a reply may take time | Wait for approval first. Or drop FatSecret | Access is pending. Its terms also forbid health advice |
-| FL-02 | Which countries, in what order? | US first, then the UK, then other European countries one by one. India and Canada stay as they are | The food data is American | US and UK together | Sign-up allows only the US, Canada and India today, so the UK needs more than food data. European health-data rules need legal review |
-| FL-11 | May anything cost money? | Not without your clear yes each time | You set this limit | Approve a monthly limit in advance | FL-19 on Pro would cost from $25 a month |
-| FL-12 | How is it released? | Behind its own switch, off by default. Local tests, then the test preview if you approve | Safe to stop at any time | Release straight to everyone on the preview | The preview's settings check must learn about the new switch |
+| | **Blocks real people using the wider search** | | | | |
+| FL-16 | May real people's food words be sent to USDA, and how? | Yes, but only: on a tap or Enter; cleaned and filtered; without any identity; with a clear privacy notice; after the security review | The hybrid needs it to find most packaged foods. What someone eats, in this app, is close to health data | Ask for agreement first. Or never send, and use only our small list. Or load all of USDA's data on a paid plan | **Not authorized today.** USDA's own privacy policy could not be read. Needs the security agent and legal advice |
+| | **Needed during design and build** | | | | |
+| FL-04 | How do restaurant meals work at launch? | Private entry and Build a meal for everyone. FatSecret only after its five checks | C.1 keeps both. By eye, 7 of 20 new restaurant searches found the right item | Wait for FatSecret before launch | People may expect menus. The app must say plainly that it lacks them |
+| FL-09 | How is a customized meal recorded? | One meal whose parts share a group. A part not picked is unknown. "Left out" is only a note | No double counting. FL-21 approves the left-out question in principle, not this rule | One line of text with no parts | At most 12 parts and foods in a meal |
+| FL-17 | Which meal types, and is anything chosen in advance? | Breakfast, Lunch, Dinner and Snack. Nothing chosen in advance | FL-21 approves the question in principle. The choices are not confirmed | Other names, or a choice suggested by the time | Wording review with Astra |
+| FL-18 | Offer USDA's older chain items, mostly from 2018? | Yes, as names only, with the year shown | 227 items from 17 chains, and our only restaurant data | Only the 14 newer ones. Or none | Menus have changed. None lists ingredients |
+| FL-24 | May USDA's packaged-food file (187 MB) be downloaded once, outside the repository? | Yes, in Phase 2 | It gives the list of brand words for "Did you mean…" | No brand spelling help at first | Free. No product is loaded from it |
+| | **Needed before launch** | | | | |
+| FL-23 | Who asks USDA for a higher limit, and when? | You, before the public launch. The text can be drafted | The stated limit is 1,000 requests an hour. The hybrid is estimated to reach it near 5,800 daily users, or 1,900 in a busy case | A bigger cache. Fixed addresses at $100 a month. Or all data on a paid plan | USDA counts by address, and Vercel's addresses are shared. It also likes to know which products use its data |
+| FL-12 | How is it released? | Behind switches that are off. Local tests, then the test preview if you approve | Safe to stop at any time | Straight to everyone on the preview | The preview's settings check must learn the new switches |
+| FL-02 | Which countries, in what order? | US first, then the UK, then other European countries one by one | The food data is American | US and UK together | Sign-up allows only the US, Canada and India today. European health-data rules need legal review |
+| FL-03 | Confirm USDA as the main source for V1? | Yes | FL-19 builds on it, but it was not named in the approvals | Another main source | Follows from FL-19 |
+| | **Any time** | | | | |
+| FL-15 | Send FatSecret the drafted questions? | Yes, now | Its rules allow only ID numbers to be kept, and a reply may take time | Wait for approval first. Or drop FatSecret | Its terms also forbid health advice |
+| FL-11 | May anything cost money? | Not without your clear yes each time. C.1 repeats this for now | You set this limit | A monthly limit agreed in advance | Nothing in the hybrid needs money at the start |
 
-**Shortest way to unblock Phase 2:** FL-06, FL-07, FL-08, FL-10, FL-13, FL-19, FL-20, FL-21 and FL-22, plus your yes to Phase 2 itself.
+### What only others can settle
+
+| Who | What |
+|---|---|
+| FatSecret | Account approval. Written permission to store. Whether a symptom diary is allowed |
+| USDA | A higher request limit. How it treats API request logs |
+| Security agent | The audit of [SECURITY-HANDOFF.md](SECURITY-HANDOFF.md) |
+| Technical coordinator | Review of the hybrid, the database and the API |
+| GPT Astra | Screens and the wording for FL-21 |
+| Legal advice | Sending food words outside. Brand names as plain text. Any European launch |
+
+## How decisions changed
+
+| When | Change |
+|---|---|
+| 23 Dec, Prompt B | FL-16 recommended **not** sending any text to USDA, because all data would be stored by us |
+| 23 Dec, Prompt C | FL-19 proposed up to 100,000 stored foods on the Free plan |
+| 23 Dec, Prompt C.1 | The founder chose the hybrid. FL-16 is now a real question again. FL-23 and FL-24 were added |
 
 ## Where the first draft's numbers went
 
