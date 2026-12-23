@@ -25,6 +25,20 @@
 
 Extra layer: commits here carry `[skip ci]`.
 
+## Proof from the first push
+
+The first commit (`b7e8d5d`) was pushed on 23 Dec 2026. GitHub's public records were read afterwards, at about 09:30 UTC:
+
+| Check | Result |
+|---|---|
+| Workflow runs for this branch | 0. The latest run of any kind is still run 82, from 16 Dec |
+| Checks and statuses on the commit | 0 |
+| Deployments listed on GitHub | 0 |
+| Open pull requests | 0 |
+| Build served by `bloat-preview.vercel.app` | Still `2241b00` |
+
+Vercel itself was not opened for this check, because the request says not to touch it.
+
 ## What could not be read
 
 - **GitHub webhooks.** The list is not available to this session (403), so an unknown outside service listening for

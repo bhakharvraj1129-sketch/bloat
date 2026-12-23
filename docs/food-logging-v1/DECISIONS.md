@@ -1,0 +1,81 @@
+# Decision register for food logging V1
+
+Updated 23 December 2026. **The owner has not approved any of the proposals below.** The only settled item is FL-01,
+the limits on Phase 1.
+
+- FL-01 to FL-12 come from the supplied tracker and keep its numbers.
+- FL-13 to FL-17 were added here, because the tracker does not cover them.
+- "FL" numbers belong to this folder. "D" numbers are in the root `DECISIONS.md`, which Phase 1 does not edit.
+
+## In force now: the Phase 1 scope freeze (FL-01)
+
+Set by the owner's request of 23 Dec 2026 and by the handoff ([PLAN.md](PLAN.md), "Hard scope").
+
+- Planning only, until Sunday 27 December 2026 (Central time).
+- Changes only inside `docs/food-logging-v1/`, on `feature/food-logging-v1`.
+- No app code, tests, migrations, dependencies, settings, workflows, Supabase or Vercel changes.
+- No pull request, merge, publishing or workflow run. No real user data. No spending.
+- Phase 2 waits for the owner's separate yes, even if every check passes.
+
+## The D56 conflict
+
+D56 (owner, 10 Dec 2026) allows **USDA food names only**. It rules out nutrients, guessing ingredients from a name,
+Open Food Facts, MyFitnessPal, Monash and recipe collections. Brand names were also left out when the list was built.
+
+Food logging V1 needs brands, restaurant items, serving sizes and barcodes. These go beyond D56. **D56 stays in force
+until the owner approves FL-06.** Nothing in this folder changes it.
+
+Four more owner rules are affected. The handoff covers calories, and notes that the app has no gram portions today. It does
+not mention the feature freeze or the "Later" listing.
+
+| Rule | Where | Question |
+|---|---|---|
+| Feature freeze: no new development cycle, no unrelated features | Root `DECISIONS.md`, 10 Dec 2026, evening | FL-13 |
+| Reading packaged-food labels is listed under "Later" | Master Plan, release stages | FL-13 |
+| No calorie number anywhere | Master Plan C34, test Q104 | FL-08 |
+| Portions in everyday units; portion weight is never estimated | Master Plan C33 and the photo-meal rules | FL-07 |
+
+## Needed first
+
+| # | Question for the owner | Recommendation |
+|---|---|---|
+| FL-06 | Do you approve an addition to D56 for named fields only: food names, brands, market, source ID numbers, serving size and weight, barcode, and optional label ingredients where the licence allows? | Yes, for USDA data. Approve each other source on its own |
+| FL-13 | Does V1 lift the feature freeze of 10 Dec, and move barcode and label data forward from "Later"? | Yes, for food logging only, starting with Phase 2 |
+| FL-07 | May people enter grams and ounces, as well as today's units? | Yes, as an option. Only an amount the person types or the label states. Never a guessed weight or conversion |
+| FL-08 | Do calories, macros and nutrition targets stay out of V1? | Yes, keep them out |
+| FL-14 | Will you get a free data.gov key, or approve downloading the USDA branded file (187 MB) outside the repository? | Get the key. Without one of these, the USDA part of the 100-query test cannot start |
+
+## Needed before the specification is final
+
+| # | Question for the owner | Recommendation |
+|---|---|---|
+| FL-02 | Which countries, in what order? | US first, then the UK, then continental Europe country by country. India and Canada keep what they have today |
+| FL-03 | Is USDA FoodData Central the base for everyday and branded foods? | Yes, using its downloads and with USDA credited. Coverage is **not yet measured** |
+| FL-04 | How do restaurant foods work? | Always offer private manual entry. Add FatSecret only if access, coverage and storage rights are all confirmed. Simple meal builders that we write are a further option ([PROVIDERS.md](PROVIDERS.md)) |
+| FL-05 | Which source for barcodes? | USDA barcode numbers first. Open Food Facts only after a qualified review of its share-alike licence |
+| FL-09 | How is a customized restaurant meal recorded? | One meal with the exact item, variant and size, plus parts the person confirms. A part not mentioned is unknown, never "didn't have". No part is counted twice |
+| FL-10 | What is Free and what is Pro? | Free: search, diary, barcode, private custom foods and favorites. Pro: ingredient answers and insights, as now. Saved dishes hold ingredient answers and are Pro today, so a Free custom food must be a simpler, separate thing |
+| FL-11 | May anything cost money? | No paid provider, hosting plan or API use without your clear yes |
+| FL-12 | How would it be released later? | Behind a switch that is off by default. Local tests with made-up data first, then the test preview if you approve |
+| FL-15 | May FatSecret be asked two things in writing: can food names stay in a person's diary for good, and is a symptom diary allowed? | Yes. You send it, or approve the text. Its pages allow only ID numbers to be kept for good |
+| FL-16 | May typed food text or barcodes go to an outside service? | Prefer our own stored USDA copy, so nothing leaves. If a service is used, send only the food text, from our server, and update the privacy text |
+| FL-17 | Do meals get Breakfast, Lunch, Dinner and Snacks or drinks labels? | Yes, always optional. This is new: meals have no such label today |
+
+## Where the first draft's numbers went
+
+The first version of this register (commit `b7e8d5d`, file `owner-decisions.md`) was written before the tracker arrived
+and used clashing numbers. Use only the numbers above.
+
+| Old | Now |
+|---|---|
+| FL-1 (send the two documents) | Closed: both arrived on 23 Dec 2026 |
+| FL-2 (D56 and the freeze) | FL-06 and FL-13 |
+| FL-3 (calories) | FL-08 |
+| FL-4 (portions) | FL-07. The old advice was no weights at all. The handoff proposes optional grams and ounces, so the advice changed |
+| FL-5 (Free and Pro) | FL-10 |
+| FL-6 (two accounts) | FL-14 for data.gov, tracker task P08 for FatSecret |
+| FL-7 (ask FatSecret) | FL-15 |
+| FL-8 (Open Food Facts) | FL-05 |
+| FL-9 (text sent outside) | FL-16 |
+| FL-10 (US only?) | FL-02 |
+| FL-11 (restaurants without a source) | FL-04 |

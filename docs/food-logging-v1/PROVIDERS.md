@@ -21,6 +21,20 @@ First pass, 23 December 2026, from official pages and live counts. Licence notes
 fallback, kept apart, if the owner allows it. Do not build on FatSecret until it agrees in writing to storage and to
 this kind of app. Restaurant chains remain the hardest need.
 
+## How this compares with the handoff
+
+The handoff ([PLAN.md](PLAN.md), section 3) and this research were written separately and agree on the main points.
+
+| Source | Handoff | This research |
+|---|---|---|
+| USDA | Selected core, once the scope is approved | Same |
+| FatSecret | Conditional: US restaurants, only with confirmed access and storage rights | Same. One more risk: its terms forbid health advice (FL-15) |
+| Open Food Facts | Conditional, after a licence review | Same. Kept apart from other data |
+| UK CoFID and France Ciqual | Later, with those countries | Not researched yet |
+| Restaurants' own menus | To check gaps only, no bulk copying | Same. Reuse terms not read yet |
+
+**The 100-query test has not started.** The counts below are first impressions, not test results.
+
 ## Coverage checked against the named examples
 
 | Example | USDA | FatSecret | Open Food Facts (US products) |
@@ -106,9 +120,9 @@ should confirm. The owner excluded this source on 10 Dec 2026 (D56).
 
 | # | Check | Needs |
 |---|---|---|
-| 1 | Branded food count, Chobani, and share of entries with ingredients | data.gov key, or approval to download the 187 MB file |
-| 2 | FatSecret coverage of the four examples and of the largest US chains | FatSecret account |
-| 3 | FatSecret's written answer on storage and purpose | Owner sends the question |
+| 1 | Branded food count, Chobani, and share of entries with ingredients | data.gov key, or approval to download the 187 MB file (FL-14) |
+| 2 | FatSecret coverage of the four examples and of the largest US chains | FatSecret account (tracker task P08) |
+| 3 | FatSecret's written answer on storage and purpose | Owner sends the question (FL-15) |
 | 4 | Whether SR Legacy names restaurant chains | data.gov key |
 | 5 | Reuse terms of chain nutrition pages | Reading each chain's terms |
 | 6 | Barcode scanning in iPhone and Android browsers | Technical research, then a real phone |
