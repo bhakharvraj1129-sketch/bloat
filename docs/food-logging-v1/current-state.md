@@ -23,7 +23,7 @@ Read from the code at `6a06657` on 23 December 2026.
 |---|---|---|
 | US food search | Generic names, including 106 that mention fast food ("Biscuit, from fast food / restaurant") | More names, and a search that copes with a much larger list |
 | Branded products | None. Searching the list for Chobani finds nothing | A branded source |
-| Restaurant chains | None. McDonald's, Big Mac, Burger King and Taco Bell all find nothing. "Burrito bowl" exists as a generic name | A restaurant source |
+| Restaurant chains | None. McDonald's, Big Mac, Burger King and Taco Bell all find nothing. "Burrito bowl" exists as a generic name. USDA does have some chain items, but this list leaves out names with a brand in brackets | A restaurant source |
 | Customizable meals | Separate items with a portion each | A way to pick a base and add, remove or change parts |
 | Detailed portions | See above | Amounts on items, and label serving sizes |
 | Barcode | None | Scanner, lookup, and a clear "not found" path |

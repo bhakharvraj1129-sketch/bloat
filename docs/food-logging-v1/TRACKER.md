@@ -12,20 +12,20 @@ Status definitions: DONE = verified evidence; READY = plan prepared, action not 
 | P02 | Wed 23 | Review assistant | Prepare product scope and source plan | DONE | Phase 1 handoff; USDA primary and other sources conditional. |
 | P03 | Wed 23 | Review assistant | Prepare Claude prompts and tracker | DONE | Handoff prompts A–D and daily continuation; this tracker. |
 | P04 | Wed 23 | Claude Code / founder | Create remote feature branch at verified latest approved baseline | DONE | Read back from GitHub on 23 Dec: branch exists at `b7e8d5d`, one commit after the verified base `6a06657`. Existing branches not reused. |
-| P05 | Wed 23 | Claude Code | Install docs-only directory and verify push cannot publish | BLOCKED | Folder installed and Prompt A followed ([prompt-a-check.md](prompt-a-check.md)). The first push (`b7e8d5d`) published nothing ([deploy-safety.md](deploy-safety.md)). The next push was refused with 403. Once it is pushed and read back, mark DONE. |
+| P05 | Wed 23 | Claude Code | Install docs-only directory and verify push cannot publish | DONE | Commit `bcf4a31` read back from GitHub on 23 Dec. No workflow run, deployment or pull request followed, and the preview still served `2241b00`. |
 | P06 | Thu 24 | Founder | Confirm D56 scope addendum, gram units, data fields, US-first, no calorie targets, and no changes yet | OWNER | Not answered yet. See FL-06, FL-13, FL-07, FL-02 and FL-08 in [DECISIONS.md](DECISIONS.md). |
-| P07 | Thu 24 | Claude Code | Record USDA dataset release and source/field licence matrix | DOING | First pass in [PROVIDERS.md](PROVIDERS.md): licence, limits, data sets and update dates. Still to do: exact release to use and a field-by-field licence table (Prompt B). |
-| P08 | Thu 24 | Founder | Apply for eligible FatSecret US API access or provide existing authorized local credentials | OWNER | No account created; no new costs approved. Start-up limits are in [PROVIDERS.md](PROVIDERS.md). |
-| P09 | Thu 24 | Claude Code | Confirm FatSecret persistence and historical diary rights (written permission if needed) | BLOCKED | FatSecret's pages allow only listed ID numbers to be kept for good; other data for 24 hours. Food names are not on the list. Needs its written answer (FL-15). |
-| P10 | Thu 24–Fri 25 | Claude Code | 100-query provider coverage benchmark, including real US branded/chain results | BLOCKED | 0 of 100 queries done. Needs USDA access (FL-14) and FatSecret access (P08). The query list can be written without them. |
-| P11 | Fri 25 | Founder / Claude Code | Resolve final core / restaurant / barcode source and fallback | OWNER | USDA selected proposed core; restaurant & OFF conditional. If external dependency unresolved, choose manual fallback, not false completeness. |
+| P07 | Thu 24 | Claude Code | Record USDA dataset release and source/field licence matrix | DONE | Releases, licence and field table in [PROVIDERS.md](PROVIDERS.md). No data imported. |
+| P08 | Thu 24 | Founder | Apply for eligible FatSecret US API access or provide existing authorized local credentials | BLOCKED | Founder applied for Premier Free on 23 Dec. Approval pending. No cost. |
+| P09 | Thu 24 | Claude Code | Confirm FatSecret persistence and historical diary rights (written permission if needed) | BLOCKED | Only ID numbers may be kept for good by default. FatSecret staff say custom permission exists. Draft questions are ready to send: [fatsecret-questions.md](fatsecret-questions.md) (FL-15). |
+| P10 | Thu 24–Fri 25 | Claude Code | 100-query provider coverage benchmark, including real US branded/chain results | DOING | USDA part done: 100 of 100 searches ([BENCHMARK.md](BENCHMARK.md)). FatSecret part pending approval. |
+| P11 | Fri 25 | Founder / Claude Code | Resolve final core / restaurant / barcode source and fallback | OWNER | Proposed on measured evidence: USDA core, 14-digit barcodes, private restaurant entry, FatSecret only with written permission ([CATALOGUE.md](CATALOGUE.md)). |
 | P12 | Fri 25 | Claude Code | Complete UX flows and restaurant customization rules | READY | Prompt C; documented initial UX, add screen specs and edge-state map. |
 | P13 | Sat 26 | Claude Code | Final proposed data fields, APIs, storage boundaries, privacy/security, fallback | READY | Prompt C; read-only impact audit; no SQL migration or code change. |
 | P14 | Sat 26 | Claude Code | QA and regression/release checklist | READY | Prompt C; include legacy quick logging, auth, report/deletion, owner isolation, idempotency and phone camera. |
 | P15 | Sun 27 | Claude Code | Verify branch diff is docs-only and no shared environment touched | TODO | Prompt D; evidence with exact base, HEAD, paths; no deployment/test claims. |
 | P16 | Sun 27 | Founder | Approve scope, licenses/source decision and next implementation sprint | OWNER | Sunday sign-off. Do not start Phase 2 automatically. |
 
-**Verified completion on 23 Dec:** 4/16 tasks (25%): P01 to P04. It was 3/16 when the tracker was made. P05 needs only the push. P06, P08, P11 and P16 wait for the founder. External provider approvals cannot be guaranteed by Sunday.
+**Verified completion on 23 Dec:** 6/16 tasks (38%): P01 to P05 and P07. P10 is half done: USDA is tested, FatSecret is not. P06, P11 and P16 wait for the founder. P08 and P09 wait for FatSecret. External provider approvals cannot be guaranteed by Sunday.
 
 ## Daily session log
 
@@ -34,6 +34,7 @@ Status definitions: DONE = verified evidence; READY = plan prepared, action not 
 | Wed Dec 23 | Repo inspected; plan, prompts and tracker prepared | Branch creation 403; provider selection conditional | Run Prompt A in authenticated Claude Code; record remote SHA |
 | Wed Dec 23, second session | Branch created and pushed at `b7e8d5d`; first research pass (P04; part of P07 and P09) | The two source documents had not arrived | Get the documents, then follow Prompt A |
 | Wed Dec 23, third session | Both documents added unchanged; Prompt A followed; earlier work checked ([prompt-a-check.md](prompt-a-check.md)); decision numbers aligned | Push refused with 403 (P05); no USDA key (FL-14) and no FatSecret access (P08) | Push this commit; founder answers FL-06, FL-13, FL-07, FL-08 and FL-14; then Prompt B |
+| Wed Dec 23, fourth session | Push confirmed (P05). USDA key stored outside the repository. 100 USDA searches run and scored ([BENCHMARK.md](BENCHMARK.md)). USDA field and licence table (P07). FatSecret storage research and draft message. Catalogue proposal ([CATALOGUE.md](CATALOGUE.md)) | FatSecret approval and written storage permission | Founder sends the FatSecret questions and answers FL-06, FL-13, FL-07 and FL-08; then Prompt C |
 | Thu Dec 24 | — | — | Prompt B: provider license/access, benchmark and storage determination |
 | Fri Dec 25 | — | — | Finish benchmark/gaps, confirm database choice, begin Prompt C |
 | Sat Dec 26 | — | — | Finish UX, API/data and QA docs; list exact future integration points |
@@ -45,7 +46,7 @@ Status definitions: DONE = verified evidence; READY = plan prepared, action not 
 |---|---|---|
 | FL-01: sprint scope | Docs-only planning, no changes to current app, no deployment | In force; checked against the baseline on 23 Dec |
 | FL-02: market | US first, UK next, continental Europe country-by-country; preserve current India/Canada | User favors US/Europe; exact sequence proposed |
-| FL-03: generic/branded | USDA FoodData Central downloadable FNDDS/Foundation and Branded Foods; CC0 source attribution | Proposed selection; coverage evidence pending |
+| FL-03: generic/branded | USDA FoodData Central downloadable FNDDS/Foundation and Branded Foods; CC0 source attribution | Proposed selection; measured 23 Dec: 96% everyday, 77% branded in top five |
 | FL-04: restaurants | FatSecret US if access, benchmark and permitted persistent diary model; private manual restaurant fallback | Pending credentials, legal/storage confirmation, benchmark |
 | FL-05: barcodes | USDA GTIN where available, conditional OFF for barcode coverage after ODbL review | Proposed; no remote search-as-you-type |
 | FL-06: D56 addendum | Permit explicitly selected fields: names/brands/market/source IDs, serving/weight, barcode, optional licensed ingredient label suggestions | Owner approval required; no upstream doc edits in Phase 1 |
@@ -56,10 +57,11 @@ Status definitions: DONE = verified evidence; READY = plan prepared, action not 
 | FL-11: cost | No paid provider, new hosting plan, or API spending without explicit founder approval | Pending if needed |
 | FL-12: rollout | Separate default-off feature flag in future phase; local synthetic tests then approved test preview only; no Phase 1 implementation | Proposed |
 | FL-13: feature freeze (added) | Lift the 10 Dec freeze for food logging only, and move barcode and label data forward from "Later" | Owner approval required |
-| FL-14: USDA test access (added) | Free data.gov key, or approval to download the 187 MB branded file outside the repository | Owner action required |
+| FL-14: USDA test access (added) | Free data.gov key | Closed: key obtained 23 Dec |
 | FL-15: questions to FatSecret (added) | Ask in writing about keeping food names and about use in a symptom diary | Owner approval required |
 | FL-16: text sent outside (added) | Prefer our own stored USDA copy, so typed food text stays on our server | Proposed |
 | FL-17: meal labels (added) | Optional Breakfast, Lunch, Dinner, Snacks or drinks | Proposed |
+| FL-18: older USDA chain items (added) | Offer as names only, with the year shown | Proposed |
 
 Full wording and reasons: [DECISIONS.md](DECISIONS.md).
 
@@ -67,10 +69,13 @@ Full wording and reasons: [DECISIONS.md](DECISIONS.md).
 
 | Category | Planned queries | Completed | Top-5 exact | Target | Evidence and gaps |
 |---|---:|---:|---:|---:|---|
-| Generic USDA | 25 | 0 | — | 90% | Pending |
-| US branded supermarket | 35 | 0 | — | 80% | Chobani, Lay's, Doritos, retailer variants, size and flavor |
-| US restaurant chains | 30 | 0 | — | 80% | Chipotle, McDonald's, and at least 15 chain targets |
-| Barcode/edge cases | 10 | 0 | — | 80% of known valid barcodes (separate from expected no-match) | Do not invent barcodes; verify known examples; report failures separately |
+| Generic USDA | 25 | 25 | 24 (96%) | 90% | Target met |
+| US branded supermarket | 35 | 35 | 27 (77%) | 80% | Just under. National brands 25 of 27; store brands 2 of 8. Five misses are in the data but badly ranked |
+| US restaurant chains | 30 | 30 | 16 (53%) | 80% | Not met. 9 of 15 chains had a match. Chipotle 0 of 5. Mostly 2018 records |
+| Barcode/edge cases | 10 | 10 | 3 of 6 as printed; 6 of 6 as 14 digits | 80% of known valid barcodes (separate from expected no-match) | Three of four edge cases behaved as expected; spelling mistakes failed |
+| FatSecret, all categories | 100 | 0 | — | As above | **Pending** approval |
+
+The figures above are for USDA. Details of every search: [BENCHMARK.md](BENCHMARK.md).
 
 For each query record date, expected product/variant, market, provider, permitted evidence ID/URL, result match classification, portion availability, ingredient completeness, latency and error. Report results by provider and category; mark blocked if no access. No raw API payloads in repo; respect provider storage terms. Benchmark target is a proposal, not current coverage or promise. A launch gap must have a manual path or a narrower product claim.
 
@@ -78,10 +83,11 @@ For each query record date, expected product/variant, market, provider, permitte
 
 | Risk | Impact | Resolution / fallback | Status |
 |---|---|---|---|
-| GitHub 403 write access | New planning commits stay on one computer | The branch exists. The GitHub account on the computer used on 23 Dec cannot write to the repository: push from the owner's account, or give that account write access | BLOCKED |
+| GitHub 403 write access | New planning commits stay on one computer | The branch exists. Resolved on 23 Dec: the next commit, `bcf4a31`, was pushed and read back. If a push is refused again, push from the owner's account | DONE |
 | D56 names-only restriction | New fields conflict with project rules | Explicit founder addendum before Phase 2 (FL-06) | OWNER |
 | Feature freeze of 10 Dec (added) | V1 is a new feature; the handoff does not mention the freeze | Founder lifts it for food logging only (FL-13) | OWNER |
-| No provider test access (added) | The 100-query benchmark cannot start | data.gov key or approved download (FL-14); FatSecret access (P08); otherwise record the blocker and plan manual entry | OWNER |
+| No FatSecret test access (added) | Its restaurant coverage is unknown | Applied for (P08); until then, private manual entry | BLOCKED |
+| USDA search ranks store brands badly, and barcodes have mixed formats (added) | People cannot find foods USDA has | Our own index and 14-digit codes ([CATALOGUE.md](CATALOGUE.md)) | READY |
 | FatSecret storage limits | Historical record persistence could violate terms | Written permissions or IDs-only approved approach plus independently user-authored records; otherwise no persistent provider logging | BLOCKED |
 | Open Food Facts share-alike | Combined catalogue redistribution rights | Source separate, qualified license review; defer OFF until clear | OWNER |
 | Chain/menu gaps | Users cannot find exact brand/item | Honest coverage, private custom restaurant foods and component entry; test variants | TODO |
@@ -108,6 +114,10 @@ The boxes are ticked on Sunday, by Prompt D, not before. On 23 Dec the branch, d
 ### Session close, 23 Dec, third session
 
 `2026-12-23 03:50 CT | feature/food-logging-v1, on top of b7e8d5d | none newly closed (P04 confirmed) | prompt-a-check.md | P05 push refused with 403: owner; FL-14 and P08: owner | Push, then Prompt B | Only added Markdown in docs/food-logging-v1 | Costs: none | Nothing deployed`
+
+### Session close, 23 Dec, fourth session
+
+`2026-12-23 04:10 CT | feature/food-logging-v1, on top of bcf4a31 | P05, P07; USDA half of P10 | BENCHMARK.md, PROVIDERS.md, fatsecret-questions.md | FatSecret approval and storage permission: FatSecret; FL-06, FL-13, FL-07, FL-08, FL-15: owner | Prompt C | Only Markdown in docs/food-logging-v1 | Costs: none | Nothing deployed`
 
 ### Session close format
 

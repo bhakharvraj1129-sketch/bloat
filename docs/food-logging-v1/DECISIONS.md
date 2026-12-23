@@ -4,7 +4,7 @@ Updated 23 December 2026. **The owner has not approved any of the proposals belo
 the limits on Phase 1.
 
 - FL-01 to FL-12 come from the supplied tracker and keep its numbers.
-- FL-13 to FL-17 were added here, because the tracker does not cover them.
+- FL-13 to FL-18 were added here, because the tracker does not cover them.
 - "FL" numbers belong to this folder. "D" numbers are in the root `DECISIONS.md`, which Phase 1 does not edit.
 
 ## In force now: the Phase 1 scope freeze (FL-01)
@@ -35,6 +35,10 @@ not mention the feature freeze or the "Later" listing.
 | No calorie number anywhere | Master Plan C34, test Q104 | FL-08 |
 | Portions in everyday units; portion weight is never estimated | Master Plan C33 and the photo-meal rules | FL-07 |
 
+## Closed
+
+- **FL-14, USDA key** (owner, 23 Dec 2026): obtained. It is stored outside the repository, and the USDA test is done.
+
 ## Needed first
 
 | # | Question for the owner | Recommendation |
@@ -43,23 +47,23 @@ not mention the feature freeze or the "Later" listing.
 | FL-13 | Does V1 lift the feature freeze of 10 Dec, and move barcode and label data forward from "Later"? | Yes, for food logging only, starting with Phase 2 |
 | FL-07 | May people enter grams and ounces, as well as today's units? | Yes, as an option. Only an amount the person types or the label states. Never a guessed weight or conversion |
 | FL-08 | Do calories, macros and nutrition targets stay out of V1? | Yes, keep them out |
-| FL-14 | Will you get a free data.gov key, or approve downloading the USDA branded file (187 MB) outside the repository? | Get the key. Without one of these, the USDA part of the 100-query test cannot start |
 
 ## Needed before the specification is final
 
 | # | Question for the owner | Recommendation |
 |---|---|---|
 | FL-02 | Which countries, in what order? | US first, then the UK, then continental Europe country by country. India and Canada keep what they have today |
-| FL-03 | Is USDA FoodData Central the base for everyday and branded foods? | Yes, using its downloads and with USDA credited. Coverage is **not yet measured** |
-| FL-04 | How do restaurant foods work? | Always offer private manual entry. Add FatSecret only if access, coverage and storage rights are all confirmed. Simple meal builders that we write are a further option ([PROVIDERS.md](PROVIDERS.md)) |
-| FL-05 | Which source for barcodes? | USDA barcode numbers first. Open Food Facts only after a qualified review of its share-alike licence |
+| FL-03 | Is USDA FoodData Central the base for everyday and branded foods? | Yes, using its downloads and with USDA credited. Measured on 23 Dec: right answer in the top five for 96% of everyday and 77% of supermarket searches ([BENCHMARK.md](BENCHMARK.md)) |
+| FL-04 | How do restaurant foods work? | USDA found 53% of the restaurant searches and nothing for Chipotle, so it is not enough. Always offer private manual entry. Add FatSecret only if access, coverage and storage rights are all confirmed. Simple meal builders that we write are a further option ([PROVIDERS.md](PROVIDERS.md)) |
+| FL-05 | Which source for barcodes? | USDA barcode numbers first, stored as 14 digits: 6 of 6 test codes found. Open Food Facts only after a qualified review of its share-alike licence |
 | FL-09 | How is a customized restaurant meal recorded? | One meal with the exact item, variant and size, plus parts the person confirms. A part not mentioned is unknown, never "didn't have". No part is counted twice |
 | FL-10 | What is Free and what is Pro? | Free: search, diary, barcode, private custom foods and favorites. Pro: ingredient answers and insights, as now. Saved dishes hold ingredient answers and are Pro today, so a Free custom food must be a simpler, separate thing |
 | FL-11 | May anything cost money? | No paid provider, hosting plan or API use without your clear yes |
 | FL-12 | How would it be released later? | Behind a switch that is off by default. Local tests with made-up data first, then the test preview if you approve |
-| FL-15 | May FatSecret be asked two things in writing: can food names stay in a person's diary for good, and is a symptom diary allowed? | Yes. You send it, or approve the text. Its pages allow only ID numbers to be kept for good |
+| FL-15 | May FatSecret be asked two things in writing: can food names stay in a person's diary for good, and is a symptom diary allowed? | Yes, now that you have applied. The text is ready in [fatsecret-questions.md](fatsecret-questions.md). Its pages allow only ID numbers to be kept for good |
 | FL-16 | May typed food text or barcodes go to an outside service? | Prefer our own stored USDA copy, so nothing leaves. If a service is used, send only the food text, from our server, and update the privacy text |
 | FL-17 | Do meals get Breakfast, Lunch, Dinner and Snacks or drinks labels? | Yes, always optional. This is new: meals have no such label today |
+| FL-18 | May the app offer USDA's older chain items, mostly from 2018? | Yes, as names only, with the year shown. The person confirms what they had |
 
 ## Where the first draft's numbers went
 
