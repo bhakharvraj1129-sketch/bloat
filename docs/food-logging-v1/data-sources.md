@@ -1,0 +1,145 @@
+# Food data sources: what is known and what is not
+
+First pass, 23 December 2026, from official pages and live counts. Licence notes are a plain reading, not legal advice.
+"Not verified" means nobody has checked it yet.
+
+## Short answer
+
+**No single source covers V1.**
+
+| Need | USDA FoodData Central | FatSecret | Open Food Facts |
+|---|---|---|---|
+| Everyday foods | Yes | Yes | Weak: it is a packaged-product database |
+| Supermarket brands | Yes | Yes | Yes |
+| Restaurant chains | No chain source found | **Yes, the only one of the three with a restaurant brand type** | Hardly any |
+| Ingredient lists | **Yes, for branded foods** | None found in the pages read | Yes, where volunteers added them |
+| Barcode lookup | Yes, by barcode number | Only on Premier or Premier Free | Yes |
+| May we keep the data? | **Yes, freely** | **Only ID numbers; the rest for 24 hours** | Yes, with share-alike duties |
+| Cost | Free | Free tiers, then a quote | Free |
+
+**Recommendation for discussion:** use USDA as the base we store ourselves. Use Open Food Facts only as a barcode
+fallback, kept apart, if the owner allows it. Do not build on FatSecret until it agrees in writing to storage and to
+this kind of app. Restaurant chains remain the hardest need.
+
+## Coverage checked against the named examples
+
+| Example | USDA | FatSecret | Open Food Facts (US products) |
+|---|---|---|---|
+| Chobani | **Not verified** | Not verified | At least 150 (the number with ingredients filled in; the full count returned an error) |
+| Lay's | Listed in Branded Foods under Frito-Lay, with barcode numbers | Not verified | 552, of which 388 have ingredients filled in |
+| Chipotle | No chain source found | On its public website, including single parts such as rice, beans, guacamole and tortilla. Not checked through the API | 5 |
+| McDonald's | No chain source found | Not verified | 13 |
+
+Open Food Facts counts were read from its live search on 23 Dec 2026, 09:20 to 09:27 UTC. It listed 1,017,250 US
+products: 913,806 marked as having nutrition filled in, and 416 marked fully complete. Volunteers set these marks. They
+do not show what share of supermarket products is covered. Several requests failed with error 503 and were retried.
+
+## USDA FoodData Central
+
+| Topic | Finding |
+|---|---|
+| Relevant sets | Branded Foods (labels), FNDDS (foods as eaten, with portion weights), Foundation Foods, and SR Legacy (final since 2018) |
+| Branded content | Barcode number, brand, ingredients, serving size, nutrition, market country. Companies supply it voluntarily, so gaps are normal |
+| Freshness | Monthly through the API; downloads every April and October. The update log shows a release on 17 Dec 2026 |
+| Known change | One supplier, Label Insight, stopped feeding it in November 2023. Its older records remain, so some may be out of date |
+| Restaurants | FNDDS has generic fast-food and restaurant dishes. SR Legacy's parent database had fast-food and restaurant groups; whether they name chains is not verified |
+| Access | Free data.gov key, kept on the server |
+| Limits | 1,000 requests an hour per IP address, then a one-hour block. The shared demo key is far lower |
+| Licence | Public domain (CC0). Commercial use and storage are allowed. USDA asks for credit |
+| Size | Branded download: 187 MB zipped, 3 GB unpacked (JSON). Far too big for the file method used for today's 5,212 names |
+
+**Not verified:** the number of branded foods, Chobani, and how many entries have ingredients. The demo key was already
+used up for this network, with a wait of over six hours. The limit was respected. A free key settles all three.
+
+## FatSecret Platform API
+
+| Topic | Basic | Premier Free | Premier |
+|---|---|---|---|
+| Price | Free | Free, after they verify you | By quote |
+| Who | Anyone | Start-ups under US$1M revenue **and** under US$1M raised, non-profits, students | Businesses |
+| Calls | 5,000 a day | Unlimited | Unlimited |
+| Data | US, English | US, English | 62+ countries |
+| Barcode and autocomplete | No | Yes | Yes |
+| Credit shown in the app | Required | Required | Not required |
+
+**Three problems to solve before choosing it**
+
+1. **Storage.** Only listed ID numbers may be kept for good, such as the food ID and serving ID. Everything else must go
+   or be fetched again within 24 hours. The food's *name* is not on the list. Our meals, history, reports and data
+   download all keep the name. The plan table mentions custom storage permission for Premier Free, so ask for it.
+2. **Purpose.** The terms forbid using it to give diet, nutrition or health advice or diagnosis. Bloat Buddy says it does
+   neither, but it links food to symptoms. Ask FatSecret in writing.
+3. **It can end.** They may stop access at any time, and stored content must then be removed.
+
+**Quality.** Its public pages gave two different figures for the same item, "Burrito Bowl" from Chipotle (910 and 710
+calories), and marked another Chipotle bowl as outdated. Restaurant entries need a date and a check.
+
+**Custom meals.** Chipotle parts appear as separate foods, which suits build-your-own meals. Coverage of other chains is
+not verified. No ingredient list was found in the pages read, so a restaurant meal would still leave food groups
+unknown until the person answers.
+
+## Open Food Facts
+
+| Topic | Finding |
+|---|---|
+| What it is | A volunteer-built database of packaged products, looked up by barcode |
+| Access | No key for reading. Each app must identify itself with a name and contact |
+| Limits | 15 product lookups and 10 searches a minute per IP address. Search as you type is not allowed. Calls from our server share one limit across all users, so a stored copy would be needed for real use |
+| Licence | Database: ODbL. Contents: DbCL. Photos: CC BY-SA, and packaging artwork may have other owners |
+| Commercial use | Allowed, with credit and share-alike |
+| Accuracy | No guarantee, and not for medical purposes |
+
+**Share-alike is the main risk.** If we mix this data with other food data and make the result public, we may have to
+share the mixed database under the same licence. Keeping it in its own table, unmixed, lowers the risk. A lawyer
+should confirm. The owner excluded this source on 10 Dec 2026 (D56).
+
+## Restaurant chains: other routes
+
+- Chipotle and McDonald's publish their own US nutrition calculators. Their terms for reuse in another app are **not
+  verified**. Copying from them without permission is not planned.
+- **An option with no outside data:** we write simple meal builders ourselves, for example a burrito bowl with rice,
+  beans, protein, salsa, cheese and extras. The person ticks what they had. No nutrition, no copied menu. This fits the
+  rule that people confirm ingredients, and gives the food-group answers the app needs. It does not list a chain's full
+  menu.
+
+## Checks still open
+
+| # | Check | Needs |
+|---|---|---|
+| 1 | Branded food count, Chobani, and share of entries with ingredients | data.gov key, or approval to download the 187 MB file |
+| 2 | FatSecret coverage of the four examples and of the largest US chains | FatSecret account |
+| 3 | FatSecret's written answer on storage and purpose | Owner sends the question |
+| 4 | Whether SR Legacy names restaurant chains | data.gov key |
+| 5 | Reuse terms of chain nutrition pages | Reading each chain's terms |
+| 6 | Barcode scanning in iPhone and Android browsers | Technical research, then a real phone |
+| 7 | Database size against the current Supabase plan | Result of check 1 |
+
+## Sources
+
+**USDA:** [API guide](https://fdc.nal.usda.gov/api-guide/) ·
+[Downloads](https://fdc.nal.usda.gov/download-datasets) ·
+[Data types](https://fdc.nal.usda.gov/data-documentation/) ·
+[Branded Foods one-pager, Aug 2026](https://fdc.nal.usda.gov/docs/USDA_GBFPD_1-Pager_v6_August2026.pdf) ·
+[Update log](https://fdc.nal.usda.gov/log/) ·
+[Home page notice on Label Insight](https://fdc.nal.usda.gov/) ·
+[Branded search page showing Lay's](https://fdc.nal.usda.gov/food-search?marketCountries=United+States%2CCanada%2CNew+Zealand&type=Branded) ·
+[SR27 documentation](https://www.ars.usda.gov/ARSUserFiles/80400525/data/sr27/sr27_doc.pdf)
+
+**FatSecret:** [Editions](https://platform.fatsecret.com/api-editions) ·
+[Terms](https://platform.fatsecret.com/terms) ·
+[Storable data](https://platform.fatsecret.com/docs/guides/storable-data) ·
+[Attribution](https://platform.fatsecret.com/attribution) ·
+[Data types](https://platform.fatsecret.com/docs/guides/data-types) ·
+[Barcode lookup](https://platform.fatsecret.com/docs/v1/food.find_id_for_barcode) ·
+[Chipotle search, public site](https://foods.fatsecret.com/calories-nutrition/search?q=chipotle+mexican+grill&pg=1) ·
+Burrito Bowl [910](https://foods.fatsecret.com/calories-nutrition/chipotle-mexican-grill/burrito-bowl) and
+[710](https://mobile.fatsecret.com/calories-nutrition/chipotle-mexican-grill/burrito-bowl)
+
+**Open Food Facts:** [API](https://openfoodfacts.github.io/openfoodfacts-server/api/) ·
+[Terms](https://world.openfoodfacts.org/terms-of-use) · [Data](https://world.openfoodfacts.org/data)
+
+**Chains:** [Chipotle calculator](https://www.chipotle.com/nutrition-calculator) ·
+[McDonald's calculator](https://www.mcdonalds.com/us/en-us/about-our-food/nutrition-calculator.html)
+
+Most provider pages were read as stored copies dated 22 or 23 Dec 2026. Terms can change, so read them again before
+signing up.
