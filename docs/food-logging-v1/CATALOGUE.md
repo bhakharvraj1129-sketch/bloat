@@ -5,6 +5,8 @@ built or approved.** It needs FL-06, FL-13 and a separate yes for Phase 2.
 
 **Barcodes are not in V1** (owner, 23 Dec 2026, FL-05). See "For a future version" at the end.
 
+The full design is now in [DATABASE.md](DATABASE.md). If the two differ, that file wins.
+
 ## Recommendation
 
 **Keep our own searchable copy of USDA's data, and do not call USDA while people type.** Add restaurants through private
@@ -57,10 +59,9 @@ entries first, and through FatSecret only if it gives written permission.
 
 ## Size
 
-434,125 packaged foods, at about 340 characters each for name, brand and ingredients, is roughly 150 MB of text before
-indexes. The average comes from the test's records, not a random sample, so treat it as a rough guide. Indexes could
-double it or more. **Check it against the Supabase plan before deciding.** Leaving ingredients out of the search copy, or
-loading only common brands first, would cut it a lot.
+Now measured on an even sample: about 360 MB for all 434,125 packaged foods with indexes, and twice that during a safe
+update. The Free plan allows 500 MB, so V1 should start with up to 100,000 foods (FL-19). Details: [DATABASE.md](DATABASE.md),
+section 8. This replaces the first rough figure of 150 MB, which was for text only.
 
 ## What to test before launch
 

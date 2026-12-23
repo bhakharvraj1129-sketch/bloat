@@ -159,7 +159,7 @@ should confirm. The owner excluded this source on 10 Dec 2026 (D56).
 | 4 | Whether SR Legacy names restaurant chains | **Done** 23 Dec: yes, 10 of those checked |
 | 5 | Reuse terms of chain nutrition pages | Reading each chain's terms |
 | 6 | Barcode scanning in iPhone and Android browsers | **Not needed for V1.** Future version |
-| 7 | Database size against the current Supabase plan | Rough estimate in [CATALOGUE.md](CATALOGUE.md); needs the plan's limit |
+| 7 | Database size against the current Supabase plan | **Done** 23 Dec: about 360 MB for everything, against 500 MB on the Free plan ([DATABASE.md](DATABASE.md)) |
 
 ## Sources
 

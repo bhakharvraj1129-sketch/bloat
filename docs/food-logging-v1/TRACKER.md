@@ -13,19 +13,19 @@ Status definitions: DONE = verified evidence; READY = plan prepared, action not 
 | P03 | Wed 23 | Review assistant | Prepare Claude prompts and tracker | DONE | Handoff prompts A–D and daily continuation; this tracker. |
 | P04 | Wed 23 | Claude Code / founder | Create remote feature branch at verified latest approved baseline | DONE | Read back from GitHub on 23 Dec: branch exists at `b7e8d5d`, one commit after the verified base `6a06657`. Existing branches not reused. |
 | P05 | Wed 23 | Claude Code | Install docs-only directory and verify push cannot publish | DONE | Commit `bcf4a31` read back from GitHub on 23 Dec. No workflow run, deployment or pull request followed, and the preview still served `2241b00`. |
-| P06 | Thu 24 | Founder | Confirm D56 scope addendum, gram units, data fields, US-first, no calorie targets, and no changes yet | OWNER | Not answered yet. See FL-06, FL-13, FL-07, FL-02 and FL-08 in [DECISIONS.md](DECISIONS.md). |
+| P06 | Thu 24 | Founder | Confirm D56 scope addendum, gram units, data fields, US-first, no calorie targets, and no changes yet | OWNER | Not answered yet. All open decisions are now in one table in [DECISIONS.md](DECISIONS.md). |
 | P07 | Thu 24 | Claude Code | Record USDA dataset release and source/field licence matrix | DONE | Releases, licence and field table in [PROVIDERS.md](PROVIDERS.md). No data imported. |
 | P08 | Thu 24 | Founder | Apply for eligible FatSecret US API access or provide existing authorized local credentials | BLOCKED | Founder applied for Premier Free on 23 Dec. Approval pending. No cost. |
 | P09 | Thu 24 | Claude Code | Confirm FatSecret persistence and historical diary rights (written permission if needed) | BLOCKED | Only ID numbers may be kept for good by default. FatSecret staff say custom permission exists. Draft questions are ready to send: [fatsecret-questions.md](fatsecret-questions.md) (FL-15). |
 | P10 | Thu 24–Fri 25 | Claude Code | 100-query provider coverage benchmark, including real US branded/chain results | DOING | USDA part done: 100 of 100 searches ([BENCHMARK.md](BENCHMARK.md)). FatSecret part pending approval. |
-| P11 | Fri 25 | Founder / Claude Code | Resolve final core / restaurant source and fallback (barcodes deferred, FL-05) | OWNER | Proposed on measured evidence: USDA core, private restaurant entry, FatSecret only with written permission ([CATALOGUE.md](CATALOGUE.md)). |
-| P12 | Fri 25 | Claude Code | Complete UX flows and restaurant customization rules | READY | Prompt C, when the owner authorizes it; documented initial UX, add screen specs and edge-state map. No scanner or barcode entry (FL-05). |
-| P13 | Sat 26 | Claude Code | Final proposed data fields, APIs, storage boundaries, privacy/security, fallback | READY | Prompt C, when the owner authorizes it; read-only impact audit; no SQL migration or code change. No barcode API or field (FL-05). |
-| P14 | Sat 26 | Claude Code | QA and regression/release checklist | READY | Prompt C, when the owner authorizes it; include legacy quick logging, auth, report/deletion, owner isolation and idempotency. No barcode or camera tests (FL-05). |
+| P11 | Fri 25 | Founder / Claude Code | Resolve final core / restaurant source and fallback (barcodes deferred, FL-05) | OWNER | Proposed on measured evidence: USDA core, our own search, private restaurant entry and Build a meal, FatSecret only with written permission. FL-03, FL-04 and FL-19. |
+| P12 | Fri 25 | Claude Code | Complete UX flows and restaurant customization rules | DONE | [UX.md](UX.md): steps, wording, states, four worked examples, and the Silver tokens and components to reuse. No scanner. |
+| P13 | Sat 26 | Claude Code | Final proposed data fields, APIs, storage boundaries, privacy/security, fallback | DONE | [DATABASE.md](DATABASE.md) (48 checks passed on a throwaway database with this project's real migrations) and [API-CONTRACT.md](API-CONTRACT.md) (examples checked against its rules). No migration written, no code changed. |
+| P14 | Sat 26 | Claude Code | QA and regression/release checklist | DONE | [QA-GATE.md](QA-GATE.md): tests with pass marks and release steps. None run, because nothing is built. No barcode or camera tests. |
 | P15 | Sun 27 | Claude Code | Verify branch diff is docs-only and no shared environment touched | TODO | Prompt D; evidence with exact base, HEAD, paths; no deployment/test claims. |
 | P16 | Sun 27 | Founder | Approve scope, licenses/source decision and next implementation sprint | OWNER | Sunday sign-off. Do not start Phase 2 automatically. |
 
-**Verified completion on 23 Dec:** 6/16 tasks (38%): P01 to P05 and P07. P10 is half done: USDA is tested, FatSecret is not. P06, P11 and P16 wait for the founder. P08 and P09 wait for FatSecret. External provider approvals cannot be guaranteed by Sunday.
+**Verified completion on 23 Dec:** 9/16 tasks (56%): P01 to P05, P07 and P12 to P14. P10 is half done: USDA is tested, FatSecret is not. P06, P11 and P16 wait for the founder. P08 and P09 wait for FatSecret. P15 is Sunday's check. External provider approvals cannot be guaranteed by Sunday.
 
 ## Daily session log
 
@@ -36,6 +36,7 @@ Status definitions: DONE = verified evidence; READY = plan prepared, action not 
 | Wed Dec 23, third session | Both documents added unchanged; Prompt A followed; earlier work checked ([prompt-a-check.md](prompt-a-check.md)); decision numbers aligned | Push refused with 403 (P05); no USDA key (FL-14) and no FatSecret access (P08) | Push this commit; founder answers FL-06, FL-13, FL-07, FL-08 and FL-14; then Prompt B |
 | Wed Dec 23, fourth session | Push confirmed (P05). USDA key stored outside the repository. 100 USDA searches run and scored ([BENCHMARK.md](BENCHMARK.md)). USDA field and licence table (P07). FatSecret storage research and draft message. Catalogue proposal ([CATALOGUE.md](CATALOGUE.md)) | FatSecret approval and written storage permission | Founder sends the FatSecret questions and answers FL-06, FL-13, FL-07 and FL-08; then Prompt C |
 | Wed Dec 23, fifth session | Owner deferred barcodes to a future version (FL-05). Plan, decisions, catalogue, provider notes and test targets updated; test results kept | Prompt C waits for the owner's go-ahead | Founder authorizes Prompt C and answers the open questions |
+| Wed Dec 23, sixth session | Prompt C authorized and done: [UX.md](UX.md), [DATABASE.md](DATABASE.md), [API-CONTRACT.md](API-CONTRACT.md), [QA-GATE.md](QA-GATE.md). One table of open decisions. Barcode removal checked in every planning file | Founder decisions; FatSecret approval and storage permission | Founder answers the decisions table; then Prompt D on Sunday |
 | Thu Dec 24 | — | — | Prompt B: provider license/access, benchmark and storage determination |
 | Fri Dec 25 | — | — | Finish benchmark/gaps, confirm database choice, begin Prompt C |
 | Sat Dec 26 | — | — | Finish UX, API/data and QA docs; list exact future integration points |
@@ -61,8 +62,12 @@ Status definitions: DONE = verified evidence; READY = plan prepared, action not 
 | FL-14: USDA test access (added) | Free data.gov key | Closed: key obtained 23 Dec |
 | FL-15: questions to FatSecret (added) | Ask in writing about keeping food names and about use in a symptom diary | Owner approval required |
 | FL-16: text sent outside (added) | Prefer our own stored USDA copy, so typed food text stays on our server | Proposed |
-| FL-17: meal labels (added) | Optional Breakfast, Lunch, Dinner, Snacks or drinks | Proposed |
+| FL-17: meal labels (added) | Optional Breakfast, Lunch, Dinner, Snack | Proposed |
 | FL-18: older USDA chain items (added) | Offer as names only, with the year shown | Proposed |
+| FL-19: catalogue size and plan (added) | Up to 100,000 foods on the Free plan first | Owner approval required |
+| FL-20: saved meals (added) | Free, with foods and amounts only | Owner approval required |
+| FL-21: new question wording (added) | Approve as an amendment | Owner approval required |
+| FL-22: label word list (added) | A separate list, checked on 200 labels | Owner approval required |
 
 Full wording and reasons: [DECISIONS.md](DECISIONS.md).
 
@@ -89,6 +94,9 @@ For each query record date, expected product/variant, market, provider, permitte
 | Feature freeze of 10 Dec (added) | V1 is a new feature; the handoff does not mention the freeze | Founder lifts it for food logging only (FL-13) | OWNER |
 | No FatSecret test access (added) | Its restaurant coverage is unknown | Applied for (P08); until then, private manual entry | BLOCKED |
 | USDA search ranks store brands badly (added) | People cannot find foods USDA has | Our own index ([CATALOGUE.md](CATALOGUE.md)) | READY |
+| Catalogue too big for the Free plan (added) | Updates could fail or requests be refused | Load up to 100,000 foods, or move to Pro (FL-19) | OWNER |
+| Older open tabs could erase new meal details (added) | People lose amounts, brands or an answer | Keep-details rule in [API-CONTRACT.md](API-CONTRACT.md) section 8; tests D-05 and D-06 | READY |
+| Label words read wrongly (added) | Wrong food group suggested | A separate reviewed list (FL-22); nothing answered in advance; test R-10 | OWNER |
 | No barcode lookup in V1 (added) | Packaged foods must be found by typing | Good name and brand search, pack sizes shown, private entry | READY |
 | FatSecret storage limits | Historical record persistence could violate terms | Written permissions or IDs-only approved approach plus independently user-authored records; otherwise no persistent provider logging | BLOCKED |
 | Open Food Facts share-alike | Combined catalogue redistribution rights | Source separate, qualified license review; defer OFF until clear. Not in V1 (FL-05) | Deferred with barcodes |
@@ -124,6 +132,10 @@ The boxes are ticked on Sunday, by Prompt D, not before. On 23 Dec the branch, d
 ### Session close, 23 Dec, fifth session
 
 `2026-12-23 15:37 CT | feature/food-logging-v1, on top of 23d6dde | no task closed; FL-05 decided | DECISIONS.md | Prompt C go-ahead and FL-06, FL-13, FL-07, FL-08, FL-15: owner; FatSecret approval: FatSecret | Prompt C, only when authorized | Only Markdown in docs/food-logging-v1 | Costs: none | Nothing deployed`
+
+### Session close, 23 Dec, sixth session
+
+`2026-12-23 15:55 CT | feature/food-logging-v1, on top of a2034d5 | P12, P13, P14 | UX.md, DATABASE.md, API-CONTRACT.md, QA-GATE.md | Open decisions: owner; FatSecret approval and storage permission: FatSecret | Prompt D, Sunday | Only Markdown in docs/food-logging-v1 | Costs: none | Nothing deployed`
 
 ### Session close format
 

@@ -28,7 +28,7 @@ Read from the code at `6a06657` on 23 December 2026.
 | Detailed portions | See above | Amounts on items, and label serving sizes |
 | Barcode | None | **Not in V1** (owner, 23 Dec 2026, FL-05). Future version |
 | Private custom foods | Saved dishes, Pro only | A simple private food, and a decision on Free or Pro |
-| Meal labels (handoff) | None | Optional Breakfast, Lunch, Dinner, Snacks or drinks |
+| Meal labels (handoff) | None | Optional Breakfast, Lunch, Dinner, Snack |
 | Favorites (handoff) | None. Recent and frequent foods only | A way to mark a food as a favorite |
 | Results list (handoff) | Four results, exact name first | 20 a page, exact brand and product first |
 

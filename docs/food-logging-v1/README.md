@@ -18,14 +18,16 @@ Read `PLAN.md`, `TRACKER.md`, `DECISIONS.md` and the root `CLAUDE.md` at the sta
 | [TRACKER.md](TRACKER.md) | The live tracker: tasks, test progress, risks, Sunday checklist and session log |
 | [DECISIONS.md](DECISIONS.md) | The scope freeze, the D56 conflict and the questions only the owner can answer |
 | [PROVIDERS.md](PROVIDERS.md) | USDA FoodData Central, FatSecret and Open Food Facts: what is known and what is not |
+| [UX.md](UX.md) | Screens, flows, exact wording, and the Silver components and tokens to reuse |
+| [DATABASE.md](DATABASE.md) | Proposed tables, search, loading, size and undo. The SQL was tested outside the repository |
+| [API-CONTRACT.md](API-CONTRACT.md) | Proposed endpoints, request rules, examples, errors and the off-by-default switch |
+| [QA-GATE.md](QA-GATE.md) | Tests with pass marks, and the release steps |
 | [BENCHMARK.md](BENCHMARK.md) | The USDA search test: 100 searches, scores, speed, duplicates and gaps |
 | [CATALOGUE.md](CATALOGUE.md) | The recommended future food catalogue. A proposal, not built |
 | [fatsecret-questions.md](fatsecret-questions.md) | FatSecret's storage rules, open concerns and a draft message |
 | [current-state.md](current-state.md) | What food logging does today, what V1 lacks and which rules it runs into |
 | [deploy-safety.md](deploy-safety.md) | Why a push to this branch cannot publish anything |
 | [prompt-a-check.md](prompt-a-check.md) | The check of the earlier work against Prompt A |
-
-**Not written yet:** `UX.md`, `API-CONTRACT.md` and `QA-GATE.md`. Prompt C produces them.
 
 **Originals, never edited:** [Bloat_Food_Logging_Phase_1.md](Bloat_Food_Logging_Phase_1.md) and
 [Bloat_Food_Logging_Progress_Tracker.md](Bloat_Food_Logging_Progress_Tracker.md), exactly as the owner supplied them on
