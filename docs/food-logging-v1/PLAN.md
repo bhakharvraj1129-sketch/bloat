@@ -15,6 +15,10 @@
 > | Claude Code | Backend, database, providers, search, ingredient recognition, backend tests and security controls |
 > | Security agent | The independent audit ([SECURITY-HANDOFF.md](SECURITY-HANDOFF.md)) |
 >
+> **Technical review, 24 December 2026.** Its ten findings are answered in the design. New files: [ARCHITECTURE.md](ARCHITECTURE.md),
+> [MIGRATION-PLAN.md](MIGRATION-PLAN.md), [BUILD-SEQUENCE.md](BUILD-SEQUENCE.md) and [samples for Astra](fixtures/README.md). A new Bloat interface is being
+> developed separately. The backend stays independent of it. Food logging is designed against the current approved interface and must also fit the new one.
+>
 > Read these with it:
 >
 > - Section 1 says the branch has not been created. It now exists, made from the expected baseline `6a06657`.

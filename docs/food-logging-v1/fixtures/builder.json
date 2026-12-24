@@ -1,0 +1,187 @@
+{
+ "contract": "food-1",
+ "about": "Sample data. Made-up people and ids, public USDA records. Never real use.",
+ "scenarios": [
+  {
+   "id": "builder",
+   "title": "Parts for Build a meal. Sample wording: the final words wait for the design phase (FL-21)",
+   "request": {
+    "method": "GET",
+    "path": "/v1/foods/builder",
+    "headers": {},
+    "body": null
+   },
+   "response": {
+    "status": 200,
+    "headers": {},
+    "body": {
+     "version": "meal-builder-sample",
+     "meals": [
+      {
+       "id": "burrito_bowl",
+       "name": "Burrito bowl",
+       "sections": [
+        {
+         "id": "base",
+         "name": "Base",
+         "choose": "any",
+         "parts": [
+          "White rice",
+          "Brown rice",
+          "Greens"
+         ]
+        },
+        {
+         "id": "protein",
+         "name": "Protein",
+         "choose": "any",
+         "parts": [
+          "Chicken",
+          "Steak",
+          "Pork",
+          "Tofu"
+         ]
+        },
+        {
+         "id": "beans",
+         "name": "Beans",
+         "choose": "any",
+         "parts": [
+          "Black beans",
+          "Pinto beans"
+         ]
+        },
+        {
+         "id": "toppings",
+         "name": "Toppings",
+         "choose": "any",
+         "parts": [
+          "Tomato salsa",
+          "Corn",
+          "Cheese",
+          "Sour cream",
+          "Guacamole",
+          "Lettuce"
+         ]
+        }
+       ]
+      },
+      {
+       "id": "sandwich",
+       "name": "Sandwich or sub",
+       "sections": [
+        {
+         "id": "bread",
+         "name": "Bread",
+         "choose": "one",
+         "parts": [
+          "White bread",
+          "Whole wheat bread",
+          "Wrap"
+         ]
+        },
+        {
+         "id": "filling",
+         "name": "Filling",
+         "choose": "any",
+         "parts": [
+          "Turkey",
+          "Ham",
+          "Chicken",
+          "Tuna",
+          "Egg",
+          "Cheese"
+         ]
+        },
+        {
+         "id": "extras",
+         "name": "Extras",
+         "choose": "any",
+         "parts": [
+          "Lettuce",
+          "Tomato",
+          "Onion",
+          "Pickles",
+          "Peppers"
+         ]
+        },
+        {
+         "id": "sauce",
+         "name": "Sauce",
+         "choose": "any",
+         "parts": [
+          "Mayonnaise",
+          "Mustard",
+          "Oil and vinegar"
+         ]
+        }
+       ]
+      },
+      {
+       "id": "salad",
+       "name": "Salad",
+       "sections": [
+        {
+         "id": "greens",
+         "name": "Greens",
+         "choose": "any",
+         "parts": [
+          "Lettuce",
+          "Spinach",
+          "Kale"
+         ]
+        },
+        {
+         "id": "toppings",
+         "name": "Toppings",
+         "choose": "any",
+         "parts": [
+          "Tomato",
+          "Cucumber",
+          "Onion",
+          "Beans",
+          "Nuts",
+          "Cheese"
+         ]
+        },
+        {
+         "id": "protein",
+         "name": "Protein",
+         "choose": "any",
+         "parts": [
+          "Chicken",
+          "Salmon",
+          "Egg",
+          "Tofu"
+         ]
+        },
+        {
+         "id": "dressing",
+         "name": "Dressing",
+         "choose": "one",
+         "parts": [
+          "Ranch",
+          "Caesar",
+          "Vinaigrette"
+         ]
+        }
+       ]
+      }
+     ],
+     "part_amounts": [
+      "light",
+      "regular",
+      "extra",
+      "half",
+      "double",
+      "not_sure"
+     ],
+     "most_items": 12
+    }
+   },
+   "schema": {
+    "response": "builderAnswer"
+   }
+  }
+ ]
+}

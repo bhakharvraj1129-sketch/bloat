@@ -1,0 +1,336 @@
+{
+ "contract": "food-1",
+ "about": "Sample data. Made-up people and ids, public USDA records. Never real use.",
+ "scenarios": [
+  {
+   "id": "home-new-person",
+   "title": "Nothing saved yet",
+   "request": {
+    "method": "GET",
+    "path": "/v1/foods/home",
+    "headers": {},
+    "body": null
+   },
+   "response": {
+    "status": 200,
+    "headers": {},
+    "body": {
+     "favorites": [],
+     "recent": [],
+     "custom": [],
+     "saved_meals": [],
+     "totals": {
+      "favorites": 0,
+      "custom": 0,
+      "saved_meals": 0
+     }
+    }
+   },
+   "schema": {
+    "response": "homeAnswer"
+   }
+  },
+  {
+   "id": "home-used",
+   "title": "The newest of each, 20 at most. A recent without \"food\" was typed by hand",
+   "request": {
+    "method": "GET",
+    "path": "/v1/foods/home",
+    "headers": {},
+    "body": null
+   },
+   "response": {
+    "status": 200,
+    "headers": {},
+    "body": {
+     "favorites": [
+      {
+       "type": "favorite",
+       "id": "00000000-0000-4000-8000-000000000601",
+       "name": "Chobani Vanilla Blended Non- Fat Greek Yogurt",
+       "brand": "Chobani",
+       "place": null,
+       "package": null,
+       "serving": {
+        "text": null,
+        "amount": 150,
+        "unit": "g"
+       },
+       "food": {
+        "from": "catalogue",
+        "key": "fdc-2757738",
+        "copy": "fc1.SAMPLE_fdc-2757738.NOT_A_REAL_SIGNATURE"
+       },
+       "amount": null,
+       "item_count": null,
+       "revision": null
+      },
+      {
+       "type": "favorite",
+       "id": "00000000-0000-4000-8000-000000000602",
+       "name": "Grandma's dal",
+       "brand": null,
+       "place": null,
+       "package": null,
+       "serving": {
+        "text": "1 bowl",
+        "amount": null,
+        "unit": null
+       },
+       "food": {
+        "from": "custom",
+        "id": "00000000-0000-4000-8000-000000000501"
+       },
+       "amount": null,
+       "item_count": null,
+       "revision": null
+      }
+     ],
+     "recent": [
+      {
+       "type": "recent",
+       "id": null,
+       "name": "Big Mac (McDonalds)",
+       "brand": null,
+       "place": "McDonald's",
+       "package": null,
+       "serving": null,
+       "food": {
+        "from": "catalogue",
+        "key": "fdc-2706916",
+        "copy": "fc1.SAMPLE_fdc-2706916.NOT_A_REAL_SIGNATURE"
+       },
+       "amount": {
+        "count": 1,
+        "unit": "pieces"
+       },
+       "item_count": null,
+       "revision": null
+      },
+      {
+       "type": "recent",
+       "id": null,
+       "name": "Whole Milk",
+       "brand": "Great Value",
+       "place": null,
+       "package": "1 GAL/3.78 L",
+       "serving": {
+        "text": "1 cup",
+        "amount": 240,
+        "unit": "ml"
+       },
+       "food": {
+        "from": "catalogue",
+        "key": "fdc-2676443",
+        "copy": "fc1.SAMPLE_fdc-2676443.NOT_A_REAL_SIGNATURE"
+       },
+       "amount": {
+        "count": 1,
+        "unit": "cups"
+       },
+       "item_count": null,
+       "revision": null
+      },
+      {
+       "type": "recent",
+       "id": null,
+       "name": "Toast with jam",
+       "brand": null,
+       "place": null,
+       "package": null,
+       "serving": null,
+       "food": null,
+       "amount": null,
+       "item_count": null,
+       "revision": null
+      }
+     ],
+     "custom": [
+      {
+       "type": "custom",
+       "id": "00000000-0000-4000-8000-000000000501",
+       "name": "Grandma's dal",
+       "brand": null,
+       "place": null,
+       "package": null,
+       "serving": {
+        "text": "1 bowl",
+        "amount": null,
+        "unit": null
+       },
+       "food": {
+        "from": "custom",
+        "id": "00000000-0000-4000-8000-000000000501"
+       },
+       "amount": null,
+       "item_count": null,
+       "revision": 1
+      },
+      {
+       "type": "custom",
+       "id": "00000000-0000-4000-8000-000000000502",
+       "name": "Chicken burrito bowl",
+       "brand": null,
+       "place": "Chipotle",
+       "package": null,
+       "serving": {
+        "text": "1 bowl",
+        "amount": null,
+        "unit": null
+       },
+       "food": {
+        "from": "custom",
+        "id": "00000000-0000-4000-8000-000000000502"
+       },
+       "amount": null,
+       "item_count": null,
+       "revision": 3
+      }
+     ],
+     "saved_meals": [
+      {
+       "type": "saved_meal",
+       "id": "00000000-0000-4000-8000-000000000701",
+       "name": "Usual breakfast",
+       "brand": null,
+       "place": null,
+       "package": null,
+       "serving": null,
+       "food": null,
+       "amount": null,
+       "item_count": 2,
+       "revision": 1
+      },
+      {
+       "type": "saved_meal",
+       "id": "00000000-0000-4000-8000-000000000702",
+       "name": "Friday bowl",
+       "brand": null,
+       "place": null,
+       "package": null,
+       "serving": null,
+       "food": null,
+       "amount": null,
+       "item_count": 5,
+       "revision": 2
+      }
+     ],
+     "totals": {
+      "favorites": 2,
+      "custom": 27,
+      "saved_meals": 2
+     }
+    }
+   },
+   "schema": {
+    "response": "homeAnswer"
+   }
+  },
+  {
+   "id": "list-custom-page",
+   "title": "All own foods, 50 at a time (shortened here)",
+   "request": {
+    "method": "GET",
+    "path": "/v1/foods/custom",
+    "headers": {},
+    "body": null
+   },
+   "response": {
+    "status": 200,
+    "headers": {},
+    "body": {
+     "rows": [
+      {
+       "type": "custom",
+       "id": "00000000-0000-4000-8000-000000000501",
+       "name": "Grandma's dal",
+       "brand": null,
+       "place": null,
+       "package": null,
+       "serving": {
+        "text": "1 bowl",
+        "amount": null,
+        "unit": null
+       },
+       "food": {
+        "from": "custom",
+        "id": "00000000-0000-4000-8000-000000000501"
+       },
+       "amount": null,
+       "item_count": null,
+       "revision": 1
+      },
+      {
+       "type": "custom",
+       "id": "00000000-0000-4000-8000-000000000502",
+       "name": "Chicken burrito bowl",
+       "brand": null,
+       "place": "Chipotle",
+       "package": null,
+       "serving": {
+        "text": "1 bowl",
+        "amount": null,
+        "unit": null
+       },
+       "food": {
+        "from": "custom",
+        "id": "00000000-0000-4000-8000-000000000502"
+       },
+       "amount": null,
+       "item_count": null,
+       "revision": 3
+      }
+     ],
+     "total": 27,
+     "next_cursor": "fl1.SAMPLE_custom_2.NOT_A_REAL_SIGNATURE"
+    }
+   },
+   "schema": {
+    "response": "listAnswer"
+   }
+  },
+  {
+   "id": "list-custom-last",
+   "title": "The last page",
+   "request": {
+    "method": "GET",
+    "path": "/v1/foods/custom?cursor=fl1.SAMPLE_custom_2.NOT_A_REAL_SIGNATURE",
+    "headers": {},
+    "body": null
+   },
+   "response": {
+    "status": 200,
+    "headers": {},
+    "body": {
+     "rows": [
+      {
+       "type": "custom",
+       "id": "00000000-0000-4000-8000-000000000502",
+       "name": "Chicken burrito bowl",
+       "brand": null,
+       "place": "Chipotle",
+       "package": null,
+       "serving": {
+        "text": "1 bowl",
+        "amount": null,
+        "unit": null
+       },
+       "food": {
+        "from": "custom",
+        "id": "00000000-0000-4000-8000-000000000502"
+       },
+       "amount": null,
+       "item_count": null,
+       "revision": 3
+      }
+     ],
+     "total": 27,
+     "next_cursor": null
+    }
+   },
+   "schema": {
+    "response": "listAnswer"
+   }
+  }
+ ]
+}

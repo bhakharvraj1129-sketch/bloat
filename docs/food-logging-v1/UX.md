@@ -4,6 +4,9 @@
 > steps and wording below are an earlier draft by Claude Code, kept as reference. **The rules about data and safety are binding.** They are
 > listed in [FRONTEND-HANDOFF.md](FRONTEND-HANDOFF.md), section 10. If the two files differ, the handoff wins.
 >
+> **Changed on 24 December 2026:** the server now tells three things apart: not looked everywhere, found, and not listed by USDA. "No match" may be said only
+> for the last one ([FRONTEND-HANDOFF.md](FRONTEND-HANDOFF.md), section 4). A new Bloat interface is being developed too, so nothing below should be read as fixed.
+>
 > **Needs revalidation** by Astra.
 
 Written on 23 December 2026 (Prompt C) and adjusted for the hybrid (Prompt C.1). **Nothing here is built.** FL numbers

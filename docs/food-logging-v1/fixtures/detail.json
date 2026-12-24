@@ -1,0 +1,469 @@
+{
+ "contract": "food-1",
+ "about": "Sample data. Made-up people and ids, public USDA records. Never real use.",
+ "scenarios": [
+  {
+   "id": "detail-sizes",
+   "title": "One product with several records. Each pack size and label is its own choice, with its own key",
+   "request": {
+    "method": "POST",
+    "path": "/v1/foods/detail",
+    "headers": {},
+    "body": {
+     "key": "fdc-2672074",
+     "copy": "fc1.SAMPLE_fdc-2672074.NOT_A_REAL_SIGNATURE"
+    }
+   },
+   "response": {
+    "status": 200,
+    "headers": {},
+    "body": {
+     "detail": "full",
+     "food": {
+      "key": "fdc-2672074",
+      "food": {
+       "from": "catalogue",
+       "key": "fdc-2672074",
+       "copy": "fc1.SAMPLE_fdc-2672074.NOT_A_REAL_SIGNATURE"
+      },
+      "kind": "branded",
+      "name": "Cheddar & Sour Cream Potato Chips",
+      "brand": "Ruffles",
+      "place": null,
+      "package": "12 1/2 oz/354.3 g",
+      "serving": {
+       "text": null,
+       "amount": 28,
+       "unit": "g"
+      },
+      "sizes": 7,
+      "match": "full",
+      "record_date": "2023-11-16",
+      "menu_year": null
+     },
+     "sizes": [
+      {
+       "key": "fdc-2672074",
+       "food": {
+        "from": "catalogue",
+        "key": "fdc-2672074",
+        "copy": "fc1.SAMPLE_fdc-2672074.NOT_A_REAL_SIGNATURE"
+       },
+       "name": "Cheddar & Sour Cream Potato Chips",
+       "package": "12 1/2 oz/354.3 g",
+       "serving": {
+        "text": null,
+        "amount": 28,
+        "unit": "g"
+       },
+       "record_date": "2023-11-16",
+       "label_differs": false
+      },
+      {
+       "key": "fdc-2672098",
+       "food": {
+        "from": "catalogue",
+        "key": "fdc-2672098",
+        "copy": "fc1.SAMPLE_fdc-2672098.NOT_A_REAL_SIGNATURE"
+       },
+       "name": "Cheddar & Sour Cream Potato Chips",
+       "package": "8 OZ/226.8 g",
+       "serving": {
+        "text": "11 chips",
+        "amount": 28,
+        "unit": "g"
+       },
+       "record_date": "2023-11-16",
+       "label_differs": false
+      },
+      {
+       "key": "fdc-2672532",
+       "food": {
+        "from": "catalogue",
+        "key": "fdc-2672532",
+        "copy": "fc1.SAMPLE_fdc-2672532.NOT_A_REAL_SIGNATURE"
+       },
+       "name": "Cheddar & Sour Cream Potato Chips",
+       "package": "2 1/2 oz/70.8 g",
+       "serving": {
+        "text": null,
+        "amount": 28,
+        "unit": "g"
+       },
+       "record_date": "2023-11-16",
+       "label_differs": false
+      },
+      {
+       "key": "fdc-2573728",
+       "food": {
+        "from": "catalogue",
+        "key": "fdc-2573728",
+        "copy": "fc1.SAMPLE_fdc-2573728.NOT_A_REAL_SIGNATURE"
+       },
+       "name": "Cheddar & Sour Cream Potato Chips",
+       "package": "27 oz/765.4 g",
+       "serving": {
+        "text": null,
+        "amount": 28,
+        "unit": "g"
+       },
+       "record_date": "2023-06-29",
+       "label_differs": false
+      },
+      {
+       "key": "fdc-1727012",
+       "food": {
+        "from": "catalogue",
+        "key": "fdc-1727012",
+        "copy": "fc1.SAMPLE_fdc-1727012.NOT_A_REAL_SIGNATURE"
+       },
+       "name": "Cheddar & Sour Cream Potato Chips",
+       "package": null,
+       "serving": {
+        "text": "11 CHIPS | ABOUT",
+        "amount": 28,
+        "unit": "g"
+       },
+       "record_date": "2021-03-19",
+       "label_differs": true
+      },
+      {
+       "key": "fdc-1633696",
+       "food": {
+        "from": "catalogue",
+        "key": "fdc-1633696",
+        "copy": "fc1.SAMPLE_fdc-1633696.NOT_A_REAL_SIGNATURE"
+       },
+       "name": "Ruffles, Potato Chips, Cheddar & Sour Cream",
+       "package": null,
+       "serving": {
+        "text": "1 oz",
+        "amount": 28,
+        "unit": "g"
+       },
+       "record_date": "2021-03-19",
+       "label_differs": true
+      },
+      {
+       "key": "fdc-1459850",
+       "food": {
+        "from": "catalogue",
+        "key": "fdc-1459850",
+        "copy": "fc1.SAMPLE_fdc-1459850.NOT_A_REAL_SIGNATURE"
+       },
+       "name": "Ruffles Cheddar & Sour Cream Potato Chips 1.00 Ounce Plastic Bag",
+       "package": null,
+       "serving": {
+        "text": null,
+        "amount": 28.3,
+        "unit": "g"
+       },
+       "record_date": "2021-03-19",
+       "label_differs": true
+      }
+     ],
+     "portions": [],
+     "supplier_date": null,
+     "label_groups": null,
+     "label_vague": null,
+     "favorite_id": null
+    }
+   },
+   "schema": {
+    "request": "detailBody",
+    "response": "detailAnswer"
+   }
+  },
+  {
+   "id": "detail-everyday",
+   "title": "A plain food with weights from its own record",
+   "request": {
+    "method": "POST",
+    "path": "/v1/foods/detail",
+    "headers": {},
+    "body": {
+     "key": "fdc-2708408",
+     "copy": "fc1.SAMPLE_fdc-2708408.NOT_A_REAL_SIGNATURE"
+    }
+   },
+   "response": {
+    "status": 200,
+    "headers": {},
+    "body": {
+     "detail": "full",
+     "food": {
+      "key": "fdc-2708408",
+      "food": {
+       "from": "catalogue",
+       "key": "fdc-2708408",
+       "copy": "fc1.SAMPLE_fdc-2708408.NOT_A_REAL_SIGNATURE"
+      },
+      "kind": "everyday",
+      "name": "Rice, white, cooked, no added fat",
+      "brand": null,
+      "place": null,
+      "package": null,
+      "serving": null,
+      "sizes": 1,
+      "match": "full",
+      "record_date": "2024-10-31",
+      "menu_year": null
+     },
+     "sizes": [],
+     "portions": [
+      {
+       "label": "1 cup, cooked",
+       "grams": 158
+      }
+     ],
+     "supplier_date": null,
+     "label_groups": null,
+     "label_vague": null,
+     "favorite_id": null
+    }
+   },
+   "schema": {
+    "request": "detailBody",
+    "response": "detailAnswer"
+   }
+  },
+  {
+   "id": "detail-store-brand",
+   "title": "A packaged food with the date its company last changed the record",
+   "request": {
+    "method": "POST",
+    "path": "/v1/foods/detail",
+    "headers": {},
+    "body": {
+     "key": "fdc-2676443",
+     "copy": "fc1.SAMPLE_fdc-2676443.NOT_A_REAL_SIGNATURE"
+    }
+   },
+   "response": {
+    "status": 200,
+    "headers": {},
+    "body": {
+     "detail": "full",
+     "food": {
+      "key": "fdc-2676443",
+      "food": {
+       "from": "catalogue",
+       "key": "fdc-2676443",
+       "copy": "fc1.SAMPLE_fdc-2676443.NOT_A_REAL_SIGNATURE"
+      },
+      "kind": "branded",
+      "name": "Whole Milk",
+      "brand": "Great Value",
+      "place": null,
+      "package": "1 GAL/3.78 L",
+      "serving": {
+       "text": "1 cup",
+       "amount": 240,
+       "unit": "ml"
+      },
+      "sizes": 1,
+      "match": "full",
+      "record_date": "2023-11-16",
+      "menu_year": null
+     },
+     "sizes": [],
+     "portions": [],
+     "supplier_date": "2023-10-30",
+     "label_groups": null,
+     "label_vague": null,
+     "favorite_id": null
+    }
+   },
+   "schema": {
+    "request": "detailBody",
+    "response": "detailAnswer"
+   }
+  },
+  {
+   "id": "detail-pro-label",
+   "title": "Pro, label suggestions on. A group to ask about, never an answer",
+   "request": {
+    "method": "POST",
+    "path": "/v1/foods/detail",
+    "headers": {},
+    "body": {
+     "key": "fdc-2757738",
+     "copy": "fc1.SAMPLE_fdc-2757738.NOT_A_REAL_SIGNATURE"
+    }
+   },
+   "response": {
+    "status": 200,
+    "headers": {},
+    "body": {
+     "detail": "full",
+     "food": {
+      "key": "fdc-2757738",
+      "food": {
+       "from": "catalogue",
+       "key": "fdc-2757738",
+       "copy": "fc1.SAMPLE_fdc-2757738.NOT_A_REAL_SIGNATURE"
+      },
+      "kind": "branded",
+      "name": "Chobani Vanilla Blended Non- Fat Greek Yogurt",
+      "brand": "Chobani",
+      "place": null,
+      "package": null,
+      "serving": {
+       "text": null,
+       "amount": 150,
+       "unit": "g"
+      },
+      "sizes": 1,
+      "match": "full",
+      "record_date": "2026-04-23",
+      "menu_year": null
+     },
+     "sizes": [],
+     "portions": [],
+     "supplier_date": null,
+     "label_groups": [
+      "TAG-01"
+     ],
+     "label_vague": true,
+     "favorite_id": "00000000-0000-4000-8000-000000000601"
+    }
+   },
+   "schema": {
+    "request": "detailBody",
+    "response": "detailAnswer"
+   }
+  },
+  {
+   "id": "detail-free",
+   "title": "The same food on Free. Both label fields are null",
+   "request": {
+    "method": "POST",
+    "path": "/v1/foods/detail",
+    "headers": {},
+    "body": {
+     "key": "fdc-2757738",
+     "copy": "fc1.SAMPLE_fdc-2757738.NOT_A_REAL_SIGNATURE"
+    }
+   },
+   "response": {
+    "status": 200,
+    "headers": {},
+    "body": {
+     "detail": "full",
+     "food": {
+      "key": "fdc-2757738",
+      "food": {
+       "from": "catalogue",
+       "key": "fdc-2757738",
+       "copy": "fc1.SAMPLE_fdc-2757738.NOT_A_REAL_SIGNATURE"
+      },
+      "kind": "branded",
+      "name": "Chobani Vanilla Blended Non- Fat Greek Yogurt",
+      "brand": "Chobani",
+      "place": null,
+      "package": null,
+      "serving": {
+       "text": null,
+       "amount": 150,
+       "unit": "g"
+      },
+      "sizes": 1,
+      "match": "full",
+      "record_date": "2026-04-23",
+      "menu_year": null
+     },
+     "sizes": [],
+     "portions": [],
+     "supplier_date": null,
+     "label_groups": null,
+     "label_vague": null,
+     "favorite_id": "00000000-0000-4000-8000-000000000601"
+    }
+   },
+   "schema": {
+    "request": "detailBody",
+    "response": "detailAnswer"
+   }
+  },
+  {
+   "id": "detail-basic",
+   "title": "The full record is not at hand. The facts of the row are enough to choose an amount and save",
+   "request": {
+    "method": "POST",
+    "path": "/v1/foods/detail",
+    "headers": {},
+    "body": {
+     "key": "fdc-2676443",
+     "copy": "fc1.SAMPLE_fdc-2676443.NOT_A_REAL_SIGNATURE"
+    }
+   },
+   "response": {
+    "status": 200,
+    "headers": {},
+    "body": {
+     "detail": "basic",
+     "food": {
+      "key": "fdc-2676443",
+      "food": {
+       "from": "catalogue",
+       "key": "fdc-2676443",
+       "copy": "fc1.SAMPLE_fdc-2676443.NOT_A_REAL_SIGNATURE"
+      },
+      "kind": "branded",
+      "name": "Whole Milk",
+      "brand": "Great Value",
+      "place": null,
+      "package": "1 GAL/3.78 L",
+      "serving": {
+       "text": "1 cup",
+       "amount": 240,
+       "unit": "ml"
+      },
+      "sizes": 1,
+      "match": "full",
+      "record_date": "2023-11-16",
+      "menu_year": null
+     },
+     "sizes": [],
+     "portions": [],
+     "supplier_date": null,
+     "label_groups": null,
+     "label_vague": null,
+     "favorite_id": null
+    }
+   },
+   "schema": {
+    "request": "detailBody",
+    "response": "detailAnswer"
+   }
+  },
+  {
+   "id": "detail-gone",
+   "title": "USDA no longer lists it, and no copy was sent",
+   "request": {
+    "method": "POST",
+    "path": "/v1/foods/detail",
+    "headers": {},
+    "body": {
+     "key": "fdc-1"
+    }
+   },
+   "response": {
+    "status": 404,
+    "headers": {},
+    "body": {
+     "error": {
+      "code": "FOOD_CHANGED",
+      "message": "This food is no longer listed. Please pick it again.",
+      "details": null
+     },
+     "request_id": "7a1c0e1e-5b7a-4f0e-8f0a-2b1d9c3e4f5a"
+    }
+   },
+   "schema": {
+    "request": "detailBody",
+    "response": "errorAnswer"
+   }
+  }
+ ]
+}

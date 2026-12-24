@@ -1,0 +1,2654 @@
+{
+ "contract": "food-1",
+ "about": "Sample data. Made-up people and ids, public USDA records. Never real use.",
+ "scenarios": [
+  {
+   "id": "quick-everyday",
+   "title": "Quick search finds a plain food. The wider search is still there, but need not come first",
+   "request": {
+    "method": "POST",
+    "path": "/v1/foods/search",
+    "headers": {},
+    "body": {
+     "q": "white rice",
+     "kind": "all"
+    }
+   },
+   "response": {
+    "status": 200,
+    "headers": {},
+    "body": {
+     "mine": [],
+     "foods": [
+      {
+       "key": "fdc-2708408",
+       "food": {
+        "from": "catalogue",
+        "key": "fdc-2708408",
+        "copy": "fc1.SAMPLE_fdc-2708408.NOT_A_REAL_SIGNATURE"
+       },
+       "kind": "everyday",
+       "name": "Rice, white, cooked, no added fat",
+       "brand": null,
+       "place": null,
+       "package": null,
+       "serving": null,
+       "sizes": 1,
+       "match": "full",
+       "record_date": "2024-10-31",
+       "menu_year": null
+      },
+      {
+       "key": "fdc-2708405",
+       "food": {
+        "from": "catalogue",
+        "key": "fdc-2708405",
+        "copy": "fc1.SAMPLE_fdc-2708405.NOT_A_REAL_SIGNATURE"
+       },
+       "kind": "everyday",
+       "name": "Rice, white, cooked, made with butter",
+       "brand": null,
+       "place": null,
+       "package": null,
+       "serving": null,
+       "sizes": 1,
+       "match": "full",
+       "record_date": "2024-10-31",
+       "menu_year": null
+      },
+      {
+       "key": "fdc-2708406",
+       "food": {
+        "from": "catalogue",
+        "key": "fdc-2708406",
+        "copy": "fc1.SAMPLE_fdc-2708406.NOT_A_REAL_SIGNATURE"
+       },
+       "kind": "everyday",
+       "name": "Rice, white, cooked, made with margarine",
+       "brand": null,
+       "place": null,
+       "package": null,
+       "serving": null,
+       "sizes": 1,
+       "match": "full",
+       "record_date": "2024-10-31",
+       "menu_year": null
+      },
+      {
+       "key": "fdc-2779250",
+       "food": {
+        "from": "catalogue",
+        "key": "fdc-2779250",
+        "copy": "fc1.SAMPLE_fdc-2779250.NOT_A_REAL_SIGNATURE"
+       },
+       "kind": "everyday",
+       "name": "Rice, white, puffed",
+       "brand": null,
+       "place": null,
+       "package": null,
+       "serving": null,
+       "sizes": 1,
+       "match": "full",
+       "record_date": "2026-10-29",
+       "menu_year": null
+      },
+      {
+       "key": "fdc-2708990",
+       "food": {
+        "from": "catalogue",
+        "key": "fdc-2708990",
+        "copy": "fc1.SAMPLE_fdc-2708990.NOT_A_REAL_SIGNATURE"
+       },
+       "kind": "everyday",
+       "name": "Beans and white rice",
+       "brand": null,
+       "place": null,
+       "package": null,
+       "serving": null,
+       "sizes": 1,
+       "match": "full",
+       "record_date": "2024-10-31",
+       "menu_year": null
+      },
+      {
+       "key": "fdc-790214",
+       "food": {
+        "from": "catalogue",
+        "key": "fdc-790214",
+        "copy": "fc1.SAMPLE_fdc-790214.NOT_A_REAL_SIGNATURE"
+       },
+       "kind": "everyday",
+       "name": "Flour, rice, white, unenriched",
+       "brand": null,
+       "place": null,
+       "package": null,
+       "serving": null,
+       "sizes": 1,
+       "match": "full",
+       "record_date": "2026-10-29",
+       "menu_year": null
+      }
+     ],
+     "best": "fdc-2708408",
+     "searched": "own_copy",
+     "result": "found",
+     "not_listed": false,
+     "more": "no",
+     "wider": {
+      "state": "ready",
+      "suggested": false,
+      "retry_after": null
+     },
+     "did_you_mean": null,
+     "chain_without_menu": null,
+     "next_cursor": null,
+     "credit": "Food names and labels from USDA FoodData Central, public domain (CC0 1.0).",
+     "complete": false
+    }
+   },
+   "schema": {
+    "request": "searchBody",
+    "response": "searchAnswer"
+   }
+  },
+  {
+   "id": "quick-near-only",
+   "title": "Quick search has only near matches. More foods exist: never say \"not found\"",
+   "request": {
+    "method": "POST",
+    "path": "/v1/foods/search",
+    "headers": {},
+    "body": {
+     "q": "great value whole milk",
+     "kind": "all"
+    }
+   },
+   "response": {
+    "status": 200,
+    "headers": {},
+    "body": {
+     "mine": [],
+     "foods": [
+      {
+       "key": "fdc-2705385",
+       "food": {
+        "from": "catalogue",
+        "key": "fdc-2705385",
+        "copy": "fc1.SAMPLE_fdc-2705385.NOT_A_REAL_SIGNATURE"
+       },
+       "kind": "everyday",
+       "name": "Milk, whole",
+       "brand": null,
+       "place": null,
+       "package": null,
+       "serving": null,
+       "sizes": 1,
+       "match": "close",
+       "record_date": "2024-10-31",
+       "menu_year": null
+      },
+      {
+       "key": "fdc-2705399",
+       "food": {
+        "from": "catalogue",
+        "key": "fdc-2705399",
+        "copy": "fc1.SAMPLE_fdc-2705399.NOT_A_REAL_SIGNATURE"
+       },
+       "kind": "everyday",
+       "name": "Milk, evaporated, whole",
+       "brand": null,
+       "place": null,
+       "package": null,
+       "serving": null,
+       "sizes": 1,
+       "match": "close",
+       "record_date": "2024-10-31",
+       "menu_year": null
+      },
+      {
+       "key": "fdc-2705426",
+       "food": {
+        "from": "catalogue",
+        "key": "fdc-2705426",
+        "copy": "fc1.SAMPLE_fdc-2705426.NOT_A_REAL_SIGNATURE"
+       },
+       "kind": "everyday",
+       "name": "Yogurt, whole milk, fruit",
+       "brand": null,
+       "place": null,
+       "package": null,
+       "serving": null,
+       "sizes": 1,
+       "match": "close",
+       "record_date": "2024-10-31",
+       "menu_year": null
+      }
+     ],
+     "best": null,
+     "searched": "own_copy",
+     "result": "close_only",
+     "not_listed": false,
+     "more": "no",
+     "wider": {
+      "state": "ready",
+      "suggested": true,
+      "retry_after": null
+     },
+     "did_you_mean": null,
+     "chain_without_menu": null,
+     "next_cursor": null,
+     "credit": "Food names and labels from USDA FoodData Central, public domain (CC0 1.0).",
+     "complete": false
+    }
+   },
+   "schema": {
+    "request": "searchBody",
+    "response": "searchAnswer"
+   }
+  },
+  {
+   "id": "quick-nothing",
+   "title": "Quick search has nothing. Still not \"not found\"",
+   "request": {
+    "method": "POST",
+    "path": "/v1/foods/search",
+    "headers": {},
+    "body": {
+     "q": "takis fuego",
+     "kind": "all"
+    }
+   },
+   "response": {
+    "status": 200,
+    "headers": {},
+    "body": {
+     "mine": [],
+     "foods": [],
+     "best": null,
+     "searched": "own_copy",
+     "result": "none",
+     "not_listed": false,
+     "more": "no",
+     "wider": {
+      "state": "ready",
+      "suggested": true,
+      "retry_after": null
+     },
+     "did_you_mean": null,
+     "chain_without_menu": null,
+     "next_cursor": null,
+     "credit": "Food names and labels from USDA FoodData Central, public domain (CC0 1.0).",
+     "complete": false
+    }
+   },
+   "schema": {
+    "request": "searchBody",
+    "response": "searchAnswer"
+   }
+  },
+  {
+   "id": "quick-mine",
+   "title": "The person's own food and a recent one match. \"dish\" is one of Bloat Buddy's own names",
+   "request": {
+    "method": "POST",
+    "path": "/v1/foods/search",
+    "headers": {},
+    "body": {
+     "q": "dal",
+     "kind": "all"
+    }
+   },
+   "response": {
+    "status": 200,
+    "headers": {},
+    "body": {
+     "mine": [
+      {
+       "type": "custom",
+       "id": "00000000-0000-4000-8000-000000000501",
+       "name": "Grandma's dal",
+       "brand": null,
+       "place": null,
+       "package": null,
+       "serving": {
+        "text": "1 bowl",
+        "amount": null,
+        "unit": null
+       },
+       "food": {
+        "from": "custom",
+        "id": "00000000-0000-4000-8000-000000000501"
+       },
+       "amount": null,
+       "item_count": null,
+       "revision": 1
+      }
+     ],
+     "foods": [
+      {
+       "key": "dal-tadka",
+       "food": {
+        "from": "catalogue",
+        "key": "dal-tadka",
+        "copy": "fc1.SAMPLE_dal-tadka.NOT_A_REAL_SIGNATURE"
+       },
+       "kind": "dish",
+       "name": "Dal tadka",
+       "brand": null,
+       "place": null,
+       "package": null,
+       "serving": null,
+       "sizes": 1,
+       "match": "full",
+       "record_date": null,
+       "menu_year": null
+      },
+      {
+       "key": "dal-makhani",
+       "food": {
+        "from": "catalogue",
+        "key": "dal-makhani",
+        "copy": "fc1.SAMPLE_dal-makhani.NOT_A_REAL_SIGNATURE"
+       },
+       "kind": "dish",
+       "name": "Dal makhani",
+       "brand": null,
+       "place": null,
+       "package": null,
+       "serving": null,
+       "sizes": 1,
+       "match": "full",
+       "record_date": null,
+       "menu_year": null
+      }
+     ],
+     "best": "dal-tadka",
+     "searched": "own_copy",
+     "result": "found",
+     "not_listed": false,
+     "more": "no",
+     "wider": {
+      "state": "ready",
+      "suggested": false,
+      "retry_after": null
+     },
+     "did_you_mean": null,
+     "chain_without_menu": null,
+     "next_cursor": null,
+     "credit": "Food names and labels from USDA FoodData Central, public domain (CC0 1.0).",
+     "complete": false
+    }
+   },
+   "schema": {
+    "request": "searchBody",
+    "response": "searchAnswer"
+   }
+  },
+  {
+   "id": "wider-page-1",
+   "title": "Wider search, first 20 rows. It replaces the quick answer",
+   "request": {
+    "method": "POST",
+    "path": "/v1/foods/search/live",
+    "headers": {},
+    "body": {
+     "q": "greek yogurt",
+     "kind": "all"
+    }
+   },
+   "response": {
+    "status": 200,
+    "headers": {},
+    "body": {
+     "mine": [],
+     "foods": [
+      {
+       "key": "fdc-2705441",
+       "food": {
+        "from": "catalogue",
+        "key": "fdc-2705441",
+        "copy": "fc1.SAMPLE_fdc-2705441.NOT_A_REAL_SIGNATURE"
+       },
+       "kind": "everyday",
+       "name": "Yogurt, Greek, with oats",
+       "brand": null,
+       "place": null,
+       "package": null,
+       "serving": null,
+       "sizes": 1,
+       "match": "full",
+       "record_date": "2024-10-31",
+       "menu_year": null
+      },
+      {
+       "key": "fdc-330137",
+       "food": {
+        "from": "catalogue",
+        "key": "fdc-330137",
+        "copy": "fc1.SAMPLE_fdc-330137.NOT_A_REAL_SIGNATURE"
+       },
+       "kind": "everyday",
+       "name": "Yogurt, Greek, plain, nonfat",
+       "brand": null,
+       "place": null,
+       "package": null,
+       "serving": null,
+       "sizes": 1,
+       "match": "full",
+       "record_date": "2026-10-29",
+       "menu_year": null
+      },
+      {
+       "key": "fdc-2259794",
+       "food": {
+        "from": "catalogue",
+        "key": "fdc-2259794",
+        "copy": "fc1.SAMPLE_fdc-2259794.NOT_A_REAL_SIGNATURE"
+       },
+       "kind": "everyday",
+       "name": "Yogurt, Greek, plain, whole milk",
+       "brand": null,
+       "place": null,
+       "package": null,
+       "serving": null,
+       "sizes": 2,
+       "match": "full",
+       "record_date": "2026-10-29",
+       "menu_year": null
+      },
+      {
+       "key": "fdc-2475934",
+       "food": {
+        "from": "catalogue",
+        "key": "fdc-2475934",
+        "copy": "fc1.SAMPLE_fdc-2475934.NOT_A_REAL_SIGNATURE"
+       },
+       "kind": "branded",
+       "name": "Greek Yogurt",
+       "brand": "Olympiana",
+       "place": null,
+       "package": "6 oz/170 g",
+       "serving": {
+        "text": "1 CONTAINER",
+        "amount": 170,
+        "unit": "g"
+       },
+       "sizes": 1,
+       "match": "full",
+       "record_date": "2023-02-16",
+       "menu_year": null
+      },
+      {
+       "key": "fdc-2038865",
+       "food": {
+        "from": "catalogue",
+        "key": "fdc-2038865",
+        "copy": "fc1.SAMPLE_fdc-2038865.NOT_A_REAL_SIGNATURE"
+       },
+       "kind": "branded",
+       "name": "Greek Yogurt",
+       "brand": "Chobani",
+       "place": null,
+       "package": "5.3 oz/150 g",
+       "serving": {
+        "text": "1 CONTAINER",
+        "amount": 150,
+        "unit": "g"
+       },
+       "sizes": 3,
+       "match": "full",
+       "record_date": "2021-10-28",
+       "menu_year": null
+      },
+      {
+       "key": "fdc-2098882",
+       "food": {
+        "from": "catalogue",
+        "key": "fdc-2098882",
+        "copy": "fc1.SAMPLE_fdc-2098882.NOT_A_REAL_SIGNATURE"
+       },
+       "kind": "branded",
+       "name": "Greek Yogurt",
+       "brand": "The Greek Gods",
+       "place": null,
+       "package": null,
+       "serving": {
+        "text": "1 cup",
+        "amount": 227,
+        "unit": "g"
+       },
+       "sizes": 1,
+       "match": "full",
+       "record_date": "2021-10-28",
+       "menu_year": null
+      },
+      {
+       "key": "fdc-330415",
+       "food": {
+        "from": "catalogue",
+        "key": "fdc-330415",
+        "copy": "fc1.SAMPLE_fdc-330415.NOT_A_REAL_SIGNATURE"
+       },
+       "kind": "everyday",
+       "name": "Yogurt, Greek, strawberry, nonfat",
+       "brand": null,
+       "place": null,
+       "package": null,
+       "serving": null,
+       "sizes": 1,
+       "match": "full",
+       "record_date": "2026-10-29",
+       "menu_year": null
+      },
+      {
+       "key": "fdc-2756150",
+       "food": {
+        "from": "catalogue",
+        "key": "fdc-2756150",
+        "copy": "fc1.SAMPLE_fdc-2756150.NOT_A_REAL_SIGNATURE"
+       },
+       "kind": "branded",
+       "name": "The Greek Gods Honey Greek Yogurt",
+       "brand": "Greek Gods",
+       "place": null,
+       "package": null,
+       "serving": {
+        "text": null,
+        "amount": 170,
+        "unit": "g"
+       },
+       "sizes": 1,
+       "match": "full",
+       "record_date": "2026-04-23",
+       "menu_year": null
+      },
+      {
+       "key": "fdc-2525338",
+       "food": {
+        "from": "catalogue",
+        "key": "fdc-2525338",
+        "copy": "fc1.SAMPLE_fdc-2525338.NOT_A_REAL_SIGNATURE"
+       },
+       "kind": "branded",
+       "name": "Frozen Greek Yogurt",
+       "brand": "Karinat",
+       "place": null,
+       "package": "4 fl oz/120 ml",
+       "serving": {
+        "text": "4 fl oz",
+        "amount": null,
+        "unit": null
+       },
+       "sizes": 1,
+       "match": "full",
+       "record_date": "2023-04-27",
+       "menu_year": null
+      },
+      {
+       "key": "fdc-2387048",
+       "food": {
+        "from": "catalogue",
+        "key": "fdc-2387048",
+        "copy": "fc1.SAMPLE_fdc-2387048.NOT_A_REAL_SIGNATURE"
+       },
+       "kind": "branded",
+       "name": "Greek Strained Yogurt",
+       "brand": "Delta",
+       "place": null,
+       "package": "32 oz/907 g",
+       "serving": {
+        "text": "2/3 Cup",
+        "amount": 170,
+        "unit": "g"
+       },
+       "sizes": 1,
+       "match": "full",
+       "record_date": "2022-12-22",
+       "menu_year": null
+      },
+      {
+       "key": "fdc-2035482",
+       "food": {
+        "from": "catalogue",
+        "key": "fdc-2035482",
+        "copy": "fc1.SAMPLE_fdc-2035482.NOT_A_REAL_SIGNATURE"
+       },
+       "kind": "branded",
+       "name": "Greek Yogurt",
+       "brand": "Ocean Spray",
+       "place": null,
+       "package": "3 oz/85 g",
+       "serving": {
+        "text": "2 Tbsp",
+        "amount": 30,
+        "unit": "g"
+       },
+       "sizes": 1,
+       "match": "full",
+       "record_date": "2021-10-28",
+       "menu_year": null
+      },
+      {
+       "key": "fdc-2067023",
+       "food": {
+        "from": "catalogue",
+        "key": "fdc-2067023",
+        "copy": "fc1.SAMPLE_fdc-2067023.NOT_A_REAL_SIGNATURE"
+       },
+       "kind": "branded",
+       "name": "Greek Yogurt",
+       "brand": "Blue Isle",
+       "place": null,
+       "package": "5.3 oz/150 g",
+       "serving": {
+        "text": "1 CONTAINER",
+        "amount": 150,
+        "unit": "g"
+       },
+       "sizes": 1,
+       "match": "full",
+       "record_date": "2021-10-28",
+       "menu_year": null
+      },
+      {
+       "key": "fdc-2026853",
+       "food": {
+        "from": "catalogue",
+        "key": "fdc-2026853",
+        "copy": "fc1.SAMPLE_fdc-2026853.NOT_A_REAL_SIGNATURE"
+       },
+       "kind": "branded",
+       "name": "Greek Yogurt Dip",
+       "brand": "Skotidakis",
+       "place": null,
+       "package": null,
+       "serving": {
+        "text": "2 Tbsp",
+        "amount": 30,
+        "unit": "g"
+       },
+       "sizes": 1,
+       "match": "full",
+       "record_date": "2021-10-28",
+       "menu_year": null
+      },
+      {
+       "key": "fdc-2072488",
+       "food": {
+        "from": "catalogue",
+        "key": "fdc-2072488",
+        "copy": "fc1.SAMPLE_fdc-2072488.NOT_A_REAL_SIGNATURE"
+       },
+       "kind": "branded",
+       "name": "Greek Yogurt Dip",
+       "brand": "Yoguri",
+       "place": null,
+       "package": "11 oz/312 g",
+       "serving": {
+        "text": "2 Tbsp",
+        "amount": 30,
+        "unit": "g"
+       },
+       "sizes": 1,
+       "match": "full",
+       "record_date": "2021-10-28",
+       "menu_year": null
+      },
+      {
+       "key": "fdc-2075447",
+       "food": {
+        "from": "catalogue",
+        "key": "fdc-2075447",
+        "copy": "fc1.SAMPLE_fdc-2075447.NOT_A_REAL_SIGNATURE"
+       },
+       "kind": "branded",
+       "name": "Greek Nonfat Yogurt",
+       "brand": "Dannon",
+       "place": null,
+       "package": null,
+       "serving": {
+        "text": "1 CONTAINER",
+        "amount": 150,
+        "unit": "g"
+       },
+       "sizes": 1,
+       "match": "full",
+       "record_date": "2021-10-28",
+       "menu_year": null
+      },
+      {
+       "key": "fdc-2093007",
+       "food": {
+        "from": "catalogue",
+        "key": "fdc-2093007",
+        "copy": "fc1.SAMPLE_fdc-2093007.NOT_A_REAL_SIGNATURE"
+       },
+       "kind": "branded",
+       "name": "Greek Nonfat Yogurt",
+       "brand": "Kroger",
+       "place": null,
+       "package": null,
+       "serving": {
+        "text": "5.3 oz",
+        "amount": 150,
+        "unit": "g"
+       },
+       "sizes": 1,
+       "match": "full",
+       "record_date": "2021-10-28",
+       "menu_year": null
+      },
+      {
+       "key": "fdc-2099705",
+       "food": {
+        "from": "catalogue",
+        "key": "fdc-2099705",
+        "copy": "fc1.SAMPLE_fdc-2099705.NOT_A_REAL_SIGNATURE"
+       },
+       "kind": "branded",
+       "name": "Greek Nonfat Yogurt",
+       "brand": "Tops",
+       "place": null,
+       "package": null,
+       "serving": {
+        "text": "5.3 oz",
+        "amount": 150,
+        "unit": "g"
+       },
+       "sizes": 1,
+       "match": "full",
+       "record_date": "2021-10-28",
+       "menu_year": null
+      },
+      {
+       "key": "fdc-2065054",
+       "food": {
+        "from": "catalogue",
+        "key": "fdc-2065054",
+        "copy": "fc1.SAMPLE_fdc-2065054.NOT_A_REAL_SIGNATURE"
+       },
+       "kind": "branded",
+       "name": "Blended Greek Yogurt",
+       "brand": "Wegmans",
+       "place": null,
+       "package": null,
+       "serving": {
+        "text": "5.3 oz",
+        "amount": 150,
+        "unit": "g"
+       },
+       "sizes": 1,
+       "match": "full",
+       "record_date": "2021-10-28",
+       "menu_year": null
+      },
+      {
+       "key": "fdc-2057702",
+       "food": {
+        "from": "catalogue",
+        "key": "fdc-2057702",
+        "copy": "fc1.SAMPLE_fdc-2057702.NOT_A_REAL_SIGNATURE"
+       },
+       "kind": "branded",
+       "name": "Greek Yogurt Cheesecake",
+       "brand": "Galatas",
+       "place": null,
+       "package": "2.5 oz/70 g",
+       "serving": {
+        "text": "2.5 oz",
+        "amount": 70,
+        "unit": "g"
+       },
+       "sizes": 1,
+       "match": "full",
+       "record_date": "2021-10-28",
+       "menu_year": null
+      },
+      {
+       "key": "fdc-2105448",
+       "food": {
+        "from": "catalogue",
+        "key": "fdc-2105448",
+        "copy": "fc1.SAMPLE_fdc-2105448.NOT_A_REAL_SIGNATURE"
+       },
+       "kind": "branded",
+       "name": "Greek Yogurt, Strawberry",
+       "brand": "Chobani",
+       "place": null,
+       "package": "15.9 oz/450 g",
+       "serving": {
+        "text": "1 CONTAINER",
+        "amount": 150,
+        "unit": "g"
+       },
+       "sizes": 1,
+       "match": "full",
+       "record_date": "2021-10-28",
+       "menu_year": null
+      }
+     ],
+     "best": "fdc-2705441",
+     "searched": "everywhere",
+     "result": "found",
+     "not_listed": false,
+     "more": "yes",
+     "wider": {
+      "state": "ready",
+      "suggested": false,
+      "retry_after": null
+     },
+     "did_you_mean": null,
+     "chain_without_menu": null,
+     "next_cursor": "fl1.SAMPLE_greek-yogurt_2.NOT_A_REAL_SIGNATURE",
+     "credit": "Food names and labels from USDA FoodData Central, public domain (CC0 1.0).",
+     "complete": true
+    }
+   },
+   "schema": {
+    "request": "searchBody",
+    "response": "searchAnswer"
+   }
+  },
+  {
+   "id": "wider-page-2",
+   "title": "The next rows. Add them below. Earlier rows never move",
+   "request": {
+    "method": "POST",
+    "path": "/v1/foods/search/live",
+    "headers": {},
+    "body": {
+     "q": "greek yogurt",
+     "kind": "all",
+     "cursor": "fl1.SAMPLE_greek-yogurt_2.NOT_A_REAL_SIGNATURE"
+    }
+   },
+   "response": {
+    "status": 200,
+    "headers": {},
+    "body": {
+     "mine": [],
+     "foods": [
+      {
+       "key": "fdc-1924595",
+       "food": {
+        "from": "catalogue",
+        "key": "fdc-1924595",
+        "copy": "fc1.SAMPLE_fdc-1924595.NOT_A_REAL_SIGNATURE"
+       },
+       "kind": "branded",
+       "name": "Greek Yogurt, Plain",
+       "brand": "Chobani",
+       "place": null,
+       "package": "15.9 oz/450 g",
+       "serving": {
+        "text": "1 CVONTAINER",
+        "amount": 150,
+        "unit": "g"
+       },
+       "sizes": 1,
+       "match": "full",
+       "record_date": "2021-07-29",
+       "menu_year": null
+      },
+      {
+       "key": "fdc-1903583",
+       "food": {
+        "from": "catalogue",
+        "key": "fdc-1903583",
+        "copy": "fc1.SAMPLE_fdc-1903583.NOT_A_REAL_SIGNATURE"
+       },
+       "kind": "branded",
+       "name": "Greek Yogurt Pretzels",
+       "brand": "American",
+       "place": null,
+       "package": "96 g",
+       "serving": {
+        "text": "9 PCS",
+        "amount": 30,
+        "unit": "g"
+       },
+       "sizes": 1,
+       "match": "full",
+       "record_date": "2021-07-29",
+       "menu_year": null
+      },
+      {
+       "key": "fdc-373595",
+       "food": {
+        "from": "catalogue",
+        "key": "fdc-373595",
+        "copy": "fc1.SAMPLE_fdc-373595.NOT_A_REAL_SIGNATURE"
+       },
+       "kind": "branded",
+       "name": "Greek Yogurt",
+       "brand": "Trader Joe's",
+       "place": null,
+       "package": null,
+       "serving": {
+        "text": "1 CONTAINER",
+        "amount": 227,
+        "unit": "g"
+       },
+       "sizes": 1,
+       "match": "full",
+       "record_date": "2019-04-01",
+       "menu_year": null
+      },
+      {
+       "key": "fdc-468388",
+       "food": {
+        "from": "catalogue",
+        "key": "fdc-468388",
+        "copy": "fc1.SAMPLE_fdc-468388.NOT_A_REAL_SIGNATURE"
+       },
+       "kind": "branded",
+       "name": "Greek Yogurt",
+       "brand": "Fresh & Easy",
+       "place": null,
+       "package": null,
+       "serving": {
+        "text": "5.3 oz",
+        "amount": 150,
+        "unit": "g"
+       },
+       "sizes": 1,
+       "match": "full",
+       "record_date": "2019-04-01",
+       "menu_year": null
+      },
+      {
+       "key": "fdc-468399",
+       "food": {
+        "from": "catalogue",
+        "key": "fdc-468399",
+        "copy": "fc1.SAMPLE_fdc-468399.NOT_A_REAL_SIGNATURE"
+       },
+       "kind": "branded",
+       "name": "Greek Nonfat Yogurt",
+       "brand": "Welch's",
+       "place": null,
+       "package": null,
+       "serving": {
+        "text": "1 CONTAINER",
+        "amount": 150,
+        "unit": "g"
+       },
+       "sizes": 1,
+       "match": "full",
+       "record_date": "2019-04-01",
+       "menu_year": null
+      },
+      {
+       "key": "fdc-600460",
+       "food": {
+        "from": "catalogue",
+        "key": "fdc-600460",
+        "copy": "fc1.SAMPLE_fdc-600460.NOT_A_REAL_SIGNATURE"
+       },
+       "kind": "branded",
+       "name": "Greek Yogurt Cookies",
+       "brand": "Violanta",
+       "place": null,
+       "package": null,
+       "serving": {
+        "text": "2 COOKIES",
+        "amount": 50,
+        "unit": "g"
+       },
+       "sizes": 1,
+       "match": "full",
+       "record_date": "2019-04-01",
+       "menu_year": null
+      },
+      {
+       "key": "fdc-2705430",
+       "food": {
+        "from": "catalogue",
+        "key": "fdc-2705430",
+        "copy": "fc1.SAMPLE_fdc-2705430.NOT_A_REAL_SIGNATURE"
+       },
+       "kind": "everyday",
+       "name": "Yogurt, Greek, whole milk, fruit",
+       "brand": null,
+       "place": null,
+       "package": null,
+       "serving": null,
+       "sizes": 1,
+       "match": "full",
+       "record_date": "2024-10-31",
+       "menu_year": null
+      },
+      {
+       "key": "fdc-2705432",
+       "food": {
+        "from": "catalogue",
+        "key": "fdc-2705432",
+        "copy": "fc1.SAMPLE_fdc-2705432.NOT_A_REAL_SIGNATURE"
+       },
+       "kind": "everyday",
+       "name": "Yogurt, Greek, nonfat milk, fruit",
+       "brand": null,
+       "place": null,
+       "package": null,
+       "serving": null,
+       "sizes": 1,
+       "match": "full",
+       "record_date": "2024-10-31",
+       "menu_year": null
+      },
+      {
+       "key": "fdc-2705424",
+       "food": {
+        "from": "catalogue",
+        "key": "fdc-2705424",
+        "copy": "fc1.SAMPLE_fdc-2705424.NOT_A_REAL_SIGNATURE"
+       },
+       "kind": "everyday",
+       "name": "Yogurt, Greek, nonfat milk, plain",
+       "brand": null,
+       "place": null,
+       "package": null,
+       "serving": null,
+       "sizes": 1,
+       "match": "full",
+       "record_date": "2024-10-31",
+       "menu_year": null
+      },
+      {
+       "key": "fdc-2404680",
+       "food": {
+        "from": "catalogue",
+        "key": "fdc-2404680",
+        "copy": "fc1.SAMPLE_fdc-2404680.NOT_A_REAL_SIGNATURE"
+       },
+       "kind": "branded",
+       "name": "Greek Yogurt Dressing",
+       "brand": "Harris Teeter",
+       "place": null,
+       "package": "12 fl oz/354 mL",
+       "serving": {
+        "text": "2 Tbsp",
+        "amount": 30,
+        "unit": "ml"
+       },
+       "sizes": 1,
+       "match": "full",
+       "record_date": "2022-12-22",
+       "menu_year": null
+      },
+      {
+       "key": "fdc-2021431",
+       "food": {
+        "from": "catalogue",
+        "key": "fdc-2021431",
+        "copy": "fc1.SAMPLE_fdc-2021431.NOT_A_REAL_SIGNATURE"
+       },
+       "kind": "branded",
+       "name": "Greek Nonfat Yogurt",
+       "brand": "Harris Teeter",
+       "place": null,
+       "package": null,
+       "serving": {
+        "text": "1 CONTAINER",
+        "amount": 150,
+        "unit": "g"
+       },
+       "sizes": 2,
+       "match": "full",
+       "record_date": "2021-10-28",
+       "menu_year": null
+      },
+      {
+       "key": "fdc-2076457",
+       "food": {
+        "from": "catalogue",
+        "key": "fdc-2076457",
+        "copy": "fc1.SAMPLE_fdc-2076457.NOT_A_REAL_SIGNATURE"
+       },
+       "kind": "branded",
+       "name": "Greek Nonfat Yogurt",
+       "brand": "Southern Home",
+       "place": null,
+       "package": "6 oz/170 g",
+       "serving": {
+        "text": "1 CONTAINER",
+        "amount": 170,
+        "unit": "g"
+       },
+       "sizes": 1,
+       "match": "full",
+       "record_date": "2021-10-28",
+       "menu_year": null
+      },
+      {
+       "key": "fdc-2076056",
+       "food": {
+        "from": "catalogue",
+        "key": "fdc-2076056",
+        "copy": "fc1.SAMPLE_fdc-2076056.NOT_A_REAL_SIGNATURE"
+       },
+       "kind": "branded",
+       "name": "Greek Yogurt, Plain",
+       "brand": "Stater Bros.",
+       "place": null,
+       "package": "32 oz/907 g",
+       "serving": {
+        "text": "1 cup",
+        "amount": 227,
+        "unit": "g"
+       },
+       "sizes": 1,
+       "match": "full",
+       "record_date": "2021-10-28",
+       "menu_year": null
+      },
+      {
+       "key": "fdc-2096404",
+       "food": {
+        "from": "catalogue",
+        "key": "fdc-2096404",
+        "copy": "fc1.SAMPLE_fdc-2096404.NOT_A_REAL_SIGNATURE"
+       },
+       "kind": "branded",
+       "name": "Greek Yogurt Raisins",
+       "brand": "Sunridge Farms",
+       "place": null,
+       "package": "10 lbs",
+       "serving": {
+        "text": "0.25 cup",
+        "amount": 40,
+        "unit": "g"
+       },
+       "sizes": 1,
+       "match": "full",
+       "record_date": "2021-10-28",
+       "menu_year": null
+      },
+      {
+       "key": "fdc-2096399",
+       "food": {
+        "from": "catalogue",
+        "key": "fdc-2096399",
+        "copy": "fc1.SAMPLE_fdc-2096399.NOT_A_REAL_SIGNATURE"
+       },
+       "kind": "branded",
+       "name": "Greek Yogurt Pretzels",
+       "brand": "Sunridge Farms",
+       "place": null,
+       "package": "10 lbs",
+       "serving": {
+        "text": "40 GRM",
+        "amount": 40,
+        "unit": "g"
+       },
+       "sizes": 1,
+       "match": "full",
+       "record_date": "2021-10-28",
+       "menu_year": null
+      },
+      {
+       "key": "fdc-2049508",
+       "food": {
+        "from": "catalogue",
+        "key": "fdc-2049508",
+        "copy": "fc1.SAMPLE_fdc-2049508.NOT_A_REAL_SIGNATURE"
+       },
+       "kind": "branded",
+       "name": "Greek Yogurt Cranberries",
+       "brand": "Dierbergs Markets",
+       "place": null,
+       "package": "8 oz",
+       "serving": {
+        "text": "15 PCS",
+        "amount": 40,
+        "unit": "g"
+       },
+       "sizes": 1,
+       "match": "full",
+       "record_date": "2021-10-28",
+       "menu_year": null
+      },
+      {
+       "key": "fdc-2027393",
+       "food": {
+        "from": "catalogue",
+        "key": "fdc-2027393",
+        "copy": "fc1.SAMPLE_fdc-2027393.NOT_A_REAL_SIGNATURE"
+       },
+       "kind": "branded",
+       "name": "Greek Cream Cheese & Greek Yogurt",
+       "brand": "Kroger",
+       "place": null,
+       "package": null,
+       "serving": {
+        "text": "2 Tbsp",
+        "amount": 28,
+        "unit": "g"
+       },
+       "sizes": 1,
+       "match": "full",
+       "record_date": "2021-10-28",
+       "menu_year": null
+      },
+      {
+       "key": "fdc-1864840",
+       "food": {
+        "from": "catalogue",
+        "key": "fdc-1864840",
+        "copy": "fc1.SAMPLE_fdc-1864840.NOT_A_REAL_SIGNATURE"
+       },
+       "kind": "branded",
+       "name": "Greek Yogurt Goji Berries",
+       "brand": "Natierra",
+       "place": null,
+       "package": "6 oz/170 g",
+       "serving": {
+        "text": "2 Tbsp",
+        "amount": 30,
+        "unit": "g"
+       },
+       "sizes": 1,
+       "match": "full",
+       "record_date": "2021-07-29",
+       "menu_year": null
+      },
+      {
+       "key": "fdc-1880691",
+       "food": {
+        "from": "catalogue",
+        "key": "fdc-1880691",
+        "copy": "fc1.SAMPLE_fdc-1880691.NOT_A_REAL_SIGNATURE"
+       },
+       "kind": "branded",
+       "name": "Greek Yogurt Powerberry Mix",
+       "brand": "Roundy's",
+       "place": null,
+       "package": "10 oz/284 g",
+       "serving": {
+        "text": "15 PIECES",
+        "amount": 40,
+        "unit": "g"
+       },
+       "sizes": 1,
+       "match": "full",
+       "record_date": "2021-07-29",
+       "menu_year": null
+      },
+      {
+       "key": "fdc-464109",
+       "food": {
+        "from": "catalogue",
+        "key": "fdc-464109",
+        "copy": "fc1.SAMPLE_fdc-464109.NOT_A_REAL_SIGNATURE"
+       },
+       "kind": "branded",
+       "name": "Greek Yogurt",
+       "brand": "Green Mountain Creamery",
+       "place": null,
+       "package": null,
+       "serving": {
+        "text": "5.3 oz",
+        "amount": 150,
+        "unit": "g"
+       },
+       "sizes": 1,
+       "match": "full",
+       "record_date": "2019-04-01",
+       "menu_year": null
+      }
+     ],
+     "best": null,
+     "searched": "everywhere",
+     "result": "found",
+     "not_listed": false,
+     "more": "yes",
+     "wider": {
+      "state": "ready",
+      "suggested": false,
+      "retry_after": null
+     },
+     "did_you_mean": null,
+     "chain_without_menu": null,
+     "next_cursor": "fl1.SAMPLE_greek-yogurt_3.NOT_A_REAL_SIGNATURE",
+     "credit": "Food names and labels from USDA FoodData Central, public domain (CC0 1.0).",
+     "complete": true
+    }
+   },
+   "schema": {
+    "request": "searchBody",
+    "response": "searchAnswer"
+   }
+  },
+  {
+   "id": "wider-page-too-many",
+   "title": "The last page we fetch. USDA lists more: ask the person to add a word",
+   "request": {
+    "method": "POST",
+    "path": "/v1/foods/search/live",
+    "headers": {},
+    "body": {
+     "q": "greek yogurt",
+     "kind": "all",
+     "cursor": "fl1.SAMPLE_greek-yogurt_9.NOT_A_REAL_SIGNATURE"
+    }
+   },
+   "response": {
+    "status": 200,
+    "headers": {},
+    "body": {
+     "mine": [],
+     "foods": [
+      {
+       "key": "fdc-554445",
+       "food": {
+        "from": "catalogue",
+        "key": "fdc-554445",
+        "copy": "fc1.SAMPLE_fdc-554445.NOT_A_REAL_SIGNATURE"
+       },
+       "kind": "branded",
+       "name": "Greek Yogurt Bar",
+       "brand": "Lotte Foods",
+       "place": null,
+       "package": null,
+       "serving": {
+        "text": "1 BAR",
+        "amount": 80,
+        "unit": "ml"
+       },
+       "sizes": 1,
+       "match": "full",
+       "record_date": "2019-04-01",
+       "menu_year": null
+      },
+      {
+       "key": "fdc-2705431",
+       "food": {
+        "from": "catalogue",
+        "key": "fdc-2705431",
+        "copy": "fc1.SAMPLE_fdc-2705431.NOT_A_REAL_SIGNATURE"
+       },
+       "kind": "everyday",
+       "name": "Yogurt, Greek, low fat milk, fruit",
+       "brand": null,
+       "place": null,
+       "package": null,
+       "serving": null,
+       "sizes": 1,
+       "match": "full",
+       "record_date": "2024-10-31",
+       "menu_year": null
+      },
+      {
+       "key": "fdc-2705423",
+       "food": {
+        "from": "catalogue",
+        "key": "fdc-2705423",
+        "copy": "fc1.SAMPLE_fdc-2705423.NOT_A_REAL_SIGNATURE"
+       },
+       "kind": "everyday",
+       "name": "Yogurt, Greek, low fat milk, plain",
+       "brand": null,
+       "place": null,
+       "package": null,
+       "serving": null,
+       "sizes": 1,
+       "match": "full",
+       "record_date": "2024-10-31",
+       "menu_year": null
+      },
+      {
+       "key": "fdc-2653003",
+       "food": {
+        "from": "catalogue",
+        "key": "fdc-2653003",
+        "copy": "fc1.SAMPLE_fdc-2653003.NOT_A_REAL_SIGNATURE"
+       },
+       "kind": "branded",
+       "name": "Greek Style Yogurt Raisins",
+       "brand": "Bristol Farms",
+       "place": null,
+       "package": "5 oz/141.748 g",
+       "serving": {
+        "text": "2 Pieces",
+        "amount": 30,
+        "unit": "g"
+       },
+       "sizes": 1,
+       "match": "full",
+       "record_date": "2023-10-26",
+       "menu_year": null
+      },
+      {
+       "key": "fdc-2380245",
+       "food": {
+        "from": "catalogue",
+        "key": "fdc-2380245",
+        "copy": "fc1.SAMPLE_fdc-2380245.NOT_A_REAL_SIGNATURE"
+       },
+       "kind": "branded",
+       "name": "Greek Style Yogurt Coated Raisins",
+       "brand": "Meijer",
+       "place": null,
+       "package": "14 oz/397 g",
+       "serving": {
+        "text": "35 PCS",
+        "amount": 40,
+        "unit": "g"
+       },
+       "sizes": 1,
+       "match": "full",
+       "record_date": "2022-12-07",
+       "menu_year": null
+      }
+     ],
+     "best": null,
+     "searched": "everywhere",
+     "result": "found",
+     "not_listed": false,
+     "more": "refine",
+     "wider": {
+      "state": "ready",
+      "suggested": false,
+      "retry_after": null
+     },
+     "did_you_mean": null,
+     "chain_without_menu": null,
+     "next_cursor": null,
+     "credit": "Food names and labels from USDA FoodData Central, public domain (CC0 1.0).",
+     "complete": true
+    }
+   },
+   "schema": {
+    "request": "searchBody",
+    "response": "searchAnswer"
+   }
+  },
+  {
+   "id": "wider-page-later",
+   "title": "A further page cannot be fetched now. Keep the rows, and allow trying again with the same cursor",
+   "request": {
+    "method": "POST",
+    "path": "/v1/foods/search/live",
+    "headers": {},
+    "body": {
+     "q": "greek yogurt",
+     "kind": "all",
+     "cursor": "fl1.SAMPLE_greek-yogurt_3.NOT_A_REAL_SIGNATURE"
+    }
+   },
+   "response": {
+    "status": 200,
+    "headers": {},
+    "body": {
+     "mine": [],
+     "foods": [],
+     "best": null,
+     "searched": "interrupted",
+     "result": "none",
+     "not_listed": false,
+     "more": "later",
+     "wider": {
+      "state": "limited",
+      "suggested": false,
+      "retry_after": 900
+     },
+     "did_you_mean": null,
+     "chain_without_menu": null,
+     "next_cursor": "fl1.SAMPLE_greek-yogurt_3.NOT_A_REAL_SIGNATURE",
+     "credit": "Food names and labels from USDA FoodData Central, public domain (CC0 1.0).",
+     "complete": false
+    }
+   },
+   "schema": {
+    "request": "searchBody",
+    "response": "searchAnswer"
+   }
+  },
+  {
+   "id": "page-list-changed",
+   "title": "The list was renewed between two pages. Search again from the start",
+   "request": {
+    "method": "POST",
+    "path": "/v1/foods/search/live",
+    "headers": {},
+    "body": {
+     "q": "greek yogurt",
+     "kind": "all",
+     "cursor": "fl1.SAMPLE_greek-yogurt_2.NOT_A_REAL_SIGNATURE"
+    }
+   },
+   "response": {
+    "status": 409,
+    "headers": {},
+    "body": {
+     "error": {
+      "code": "LIST_CHANGED",
+      "message": "This list has changed. Search again.",
+      "details": null
+     },
+     "request_id": "7a1c0e1e-5b7a-4f0e-8f0a-2b1d9c3e4f5a"
+    }
+   },
+   "schema": {
+    "request": "searchBody",
+    "response": "errorAnswer"
+   }
+  },
+  {
+   "id": "wider-store-brand",
+   "title": "A store brand is found. Several rows hold all the words, the asked one first",
+   "request": {
+    "method": "POST",
+    "path": "/v1/foods/search/live",
+    "headers": {},
+    "body": {
+     "q": "great value large eggs",
+     "kind": "all"
+    }
+   },
+   "response": {
+    "status": 200,
+    "headers": {},
+    "body": {
+     "mine": [],
+     "foods": [
+      {
+       "key": "fdc-1609657",
+       "food": {
+        "from": "catalogue",
+        "key": "fdc-1609657",
+        "copy": "fc1.SAMPLE_fdc-1609657.NOT_A_REAL_SIGNATURE"
+       },
+       "kind": "branded",
+       "name": "Large White Eggs",
+       "brand": "Great Value",
+       "place": null,
+       "package": null,
+       "serving": {
+        "text": "1 EGG",
+        "amount": 50,
+        "unit": "g"
+       },
+       "sizes": 2,
+       "match": "full",
+       "record_date": "2021-03-19",
+       "menu_year": null
+      },
+      {
+       "key": "fdc-2504476",
+       "food": {
+        "from": "catalogue",
+        "key": "fdc-2504476",
+        "copy": "fc1.SAMPLE_fdc-2504476.NOT_A_REAL_SIGNATURE"
+       },
+       "kind": "branded",
+       "name": "Pork Egg Rolls",
+       "brand": "Great Value",
+       "place": null,
+       "package": "10.8 OZ/308 g",
+       "serving": {
+        "text": "1 egg roll",
+        "amount": 77,
+        "unit": "g"
+       },
+       "sizes": 1,
+       "match": "full",
+       "record_date": "2023-03-16",
+       "menu_year": null
+      },
+      {
+       "key": "fdc-2668714",
+       "food": {
+        "from": "catalogue",
+        "key": "fdc-2668714",
+        "copy": "fc1.SAMPLE_fdc-2668714.NOT_A_REAL_SIGNATURE"
+       },
+       "kind": "branded",
+       "name": "Egg, Sausage & Cheese Burritos",
+       "brand": "Great Value",
+       "place": null,
+       "package": "32 oz/2 lbs/907 g",
+       "serving": {
+        "text": "1 burrito",
+        "amount": 113,
+        "unit": "g"
+       },
+       "sizes": 1,
+       "match": "full",
+       "record_date": "2023-11-16",
+       "menu_year": null
+      },
+      {
+       "key": "fdc-2505243",
+       "food": {
+        "from": "catalogue",
+        "key": "fdc-2505243",
+        "copy": "fc1.SAMPLE_fdc-2505243.NOT_A_REAL_SIGNATURE"
+       },
+       "kind": "branded",
+       "name": "Bacon & Cheese Egg Bites",
+       "brand": "Great Value",
+       "place": null,
+       "package": "9.2 oz/260 g",
+       "serving": {
+        "text": "2 PIECES",
+        "amount": 130,
+        "unit": "g"
+       },
+       "sizes": 1,
+       "match": "full",
+       "record_date": "2023-03-16",
+       "menu_year": null
+      },
+      {
+       "key": "fdc-2490530",
+       "food": {
+        "from": "catalogue",
+        "key": "fdc-2490530",
+        "copy": "fc1.SAMPLE_fdc-2490530.NOT_A_REAL_SIGNATURE"
+       },
+       "kind": "branded",
+       "name": "Egg Makers Liquid Egg Product",
+       "brand": "Great Value",
+       "place": null,
+       "package": "16 oz/1 lbs/454 g",
+       "serving": {
+        "text": "3 Tbsp",
+        "amount": 46,
+        "unit": "g"
+       },
+       "sizes": 2,
+       "match": "full",
+       "record_date": "2023-02-16",
+       "menu_year": null
+      },
+      {
+       "key": "fdc-2668715",
+       "food": {
+        "from": "catalogue",
+        "key": "fdc-2668715",
+        "copy": "fc1.SAMPLE_fdc-2668715.NOT_A_REAL_SIGNATURE"
+       },
+       "kind": "branded",
+       "name": "Egg, Sausage Cheese & Potato Burritos",
+       "brand": "Great Value",
+       "place": null,
+       "package": "32 oz/2 lbs/907 g",
+       "serving": {
+        "text": "1 burrito",
+        "amount": 113,
+        "unit": "g"
+       },
+       "sizes": 1,
+       "match": "full",
+       "record_date": "2023-11-16",
+       "menu_year": null
+      },
+      {
+       "key": "fdc-2668717",
+       "food": {
+        "from": "catalogue",
+        "key": "fdc-2668717",
+        "copy": "fc1.SAMPLE_fdc-2668717.NOT_A_REAL_SIGNATURE"
+       },
+       "kind": "branded",
+       "name": "Sausage Egg & Cheese Croissant Sandwich",
+       "brand": "Great Value",
+       "place": null,
+       "package": "35.2 oz/997 g",
+       "serving": {
+        "text": "1 sandwich",
+        "amount": 124,
+        "unit": "g"
+       },
+       "sizes": 2,
+       "match": "full",
+       "record_date": "2023-11-16",
+       "menu_year": null
+      },
+      {
+       "key": "fdc-2656648",
+       "food": {
+        "from": "catalogue",
+        "key": "fdc-2656648",
+        "copy": "fc1.SAMPLE_fdc-2656648.NOT_A_REAL_SIGNATURE"
+       },
+       "kind": "branded",
+       "name": "Enriched Noodle Product, Medium Egg Noodles",
+       "brand": "Great Value",
+       "place": null,
+       "package": "16 oz/1 lbs/454 g",
+       "serving": {
+        "text": null,
+        "amount": 56,
+        "unit": "g"
+       },
+       "sizes": 1,
+       "match": "full",
+       "record_date": "2023-10-26",
+       "menu_year": null
+      }
+     ],
+     "best": "fdc-1609657",
+     "searched": "everywhere",
+     "result": "found",
+     "not_listed": false,
+     "more": "no",
+     "wider": {
+      "state": "ready",
+      "suggested": false,
+      "retry_after": null
+     },
+     "did_you_mean": null,
+     "chain_without_menu": null,
+     "next_cursor": null,
+     "credit": "Food names and labels from USDA FoodData Central, public domain (CC0 1.0).",
+     "complete": true
+    }
+   },
+   "schema": {
+    "request": "searchBody",
+    "response": "searchAnswer"
+   }
+  },
+  {
+   "id": "wider-variants",
+   "title": "Flavors stay apart. \"sizes\" counts the records behind one row",
+   "request": {
+    "method": "POST",
+    "path": "/v1/foods/search/live",
+    "headers": {},
+    "body": {
+     "q": "doritos spicy sweet chili",
+     "kind": "all"
+    }
+   },
+   "response": {
+    "status": 200,
+    "headers": {},
+    "body": {
+     "mine": [],
+     "foods": [
+      {
+       "key": "fdc-1460593",
+       "food": {
+        "from": "catalogue",
+        "key": "fdc-1460593",
+        "copy": "fc1.SAMPLE_fdc-1460593.NOT_A_REAL_SIGNATURE"
+       },
+       "kind": "branded",
+       "name": "2.12oz Doritos Spicy Sweet Chili",
+       "brand": "Doritos",
+       "place": null,
+       "package": null,
+       "serving": {
+        "text": null,
+        "amount": 28,
+        "unit": "g"
+       },
+       "sizes": 1,
+       "match": "full",
+       "record_date": "2021-03-19",
+       "menu_year": null
+      },
+      {
+       "key": "fdc-1594163",
+       "food": {
+        "from": "catalogue",
+        "key": "fdc-1594163",
+        "copy": "fc1.SAMPLE_fdc-1594163.NOT_A_REAL_SIGNATURE"
+       },
+       "kind": "branded",
+       "name": "Chips, Spicy Sweet Chili",
+       "brand": "Doritos",
+       "place": null,
+       "package": null,
+       "serving": {
+        "text": "1 oz",
+        "amount": 28,
+        "unit": "g"
+       },
+       "sizes": 1,
+       "match": "full",
+       "record_date": "2021-03-19",
+       "menu_year": null
+      },
+      {
+       "key": "fdc-2658179",
+       "food": {
+        "from": "catalogue",
+        "key": "fdc-2658179",
+        "copy": "fc1.SAMPLE_fdc-2658179.NOT_A_REAL_SIGNATURE"
+       },
+       "kind": "branded",
+       "name": "Spicy Sweet Chili Tortilla Chips",
+       "brand": "Doritos",
+       "place": null,
+       "package": "14 1/2 oz/411 g",
+       "serving": {
+        "text": "12 chips",
+        "amount": 28,
+        "unit": "g"
+       },
+       "sizes": 7,
+       "match": "full",
+       "record_date": "2023-10-26",
+       "menu_year": null
+      },
+      {
+       "key": "fdc-2672308",
+       "food": {
+        "from": "catalogue",
+        "key": "fdc-2672308",
+        "copy": "fc1.SAMPLE_fdc-2672308.NOT_A_REAL_SIGNATURE"
+       },
+       "kind": "branded",
+       "name": "Spicy Sweet Chili Flavored Tortilla Chips",
+       "brand": "Doritos",
+       "place": null,
+       "package": "2 3/4 oz/77.9 g",
+       "serving": {
+        "text": null,
+        "amount": 28,
+        "unit": "g"
+       },
+       "sizes": 7,
+       "match": "full",
+       "record_date": "2023-11-16",
+       "menu_year": null
+      },
+      {
+       "key": "fdc-2562815",
+       "food": {
+        "from": "catalogue",
+        "key": "fdc-2562815",
+        "copy": "fc1.SAMPLE_fdc-2562815.NOT_A_REAL_SIGNATURE"
+       },
+       "kind": "branded",
+       "name": "Doritos Spicy Sweet Chili Flavored Beef Jerky",
+       "brand": "Jack Link's",
+       "place": null,
+       "package": "2.65 oz",
+       "serving": {
+        "text": "1 oz (28g) Per serving",
+        "amount": 28,
+        "unit": "g"
+       },
+       "sizes": 1,
+       "match": "full",
+       "record_date": "2023-06-29",
+       "menu_year": null
+      },
+      {
+       "key": "fdc-2674649",
+       "food": {
+        "from": "catalogue",
+        "key": "fdc-2674649",
+        "copy": "fc1.SAMPLE_fdc-2674649.NOT_A_REAL_SIGNATURE"
+       },
+       "kind": "branded",
+       "name": "Doritos Spicy Sweet Chilli Flavored Meat Stick, Sweet Chili",
+       "brand": "Jack Link's",
+       "place": null,
+       "package": "0.92 oz",
+       "serving": {
+        "text": "1 stick (26g)",
+        "amount": 26,
+        "unit": "g"
+       },
+       "sizes": 1,
+       "match": "full",
+       "record_date": "2023-11-16",
+       "menu_year": null
+      }
+     ],
+     "best": "fdc-1460593",
+     "searched": "everywhere",
+     "result": "found",
+     "not_listed": false,
+     "more": "no",
+     "wider": {
+      "state": "ready",
+      "suggested": false,
+      "retry_after": null
+     },
+     "did_you_mean": null,
+     "chain_without_menu": null,
+     "next_cursor": null,
+     "credit": "Food names and labels from USDA FoodData Central, public domain (CC0 1.0).",
+     "complete": true
+    }
+   },
+   "schema": {
+    "request": "searchBody",
+    "response": "searchAnswer"
+   }
+  },
+  {
+   "id": "wider-near-only",
+   "title": "USDA was asked and lists no such food. Near matches follow",
+   "request": {
+    "method": "POST",
+    "path": "/v1/foods/search/live",
+    "headers": {},
+    "body": {
+     "q": "oreo pickle flavor",
+     "kind": "all"
+    }
+   },
+   "response": {
+    "status": 200,
+    "headers": {},
+    "body": {
+     "mine": [],
+     "foods": [
+      {
+       "key": "fdc-2500857",
+       "food": {
+        "from": "catalogue",
+        "key": "fdc-2500857",
+        "copy": "fc1.SAMPLE_fdc-2500857.NOT_A_REAL_SIGNATURE"
+       },
+       "kind": "branded",
+       "name": "Oreo Cones",
+       "brand": "Oreo",
+       "place": null,
+       "package": "4.75 oz/134 g",
+       "serving": {
+        "text": "1 CONE",
+        "amount": null,
+        "unit": null
+       },
+       "sizes": 1,
+       "match": "close",
+       "record_date": "2023-03-16",
+       "menu_year": null
+      },
+      {
+       "key": "fdc-1459624",
+       "food": {
+        "from": "catalogue",
+        "key": "fdc-1459624",
+        "copy": "fc1.SAMPLE_fdc-1459624.NOT_A_REAL_SIGNATURE"
+       },
+       "kind": "branded",
+       "name": "Oreo Wafer Oreo 1x18.16 Lb",
+       "brand": "Oreo",
+       "place": null,
+       "package": null,
+       "serving": {
+        "text": "2 wafers (25g)",
+        "amount": 25,
+        "unit": "g"
+       },
+       "sizes": 1,
+       "match": "close",
+       "record_date": "2021-03-19",
+       "menu_year": null
+      },
+      {
+       "key": "fdc-2114718",
+       "food": {
+        "from": "catalogue",
+        "key": "fdc-2114718",
+        "copy": "fc1.SAMPLE_fdc-2114718.NOT_A_REAL_SIGNATURE"
+       },
+       "kind": "branded",
+       "name": "Oreo Flavored Hot Cocoa Mix",
+       "brand": "Oreo",
+       "place": null,
+       "package": "9.88 oz/280 g",
+       "serving": {
+        "text": "1 PACKET",
+        "amount": 35,
+        "unit": "g"
+       },
+       "sizes": 1,
+       "match": "close",
+       "record_date": "2021-10-28",
+       "menu_year": null
+      },
+      {
+       "key": "fdc-2500704",
+       "food": {
+        "from": "catalogue",
+        "key": "fdc-2500704",
+        "copy": "fc1.SAMPLE_fdc-2500704.NOT_A_REAL_SIGNATURE"
+       },
+       "kind": "branded",
+       "name": "Golden Oreo Sandwich Cookies",
+       "brand": "Oreo",
+       "place": null,
+       "package": "1 LB/3.1 OZ/541 g",
+       "serving": {
+        "text": "3 cookies",
+        "amount": 34,
+        "unit": "g"
+       },
+       "sizes": 1,
+       "match": "close",
+       "record_date": "2023-03-16",
+       "menu_year": null
+      }
+     ],
+     "best": null,
+     "searched": "everywhere",
+     "result": "close_only",
+     "not_listed": true,
+     "more": "no",
+     "wider": {
+      "state": "ready",
+      "suggested": false,
+      "retry_after": null
+     },
+     "did_you_mean": null,
+     "chain_without_menu": null,
+     "next_cursor": null,
+     "credit": "Food names and labels from USDA FoodData Central, public domain (CC0 1.0).",
+     "complete": true
+    }
+   },
+   "schema": {
+    "request": "searchBody",
+    "response": "searchAnswer"
+   }
+  },
+  {
+   "id": "wider-not-listed",
+   "title": "USDA was asked, answered, and has nothing. Now it may say so",
+   "request": {
+    "method": "POST",
+    "path": "/v1/foods/search/live",
+    "headers": {},
+    "body": {
+     "q": "zorblatt",
+     "kind": "all"
+    }
+   },
+   "response": {
+    "status": 200,
+    "headers": {},
+    "body": {
+     "mine": [],
+     "foods": [],
+     "best": null,
+     "searched": "everywhere",
+     "result": "none",
+     "not_listed": true,
+     "more": "no",
+     "wider": {
+      "state": "ready",
+      "suggested": false,
+      "retry_after": null
+     },
+     "did_you_mean": null,
+     "chain_without_menu": null,
+     "next_cursor": null,
+     "credit": "Food names and labels from USDA FoodData Central, public domain (CC0 1.0).",
+     "complete": true
+    }
+   },
+   "schema": {
+    "request": "searchBody",
+    "response": "searchAnswer"
+   }
+  },
+  {
+   "id": "wider-off",
+   "title": "Wider search is switched off. Do not show it, and do not say \"not found\"",
+   "request": {
+    "method": "POST",
+    "path": "/v1/foods/search",
+    "headers": {},
+    "body": {
+     "q": "takis fuego",
+     "kind": "all"
+    }
+   },
+   "response": {
+    "status": 200,
+    "headers": {},
+    "body": {
+     "mine": [],
+     "foods": [],
+     "best": null,
+     "searched": "own_copy",
+     "result": "none",
+     "not_listed": false,
+     "more": "no",
+     "wider": {
+      "state": "off",
+      "suggested": false,
+      "retry_after": null
+     },
+     "did_you_mean": null,
+     "chain_without_menu": null,
+     "next_cursor": null,
+     "credit": "Food names and labels from USDA FoodData Central, public domain (CC0 1.0).",
+     "complete": false
+    }
+   },
+   "schema": {
+    "request": "searchBody",
+    "response": "searchAnswer"
+   }
+  },
+  {
+   "id": "wider-limited",
+   "title": "Too many wider searches for now. Our own matches still come",
+   "request": {
+    "method": "POST",
+    "path": "/v1/foods/search/live",
+    "headers": {},
+    "body": {
+     "q": "great value whole milk",
+     "kind": "all"
+    }
+   },
+   "response": {
+    "status": 200,
+    "headers": {},
+    "body": {
+     "mine": [],
+     "foods": [
+      {
+       "key": "fdc-2705385",
+       "food": {
+        "from": "catalogue",
+        "key": "fdc-2705385",
+        "copy": "fc1.SAMPLE_fdc-2705385.NOT_A_REAL_SIGNATURE"
+       },
+       "kind": "everyday",
+       "name": "Milk, whole",
+       "brand": null,
+       "place": null,
+       "package": null,
+       "serving": null,
+       "sizes": 1,
+       "match": "close",
+       "record_date": "2024-10-31",
+       "menu_year": null
+      },
+      {
+       "key": "fdc-2705399",
+       "food": {
+        "from": "catalogue",
+        "key": "fdc-2705399",
+        "copy": "fc1.SAMPLE_fdc-2705399.NOT_A_REAL_SIGNATURE"
+       },
+       "kind": "everyday",
+       "name": "Milk, evaporated, whole",
+       "brand": null,
+       "place": null,
+       "package": null,
+       "serving": null,
+       "sizes": 1,
+       "match": "close",
+       "record_date": "2024-10-31",
+       "menu_year": null
+      },
+      {
+       "key": "fdc-2705426",
+       "food": {
+        "from": "catalogue",
+        "key": "fdc-2705426",
+        "copy": "fc1.SAMPLE_fdc-2705426.NOT_A_REAL_SIGNATURE"
+       },
+       "kind": "everyday",
+       "name": "Yogurt, whole milk, fruit",
+       "brand": null,
+       "place": null,
+       "package": null,
+       "serving": null,
+       "sizes": 1,
+       "match": "close",
+       "record_date": "2024-10-31",
+       "menu_year": null
+      }
+     ],
+     "best": null,
+     "searched": "interrupted",
+     "result": "close_only",
+     "not_listed": false,
+     "more": "no",
+     "wider": {
+      "state": "limited",
+      "suggested": false,
+      "retry_after": 1500
+     },
+     "did_you_mean": null,
+     "chain_without_menu": null,
+     "next_cursor": null,
+     "credit": "Food names and labels from USDA FoodData Central, public domain (CC0 1.0).",
+     "complete": false
+    }
+   },
+   "schema": {
+    "request": "searchBody",
+    "response": "searchAnswer"
+   }
+  },
+  {
+   "id": "wider-unavailable",
+   "title": "USDA is not answering. This is a normal 200 answer, not an error",
+   "request": {
+    "method": "POST",
+    "path": "/v1/foods/search/live",
+    "headers": {},
+    "body": {
+     "q": "great value whole milk",
+     "kind": "all"
+    }
+   },
+   "response": {
+    "status": 200,
+    "headers": {},
+    "body": {
+     "mine": [],
+     "foods": [
+      {
+       "key": "fdc-2705385",
+       "food": {
+        "from": "catalogue",
+        "key": "fdc-2705385",
+        "copy": "fc1.SAMPLE_fdc-2705385.NOT_A_REAL_SIGNATURE"
+       },
+       "kind": "everyday",
+       "name": "Milk, whole",
+       "brand": null,
+       "place": null,
+       "package": null,
+       "serving": null,
+       "sizes": 1,
+       "match": "close",
+       "record_date": "2024-10-31",
+       "menu_year": null
+      },
+      {
+       "key": "fdc-2705399",
+       "food": {
+        "from": "catalogue",
+        "key": "fdc-2705399",
+        "copy": "fc1.SAMPLE_fdc-2705399.NOT_A_REAL_SIGNATURE"
+       },
+       "kind": "everyday",
+       "name": "Milk, evaporated, whole",
+       "brand": null,
+       "place": null,
+       "package": null,
+       "serving": null,
+       "sizes": 1,
+       "match": "close",
+       "record_date": "2024-10-31",
+       "menu_year": null
+      },
+      {
+       "key": "fdc-2705426",
+       "food": {
+        "from": "catalogue",
+        "key": "fdc-2705426",
+        "copy": "fc1.SAMPLE_fdc-2705426.NOT_A_REAL_SIGNATURE"
+       },
+       "kind": "everyday",
+       "name": "Yogurt, whole milk, fruit",
+       "brand": null,
+       "place": null,
+       "package": null,
+       "serving": null,
+       "sizes": 1,
+       "match": "close",
+       "record_date": "2024-10-31",
+       "menu_year": null
+      }
+     ],
+     "best": null,
+     "searched": "interrupted",
+     "result": "close_only",
+     "not_listed": false,
+     "more": "no",
+     "wider": {
+      "state": "unavailable",
+      "suggested": false,
+      "retry_after": 120
+     },
+     "did_you_mean": null,
+     "chain_without_menu": null,
+     "next_cursor": null,
+     "credit": "Food names and labels from USDA FoodData Central, public domain (CC0 1.0).",
+     "complete": false
+    }
+   },
+   "schema": {
+    "request": "searchBody",
+    "response": "searchAnswer"
+   }
+  },
+  {
+   "id": "wider-words-not-sent",
+   "title": "The words look personal, so they stayed on our server",
+   "request": {
+    "method": "POST",
+    "path": "/v1/foods/search/live",
+    "headers": {},
+    "body": {
+     "q": "bloated after pizza",
+     "kind": "all"
+    }
+   },
+   "response": {
+    "status": 200,
+    "headers": {},
+    "body": {
+     "mine": [],
+     "foods": [],
+     "best": null,
+     "searched": "interrupted",
+     "result": "none",
+     "not_listed": false,
+     "more": "no",
+     "wider": {
+      "state": "text_not_sent",
+      "suggested": false,
+      "retry_after": null
+     },
+     "did_you_mean": null,
+     "chain_without_menu": null,
+     "next_cursor": null,
+     "credit": "Food names and labels from USDA FoodData Central, public domain (CC0 1.0).",
+     "complete": false
+    }
+   },
+   "schema": {
+    "request": "searchBody",
+    "response": "searchAnswer"
+   }
+  },
+  {
+   "id": "spelling-idea",
+   "title": "A spelling idea. Never applied by itself",
+   "request": {
+    "method": "POST",
+    "path": "/v1/foods/search",
+    "headers": {},
+    "body": {
+     "q": "chobanni yogurt",
+     "kind": "all"
+    }
+   },
+   "response": {
+    "status": 200,
+    "headers": {},
+    "body": {
+     "mine": [],
+     "foods": [],
+     "best": null,
+     "searched": "own_copy",
+     "result": "none",
+     "not_listed": false,
+     "more": "no",
+     "wider": {
+      "state": "ready",
+      "suggested": true,
+      "retry_after": null
+     },
+     "did_you_mean": "chobani yogurt",
+     "chain_without_menu": null,
+     "next_cursor": null,
+     "credit": "Food names and labels from USDA FoodData Central, public domain (CC0 1.0).",
+     "complete": false
+    }
+   },
+   "schema": {
+    "request": "searchBody",
+    "response": "searchAnswer"
+   }
+  },
+  {
+   "id": "chain-without-menu",
+   "title": "A chain we have no items for. Offer Build a meal and an own food",
+   "request": {
+    "method": "POST",
+    "path": "/v1/foods/search",
+    "headers": {},
+    "body": {
+     "q": "chipotle bowl",
+     "kind": "all"
+    }
+   },
+   "response": {
+    "status": 200,
+    "headers": {},
+    "body": {
+     "mine": [],
+     "foods": [],
+     "best": null,
+     "searched": "own_copy",
+     "result": "none",
+     "not_listed": false,
+     "more": "no",
+     "wider": {
+      "state": "ready",
+      "suggested": false,
+      "retry_after": null
+     },
+     "did_you_mean": null,
+     "chain_without_menu": "Chipotle",
+     "next_cursor": null,
+     "credit": "Food names and labels from USDA FoodData Central, public domain (CC0 1.0).",
+     "complete": false
+    }
+   },
+   "schema": {
+    "request": "searchBody",
+    "response": "searchAnswer"
+   }
+  },
+  {
+   "id": "chain-items",
+   "title": "Older chain items. The year must be shown",
+   "request": {
+    "method": "POST",
+    "path": "/v1/foods/search",
+    "headers": {},
+    "body": {
+     "q": "mcdonalds fries",
+     "kind": "restaurant"
+    }
+   },
+   "response": {
+    "status": 200,
+    "headers": {},
+    "body": {
+     "mine": [],
+     "foods": [
+      {
+       "key": "fdc-170721",
+       "food": {
+        "from": "catalogue",
+        "key": "fdc-170721",
+        "copy": "fc1.SAMPLE_fdc-170721.NOT_A_REAL_SIGNATURE"
+       },
+       "kind": "chain",
+       "name": "McDONALD'S, french fries",
+       "brand": null,
+       "place": "McDonald's",
+       "package": null,
+       "serving": null,
+       "sizes": 1,
+       "match": "full",
+       "record_date": "2019-04-01",
+       "menu_year": 2018
+      }
+     ],
+     "best": "fdc-170721",
+     "searched": "own_copy",
+     "result": "found",
+     "not_listed": false,
+     "more": "no",
+     "wider": {
+      "state": "ready",
+      "suggested": false,
+      "retry_after": null
+     },
+     "did_you_mean": null,
+     "chain_without_menu": null,
+     "next_cursor": null,
+     "credit": "Food names and labels from USDA FoodData Central, public domain (CC0 1.0).",
+     "complete": false
+    }
+   },
+   "schema": {
+    "request": "searchBody",
+    "response": "searchAnswer"
+   }
+  },
+  {
+   "id": "longest-names",
+   "title": "Made-up: the longest name and brand, then a row with no pack size or serving",
+   "request": {
+    "method": "POST",
+    "path": "/v1/foods/search/live",
+    "headers": {},
+    "body": {
+     "q": "smoked sausage",
+     "kind": "all"
+    }
+   },
+   "response": {
+    "status": 200,
+    "headers": {},
+    "body": {
+     "mine": [],
+     "foods": [
+      {
+       "key": "fdc-2633776",
+       "food": {
+        "from": "catalogue",
+        "key": "fdc-2633776",
+        "copy": "fc1.SAMPLE_fdc-2633776.NOT_A_REAL_SIGNATURE"
+       },
+       "kind": "branded",
+       "name": "Sample product with a very long published name, slow smoked, with natural casing, made with pork, turkey and beef, 120 c",
+       "brand": "Sample brand name that is as long as a brand can be, with family, farm, foundry, founders and many further words, 120 ch",
+       "place": null,
+       "package": "6 packs of 12 links, 14 oz/396 g each, 84 oz/2.4 kg in all",
+       "serving": {
+        "text": "1 link, about one sixth of the smallest pack",
+        "amount": 66,
+        "unit": "g"
+       },
+       "sizes": 7,
+       "match": "full",
+       "record_date": "2023-09-14",
+       "menu_year": null
+      },
+      {
+       "key": "fdc-2622059",
+       "food": {
+        "from": "catalogue",
+        "key": "fdc-2622059",
+        "copy": "fc1.SAMPLE_fdc-2622059.NOT_A_REAL_SIGNATURE"
+       },
+       "kind": "branded",
+       "name": "Beef Smoked Sausage",
+       "brand": "Hillshire Farm",
+       "place": null,
+       "package": null,
+       "serving": null,
+       "sizes": 7,
+       "match": "full",
+       "record_date": "2023-08-31",
+       "menu_year": null
+      }
+     ],
+     "best": "fdc-2633776",
+     "searched": "everywhere",
+     "result": "found",
+     "not_listed": false,
+     "more": "no",
+     "wider": {
+      "state": "ready",
+      "suggested": false,
+      "retry_after": null
+     },
+     "did_you_mean": null,
+     "chain_without_menu": null,
+     "next_cursor": null,
+     "credit": "Food names and labels from USDA FoodData Central, public domain (CC0 1.0).",
+     "complete": true
+    }
+   },
+   "schema": {
+    "request": "searchBody",
+    "response": "searchAnswer"
+   }
+  },
+  {
+   "id": "too-short",
+   "title": "One letter is refused",
+   "request": {
+    "method": "POST",
+    "path": "/v1/foods/search",
+    "headers": {},
+    "body": {
+     "q": "a",
+     "kind": "all"
+    }
+   },
+   "response": {
+    "status": 422,
+    "headers": {},
+    "body": {
+     "error": {
+      "code": "VALIDATION",
+      "message": "Some answers were not valid.",
+      "details": {
+       "properties": {
+        "q": {
+         "errors": [
+          "Too small"
+         ]
+        }
+       }
+      }
+     },
+     "request_id": "7a1c0e1e-5b7a-4f0e-8f0a-2b1d9c3e4f5a"
+    }
+   },
+   "schema": {
+    "response": "errorAnswer"
+   }
+  },
+  {
+   "id": "too-many-quick",
+   "title": "More than 60 quick searches in a minute",
+   "request": {
+    "method": "POST",
+    "path": "/v1/foods/search",
+    "headers": {},
+    "body": {
+     "q": "milk",
+     "kind": "all"
+    }
+   },
+   "response": {
+    "status": 429,
+    "headers": {
+     "Retry-After": "20"
+    },
+    "body": {
+     "error": {
+      "code": "TOO_MANY_SEARCHES",
+      "message": "Please wait a moment, then search again.",
+      "details": null
+     },
+     "request_id": "7a1c0e1e-5b7a-4f0e-8f0a-2b1d9c3e4f5a"
+    }
+   },
+   "schema": {
+    "request": "searchBody",
+    "response": "errorAnswer"
+   }
+  }
+ ]
+}

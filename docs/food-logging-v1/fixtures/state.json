@@ -1,0 +1,124 @@
+{
+ "contract": "food-1",
+ "about": "Sample data. Made-up people and ids, public USDA records. Never real use.",
+ "scenarios": [
+  {
+   "id": "state-off",
+   "title": "Food logging is off: the field is missing. Show today's screens",
+   "request": {
+    "method": "GET",
+    "path": "/v1/me/state",
+    "headers": {},
+    "body": null
+   },
+   "response": {
+    "status": 200,
+    "headers": {},
+    "body": {
+     "onboarded": true,
+     "plan": "free"
+    }
+   },
+   "schema": {}
+  },
+  {
+   "id": "state-free-no-wider",
+   "title": "On, Free, wider search off. The state real people get first",
+   "request": {
+    "method": "GET",
+    "path": "/v1/me/state",
+    "headers": {},
+    "body": null
+   },
+   "response": {
+    "status": 200,
+    "headers": {},
+    "body": {
+     "onboarded": true,
+     "plan": "free",
+     "food_logging": {
+      "contract": "food-1",
+      "wider_search": false,
+      "label_suggestions": false,
+      "food_group_answers": false,
+      "limits": {
+       "items_in_meal": 12,
+       "custom_foods": 500,
+       "favorites": 200,
+       "saved_meals": 100
+      }
+     }
+    }
+   },
+   "schema": {
+    "state": "foodLoggingState"
+   }
+  },
+  {
+   "id": "state-free",
+   "title": "On, Free, with the wider search",
+   "request": {
+    "method": "GET",
+    "path": "/v1/me/state",
+    "headers": {},
+    "body": null
+   },
+   "response": {
+    "status": 200,
+    "headers": {},
+    "body": {
+     "onboarded": true,
+     "plan": "free",
+     "food_logging": {
+      "contract": "food-1",
+      "wider_search": true,
+      "label_suggestions": false,
+      "food_group_answers": false,
+      "limits": {
+       "items_in_meal": 12,
+       "custom_foods": 500,
+       "favorites": 200,
+       "saved_meals": 100
+      }
+     }
+    }
+   },
+   "schema": {
+    "state": "foodLoggingState"
+   }
+  },
+  {
+   "id": "state-pro",
+   "title": "On, Pro, everything",
+   "request": {
+    "method": "GET",
+    "path": "/v1/me/state",
+    "headers": {},
+    "body": null
+   },
+   "response": {
+    "status": 200,
+    "headers": {},
+    "body": {
+     "onboarded": true,
+     "plan": "pro",
+     "food_logging": {
+      "contract": "food-1",
+      "wider_search": true,
+      "label_suggestions": true,
+      "food_group_answers": true,
+      "limits": {
+       "items_in_meal": 12,
+       "custom_foods": 500,
+       "favorites": 200,
+       "saved_meals": 100
+      }
+     }
+    }
+   },
+   "schema": {
+    "state": "foodLoggingState"
+   }
+  }
+ ]
+}

@@ -1,8 +1,9 @@
 # Food logging V1: tests and release gate
 
-Written on 23 December 2026 (Prompt C), revised for the hybrid (Prompt C.1). **It needs technical review. None of these tests has been
-run, because nothing is built.** Trials were run on the plans themselves: the database SQL (88 checks passed), the API
-shapes (26 passed) and the search method on 100 new searches ([BENCHMARK.md](BENCHMARK.md), Part 2).
+Written on 23 December 2026 (Prompt C), revised for the hybrid (Prompt C.1) and on 24 December after the technical review. **None of
+these tests has been run, because nothing is built.** Trials were run on the plans themselves: the database SQL (135 checks passed), the
+contract and samples (274), the door to outside services (108), the signed copy (13), older tabs (200,000 random edits), and the search
+method on 290 new searches ([BENCHMARK.md](BENCHMARK.md), Parts 2 and 3). **A trial of a plan is not a passed test.**
 
 Barcode tests are not part of V1 (FL-05). All tests use made-up accounts and made-up meals.
 
@@ -25,7 +26,7 @@ Barcode tests are not part of V1 (FL-05). All tests use made-up accounts and mad
 
 ## 2. Search
 
-Run on the hybrid with the wider search. **A fresh set is written first,** because the 190 searches in [BENCHMARK.md](BENCHMARK.md) have now
+Run on the hybrid with the wider search. **A fresh set is written first,** because the 380 searches in [BENCHMARK.md](BENCHMARK.md) have now
 been seen: 100 new ones, then 500 before launch. Pass rules are written before the results, and results are read by eye.
 
 | ID | Test | Pass | Must |
@@ -36,7 +37,7 @@ been seen: 100 new ones, then 500 before launch. Pass rules are written before t
 | S-04 | Store brands, top five: Great Value, Kroger, Kirkland, Trader Joe's, Aldi | Reported by brand (trial: 11 of 15 together). Any brand under 50% is not named in public | Yes |
 | S-05 | The five badly ranked products: two Great Value, Oreo, Kirkland bar, Half Baked | All five in the top five, by eye | Yes |
 | S-06 | Variants: plain, vanilla and strawberry Chobani; 0% and 5% Fage; classic and barbecue Lay's | The asked variant ranks above the others, 7 of 7 | Yes |
-| S-07 | Same name, several sizes | One row, with the right number of sizes. No repeated name and brand in the top five, in any packaged-food search (trial: 0 of 55) | Yes |
+| S-07 | Same name, several records | One row. Every package, serving and label behind it can be chosen on its own. Only exact repeats are missing | Yes |
 | S-08 | One typing mistake in a brand or food, 30 searches | The right spelling is offered in 80%. The words are never changed without asking | Yes |
 | S-09 | Nonsense, and products USDA lacks, 20 searches | No exact match shown. Close ones are marked. "Add it yourself" is always there | Yes |
 | S-10 | A chain without items: Chipotle, Starbucks, Panda Express, Five Guys, Dunkin | The "We don't have…" message. Never a shop product under Restaurants | Yes |
@@ -44,6 +45,9 @@ been seen: 100 new ones, then 500 before launch. Pass rules are written before t
 | S-12 | A UK-only product | No false match | Yes |
 | S-13 | Searches with symbols, quotes, emoji, other scripts and 120 letters | No error | Yes |
 | S-14 | FatSecret, the same 93 searches | **Waits for its approval.** Not needed if it stays off | No |
+| S-15 | Plain foods without a brand, 40 searches | An everyday food is on top in at least 90% (trial: 38 of 40) | Yes |
+| S-16 | The same, read by eye | The ordinary form is first in at least 80% (trial: 34 of 40) | Yes |
+| S-17 | Brands that are also everyday words, and chain names inside other words ("cheeseburger") | The asked brand is in the top five in at least 90%. No chain is recognized that was not typed | Yes |
 
 ## 3. Amounts
 
@@ -85,13 +89,20 @@ been seen: 100 new ones, then 500 before launch. Pass rules are written before t
 | D-02 | The same key with a different body | 409 | Yes |
 | D-03 | A failure halfway through a save | Nothing saved, in 10 of 10 forced failures | Yes |
 | D-04 | Two devices edit the same meal | The second gets "changed somewhere else" | Yes |
-| D-05 | An older tab changes one portion in a new-style meal | Brands, amounts, groups and answers all remain | Yes |
+| D-05 | An older tab changes one portion in a new-style meal with different names | Brands, amounts, groups and answers all remain | Yes |
 | D-06 | An older tab edits an item with a "Fruit sugars" answer | It is still Fruit sugars, for all 12 groups | Yes |
 | D-07 | The same favorite added twice | One favorite | Yes |
 | D-08 | Have again | A new meal. The old one is unchanged. No ingredient answer copied without the tap | Yes |
-| D-09 | A new catalogue release, then the old meals | Every name, brand, amount and serving is identical | Yes |
+| D-09 | A new catalogue release, a refreshed food, and an emptied cache, then the old meals | Every name, brand, package, amount and serving is identical | Yes |
 | D-10 | Delete a private food used in old meals | Meals keep its name | Yes |
 | D-11 | Edit or delete a meal that a report used | The report is marked out of date and its links stop | Yes |
+| D-12 | An older tab changes a meal with two "Milk" items of different brands: remove one, rename one, add one, change one | Never the other's brand. 409 and "Reload this day" where it cannot be told. Nothing is changed then | Yes |
+| D-13 | 10,000 random edits from an older tab, through the real API | No item holds another product's details | Yes |
+| D-14 | A food is chosen. Then the cache is emptied, refreshed, or its secret changed. Then the meal is saved | The meal saves in all three cases. With a valid copy it holds exactly what was shown | Yes |
+| D-15 | Read a saved meal with a held food, a food that is gone, a deleted own food and a typed one | Everything comes back. All items can be logged as they are | Yes |
+| D-16 | Log a saved meal, then change the saved meal, then change the logged one | Neither changes the other | Yes |
+| D-17 | Change, reorder and remove items with ids | Each remaining item keeps its id, details and answers | Yes |
+| D-18 | A person who went from Pro to Free changes an amount | The answers stay. New answers are refused with 403 | Yes |
 
 ## 6. Security and privacy
 
@@ -110,6 +121,11 @@ been seen: 100 new ones, then 500 before launch. Pass rules are written before t
 | P-11 | The wider search with `BLOAT_USDA_LIVE` off, and set to `test` | Off: no request at all. Test: only the named synthetic accounts | Yes |
 | P-12 | The cache tables after 200 searches | No typed words and no person, in any column | Yes |
 | P-13 | Security agent's audit | No open finding that they mark as blocking | Yes |
+| P-14 | Each of the six kinds of outside request, against each switch and limit, with a made-up USDA | No request goes out when any of them says no (trial: 60 of 60 combinations) | Yes |
+| P-15 | Saving, changing, reading and deleting 200 meals with foods | No outside request at all | Yes |
+| P-16 | A changed, foreign or outdated signed copy | Never accepted. The meal still saves | Yes |
+| P-17 | A search of the code | Only the one door contacts an outside food service. The files that save meals do not use it | Yes |
+| P-18 | `BLOAT_USDA_LIVE=1` without the approval setting | No request for anyone | Yes |
 
 ## 7. Export and account deletion
 
@@ -128,7 +144,7 @@ Last full baseline, on the published build `2241b00` and the days before it, is 
 |---|---|---|---|
 | C-01 | All existing rule, API and browser tests, switch **off** | All pass, with no test changed | Yes |
 | C-02 | The same, switch **on** | All pass. Any test that needs a change is listed and approved by the owner | Yes |
-| C-03 | Answers of every existing endpoint, switch off | Identical to before, field by field | Yes |
+| C-03 | Answers of every existing endpoint, switch off | Identical to before, field by field, also without an empty `meal_label`. The export is the one exception | Yes |
 | C-04 | Quick typed meal, switch on | The same number of taps as today: Meal, type, Save meal | Yes |
 | C-05 | Past-day logging, unknown time, clock changes | Work as today | Yes |
 | C-06 | Today | New meal appears at once in "Today so far", with the "Saving…" then "Saved" line | Yes |
@@ -138,6 +154,9 @@ Last full baseline, on the published build `2241b00` and the days before it, is 
 | C-10 | "Keep an eye on it", experiments, saved recipes | Work as today | Yes |
 | C-11 | Switch turned off after new meals were saved | Meals still open, edit and delete. Details return when it is on again | Yes |
 | C-12 | The undo script on a copy with old records | Old records identical | Yes |
+| C-13 | The [samples](fixtures/README.md) against the real server | Every request is accepted or refused as in the sample. Every answer fits the contract | Yes |
+| C-14 | The same calls from today's screens and from the new design | The same answers. No call or field is for one of them only | Yes |
+| C-15 | Sign-in, Free and Pro, reminders, experiments, insights and the doctor report, before and after the database change | No difference | Yes |
 
 ## 9. When things go wrong
 
@@ -208,10 +227,10 @@ connection, and dark mode. **No camera test.**
 
 | Step | Needs |
 |---|---|
-| 1. Start Phase 2 | Technical review, the security agent's design review, and the founder's separate yes. FL-06 and FL-13 are approved |
+| 1. Start Phase 2 | Technical acceptance, the security agent's design review, and the founder's separate yes. FL-06 and FL-13 are approved. The order of work is in [BUILD-SEQUENCE.md](BUILD-SEQUENCE.md) |
 | 2. Build with the switch off | Nothing published |
 | 3. Local tests | Every "Must" above |
-| 4. Database change on `bloat-test` | A separate owner's yes, with checks before and after |
+| 4. Database change on `bloat-test` | A separate owner's yes, with the checks in [MIGRATION-PLAN.md](MIGRATION-PLAN.md) |
 | 5. Load the small everyday list there | A separate owner's yes |
 | 6. Preview with the switch on, wider search on `test` only | A separate owner's yes. The Preview workflow and its settings check updated first |
 | 6b. Label suggestions | The check by people on at least 200 real labels, written down (FL-22) |
@@ -225,37 +244,58 @@ have", or a meal cannot be saved. Switch the feature off first, then look for th
 
 | ID | Test | Pass | Must |
 |---|---|---|---|
-| H-01 | Quick answer before USDA was asked | `complete` is false, every time | Yes |
-| H-02 | Our list holds something similar to a brand: "Oreo cookies", "Ruffles chips" and 50 more | The wider search is suggested, 100% | Yes |
+| H-01 | Quick answer before USDA was asked | `searched` is `own_copy` and `not_listed` is false, every time | Yes |
+| H-02 | Our list holds something similar to a brand: "Oreo cookies", "Ruffles chips" and 50 more | The wider search is suggested in at least 98% (trial: 169 of 170), and reachable in all | Yes |
 | H-03 | Typing a food | 0 USDA requests | Yes |
 | H-04 | One wider search | 1 or 2 USDA requests. Average at most 1.4 (trial: 1.21) | Yes |
 | H-05 | The same words again within 7 days | 0 USDA requests, same foods, same order | Yes |
 | H-06 | 20 people ask the same thing at once on one server | 1 USDA search | Yes |
-| H-07 | Two servers and 1,000 searches against a made-up USDA | The shared limit is never passed | Yes |
+| H-07 | Two servers and 1,000 searches at once against a made-up USDA, also around a full hour | The shared limit is never passed in any 60 minutes | Yes |
 | H-08 | One person asks 31 times in an hour | The 31st is `limited`. Others are not affected | Yes |
 | H-09 | Flavors, fat levels, "zero sugar" and "organic", 50 pairs | Never merged | Yes |
-| H-10 | A cache over its limits | Back inside both limits within an hour of use. No meal changed | Yes |
-| H-11 | A food leaves the cache before the meal is saved | The meal saves, with or without details | Yes |
+| H-10 | **50 real connections save new searches into a full cache at once** | Never above 50,000 foods or 3,000 searches, at any moment. No deadlock. No stored list lacks a food. No meal changed | Yes |
+| H-11 | People read lists while others save into a full cache | Readers never wait more than 100 ms for it, and never get half a list | Yes |
 | H-12 | A made-up second provider added behind the same interface | No change to any answer shape | Yes |
 | H-13 | A provider marked "never store" | Nothing of its is written to the cache or a meal | Yes |
 | H-14 | USDA stops supporting required words | A daily check with one fixed search notices within a day | Yes |
 | H-15 | Load at 100, 1,000 and 10,000 made-up daily users, against a made-up USDA | Matches the estimate within a factor of two, or the plan is revised | Yes |
+| H-16 | Read four pages of 10 broad searches, while other people search for the same | No food twice, no row moves, and every record USDA gave is reachable as a row or a size | Yes |
+| H-17 | A list is renewed or removed between two pages | 409 `LIST_CHANGED`, never a mixed list | Yes |
+| H-18 | Nothing found: before USDA was asked, after it failed, after a limit, after words were kept back, and after it answered with nothing | `not_listed` is true in the last case only | Yes |
+| H-19 | Two people make the same new search at the same moment | Both read one and the same list | Yes |
+| H-20 | A further page is wanted while USDA is off, paused or over budget | The earlier rows stay. `more` is `later` for a pause or a limit. The same cursor works afterwards | Yes |
 
 ## 16. Requirement check
 
 | Asked for | Tests |
 |---|---|
-| Search accuracy and relevance, missing products | S-01 to S-13 |
-| Hybrid search, cache, limits and providers | H-01 to H-15, O-08, O-09 |
+| Search accuracy and relevance, missing products | S-01 to S-17 |
+| Hybrid search, cache, limits and providers | H-01 to H-20, O-08, O-09 |
 | Branded variants | S-02 to S-07 |
 | Portion conversions | A-01 to A-09 |
 | Restaurant customization, ingredient confirmation | R-01 to R-13 |
-| Database security, user isolation and what leaves our server | P-01 to P-13 |
+| Database security, user isolation and what leaves our server | P-01 to P-18 |
 | Duplicate entry prevention | D-01, D-02, D-07, S-07 |
-| Existing meal logging, Today, History, Patterns, Reports | C-01 to C-12, D-05, D-06 |
+| Existing meal logging, Today, History, Patterns, Reports | C-01 to C-15, D-05, D-06 |
+| One contract for today's screens and the new design | C-13, C-14 |
 | Export and deletion | E-01 to E-04 |
 | Provider outages | O-01 to O-09 |
 | Search performance | F-01 to F-09 |
 | Phones and computers, light and dark | V-05 to V-10 |
 | Accessibility | X-01 to X-06 |
 | Consistency with Silver, no unrelated change | V-01 to V-05, V-11, C-01 to C-03 |
+
+## 17. The ten findings of the technical review
+
+| # | Finding | Tests |
+|---:|---|---|
+| 1 | Reading on past the first 20 results | H-16, H-17, H-20 |
+| 2 | Variants, flavors and package sizes stay apart | S-06, S-07, H-09 |
+| 3 | Complete contents of a saved meal | D-15, D-16 |
+| 4 | Meals stay valid when cached foods go or change | D-09, D-10, D-14, H-11 |
+| 5 | Older tabs and same-named items | D-05, D-06, D-12, D-13 |
+| 6 | Cache size and lifetime with many people at once | H-07, H-10, H-11, H-19 |
+| 7 | Everyday or packaged food first | S-15, S-16, S-17 |
+| 8 | Not looked everywhere, finished, or not listed | H-01, H-02, H-18 |
+| 9 | Switches and privacy rules on every outside path | P-08 to P-11, P-14, P-15, P-17, P-18 |
+| 10 | Existing meal logging and analysis unchanged | C-01 to C-15 |

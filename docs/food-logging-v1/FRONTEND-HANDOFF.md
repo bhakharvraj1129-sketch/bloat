@@ -1,10 +1,10 @@
 # Frontend handoff: food logging V1
 
 For **GPT Astra**, who owns UI and UX design, prototypes, frontend code, accessibility and visual regression tests. Written by
-Claude Code, who owns the backend, on 23 December 2026 (Prompt C.1).
+Claude Code, who owns the backend. Second version, 24 December 2026.
 
-**Status: ready to design against. Nothing is built, and there is no server to call yet.** The shapes may still change in the technical
-review. Any change will be listed at the end of this file.
+**Status: ready to design and prototype against. Nothing is built, and there is no server to call yet.** You can work with
+[74 samples](fixtures/README.md) that cover every state below.
 
 ## 1. What is yours, and what this file is
 
@@ -17,34 +17,49 @@ review. Any change will be listed at the end of this file.
 This file gives the data, the states and the rules the data carries. It does not design screens. [UX.md](UX.md) is an earlier
 draft of screens. Treat it as input: its **rules** (section 10 here) are binding, its **layouts are not**.
 
+### Today's screens and the new design
+
+- **The API is the same for both.** It knows foods, amounts and states. It does not know steps, sheets, tabs or colors.
+- So you can build food logging in today's approved interface, and move it to the new design later, without any backend change.
+- Keep the calls and the saving rules in one place of your code, apart from the components. Then only the components change later.
+- If the new design needs something the contract cannot give, tell Claude Code and the technical coordinator **before** building around it.
+
 ## 2. Founder requirements for the frontend
 
-- Keep the current **Silver** design system and existing workflows. No new visual identity.
+- Build against the **current approved** Bloat interface, and stay ready for the new one.
 - Typing a meal and saving it must stay as quick as today, and must work when food search does not.
 - No calories, macros or nutrition targets (FL-08). No barcode screens or camera (FL-05).
 - Final wording of the meal-type, amount and left-out questions is reviewed in your design phase (FL-21). The project loads question
   text from its approved files, so approved wording goes there, not into components.
 
-## 3. Endpoints you will use
+## 3. The calls
 
-Full shapes: [API-CONTRACT.md](API-CONTRACT.md), section 3. They are written as Zod schemas and can be copied.
+Full shapes: [API-CONTRACT.md](API-CONTRACT.md), section 3, as Zod. The same as JSON Schema:
+[contract.schema.json](fixtures/contract.schema.json).
 
 | When | Call | Notes |
 |---|---|---|
-| Opening food search | `GET /v1/foods/home` | Favorites, recents, own foods, saved meals |
+| Starting | `GET /v1/me/state` | No `food_logging` field: show today's screens |
+| Opening food search | `GET /v1/foods/home` | The newest 20 of each |
+| "See all" | `GET /v1/foods/custom`, `/favorites`, `/saved-meals` | 50 at a time |
 | Typing | `POST /v1/foods/search` | 250 ms after the last key. Cancel the earlier one |
-| The person asks for more | `POST /v1/foods/search/live` | **Only on a tap or Enter** (FL-16) |
-| Choosing a food | `POST /v1/foods/detail` | Sizes, portions, label prompts |
+| The person asks for more foods | `POST /v1/foods/search/live` | **Only on a tap or Enter** (FL-16) |
+| More rows | The same call, with `cursor` | Same `q` and `kind` |
+| Choosing a food | `POST /v1/foods/detail` | Sizes, weights, label prompts |
 | Building a meal | `GET /v1/foods/builder` | Parts and choices |
-| Saving | `POST /v1/meals` | The existing endpoint, with new optional fields |
-| Editing | `PATCH /v1/meals/{id}` | Send each item's `id` back |
-| Own foods, favorites, saved meals | `/v1/foods/custom`, `/favorites`, `/saved-meals` | |
+| Saving | `POST /v1/meals` | The existing call, with new optional fields |
+| Opening a saved meal | `GET /v1/foods/saved-meals/{id}` | Everything in it |
+| Changing a meal | `GET /v1/meals/{id}`, then `PATCH` | Send each item's `id` back |
+| Own foods, favorites, saved meals | `POST`, `PATCH`, `DELETE` under `/v1/foods/` | |
 
 Every save needs an `Idempotency-Key`, and changes need `If-Match`. The app's existing `api()` and `useSave()` already do both.
 
+**One rule for foods:** every row gives you a ready `food`. Keep it with the chosen food and send it back **unchanged**. It holds a signed copy, so
+the meal keeps exactly what the person saw, even if our data changed in the meantime.
+
 ## 4. Quick search and wider search
 
-**This is the most important part of the hybrid.** There are two answers with the same shape.
+There are two answers with the same shape.
 
 | | Quick | Wider |
 |---|---|---|
@@ -59,6 +74,7 @@ stateDiagram-v2
   Home --> Quick: two or more letters
   Quick --> Quick: typing goes on
   Quick --> Wider: button or Enter
+  Wider --> Wider: more rows
   Wider --> Quick: words changed
   Quick --> Chosen: food picked
   Wider --> Chosen: food picked
@@ -67,115 +83,113 @@ stateDiagram-v2
   Wider --> Typed: use the words as they are
 ```
 
-**Rules the data needs**
+**Until FL-16 is settled, real people get quick search only** (`wider.state: "off"`). So the screens must be complete and friendly without
+the wider search. It may come later, or never.
+
+### Three things that must never look the same
+
+| What is true | How you know | What the person may read |
+|---|---|---|
+| We have not looked everywhere | `searched` is `own_copy` or `interrupted` | More foods may exist. Offer the wider search if `wider.state` is `ready` |
+| We looked everywhere and found it | `everywhere` and `found` | The foods |
+| **It is not in USDA's list** | `not_listed: true` | Now it may say so. Offer adding an own food |
+
+### Rules the data needs
 
 1. The wider answer **replaces** the quick one. It already contains our own matches, ranked together.
 2. Do not move a row the person is about to tap. How to avoid that is your choice.
-3. **`complete: false` means other foods may exist.** Never say "no such food" then. Offer the wider search.
-4. When `wider.suggested` is true, the wider search should be easy to see. When it is false, it must still be reachable.
-5. When `best` is set, that row must be visible without scrolling.
-6. Ignore an answer that belongs to older words.
-7. Do not tell the person that an answer came from a cache. The API does not say, for privacy.
+3. When `wider.suggested` is true, the wider search should be easy to see. When it is false but the state is `ready`, it must still be
+   reachable.
+4. When `best` is set, that row must be visible without scrolling.
+5. Ignore an answer that belongs to older words.
+6. Do not tell the person that an answer came from a cache. The API does not say, for privacy.
 
 ## 5. States
 
-| State | How you know | What must be possible |
-|---|---|---|
-| Nothing typed | | Pick a favorite, recent, own food or saved meal |
-| Quick search running | Waiting | Keep typing. Save as typed |
-| Quick results | `foods` or `mine` not empty | Pick. Ask for more |
-| Quick, nothing found | Both empty, `complete: false` | **Not "not found".** Ask for more, add an own food, save as typed |
-| Wider search running | Waiting, up to 4 seconds | Keep using the quick results. Cancel |
-| Wider results | `complete: true` | Pick. More rows with `next_cursor` |
-| Wider, nothing found | Empty, `complete: true` | Now it may say nothing was found. Add an own food, save as typed |
-| Near matches only | Every row has `match: "close"` | Mark them as near matches |
-| Spelling idea | `did_you_mean` | Offer it. Never change the words by itself |
-| Chain without items | `chain_without_menu: "Chipotle"` | Say we do not have its menu. Offer Build a meal and an own food |
-| Wider search off | `wider.state: "off"` | Do not show the button |
-| Limit reached | `"limited"` | Say to try again later. All else works |
-| USDA trouble | `"unavailable"` | Same |
-| Words not sent | `"text_not_sent"` | Say the words look personal and were not sent. Suggest just the food's name |
-| Too many quick searches | 429 with `Retry-After` | Wait, then allow again |
-| No connection | `ApiFailure` code `NETWORK` | Keep what was typed |
-| Our database down | 503 | Search is off. Saving shows the existing retry |
-| Food gone | 404 `FOOD_CHANGED` | Ask the person to pick again |
+Every state has a sample. The names are in the last column.
 
-USDA trouble arrives as a normal 200 answer, so it never needs an error screen.
+| State | How you know | What must be possible | Sample |
+|---|---|---|---|
+| Nothing typed | | Pick a favorite, recent, own food or saved meal | `home-used`, `home-new-person` |
+| Quick search running | Waiting | Keep typing. Save as typed | |
+| Quick results | `foods` or `mine` not empty | Pick. Ask for more | `quick-everyday`, `quick-mine` |
+| Quick, only near matches | `close_only`, `own_copy` | Mark them. Ask for more | `quick-near-only` |
+| Quick, nothing | `none`, `own_copy` | **Not "not found".** Ask for more, add an own food, save as typed | `quick-nothing` |
+| Wider search running | Waiting, up to 4 seconds | Keep using the quick results. Cancel | |
+| Wider results | `everywhere` | Pick. More rows | `wider-page-1`, `wider-store-brand` |
+| More rows | `more: "yes"` | Add them below | `wider-page-2` |
+| Too many | `more: "refine"` | Ask for one more word | `wider-page-too-many` |
+| More rows, not now | `more: "later"` | Keep the rows. Allow trying again | `wider-page-later` |
+| List was renewed | 409 `LIST_CHANGED` | Search again from the start | `page-list-changed` |
+| Not in the list, near matches | `not_listed`, `close_only` | Say it is not listed. Show near matches as such | `wider-near-only` |
+| Not in the list, nothing | `not_listed`, `none` | Add an own food, save as typed | `wider-not-listed` |
+| Spelling idea | `did_you_mean` | Offer it. Never change the words by itself | `spelling-idea` |
+| Chain without items | `chain_without_menu` | Say we do not have its menu. Offer Build a meal and an own food | `chain-without-menu` |
+| Wider search off | `wider.state: "off"` | Do not show the button | `wider-off` |
+| Limit reached | `"limited"` | Say to try again later. All else works | `wider-limited` |
+| USDA trouble | `"unavailable"` | Same | `wider-unavailable` |
+| Words not sent | `"text_not_sent"` | Say the words look personal and were not sent. Suggest just the food's name | `wider-words-not-sent` |
+| Too many quick searches | 429 with `Retry-After` | Wait, then allow again | `too-many-quick` |
+| Only basic facts of a food | `detail: "basic"` | Choose an amount and save | `detail-basic` |
+| Food gone | 404 `FOOD_CHANGED` | Ask the person to pick again | `detail-gone` |
+| No connection | `ApiFailure` code `NETWORK` | Keep what was typed | `no-connection` |
+| Our database down | 503 | Search is off. Saving shows the existing retry | `database-down` |
+| Switched off while open | 404 `NOT_AVAILABLE` | Go back to today's screens | `feature-off` |
+
+USDA trouble arrives as a normal 200 answer, so it never needs an error screen. `wider.retry_after` gives the seconds until it is worth
+trying again.
 
 ## 6. A result row
 
 ```json
 {
-  "key": "fdc-2676443",
+  "key": "fdc-1609657",
+  "food": {
+    "from": "catalogue",
+    "key": "fdc-1609657",
+    "copy": "fc1.SAMPLE_fdc-1609657.NOT_A_REAL_SIGNATURE"
+  },
   "kind": "branded",
-  "name": "Whole milk",
+  "name": "Large White Eggs",
   "brand": "Great Value",
   "place": null,
-  "package": "1 GAL/3.78 L",
+  "package": null,
   "serving": {
-    "text": null,
-    "amount": 240,
-    "unit": "ml"
+    "text": "1 EGG",
+    "amount": 50,
+    "unit": "g"
   },
-  "sizes": 1,
+  "sizes": 2,
   "match": "full",
-  "record_date": "2023-11-16",
+  "record_date": "2021-03-19",
   "menu_year": null
 }
 ```
 
 | Field | Use |
 |---|---|
+| `food` | Send it back unchanged when saving |
 | `name`, `brand` | Both are needed: "Whole milk" alone hides that it is Great Value. Up to 120 letters each |
-| `kind` | `everyday`, `branded` or `chain` |
+| `kind` | `everyday`, `branded`, `chain`, or `dish` for one of our own dish names |
 | `package` | As published, such as "1 GAL/3.78 L". Often missing |
 | `serving` | Text, amount, or both, or null |
-| `sizes` | More than 1: several pack sizes stand behind the row. The person picks one from the detail |
+| `sizes` | More than 1: several records stand behind the row. The person picks one from the detail |
 | `match` | `close` must not look like an exact hit |
-| `record_date` | USDA's date. Useful for old labels |
+| `record_date` | USDA's date. Useful for old labels. null for a dish |
 | `menu_year` | Set for older chain items. **Must be shown** (FL-18) |
 
 **Variants.** Vanilla and strawberry, 0% and 5%, regular and zero sugar are always separate rows. The API never merges
 them. Never merge rows in the browser.
 
-**More rows.** 20 at a time, up to 100. Send `next_cursor` back as `cursor`. If the answer is 409 `LIST_CHANGED`, start again.
-
 **Credit.** `credit` must be readable wherever USDA foods are listed.
 
-## 7. Choosing an amount
+## 7. Sizes and amounts
 
-```json
-{
-  "food": {
-    "key": "fdc-2757738",
-    "kind": "branded",
-    "name": "Chobani Vanilla Blended Non-Fat Greek Yogurt",
-    "brand": "Chobani",
-    "place": null,
-    "package": null,
-    "serving": {
-      "text": null,
-      "amount": 150,
-      "unit": "g"
-    },
-    "sizes": 1,
-    "match": "full",
-    "record_date": "2026-04-23",
-    "menu_year": null
-  },
-  "sizes": [],
-  "portions": [],
-  "supplier_date": null,
-  "label_groups": [
-    "TAG-01"
-  ],
-  "label_vague": true,
-  "favorite_id": null
-}
-```
-
-- `sizes` gives the other packs, each with its own `key`. Save the key of the chosen one.
-- `portions` gives the record's own amounts, such as "1 cup, cooked" and 163 g. Many packaged foods have none.
+- `sizes` in the detail gives each record of the product, with its own `key` and `food`. **Save the `food` of the chosen one.**
+- `label_differs: true` means this record has another ingredient label than the row. In our sample that is so for 61% of the products with several
+  records. Let the person see that there is a difference.
+- If there is one size only, there is nothing to ask.
+- `portions` gives the record's own weights, such as "1 cup, cooked" and 158 g. Many packaged foods have none.
 - Amounts are optional. Units: servings, g, oz, cups, pieces, slices, bowls, plates, cans or bottles, packages, fl oz, ml.
 - **Send what the person entered.** Do not convert before sending.
 - You may show a conversion only between g and oz, between fl oz and ml, and from servings to weight or volume when the record gives
@@ -184,71 +198,7 @@ them. Never merge rows in the browser.
 
 ## 8. Build a meal
 
-```json
-{
-  "version": "meal-builder-1",
-  "meals": [
-    {
-      "id": "burrito_bowl",
-      "name": "Burrito bowl",
-      "sections": [
-        {
-          "id": "base",
-          "name": "Base",
-          "choose": "any",
-          "parts": [
-            "White rice",
-            "Brown rice",
-            "Greens"
-          ]
-        },
-        {
-          "id": "protein",
-          "name": "Protein",
-          "choose": "any",
-          "parts": [
-            "Chicken",
-            "Steak",
-            "Pork",
-            "Tofu"
-          ]
-        },
-        {
-          "id": "beans",
-          "name": "Beans",
-          "choose": "any",
-          "parts": [
-            "Black beans",
-            "Pinto beans"
-          ]
-        },
-        {
-          "id": "toppings",
-          "name": "Toppings",
-          "choose": "any",
-          "parts": [
-            "Tomato salsa",
-            "Corn",
-            "Cheese",
-            "Sour cream",
-            "Guacamole",
-            "Lettuce"
-          ]
-        }
-      ]
-    }
-  ],
-  "part_amounts": [
-    "light",
-    "regular",
-    "extra",
-    "half",
-    "double",
-    "not_sure"
-  ],
-  "most_items": 12
-}
-```
+Samples: `builder` for the parts, `meal-built` for what a finished bowl sends.
 
 - Each chosen part becomes one item. All parts share one `group`, with the same number and name.
 - **Do not add an item for the bowl itself.** It would be counted twice.
@@ -258,95 +208,15 @@ them. Never merge rows in the browser.
 - `left_out` holds short notes for simple items, such as "pickles". It changes no food group.
 - People can add their own part by typing it.
 
-What a finished bowl sends:
+## 9. Changing a meal, and saved meals
 
-```json
-{
-  "save_key": "3f0c2a5e-synthetic-3",
-  "dish_text": "Chicken burrito bowl, Chipotle",
-  "eaten": {
-    "mode": "now",
-    "zone": "America/Chicago"
-  },
-  "origin": "restaurant_or_takeaway",
-  "label": "dinner",
-  "portion": "large",
-  "items": [
-    {
-      "name": "White rice",
-      "group": {
-        "no": 1,
-        "name": "Chicken burrito bowl"
-      },
-      "place": "Chipotle",
-      "part_amount": "regular"
-    },
-    {
-      "name": "Black beans",
-      "group": {
-        "no": 1,
-        "name": "Chicken burrito bowl"
-      },
-      "place": "Chipotle",
-      "part_amount": "half",
-      "food_groups": [
-        {
-          "food_group": "TAG-04",
-          "answer": "had"
-        }
-      ]
-    },
-    {
-      "name": "Chicken",
-      "group": {
-        "no": 1,
-        "name": "Chicken burrito bowl"
-      },
-      "place": "Chipotle"
-    },
-    {
-      "name": "Cheese",
-      "group": {
-        "no": 1,
-        "name": "Chicken burrito bowl"
-      },
-      "place": "Chipotle",
-      "food_groups": [
-        {
-          "food_group": "TAG-01",
-          "answer": "had"
-        }
-      ]
-    },
-    {
-      "name": "Tomato salsa",
-      "group": {
-        "no": 1,
-        "name": "Chicken burrito bowl"
-      },
-      "place": "Chipotle",
-      "part_amount": "extra",
-      "food_groups": [
-        {
-          "food_group": "TAG-03",
-          "answer": "not_sure"
-        }
-      ]
-    }
-  ]
-}
-```
-
-## 9. Free and Pro
-
-| Feature | Free | Pro |
-|---|---|---|
-| Quick and wider search, brands, restaurants, amounts, meal type | Yes | Yes |
-| Favorites, own foods, saved meals, Build a meal | Yes | Yes |
-| Food group answers (`food_groups`), label suggestions (`label_groups`) | No. Sending them is 403 | Yes |
-| Existing saved recipes | No, as today | Yes, unchanged |
-
-On Free, `label_groups` and `label_vague` are null. The server decides the plan. The browser only hides or shows.
+- `GET /v1/meals/{id}` gives an `input` for each item. Change only what the person changed, and send **the whole list** back.
+- Keep every field you do not show. In an item with an `id`, a field that is left out stays as it is, and `null` clears it.
+- An item keeps its `id` through every change.
+- `409 REVISION_CONFLICT`: the meal changed elsewhere. Offer to reload, as today.
+- `GET /v1/foods/saved-meals/{id}` gives an `input` for each item as well. Put these into `POST /v1/meals` as they are. An item works whatever its
+  `food_state` says.
+- After saving, `food_details` may say `not_available`. The meal is saved, with the name only. A quiet hint is enough.
 
 ## 10. Rules that are not a design choice
 
@@ -359,15 +229,42 @@ On Free, `label_groups` and `label_vague` are null. The server decides the plan.
 7. Food names come from outside. Show them as plain text only.
 8. Search words and foods must not go into page addresses, analytics or error reports.
 
-## 11. Switches
+## 11. Switches, Free and Pro
 
-`GET /v1/me/state` carries `"food_logging": {"wider_search": true, "label_suggestions": false}` **only while the feature is on**. If the field is missing, show
-today's screens, unchanged.
+`GET /v1/me/state` carries this **only while the feature is on**. If the field is missing, show today's screens, unchanged.
 
-| Part | When false |
+```json
+{
+  "food_logging": {
+    "contract": "food-1",
+    "wider_search": false,
+    "label_suggestions": false,
+    "food_group_answers": false,
+    "limits": {
+      "items_in_meal": 12,
+      "custom_foods": 500,
+      "favorites": 200,
+      "saved_meals": 100
+    }
+  }
+}
+```
+
+| Field | When false |
 |---|---|
 | `wider_search` | Hide the wider search. Quick search still works |
 | `label_suggestions` | `label_groups` is null. People can still answer groups by hand |
+| `food_group_answers` | The person is on Free. Do not send `food_groups`: the server answers 403 |
+
+| Feature | Free | Pro |
+|---|---|---|
+| Search, brands, restaurants, amounts, meal type | Yes | Yes |
+| Favorites, own foods, saved meals, Build a meal | Yes | Yes |
+| Food group answers, label suggestions | No | Yes |
+| Existing saved recipes | No, as today | Yes, unchanged |
+
+The server decides the plan. The browser only hides or shows. A person on Free may still change amounts in a meal that holds answers from
+an earlier Pro time: leave `food_groups` out, and the answers stay.
 
 ## 12. Things found in today's code
 
@@ -377,7 +274,7 @@ Facts that may save you time. How to handle them is yours to decide.
   only follow the outer step.
 - `Segmented` becomes chips with more than four choices, or with labels over 18 letters.
 - `FoodGroupsField` already gives Had, Didn't have and Not sure, with nothing chosen.
-- Editing items replaces the whole list. Keep and return each item's `id` and every field you do not show.
+- Today's meal editor sends the whole item list again, without ids. The server protects the new details, but it may ask such a tab to reload.
 - Today, History and the day page read `dish_text` for a meal's name. It is required, and can hold 300 letters.
 - The project has no automatic access checker and no picture-comparison tests today.
 
@@ -386,21 +283,30 @@ Facts that may save you time. How to handle them is yours to decide.
 | You can now | You need to wait for |
 |---|---|
 | Design every state above | Phase 2 authorization, before any app code changes |
-| Prototype with the example answers in API-CONTRACT.md | A backend to call |
+| Prototype with the [samples](fixtures/README.md) | A server to call |
 | Write wording for FL-21 | The founder's approval of that wording |
 | Plan accessibility and visual tests | Real speed on phones |
 
-**Backend work your screens depend on, in order:** the database change; quick search; own foods, favorites and saved meals; the new meal
-fields; Build a meal; the wider search, after FL-16; label suggestions, after FL-22.
+The order of the backend work, and when you can connect to it: [BUILD-SEQUENCE.md](BUILD-SEQUENCE.md).
 
 ## 14. Questions for you
 
 1. Is one replaced list good for the wider results, or would two groups help you? The API can support either.
 2. Do you need anything else in a row to tell two products apart?
 3. Is 20 rows at a time right on a phone?
+4. Are the samples enough? Which state is missing?
 
-## 15. Changes to this file
+## 15. Changes to this file, and two that need your yes
+
+**Nothing was removed or renamed.** Two changes could touch work you have already started. They count only when you and the technical
+coordinator agree.
+
+| # | Change | Why | If you say no |
+|---:|---|---|---|
+| 1 | `kind` can also be `dish`, and `record_date` can be null | Our own 30 dish names, such as Dal tadka, would otherwise be missing from the new search | They can come in a separate field |
+| 2 | `home` gives the newest 20 of each, with `totals`. The complete lists have their own calls | 800 rows in one answer were too many for a phone | `home` can give more |
 
 | Date | Change |
 |---|---|
 | 23 Dec 2026 | First version |
+| 24 Dec 2026 | Samples added. Three separate signs for "not looked everywhere", "found" and "not listed". Further pages. Complete saved meals and meals. The signed `food`. Sizes with their labels. One contract for today's screens and the new design. The full list is in [API-CONTRACT.md](API-CONTRACT.md), section 12 |

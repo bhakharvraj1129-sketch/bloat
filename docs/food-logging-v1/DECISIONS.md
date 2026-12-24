@@ -1,6 +1,6 @@
 # Decision register for food logging V1
 
-Updated 23 December 2026, after the founder's Prompt C.1.
+Updated 24 December 2026, after the technical review. **The review changed the design, but no decision.** No new decision was needed.
 
 | State | Decisions |
 |---|---|
@@ -81,7 +81,7 @@ step of Phase 2.** FL-07 also changes the Master Plan's rule on everyday units (
 | # | Decision required | Recommended answer | Reason | Alternatives | Risks and dependencies |
 |---|---|---|---|---|---|
 | | **Blocks real people using the wider search** | | | | |
-| FL-16 | May real people's food words be sent to USDA, and how? | Yes, but only: on a tap or Enter; cleaned and filtered; without any identity; with a clear privacy notice; after the security review | The hybrid needs it to find most packaged foods. What someone eats, in this app, is close to health data | Ask for agreement first. Or never send, and use only our small list. Or load all of USDA's data on a paid plan | **Not authorized today.** USDA's own privacy policy could not be read. Needs the security agent and legal advice |
+| FL-16 | May real people's food words be sent to USDA, and how? | Yes, but only: on a tap or Enter; cleaned and filtered; without any identity; with a clear privacy notice; after the security review | The hybrid needs it to find most packaged foods. What someone eats, in this app, is close to health data | Ask for agreement first. Or never send, and use only our small list. Or load all of USDA's data on a paid plan | **Not authorized today.** USDA's own privacy policy could not be read. Needs the security agent and legal advice. Since 24 December the design needs a second setting that names this approval, so it cannot start by accident |
 | | **Needed during design and build** | | | | |
 | FL-04 | How do restaurant meals work at launch? | Private entry and Build a meal for everyone. FatSecret only after its five checks | C.1 keeps both. By eye, 7 of 20 new restaurant searches found the right item | Wait for FatSecret before launch | People may expect menus. The app must say plainly that it lacks them |
 | FL-09 | How is a customized meal recorded? | One meal whose parts share a group. A part not picked is unknown. "Left out" is only a note | No double counting. FL-21 approves the left-out question in principle, not this rule | One line of text with no parts | At most 12 parts and foods in a meal |
@@ -89,7 +89,7 @@ step of Phase 2.** FL-07 also changes the Master Plan's rule on everyday units (
 | FL-18 | Offer USDA's older chain items, mostly from 2018? | Yes, as names only, with the year shown | 227 items from 17 chains, and our only restaurant data | Only the 14 newer ones. Or none | Menus have changed. None lists ingredients |
 | FL-24 | May USDA's packaged-food file (187 MB) be downloaded once, outside the repository? | Yes, in Phase 2 | It gives the list of brand words for "Did you mean…" | No brand spelling help at first | Free. No product is loaded from it |
 | | **Needed before launch** | | | | |
-| FL-23 | Who asks USDA for a higher limit, and when? | You, before the public launch. The text can be drafted | The stated limit is 1,000 requests an hour. The hybrid is estimated to reach it near 5,800 daily users, or 1,900 in a busy case | A bigger cache. Fixed addresses at $100 a month. Or all data on a paid plan | USDA counts by address, and Vercel's addresses are shared. It also likes to know which products use its data |
+| FL-23 | Who asks USDA for a higher limit, and when? | You, before the public launch. The text can be drafted | The stated limit is 1,000 requests an hour. The hybrid is estimated to reach it near 4,600 daily users, or 1,700 in a busy case (updated 24 December: whole pages are kept now) | A bigger cache. Fixed addresses at $100 a month. Or all data on a paid plan | USDA counts by address, and Vercel's addresses are shared. It also likes to know which products use its data |
 | FL-12 | How is it released? | Behind switches that are off. Local tests, then the test preview if you approve | Safe to stop at any time | Straight to everyone on the preview | The preview's settings check must learn the new switches |
 | FL-02 | Which countries, in what order? | US first, then the UK, then other European countries one by one | The food data is American | US and UK together | Sign-up allows only the US, Canada and India today. European health-data rules need legal review |
 | FL-03 | Confirm USDA as the main source for V1? | Yes | FL-19 builds on it, but it was not named in the approvals | Another main source | Follows from FL-19 |
@@ -115,6 +115,7 @@ step of Phase 2.** FL-07 also changes the Master Plan's rule on everyday units (
 | 23 Dec, Prompt B | FL-16 recommended **not** sending any text to USDA, because all data would be stored by us |
 | 23 Dec, Prompt C | FL-19 proposed up to 100,000 stored foods on the Free plan |
 | 23 Dec, Prompt C.1 | The founder chose the hybrid. FL-16 is now a real question again. FL-23 and FL-24 were added |
+| 24 Dec, technical review | No decision changed. FL-16 became smaller: saving a meal no longer contacts USDA at all. Only the wider search and an unknown food's details do |
 
 ## Where the first draft's numbers went
 

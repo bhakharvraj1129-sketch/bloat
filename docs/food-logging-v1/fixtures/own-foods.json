@@ -1,0 +1,322 @@
+{
+ "contract": "food-1",
+ "about": "Sample data. Made-up people and ids, public USDA records. Never real use.",
+ "scenarios": [
+  {
+   "id": "custom-create",
+   "title": "Add an own food",
+   "request": {
+    "method": "POST",
+    "path": "/v1/foods/custom",
+    "headers": {
+     "Idempotency-Key": "sample-key-000001"
+    },
+    "body": {
+     "name": "Chicken burrito bowl",
+     "place": "Chipotle",
+     "serving": {
+      "text": "1 bowl"
+     }
+    }
+   },
+   "response": {
+    "status": 201,
+    "headers": {},
+    "body": {
+     "custom_food": {
+      "type": "custom",
+      "id": "00000000-0000-4000-8000-000000000502",
+      "name": "Chicken burrito bowl",
+      "brand": null,
+      "place": "Chipotle",
+      "package": null,
+      "serving": {
+       "text": "1 bowl",
+       "amount": null,
+       "unit": null
+      },
+      "food": {
+       "from": "custom",
+       "id": "00000000-0000-4000-8000-000000000502"
+      },
+      "amount": null,
+      "item_count": null,
+      "revision": 1
+     }
+    }
+   },
+   "schema": {
+    "request": "customFoodBody",
+    "response": "customFoodAnswer"
+   }
+  },
+  {
+   "id": "custom-edit",
+   "title": "Change it. null clears a field",
+   "request": {
+    "method": "PATCH",
+    "path": "/v1/foods/custom/00000000-0000-4000-8000-000000000502",
+    "headers": {
+     "Idempotency-Key": "sample-key-1-0001",
+     "If-Match": "1"
+    },
+    "body": {
+     "name": "Chicken bowl",
+     "serving": null
+    }
+   },
+   "response": {
+    "status": 200,
+    "headers": {},
+    "body": {
+     "custom_food": {
+      "type": "custom",
+      "id": "00000000-0000-4000-8000-000000000502",
+      "name": "Chicken bowl",
+      "brand": null,
+      "place": "Chipotle",
+      "package": null,
+      "serving": null,
+      "food": {
+       "from": "custom",
+       "id": "00000000-0000-4000-8000-000000000502"
+      },
+      "amount": null,
+      "item_count": null,
+      "revision": 2
+     }
+    }
+   },
+   "schema": {
+    "request": "editCustomFoodBody",
+    "response": "customFoodAnswer"
+   }
+  },
+  {
+   "id": "custom-conflict",
+   "title": "It was changed on another device first",
+   "request": {
+    "method": "PATCH",
+    "path": "/v1/foods/custom/00000000-0000-4000-8000-000000000502",
+    "headers": {
+     "Idempotency-Key": "sample-key-1-0001",
+     "If-Match": "1"
+    },
+    "body": {
+     "name": "Bowl"
+    }
+   },
+   "response": {
+    "status": 409,
+    "headers": {},
+    "body": {
+     "error": {
+      "code": "REVISION_CONFLICT",
+      "message": "This record changed somewhere else. Reload and try again.",
+      "details": {
+       "revision": 2
+      }
+     },
+     "request_id": "7a1c0e1e-5b7a-4f0e-8f0a-2b1d9c3e4f5a"
+    }
+   },
+   "schema": {
+    "request": "editCustomFoodBody",
+    "response": "errorAnswer"
+   }
+  },
+  {
+   "id": "custom-limit",
+   "title": "The 501st own food",
+   "request": {
+    "method": "POST",
+    "path": "/v1/foods/custom",
+    "headers": {
+     "Idempotency-Key": "sample-key-000001"
+    },
+    "body": {
+     "name": "One more"
+    }
+   },
+   "response": {
+    "status": 422,
+    "headers": {},
+    "body": {
+     "error": {
+      "code": "LIMIT_REACHED",
+      "message": "You have reached 500 own foods. Delete one to add another.",
+      "details": {
+       "limit": 500
+      }
+     },
+     "request_id": "7a1c0e1e-5b7a-4f0e-8f0a-2b1d9c3e4f5a"
+    }
+   },
+   "schema": {
+    "request": "customFoodBody",
+    "response": "errorAnswer"
+   }
+  },
+  {
+   "id": "custom-delete",
+   "title": "Delete it. Meals that used it keep its name",
+   "request": {
+    "method": "DELETE",
+    "path": "/v1/foods/custom/00000000-0000-4000-8000-000000000502",
+    "headers": {
+     "Idempotency-Key": "sample-key-delete-1"
+    },
+    "body": null
+   },
+   "response": {
+    "status": 204,
+    "headers": {},
+    "body": null
+   },
+   "schema": {}
+  },
+  {
+   "id": "custom-not-yours",
+   "title": "Missing, or someone else's: the same answer",
+   "request": {
+    "method": "DELETE",
+    "path": "/v1/foods/custom/00000000-0000-4000-8000-000000000999",
+    "headers": {
+     "Idempotency-Key": "sample-key-delete-1"
+    },
+    "body": null
+   },
+   "response": {
+    "status": 404,
+    "headers": {},
+    "body": {
+     "error": {
+      "code": "NOT_FOUND",
+      "message": "Food not found.",
+      "details": null
+     },
+     "request_id": "7a1c0e1e-5b7a-4f0e-8f0a-2b1d9c3e4f5a"
+    }
+   },
+   "schema": {
+    "response": "errorAnswer"
+   }
+  },
+  {
+   "id": "favorite-add",
+   "title": "Add a favorite",
+   "request": {
+    "method": "POST",
+    "path": "/v1/foods/favorites",
+    "headers": {
+     "Idempotency-Key": "sample-key-000001"
+    },
+    "body": {
+     "food": {
+      "from": "catalogue",
+      "key": "fdc-2757738",
+      "copy": "fc1.SAMPLE_fdc-2757738.NOT_A_REAL_SIGNATURE"
+     }
+    }
+   },
+   "response": {
+    "status": 201,
+    "headers": {},
+    "body": {
+     "favorite": {
+      "type": "favorite",
+      "id": "00000000-0000-4000-8000-000000000601",
+      "name": "Chobani Vanilla Blended Non- Fat Greek Yogurt",
+      "brand": "Chobani",
+      "place": null,
+      "package": null,
+      "serving": {
+       "text": null,
+       "amount": 150,
+       "unit": "g"
+      },
+      "food": {
+       "from": "catalogue",
+       "key": "fdc-2757738",
+       "copy": "fc1.SAMPLE_fdc-2757738.NOT_A_REAL_SIGNATURE"
+      },
+      "amount": null,
+      "item_count": null,
+      "revision": null
+     }
+    }
+   },
+   "schema": {
+    "request": "favoriteBody",
+    "response": "favoriteAnswer"
+   }
+  },
+  {
+   "id": "favorite-twice",
+   "title": "Adding it again gives the first one back",
+   "request": {
+    "method": "POST",
+    "path": "/v1/foods/favorites",
+    "headers": {
+     "Idempotency-Key": "sample-key-000002"
+    },
+    "body": {
+     "food": {
+      "from": "catalogue",
+      "key": "fdc-2757738",
+      "copy": "fc1.SAMPLE_fdc-2757738.NOT_A_REAL_SIGNATURE"
+     }
+    }
+   },
+   "response": {
+    "status": 200,
+    "headers": {},
+    "body": {
+     "favorite": {
+      "type": "favorite",
+      "id": "00000000-0000-4000-8000-000000000601",
+      "name": "Chobani Vanilla Blended Non- Fat Greek Yogurt",
+      "brand": "Chobani",
+      "place": null,
+      "package": null,
+      "serving": {
+       "text": null,
+       "amount": 150,
+       "unit": "g"
+      },
+      "food": {
+       "from": "catalogue",
+       "key": "fdc-2757738",
+       "copy": "fc1.SAMPLE_fdc-2757738.NOT_A_REAL_SIGNATURE"
+      },
+      "amount": null,
+      "item_count": null,
+      "revision": null
+     }
+    }
+   },
+   "schema": {
+    "request": "favoriteBody",
+    "response": "favoriteAnswer"
+   }
+  },
+  {
+   "id": "favorite-delete",
+   "title": "Remove a favorite",
+   "request": {
+    "method": "DELETE",
+    "path": "/v1/foods/favorites/00000000-0000-4000-8000-000000000601",
+    "headers": {
+     "Idempotency-Key": "sample-key-delete-1"
+    },
+    "body": null
+   },
+   "response": {
+    "status": 204,
+    "headers": {},
+    "body": null
+   },
+   "schema": {}
+  }
+ ]
+}

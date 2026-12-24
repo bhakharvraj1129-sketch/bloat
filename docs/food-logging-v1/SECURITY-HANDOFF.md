@@ -1,6 +1,7 @@
 # Security and privacy handoff: food logging V1
 
-For the **independent security agent**, who owns the final audit. Written by Claude Code on 23 December 2026 (Prompt C.1).
+For the **independent security agent**, who owns the final audit. Written by Claude Code on 23 December 2026 (Prompt C.1), updated on
+24 December 2026 after the technical review. **All earlier findings, R1 to R16, are kept with their numbers.** What changed is in section 13.
 
 **Status: a design to review. Nothing is built, no data flows, and this file claims no approval.** It does not touch or replace any
 work the security agent has already started. Findings here come from reading the code, a throwaway database, and public pages.
@@ -36,6 +37,7 @@ requests. Data.gov's policy covers its website: search words and 180 days of acc
 | 4 | The text stays here if it holds an address, a link or a long number, is over 8 words or 80 letters, or contains a word from a list of symptoms, medicines, conditions and family words |
 | 5 | Nothing else is sent: no identity, session, country, time zone or earlier search |
 | 6 | Repeats within 7 days come from our cache, so fewer words leave |
+| 7 | **Saving or changing a meal never contacts USDA.** The first version could ask for a missing food. That path is gone |
 
 **Tested on made-up text:** all 10 examples meant to stay did stay, and none of the 190 test food searches was stopped by mistake. It
 also stopped "50/50 bread", because of the slash. **It cannot catch everything.** "Anna's birthday cake" and "prenatal protein shake"
@@ -65,19 +67,21 @@ sequenceDiagram
   participant D as Supabase
   participant U as USDA (outside)
   B->>S: POST /v1/foods/search/live
-  S->>S: Switches, then the privacy filter
-  S->>D: Cached answer for this fingerprint?
-  alt In the cache
-    D-->>S: Foods
-  else Not in the cache
-    S->>D: Within limits? (person, everyone, paused)
+  S->>S: Settings, then the privacy filter
+  S->>D: Saved list for this fingerprint?
+  alt Held
+    D-->>S: The list
+  else Not held
+    S->>D: Switch, pause, person's limit, shared limit (one step)
     S->>U: Cleaned words + our key (header)
     U-->>S: Public food records
     S->>S: Check shape, drop barcodes and nutrients
-    S->>D: Save foods and fingerprint (no words, no person)
+    S->>D: Save the list and foods (no words, no person)
   end
   S-->>B: Wider answer
 ```
+
+Further rows take the same way, with the same checks. The detail of a food we do not hold does too, with the food's number instead of words.
 
 **Saving a meal**
 
@@ -86,16 +90,16 @@ sequenceDiagram
   participant B as Browser
   participant S as Bloat Buddy server
   participant D as Supabase
-  participant U as USDA (outside)
-  B->>S: POST /v1/meals (food number, amount, answers)
-  S->>D: Record in our list or cache?
-  opt Not held, and the wider search is allowed
-    S->>U: The food number only
-    U-->>S: That record
+  B->>S: POST /v1/meals (signed copy of the food, amount, answers)
+  S->>S: Check the signature
+  opt No valid copy
+    S->>D: Our own list or cache
   end
   S->>D: srv_tx: meal, items and answers in one step
   S-->>B: Saved
 ```
+
+Nobody outside takes part.
 
 **FatSecret:** no flow exists. It is switched off, with no code, table or key.
 
@@ -107,8 +111,8 @@ sequenceDiagram
 | `custom_foods`, `favorite_foods`, `saved_meals` | `public` | **Yes** | The person | `srv_tx` |
 | `catalogue.foods`, `releases`, `name_words` | `catalogue` | No | Server | By hand, with the owner's yes |
 | `catalogue.cached_foods` | `catalogue` | Not linked. Shows which foods somebody looked for | Server | `srv_food_cache_put` |
-| `catalogue.cached_searches` | `catalogue` | Not linked. A keyed fingerprint only | Server | `srv_food_cache_put` |
-| `private.food_live_counts` | `private` | Person, hour and a number. One day | Server | `srv_food_live_take` |
+| `catalogue.cached_searches`, `cached_pages` | `catalogue` | Not linked. A keyed fingerprint only | Server | `srv_food_cache_put` |
+| `private.food_live_counts` | `private` | **One row for each person:** the current hour and a number. No history | Server | `srv_food_live_take` |
 | `private.food_provider_usage`, `food_provider_state` | `private` | No | Server | `srv_food_*` |
 
 **The line between them:** personal tables have a `user_id` and live in `public` with row security. `catalogue` has no `user_id` anywhere, and
@@ -125,7 +129,7 @@ browsers cannot reach it. `srv_tx` refuses any table without a `user_id`, so it 
 | Attaching another person's own food to a meal | Impossible. The link uses the food's number and the owner together |
 | `catalogue` and `private` | No use permission on the area for browser roles |
 
-Tested in the throwaway database: 88 checks passed, including these. That is not a substitute for the audit.
+Tested in throwaway databases on 24 December 2026: 135 checks passed, including these. That is not a substitute for the audit.
 
 ## 5. Routes and sign-in
 
@@ -135,13 +139,14 @@ fail to Free.
 | Route | Sign-in | Plan | Saves? | Can cause an outside request? |
 |---|---|---|---|---|
 | `POST /v1/foods/search` | Yes | Free | No | No |
-| `POST /v1/foods/search/live` | Yes | Free | Cache only | **Yes** |
+| `POST /v1/foods/search/live`, also further pages | Yes | Free | Cache only | **Yes** |
 | `POST /v1/foods/detail` | Yes | Free. Label prompts Pro | Cache only | Yes, a food number |
 | `GET /v1/foods/home`, `/builder` | Yes | Free | No | No |
 | `/v1/foods/custom`, `/favorites`, `/saved-meals` | Yes | Free | Yes | No |
-| `POST`, `PATCH /v1/meals` (existing) | Yes | Food groups Pro | Yes | Yes, a food number |
+| `GET /v1/meals/{id}` (new) | Yes | Free | No | No |
+| `POST`, `PATCH /v1/meals` (existing) | Yes | Food groups Pro | Yes | **No.** It could in the first version |
 
-The 8 new database functions follow today's pattern: they can be called by the `anon` role, but each checks the server secret first.
+The 9 new database functions follow today's pattern: they can be called by the `anon` role, but each checks the server secret first.
 All have a fixed search path.
 
 ## 6. Keys
@@ -149,7 +154,7 @@ All have a fixed search path.
 | Secret | Use | Rule |
 |---|---|---|
 | `USDA_API_KEY` | USDA requests | Server only. In a header, never in an address. A separate key for each environment |
-| `BLOAT_FOOD_CACHE_SECRET` | Search fingerprints | Server only. Changing it empties the search cache |
+| `BLOAT_FOOD_CACHE_SECRET` | Search fingerprints, signed copies and page markers. A separate key is derived for each use | Server only. Changing it empties the search cache and makes old copies and markers invalid. Meals still save |
 | Existing server secret | Database functions | Unchanged |
 
 - The key used for these tests sits in a private folder on the owner's computer, outside the repository. It was never printed or
@@ -162,8 +167,8 @@ All have a fixed search path.
 |---|---|
 | Holds | Public food facts, and which foods answered a fingerprint |
 | Never holds | Typed words, people, sessions, or exact times of use beyond `fetched_at` |
-| Lifetime | Searches 7 days. Foods 90 days after last use, as a date only |
-| Size | 50,000 foods, 3,000 searches |
+| Lifetime | Searches 7 days. Foods 90 days after last use, as a date only. Older ones are never used again, and deleted at the next save (R20) |
+| Size | 50,000 foods, 3,000 searches. Checked in every save, one saver at a time |
 | Separate from meals | Meals keep their own copy. Emptying the cache changes no meal |
 | On account deletion | Nothing to delete, because nothing is linked |
 | FatSecret, if ever | Never in this cache. Its rules allow at most 24 hours |
@@ -184,11 +189,31 @@ All have a fixed search path.
 | Switch | Off by default | Stops |
 |---|---|---|
 | `BLOAT_FOOD_LOGGING` | Yes | Everything here |
-| `BLOAT_USDA_LIVE` | Yes. `test` allows named synthetic accounts only | Every request to USDA |
-| `feature_flags.usda_live` | | USDA at once, without a release |
+| `BLOAT_USDA_LIVE` | Yes. `test` allows the accounts named in `BLOAT_USDA_TEST_ACCOUNTS` only | Every request to USDA |
+| `BLOAT_FOOD_WORDS_APPROVED` | Yes. Must be `FL-16` before `BLOAT_USDA_LIVE=1` does anything | Real people's words |
+| `feature_flags.usda_live` | Yes | USDA at once, without a release. The database checks it too |
 | `BLOAT_LABEL_SUGGESTIONS` | Yes | Suggestions from labels |
-| `BLOAT_FATSECRET` and `feature_flags.fatsecret` | Yes | FatSecret |
+| `BLOAT_FATSECRET` and `feature_flags.fatsecret_live` | Yes | FatSecret |
 | Automatic pause | | USDA for 2 minutes after three failures, or an hour after "too many requests" |
+
+### Every outside path, and what stops it
+
+One file, `gateway.ts`, is the only door ([ARCHITECTURE.md](ARCHITECTURE.md), section 4). Six kinds of request go through it: a first search, a second
+try, a repeat after an error, a further page, one food, and a daily check with one fixed search.
+
+**Tried on 24 December 2026** with a small copy of that door and a made-up USDA. For each of the six kinds, each of these ten reasons
+gave **zero** outside requests:
+
+| Reason to stop | | Reason to stop |
+|---|---|---|
+| The feature is off | | FatSecret was asked for |
+| The USDA setting is off | | The switch in the database is off |
+| The USDA setting has an unknown value | | USDA is paused |
+| Set for real people, without the approval | | The shared limit is reached |
+| No key | | The database cannot be read |
+
+Also checked: a real person in `test` mode, five made-up personal texts, and that no person, account or key is in the address or the body. 108 of 108 passed.
+This was a trial of the design, not of app code, because none exists.
 
 If a switch cannot be read, it counts as off.
 
@@ -208,10 +233,16 @@ If a switch cannot be read, it counts as off.
 | R10 | Search symbols change USDA's query | Only letters, digits, "%" and "." pass | Review the cleaning code when it exists |
 | R11 | All database functions trust one server secret | Same as today | Existing risk, a little wider: 8 more functions |
 | R12 | Redirects or a changed address | One fixed address, redirects refused | Confirm in code |
-| R13 | An older tab erases answers or details | Keep-details rule in the API contract | Health data accuracy |
-| R14 | The feature is switched on by accident on the preview | Off unless set, and added to the settings check | Confirm in Phase 2 |
-| R15 | `food_live_counts` links a person to activity | A number per hour, one day | Is it right to leave it out of the export? |
+| R13 | An older tab erases answers or details, or gives an item another product's brand | New rule in the API contract, section 9: when two items cannot be told apart, nothing is changed and the tab reloads. 200,000 random edits: no mix-up | Health data accuracy |
+| R14 | The feature is switched on by accident on the preview | Off unless set, and added to the settings check. Real people need two settings, not one | Confirm in Phase 2 |
+| R15 | `food_live_counts` links a person to activity | One row for each person, for the current hour only. It was one row for each hour | Is it right to leave it out of the export? |
 | R16 | The word filter is a list of health words in the code | No personal data in it | Review the list, and other languages |
+| R17 | **New.** The signed copy of a food travels through the browser | Signed with a server key. It holds public facts only, and is tied to one food. A changed letter never gives other facts (tried) | Is a signature without an end date acceptable? Someone could reuse an old copy of the same food |
+| R18 | **New.** The limit counted clock hours, so almost twice the limit could go out around a full hour | It now counts the last 60 minutes, in one locked step | Confirm with many real callers |
+| R19 | **New.** `feature_flags` can be read by anyone, as today | The new rows say only that a service is on or off | Accept? |
+| R20 | **New.** Nothing is deleted on a timer. Without new searches, old cache rows and the last search counts stay | Old rows are never used. They hold no words | Do you want a daily job? It would need a settings change, approved by the founder |
+| R21 | **New.** `BLOAT_USDA_TEST_ACCOUNTS` could name a real person by mistake | Named accounts only | Who checks the list? |
+| R22 | **New.** An older build, published again, would drop new meal details when a person edits items | Use the switch, not an old build ([MIGRATION-PLAN.md](MIGRATION-PLAN.md), section 4) | Accuracy of health records |
 
 ## 11. Open questions
 
@@ -227,6 +258,18 @@ If a switch cannot be read, it counts as off.
 - Review this design **before** Phase 2 code, then the code before any preview.
 - Tell us which risks block Phase 2, which block a preview, and which block real users.
 - Backend fixes come to Claude Code. Screen fixes go to Astra.
+
+## 13. What changed on 24 December 2026
+
+| Change | Effect for you |
+|---|---|
+| Saving and changing meals no longer contact USDA | Two outside paths fewer |
+| All other paths go through one door | One file to audit |
+| Real people need a second setting that names the approval | FL-16 cannot be skipped by accident |
+| Search counts are one row for each person | Less data about activity |
+| Signed copies | One new thing to audit (R17) |
+| Limits over any 60 minutes, and a cache that never passes its size | R7 and R18 |
+| R17 to R22 are new. R1 to R16 are kept. R13, R14 and R15 have new text | |
 
 ## Sources
 

@@ -1,0 +1,2098 @@
+{
+ "$schema": "https://json-schema.org/draft/2020-12/schema",
+ "title": "Bloat Buddy food logging contract",
+ "description": "Generated from the shapes in API-CONTRACT.md. If the two ever differ, API-CONTRACT.md is right. Rules that link fields to each other cannot be written here.",
+ "contract": "food-1",
+ "$defs": {
+  "foodRef": {
+   "oneOf": [
+    {
+     "type": "object",
+     "properties": {
+      "from": {
+       "type": "string",
+       "const": "catalogue"
+      },
+      "key": {
+       "type": "string",
+       "pattern": "^[a-z0-9][a-z0-9-]{1,59}$"
+      },
+      "copy": {
+       "type": "string",
+       "maxLength": 1500,
+       "pattern": "^fc1\\.[A-Za-z0-9_-]+\\.[A-Za-z0-9_-]+$"
+      }
+     },
+     "required": [
+      "from",
+      "key"
+     ],
+     "additionalProperties": false
+    },
+    {
+     "type": "object",
+     "properties": {
+      "from": {
+       "type": "string",
+       "const": "custom"
+      },
+      "id": {
+       "type": "string",
+       "format": "uuid",
+       "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+      }
+     },
+     "required": [
+      "from",
+      "id"
+     ],
+     "additionalProperties": false
+    }
+   ]
+  },
+  "foodAmount": {
+   "type": "object",
+   "properties": {
+    "count": {
+     "type": "number",
+     "exclusiveMinimum": 0,
+     "maximum": 10000
+    },
+    "unit": {
+     "type": "string",
+     "enum": [
+      "servings",
+      "g",
+      "oz",
+      "cups",
+      "pieces",
+      "slices",
+      "bowls",
+      "plates",
+      "cans_or_bottles",
+      "packages",
+      "fl_oz",
+      "ml"
+     ]
+    }
+   },
+   "required": [
+    "count",
+    "unit"
+   ],
+   "additionalProperties": false
+  },
+  "itemGroup": {
+   "type": "object",
+   "properties": {
+    "no": {
+     "type": "integer",
+     "minimum": 1,
+     "maximum": 12
+    },
+    "name": {
+     "type": "string",
+     "minLength": 1,
+     "maxLength": 120
+    }
+   },
+   "required": [
+    "no",
+    "name"
+   ],
+   "additionalProperties": false
+  },
+  "serving": {
+   "type": "object",
+   "properties": {
+    "text": {
+     "type": [
+      "string",
+      "null"
+     ]
+    },
+    "amount": {
+     "type": [
+      "number",
+      "null"
+     ]
+    },
+    "unit": {
+     "anyOf": [
+      {
+       "type": "string",
+       "enum": [
+        "g",
+        "ml"
+       ]
+      },
+      {
+       "type": "null"
+      }
+     ]
+    }
+   },
+   "required": [
+    "text",
+    "amount",
+    "unit"
+   ],
+   "additionalProperties": false
+  },
+  "itemFoodGroups": {
+   "minItems": 1,
+   "maxItems": 12,
+   "type": "array",
+   "items": {
+    "type": "object",
+    "properties": {
+     "food_group": {
+      "type": "string",
+      "pattern": "^TAG-(0[1-9]|1[0-2])$"
+     },
+     "answer": {
+      "type": "string",
+      "enum": [
+       "had",
+       "didnt_have",
+       "not_sure"
+      ]
+     },
+     "on_label": {
+      "type": "boolean"
+     }
+    },
+    "required": [
+     "food_group",
+     "answer"
+    ],
+    "additionalProperties": false
+   }
+  },
+  "mealItem": {
+   "type": "object",
+   "properties": {
+    "name": {
+     "type": "string",
+     "minLength": 1,
+     "maxLength": 120
+    },
+    "portion": {
+     "type": "string",
+     "enum": [
+      "small",
+      "medium",
+      "large",
+      "not_sure"
+     ]
+    },
+    "preparation": {
+     "maxItems": 9,
+     "type": "array",
+     "items": {
+      "type": "string",
+      "enum": [
+       "raw",
+       "boiled",
+       "steamed",
+       "baked",
+       "roasted",
+       "grilled",
+       "fried",
+       "other",
+       "not_sure"
+      ]
+     }
+    },
+    "catalogue_key": {
+     "type": "string",
+     "maxLength": 60
+    },
+    "manual_ingredients": {
+     "maxItems": 30,
+     "type": "array",
+     "items": {
+      "type": "object",
+      "properties": {
+       "name": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 60
+       },
+       "answer": {
+        "type": "string",
+        "enum": [
+         "had",
+         "didnt_have",
+         "not_sure"
+        ]
+       }
+      },
+      "required": [
+       "name",
+       "answer"
+      ],
+      "additionalProperties": false
+     }
+    },
+    "id": {
+     "type": "string",
+     "format": "uuid",
+     "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+    },
+    "food": {
+     "anyOf": [
+      {
+       "$ref": "#/$defs/foodRef"
+      },
+      {
+       "type": "null"
+      }
+     ]
+    },
+    "amount": {
+     "anyOf": [
+      {
+       "$ref": "#/$defs/foodAmount"
+      },
+      {
+       "type": "null"
+      }
+     ]
+    },
+    "place": {
+     "anyOf": [
+      {
+       "type": "string",
+       "minLength": 1,
+       "maxLength": 80
+      },
+      {
+       "type": "null"
+      }
+     ]
+    },
+    "group": {
+     "anyOf": [
+      {
+       "$ref": "#/$defs/itemGroup"
+      },
+      {
+       "type": "null"
+      }
+     ]
+    },
+    "part_amount": {
+     "anyOf": [
+      {
+       "type": "string",
+       "enum": [
+        "light",
+        "regular",
+        "extra",
+        "half",
+        "double",
+        "not_sure"
+       ]
+      },
+      {
+       "type": "null"
+      }
+     ]
+    },
+    "left_out": {
+     "maxItems": 12,
+     "type": "array",
+     "items": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 40
+     }
+    },
+    "food_groups": {
+     "anyOf": [
+      {
+       "$ref": "#/$defs/itemFoodGroups"
+      },
+      {
+       "type": "null"
+      }
+     ]
+    }
+   },
+   "required": [
+    "name"
+   ],
+   "additionalProperties": false
+  },
+  "createMealBody": {
+   "type": "object",
+   "properties": {
+    "save_key": {
+     "type": "string",
+     "minLength": 8,
+     "maxLength": 128
+    },
+    "dish_text": {
+     "type": "string",
+     "minLength": 1,
+     "maxLength": 300
+    },
+    "eaten": {
+     "anyOf": [
+      {
+       "type": "object",
+       "properties": {
+        "mode": {
+         "type": "string",
+         "const": "now"
+        },
+        "zone": {
+         "type": "string",
+         "maxLength": 64
+        }
+       },
+       "required": [
+        "mode"
+       ],
+       "additionalProperties": false
+      },
+      {
+       "type": "object",
+       "properties": {
+        "mode": {
+         "type": "string",
+         "enum": [
+          "exact",
+          "approximate"
+         ]
+        },
+        "local": {
+         "type": "string",
+         "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}$"
+        },
+        "offset_min": {
+         "type": "integer",
+         "minimum": -9007199254740991,
+         "maximum": 9007199254740991
+        },
+        "zone": {
+         "type": "string",
+         "maxLength": 64
+        }
+       },
+       "required": [
+        "mode",
+        "local"
+       ],
+       "additionalProperties": false
+      },
+      {
+       "type": "object",
+       "properties": {
+        "mode": {
+         "type": "string",
+         "const": "unknown"
+        },
+        "zone": {
+         "type": "string",
+         "maxLength": 64
+        }
+       },
+       "required": [
+        "mode"
+       ],
+       "additionalProperties": false
+      }
+     ]
+    },
+    "label": {
+     "anyOf": [
+      {
+       "type": "string",
+       "enum": [
+        "breakfast",
+        "lunch",
+        "dinner",
+        "snack"
+       ]
+      },
+      {
+       "type": "null"
+      }
+     ]
+    },
+    "portion": {
+     "type": "string",
+     "enum": [
+      "small",
+      "medium",
+      "large",
+      "not_sure"
+     ]
+    },
+    "origin": {
+     "type": "string",
+     "enum": [
+      "home",
+      "restaurant_or_takeaway",
+      "someone_else_s_home",
+      "other",
+      "not_sure",
+      "skip"
+     ]
+    },
+    "items": {
+     "minItems": 1,
+     "maxItems": 12,
+     "type": "array",
+     "items": {
+      "$ref": "#/$defs/mealItem"
+     }
+    }
+   },
+   "required": [
+    "save_key",
+    "dish_text",
+    "eaten"
+   ],
+   "additionalProperties": false
+  },
+  "editMealBody": {
+   "type": "object",
+   "properties": {
+    "dish_text": {
+     "type": "string",
+     "minLength": 1,
+     "maxLength": 300
+    },
+    "eaten": {
+     "anyOf": [
+      {
+       "type": "object",
+       "properties": {
+        "mode": {
+         "type": "string",
+         "const": "now"
+        },
+        "zone": {
+         "type": "string",
+         "maxLength": 64
+        }
+       },
+       "required": [
+        "mode"
+       ],
+       "additionalProperties": false
+      },
+      {
+       "type": "object",
+       "properties": {
+        "mode": {
+         "type": "string",
+         "enum": [
+          "exact",
+          "approximate"
+         ]
+        },
+        "local": {
+         "type": "string",
+         "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}$"
+        },
+        "offset_min": {
+         "type": "integer",
+         "minimum": -9007199254740991,
+         "maximum": 9007199254740991
+        },
+        "zone": {
+         "type": "string",
+         "maxLength": 64
+        }
+       },
+       "required": [
+        "mode",
+        "local"
+       ],
+       "additionalProperties": false
+      },
+      {
+       "type": "object",
+       "properties": {
+        "mode": {
+         "type": "string",
+         "const": "unknown"
+        },
+        "zone": {
+         "type": "string",
+         "maxLength": 64
+        }
+       },
+       "required": [
+        "mode"
+       ],
+       "additionalProperties": false
+      }
+     ]
+    },
+    "label": {
+     "anyOf": [
+      {
+       "type": "string",
+       "enum": [
+        "breakfast",
+        "lunch",
+        "dinner",
+        "snack"
+       ]
+      },
+      {
+       "type": "null"
+      }
+     ]
+    },
+    "portion": {
+     "anyOf": [
+      {
+       "type": "string",
+       "enum": [
+        "small",
+        "medium",
+        "large",
+        "not_sure"
+       ]
+      },
+      {
+       "type": "null"
+      }
+     ]
+    },
+    "items": {
+     "anyOf": [
+      {
+       "minItems": 1,
+       "maxItems": 12,
+       "type": "array",
+       "items": {
+        "$ref": "#/$defs/mealItem"
+       }
+      },
+      {
+       "type": "null"
+      }
+     ]
+    }
+   },
+   "additionalProperties": false
+  },
+  "searchBody": {
+   "type": "object",
+   "properties": {
+    "q": {
+     "type": "string",
+     "minLength": 2,
+     "maxLength": 120
+    },
+    "kind": {
+     "default": "all",
+     "type": "string",
+     "enum": [
+      "all",
+      "everyday",
+      "branded",
+      "restaurant"
+     ]
+    },
+    "cursor": {
+     "type": "string",
+     "minLength": 1,
+     "maxLength": 300
+    }
+   },
+   "required": [
+    "q"
+   ],
+   "additionalProperties": false
+  },
+  "detailBody": {
+   "type": "object",
+   "properties": {
+    "key": {
+     "type": "string",
+     "pattern": "^[a-z0-9][a-z0-9-]{1,59}$"
+    },
+    "copy": {
+     "type": "string",
+     "maxLength": 1500,
+     "pattern": "^fc1\\.[A-Za-z0-9_-]+\\.[A-Za-z0-9_-]+$"
+    }
+   },
+   "required": [
+    "key"
+   ],
+   "additionalProperties": false
+  },
+  "customFoodBody": {
+   "type": "object",
+   "properties": {
+    "name": {
+     "type": "string",
+     "minLength": 1,
+     "maxLength": 120
+    },
+    "brand": {
+     "type": "string",
+     "minLength": 1,
+     "maxLength": 120
+    },
+    "place": {
+     "type": "string",
+     "minLength": 1,
+     "maxLength": 80
+    },
+    "serving": {
+     "type": "object",
+     "properties": {
+      "text": {
+       "type": "string",
+       "minLength": 1,
+       "maxLength": 60
+      },
+      "amount": {
+       "type": "number",
+       "exclusiveMinimum": 0,
+       "maximum": 10000
+      },
+      "unit": {
+       "type": "string",
+       "enum": [
+        "g",
+        "ml"
+       ]
+      }
+     },
+     "additionalProperties": false
+    }
+   },
+   "required": [
+    "name"
+   ],
+   "additionalProperties": false
+  },
+  "editCustomFoodBody": {
+   "type": "object",
+   "properties": {
+    "name": {
+     "type": "string",
+     "minLength": 1,
+     "maxLength": 120
+    },
+    "brand": {
+     "anyOf": [
+      {
+       "type": "string",
+       "minLength": 1,
+       "maxLength": 120
+      },
+      {
+       "type": "null"
+      }
+     ]
+    },
+    "place": {
+     "anyOf": [
+      {
+       "type": "string",
+       "minLength": 1,
+       "maxLength": 80
+      },
+      {
+       "type": "null"
+      }
+     ]
+    },
+    "serving": {
+     "anyOf": [
+      {
+       "type": "object",
+       "properties": {
+        "text": {
+         "type": "string",
+         "minLength": 1,
+         "maxLength": 60
+        },
+        "amount": {
+         "type": "number",
+         "exclusiveMinimum": 0,
+         "maximum": 10000
+        },
+        "unit": {
+         "type": "string",
+         "enum": [
+          "g",
+          "ml"
+         ]
+        }
+       },
+       "additionalProperties": false
+      },
+      {
+       "type": "null"
+      }
+     ]
+    }
+   },
+   "additionalProperties": false
+  },
+  "favoriteBody": {
+   "type": "object",
+   "properties": {
+    "food": {
+     "$ref": "#/$defs/foodRef"
+    }
+   },
+   "required": [
+    "food"
+   ],
+   "additionalProperties": false
+  },
+  "savedMealBody": {
+   "anyOf": [
+    {
+     "type": "object",
+     "properties": {
+      "name": {
+       "type": "string",
+       "minLength": 1,
+       "maxLength": 120
+      },
+      "items": {
+       "minItems": 1,
+       "maxItems": 12,
+       "type": "array",
+       "items": {
+        "$ref": "#/$defs/mealItem"
+       }
+      }
+     },
+     "required": [
+      "name",
+      "items"
+     ],
+     "additionalProperties": false
+    },
+    {
+     "type": "object",
+     "properties": {
+      "name": {
+       "type": "string",
+       "minLength": 1,
+       "maxLength": 120
+      },
+      "from_meal": {
+       "type": "string",
+       "format": "uuid",
+       "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+      }
+     },
+     "required": [
+      "name",
+      "from_meal"
+     ],
+     "additionalProperties": false
+    }
+   ]
+  },
+  "editSavedMealBody": {
+   "type": "object",
+   "properties": {
+    "name": {
+     "type": "string",
+     "minLength": 1,
+     "maxLength": 120
+    },
+    "items": {
+     "minItems": 1,
+     "maxItems": 12,
+     "type": "array",
+     "items": {
+      "$ref": "#/$defs/mealItem"
+     }
+    }
+   },
+   "additionalProperties": false
+  },
+  "foodRow": {
+   "type": "object",
+   "properties": {
+    "key": {
+     "type": "string",
+     "pattern": "^[a-z0-9][a-z0-9-]{1,59}$"
+    },
+    "food": {
+     "$ref": "#/$defs/foodRef"
+    },
+    "kind": {
+     "type": "string",
+     "enum": [
+      "everyday",
+      "branded",
+      "chain",
+      "dish"
+     ]
+    },
+    "name": {
+     "type": "string"
+    },
+    "brand": {
+     "type": [
+      "string",
+      "null"
+     ]
+    },
+    "place": {
+     "type": [
+      "string",
+      "null"
+     ]
+    },
+    "package": {
+     "type": [
+      "string",
+      "null"
+     ]
+    },
+    "serving": {
+     "anyOf": [
+      {
+       "$ref": "#/$defs/serving"
+      },
+      {
+       "type": "null"
+      }
+     ]
+    },
+    "sizes": {
+     "type": "integer",
+     "minimum": 1,
+     "maximum": 9007199254740991
+    },
+    "match": {
+     "type": "string",
+     "enum": [
+      "full",
+      "close"
+     ]
+    },
+    "record_date": {
+     "anyOf": [
+      {
+       "type": "string",
+       "format": "date",
+       "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+      },
+      {
+       "type": "null"
+      }
+     ]
+    },
+    "menu_year": {
+     "anyOf": [
+      {
+       "type": "integer",
+       "minimum": -9007199254740991,
+       "maximum": 9007199254740991
+      },
+      {
+       "type": "null"
+      }
+     ]
+    }
+   },
+   "required": [
+    "key",
+    "food",
+    "kind",
+    "name",
+    "brand",
+    "place",
+    "package",
+    "serving",
+    "sizes",
+    "match",
+    "record_date",
+    "menu_year"
+   ],
+   "additionalProperties": false
+  },
+  "myRow": {
+   "type": "object",
+   "properties": {
+    "type": {
+     "type": "string",
+     "enum": [
+      "custom",
+      "favorite",
+      "recent",
+      "saved_meal"
+     ]
+    },
+    "id": {
+     "anyOf": [
+      {
+       "type": "string",
+       "format": "uuid",
+       "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+      },
+      {
+       "type": "null"
+      }
+     ]
+    },
+    "name": {
+     "type": "string"
+    },
+    "brand": {
+     "type": [
+      "string",
+      "null"
+     ]
+    },
+    "place": {
+     "type": [
+      "string",
+      "null"
+     ]
+    },
+    "package": {
+     "type": [
+      "string",
+      "null"
+     ]
+    },
+    "serving": {
+     "anyOf": [
+      {
+       "$ref": "#/$defs/serving"
+      },
+      {
+       "type": "null"
+      }
+     ]
+    },
+    "food": {
+     "anyOf": [
+      {
+       "$ref": "#/$defs/foodRef"
+      },
+      {
+       "type": "null"
+      }
+     ]
+    },
+    "amount": {
+     "anyOf": [
+      {
+       "$ref": "#/$defs/foodAmount"
+      },
+      {
+       "type": "null"
+      }
+     ]
+    },
+    "item_count": {
+     "anyOf": [
+      {
+       "type": "integer",
+       "minimum": 1,
+       "maximum": 12
+      },
+      {
+       "type": "null"
+      }
+     ]
+    },
+    "revision": {
+     "anyOf": [
+      {
+       "type": "integer",
+       "minimum": -9007199254740991,
+       "maximum": 9007199254740991
+      },
+      {
+       "type": "null"
+      }
+     ]
+    }
+   },
+   "required": [
+    "type",
+    "id",
+    "name",
+    "brand",
+    "place",
+    "package",
+    "serving",
+    "food",
+    "amount",
+    "item_count",
+    "revision"
+   ],
+   "additionalProperties": false
+  },
+  "wider": {
+   "type": "object",
+   "properties": {
+    "state": {
+     "type": "string",
+     "enum": [
+      "ready",
+      "off",
+      "limited",
+      "unavailable",
+      "text_not_sent"
+     ]
+    },
+    "suggested": {
+     "type": "boolean"
+    },
+    "retry_after": {
+     "anyOf": [
+      {
+       "type": "integer",
+       "exclusiveMinimum": 0,
+       "maximum": 9007199254740991
+      },
+      {
+       "type": "null"
+      }
+     ]
+    }
+   },
+   "required": [
+    "state",
+    "suggested",
+    "retry_after"
+   ],
+   "additionalProperties": false
+  },
+  "searchAnswer": {
+   "type": "object",
+   "properties": {
+    "mine": {
+     "maxItems": 10,
+     "type": "array",
+     "items": {
+      "$ref": "#/$defs/myRow"
+     }
+    },
+    "foods": {
+     "maxItems": 20,
+     "type": "array",
+     "items": {
+      "$ref": "#/$defs/foodRow"
+     }
+    },
+    "best": {
+     "anyOf": [
+      {
+       "type": "string",
+       "pattern": "^[a-z0-9][a-z0-9-]{1,59}$"
+      },
+      {
+       "type": "null"
+      }
+     ]
+    },
+    "searched": {
+     "type": "string",
+     "enum": [
+      "own_copy",
+      "everywhere",
+      "interrupted"
+     ]
+    },
+    "result": {
+     "type": "string",
+     "enum": [
+      "found",
+      "close_only",
+      "none"
+     ]
+    },
+    "not_listed": {
+     "type": "boolean"
+    },
+    "more": {
+     "type": "string",
+     "enum": [
+      "yes",
+      "no",
+      "refine",
+      "later"
+     ]
+    },
+    "complete": {
+     "type": "boolean"
+    },
+    "wider": {
+     "$ref": "#/$defs/wider"
+    },
+    "did_you_mean": {
+     "type": [
+      "string",
+      "null"
+     ]
+    },
+    "chain_without_menu": {
+     "type": [
+      "string",
+      "null"
+     ]
+    },
+    "next_cursor": {
+     "anyOf": [
+      {
+       "type": "string",
+       "minLength": 1,
+       "maxLength": 300
+      },
+      {
+       "type": "null"
+      }
+     ]
+    },
+    "credit": {
+     "type": "string"
+    }
+   },
+   "required": [
+    "mine",
+    "foods",
+    "best",
+    "searched",
+    "result",
+    "not_listed",
+    "more",
+    "complete",
+    "wider",
+    "did_you_mean",
+    "chain_without_menu",
+    "next_cursor",
+    "credit"
+   ],
+   "additionalProperties": false
+  },
+  "detailAnswer": {
+   "type": "object",
+   "properties": {
+    "detail": {
+     "type": "string",
+     "enum": [
+      "full",
+      "basic"
+     ]
+    },
+    "food": {
+     "$ref": "#/$defs/foodRow"
+    },
+    "sizes": {
+     "maxItems": 50,
+     "type": "array",
+     "items": {
+      "type": "object",
+      "properties": {
+       "key": {
+        "type": "string",
+        "pattern": "^[a-z0-9][a-z0-9-]{1,59}$"
+       },
+       "food": {
+        "$ref": "#/$defs/foodRef"
+       },
+       "name": {
+        "type": "string"
+       },
+       "package": {
+        "type": [
+         "string",
+         "null"
+        ]
+       },
+       "serving": {
+        "anyOf": [
+         {
+          "$ref": "#/$defs/serving"
+         },
+         {
+          "type": "null"
+         }
+        ]
+       },
+       "record_date": {
+        "anyOf": [
+         {
+          "type": "string",
+          "format": "date",
+          "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+         },
+         {
+          "type": "null"
+         }
+        ]
+       },
+       "label_differs": {
+        "type": "boolean"
+       }
+      },
+      "required": [
+       "key",
+       "food",
+       "name",
+       "package",
+       "serving",
+       "record_date",
+       "label_differs"
+      ],
+      "additionalProperties": false
+     }
+    },
+    "portions": {
+     "maxItems": 30,
+     "type": "array",
+     "items": {
+      "type": "object",
+      "properties": {
+       "label": {
+        "type": "string"
+       },
+       "grams": {
+        "type": "number",
+        "exclusiveMinimum": 0
+       }
+      },
+      "required": [
+       "label",
+       "grams"
+      ],
+      "additionalProperties": false
+     }
+    },
+    "supplier_date": {
+     "anyOf": [
+      {
+       "type": "string",
+       "format": "date",
+       "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+      },
+      {
+       "type": "null"
+      }
+     ]
+    },
+    "label_groups": {
+     "anyOf": [
+      {
+       "type": "array",
+       "items": {
+        "type": "string",
+        "pattern": "^TAG-(0[1-9]|1[0-2])$"
+       }
+      },
+      {
+       "type": "null"
+      }
+     ]
+    },
+    "label_vague": {
+     "type": [
+      "boolean",
+      "null"
+     ]
+    },
+    "favorite_id": {
+     "anyOf": [
+      {
+       "type": "string",
+       "format": "uuid",
+       "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+      },
+      {
+       "type": "null"
+      }
+     ]
+    }
+   },
+   "required": [
+    "detail",
+    "food",
+    "sizes",
+    "portions",
+    "supplier_date",
+    "label_groups",
+    "label_vague",
+    "favorite_id"
+   ],
+   "additionalProperties": false
+  },
+  "homeAnswer": {
+   "type": "object",
+   "properties": {
+    "favorites": {
+     "maxItems": 20,
+     "type": "array",
+     "items": {
+      "$ref": "#/$defs/myRow"
+     }
+    },
+    "recent": {
+     "maxItems": 20,
+     "type": "array",
+     "items": {
+      "$ref": "#/$defs/myRow"
+     }
+    },
+    "custom": {
+     "maxItems": 20,
+     "type": "array",
+     "items": {
+      "$ref": "#/$defs/myRow"
+     }
+    },
+    "saved_meals": {
+     "maxItems": 20,
+     "type": "array",
+     "items": {
+      "$ref": "#/$defs/myRow"
+     }
+    },
+    "totals": {
+     "type": "object",
+     "properties": {
+      "favorites": {
+       "type": "integer",
+       "minimum": -9007199254740991,
+       "maximum": 9007199254740991
+      },
+      "custom": {
+       "type": "integer",
+       "minimum": -9007199254740991,
+       "maximum": 9007199254740991
+      },
+      "saved_meals": {
+       "type": "integer",
+       "minimum": -9007199254740991,
+       "maximum": 9007199254740991
+      }
+     },
+     "required": [
+      "favorites",
+      "custom",
+      "saved_meals"
+     ],
+     "additionalProperties": false
+    }
+   },
+   "required": [
+    "favorites",
+    "recent",
+    "custom",
+    "saved_meals",
+    "totals"
+   ],
+   "additionalProperties": false
+  },
+  "listAnswer": {
+   "type": "object",
+   "properties": {
+    "rows": {
+     "maxItems": 50,
+     "type": "array",
+     "items": {
+      "$ref": "#/$defs/myRow"
+     }
+    },
+    "total": {
+     "type": "integer",
+     "minimum": -9007199254740991,
+     "maximum": 9007199254740991
+    },
+    "next_cursor": {
+     "anyOf": [
+      {
+       "type": "string",
+       "minLength": 1,
+       "maxLength": 300
+      },
+      {
+       "type": "null"
+      }
+     ]
+    }
+   },
+   "required": [
+    "rows",
+    "total",
+    "next_cursor"
+   ],
+   "additionalProperties": false
+  },
+  "customFoodAnswer": {
+   "type": "object",
+   "properties": {
+    "custom_food": {
+     "$ref": "#/$defs/myRow"
+    }
+   },
+   "required": [
+    "custom_food"
+   ],
+   "additionalProperties": false
+  },
+  "favoriteAnswer": {
+   "type": "object",
+   "properties": {
+    "favorite": {
+     "$ref": "#/$defs/myRow"
+    }
+   },
+   "required": [
+    "favorite"
+   ],
+   "additionalProperties": false
+  },
+  "savedMealAnswer": {
+   "type": "object",
+   "properties": {
+    "saved_meal": {
+     "type": "object",
+     "properties": {
+      "id": {
+       "type": "string",
+       "format": "uuid",
+       "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+      },
+      "name": {
+       "type": "string"
+      },
+      "revision": {
+       "type": "integer",
+       "minimum": -9007199254740991,
+       "maximum": 9007199254740991
+      },
+      "created_at": {
+       "type": "string",
+       "format": "date-time",
+       "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$"
+      },
+      "items": {
+       "minItems": 1,
+       "maxItems": 12,
+       "type": "array",
+       "items": {
+        "type": "object",
+        "properties": {
+         "input": {
+          "$ref": "#/$defs/mealItem"
+         },
+         "brand": {
+          "type": [
+           "string",
+           "null"
+          ]
+         },
+         "place": {
+          "type": [
+           "string",
+           "null"
+          ]
+         },
+         "package": {
+          "type": [
+           "string",
+           "null"
+          ]
+         },
+         "serving": {
+          "anyOf": [
+           {
+            "$ref": "#/$defs/serving"
+           },
+           {
+            "type": "null"
+           }
+          ]
+         },
+         "food_state": {
+          "type": "string",
+          "enum": [
+           "held",
+           "copy_only",
+           "own_food_deleted",
+           "typed"
+          ]
+         }
+        },
+        "required": [
+         "input",
+         "brand",
+         "place",
+         "package",
+         "serving",
+         "food_state"
+        ],
+        "additionalProperties": false
+       }
+      }
+     },
+     "required": [
+      "id",
+      "name",
+      "revision",
+      "created_at",
+      "items"
+     ],
+     "additionalProperties": false
+    }
+   },
+   "required": [
+    "saved_meal"
+   ],
+   "additionalProperties": false
+  },
+  "builderAnswer": {
+   "type": "object",
+   "properties": {
+    "version": {
+     "type": "string"
+    },
+    "meals": {
+     "maxItems": 20,
+     "type": "array",
+     "items": {
+      "type": "object",
+      "properties": {
+       "id": {
+        "type": "string",
+        "pattern": "^[a-z_]{2,40}$"
+       },
+       "name": {
+        "type": "string",
+        "maxLength": 60
+       },
+       "sections": {
+        "minItems": 1,
+        "maxItems": 8,
+        "type": "array",
+        "items": {
+         "type": "object",
+         "properties": {
+          "id": {
+           "type": "string",
+           "pattern": "^[a-z_]{2,40}$"
+          },
+          "name": {
+           "type": "string",
+           "maxLength": 40
+          },
+          "choose": {
+           "type": "string",
+           "enum": [
+            "one",
+            "any"
+           ]
+          },
+          "parts": {
+           "minItems": 1,
+           "maxItems": 20,
+           "type": "array",
+           "items": {
+            "type": "string",
+            "maxLength": 60
+           }
+          }
+         },
+         "required": [
+          "id",
+          "name",
+          "choose",
+          "parts"
+         ],
+         "additionalProperties": false
+        }
+       }
+      },
+      "required": [
+       "id",
+       "name",
+       "sections"
+      ],
+      "additionalProperties": false
+     }
+    },
+    "part_amounts": {
+     "type": "array",
+     "items": {
+      "type": "string",
+      "enum": [
+       "light",
+       "regular",
+       "extra",
+       "half",
+       "double",
+       "not_sure"
+      ]
+     }
+    },
+    "most_items": {
+     "type": "number",
+     "const": 12
+    }
+   },
+   "required": [
+    "version",
+    "meals",
+    "part_amounts",
+    "most_items"
+   ],
+   "additionalProperties": false
+  },
+  "mealAnswer": {
+   "type": "object",
+   "properties": {
+    "meal": {
+     "type": "object",
+     "properties": {
+      "id": {
+       "type": "string",
+       "format": "uuid",
+       "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+      },
+      "revision": {
+       "type": "integer",
+       "minimum": -9007199254740991,
+       "maximum": 9007199254740991
+      },
+      "dish_text": {
+       "type": "string"
+      },
+      "eaten_at": {
+       "type": "string",
+       "format": "date-time",
+       "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$"
+      },
+      "zone": {
+       "type": "string"
+      },
+      "offset_min": {
+       "type": "integer",
+       "minimum": -9007199254740991,
+       "maximum": 9007199254740991
+      },
+      "time_precision": {
+       "type": "string",
+       "enum": [
+        "exact",
+        "approximate",
+        "unknown"
+       ]
+      },
+      "label": {
+       "anyOf": [
+        {
+         "type": "string",
+         "enum": [
+          "breakfast",
+          "lunch",
+          "dinner",
+          "snack"
+         ]
+        },
+        {
+         "type": "null"
+        }
+       ]
+      },
+      "portion": {
+       "anyOf": [
+        {
+         "type": "string",
+         "enum": [
+          "small",
+          "medium",
+          "large",
+          "not_sure"
+         ]
+        },
+        {
+         "type": "null"
+        }
+       ]
+      },
+      "origin": {
+       "type": [
+        "string",
+        "null"
+       ]
+      },
+      "pace": {
+       "type": [
+        "string",
+        "null"
+       ]
+      },
+      "source": {
+       "type": "string"
+      },
+      "ai_check_status": {
+       "type": "string"
+      }
+     },
+     "required": [
+      "id",
+      "revision",
+      "dish_text",
+      "eaten_at",
+      "zone",
+      "offset_min",
+      "time_precision",
+      "label",
+      "portion",
+      "origin",
+      "pace",
+      "source",
+      "ai_check_status"
+     ],
+     "additionalProperties": false
+    },
+    "items": {
+     "maxItems": 12,
+     "type": "array",
+     "items": {
+      "type": "object",
+      "properties": {
+       "id": {
+        "type": "string",
+        "format": "uuid",
+        "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+       },
+       "position": {
+        "type": "integer",
+        "minimum": 1,
+        "maximum": 12
+       },
+       "input": {
+        "$ref": "#/$defs/mealItem"
+       },
+       "brand": {
+        "type": [
+         "string",
+         "null"
+        ]
+       },
+       "place": {
+        "type": [
+         "string",
+         "null"
+        ]
+       },
+       "package": {
+        "type": [
+         "string",
+         "null"
+        ]
+       },
+       "serving": {
+        "anyOf": [
+         {
+          "$ref": "#/$defs/serving"
+         },
+         {
+          "type": "null"
+         }
+        ]
+       },
+       "food_state": {
+        "type": "string",
+        "enum": [
+         "held",
+         "copy_only",
+         "own_food_deleted",
+         "typed"
+        ]
+       }
+      },
+      "required": [
+       "id",
+       "position",
+       "input",
+       "brand",
+       "place",
+       "package",
+       "serving",
+       "food_state"
+      ],
+      "additionalProperties": false
+     }
+    },
+    "whole_meal_answers": {
+     "type": "array",
+     "items": {
+      "type": "object",
+      "properties": {
+       "id": {
+        "type": "string",
+        "format": "uuid",
+        "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+       },
+       "name": {
+        "type": "string"
+       },
+       "food_group": {
+        "type": "string"
+       },
+       "answer": {
+        "type": "string",
+        "enum": [
+         "had",
+         "didnt_have",
+         "not_sure",
+         "unknown"
+        ]
+       }
+      },
+      "required": [
+       "id",
+       "name",
+       "food_group",
+       "answer"
+      ],
+      "additionalProperties": false
+     }
+    }
+   },
+   "required": [
+    "meal",
+    "items",
+    "whole_meal_answers"
+   ],
+   "additionalProperties": false
+  },
+  "createMealAnswer": {
+   "type": "object",
+   "properties": {
+    "meal": {
+     "type": "object",
+     "properties": {
+      "id": {
+       "type": "string",
+       "format": "uuid",
+       "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+      },
+      "revision": {
+       "type": "number",
+       "const": 1
+      }
+     },
+     "required": [
+      "id",
+      "revision"
+     ],
+     "additionalProperties": {}
+    },
+    "items": {
+     "type": "array",
+     "items": {
+      "type": "object",
+      "properties": {
+       "id": {
+        "type": "string",
+        "format": "uuid",
+        "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+       },
+       "position": {
+        "type": "integer",
+        "minimum": -9007199254740991,
+        "maximum": 9007199254740991
+       },
+       "name": {
+        "type": "string"
+       },
+       "food_details": {
+        "type": "string",
+        "enum": [
+         "saved",
+         "not_available",
+         "name_changed"
+        ]
+       }
+      },
+      "required": [
+       "id",
+       "position",
+       "name"
+      ],
+      "additionalProperties": {}
+     }
+    }
+   },
+   "required": [
+    "meal",
+    "items"
+   ],
+   "additionalProperties": {}
+  },
+  "editMealAnswer": {
+   "type": "object",
+   "properties": {
+    "meal": {
+     "type": "object",
+     "properties": {
+      "id": {
+       "type": "string",
+       "format": "uuid",
+       "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+      },
+      "revision": {
+       "type": "integer",
+       "minimum": 2,
+       "maximum": 9007199254740991
+      }
+     },
+     "required": [
+      "id",
+      "revision"
+     ],
+     "additionalProperties": {}
+    },
+    "items": {
+     "type": "array",
+     "items": {
+      "type": "object",
+      "properties": {
+       "id": {
+        "type": "string",
+        "format": "uuid",
+        "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+       },
+       "position": {
+        "type": "integer",
+        "minimum": -9007199254740991,
+        "maximum": 9007199254740991
+       },
+       "name": {
+        "type": "string"
+       },
+       "food_details": {
+        "type": "string",
+        "enum": [
+         "saved",
+         "not_available",
+         "name_changed"
+        ]
+       }
+      },
+      "required": [
+       "id",
+       "position",
+       "name"
+      ],
+      "additionalProperties": {}
+     }
+    }
+   },
+   "required": [
+    "meal"
+   ],
+   "additionalProperties": {}
+  },
+  "foodLoggingState": {
+   "type": "object",
+   "properties": {
+    "contract": {
+     "type": "string",
+     "const": "food-1"
+    },
+    "wider_search": {
+     "type": "boolean"
+    },
+    "label_suggestions": {
+     "type": "boolean"
+    },
+    "food_group_answers": {
+     "type": "boolean"
+    },
+    "limits": {
+     "type": "object",
+     "properties": {
+      "items_in_meal": {
+       "type": "number",
+       "const": 12
+      },
+      "custom_foods": {
+       "type": "integer",
+       "minimum": -9007199254740991,
+       "maximum": 9007199254740991
+      },
+      "favorites": {
+       "type": "integer",
+       "minimum": -9007199254740991,
+       "maximum": 9007199254740991
+      },
+      "saved_meals": {
+       "type": "integer",
+       "minimum": -9007199254740991,
+       "maximum": 9007199254740991
+      }
+     },
+     "required": [
+      "items_in_meal",
+      "custom_foods",
+      "favorites",
+      "saved_meals"
+     ],
+     "additionalProperties": false
+    }
+   },
+   "required": [
+    "contract",
+    "wider_search",
+    "label_suggestions",
+    "food_group_answers",
+    "limits"
+   ],
+   "additionalProperties": false
+  },
+  "errorAnswer": {
+   "type": "object",
+   "properties": {
+    "error": {
+     "type": "object",
+     "properties": {
+      "code": {
+       "type": "string"
+      },
+      "message": {
+       "type": "string"
+      },
+      "details": {}
+     },
+     "required": [
+      "code",
+      "message",
+      "details"
+     ],
+     "additionalProperties": false
+    },
+    "request_id": {
+     "type": "string",
+     "format": "uuid",
+     "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+    }
+   },
+   "required": [
+    "error",
+    "request_id"
+   ],
+   "additionalProperties": false
+  }
+ }
+}

@@ -5,7 +5,7 @@ No app code, database, workflow, dependency or setting changes in Phase 1. Phase
 
 - **Branch:** `feature/food-logging-v1`, made from `6a06657be5e1ae3be35084a671b4e89b11853f19`
 - **Phase 1 deadline:** Sunday 27 December 2026
-- **Last updated:** 23 December 2026
+- **Last updated:** 24 December 2026
 - **Status:** see [TRACKER.md](TRACKER.md). It is the only place where status is kept
 
 ## Start here
@@ -18,14 +18,18 @@ Read `PLAN.md`, `TRACKER.md`, `DECISIONS.md` and the root `CLAUDE.md` at the sta
 | [TRACKER.md](TRACKER.md) | The live tracker: tasks, test progress, risks, Sunday checklist and session log |
 | [DECISIONS.md](DECISIONS.md) | The scope freeze, the D56 conflict and the questions only the owner can answer |
 | [PROVIDERS.md](PROVIDERS.md) | USDA FoodData Central, FatSecret and Open Food Facts: what is known and what is not |
-| [FRONTEND-HANDOFF.md](FRONTEND-HANDOFF.md) | **For GPT Astra:** data, states, rules and examples for the screens |
+| [FRONTEND-HANDOFF.md](FRONTEND-HANDOFF.md) | **For GPT Astra:** data, states and rules for the screens |
+| [fixtures/](fixtures/README.md) | **For GPT Astra:** 74 made-up requests and answers, and the contract as JSON Schema |
 | [SECURITY-HANDOFF.md](SECURITY-HANDOFF.md) | **For the security agent:** data flows, tables, keys, switches, risks and questions |
 | [UX.md](UX.md) | An earlier draft of screens. Input for Astra, not a final design |
-| [DATABASE.md](DATABASE.md) | Proposed tables, search, loading, size and undo. The SQL was tested outside the repository |
-| [API-CONTRACT.md](API-CONTRACT.md) | Proposed endpoints, request rules, examples, errors and the off-by-default switch |
+| [ARCHITECTURE.md](ARCHITECTURE.md) | The backend in modules, the one door to outside services, and what was tried |
+| [API-CONTRACT.md](API-CONTRACT.md) | The contract `food-1`: endpoints, shapes, states, errors and switches. The same for every interface |
+| [DATABASE.md](DATABASE.md) | Proposed tables, limits, size and undo. The SQL was tested outside the repository |
+| [MIGRATION-PLAN.md](MIGRATION-PLAN.md) | How the database change would be applied, checked and undone |
+| [BUILD-SEQUENCE.md](BUILD-SEQUENCE.md) | The order of the backend work in Phase 2 |
 | [QA-GATE.md](QA-GATE.md) | Tests with pass marks, and the release steps |
 | [CATALOGUE.md](CATALOGUE.md) | **The hybrid:** USDA live, our small list and our cache. A design, not built |
-| [BENCHMARK.md](BENCHMARK.md) | Part 1: USDA's own search. Part 2: three ways to search, compared |
+| [BENCHMARK.md](BENCHMARK.md) | Part 1: USDA's own search. Part 2: three ways to search, compared. Part 3: the order of results, tested again |
 | [fatsecret-questions.md](fatsecret-questions.md) | FatSecret's storage rules, open concerns and a draft message |
 | [current-state.md](current-state.md) | What food logging does today, what V1 lacks and which rules it runs into |
 | [deploy-safety.md](deploy-safety.md) | Why a push to this branch cannot publish anything |
@@ -35,13 +39,14 @@ Read `PLAN.md`, `TRACKER.md`, `DECISIONS.md` and the root `CLAUDE.md` at the sta
 [Bloat_Food_Logging_Progress_Tracker.md](Bloat_Food_Logging_Progress_Tracker.md), exactly as the owner supplied them on
 23 December 2026. `PLAN.md` and `TRACKER.md` are the working copies.
 
-## Who owns what (Prompt C.1)
+## Who owns what
 
 | Who | Owns |
 |---|---|
 | GPT Astra | Screens, prototypes, frontend code, accessibility, visual tests |
 | Claude Code | Backend, database, providers, search, ingredient recognition, backend tests and security controls |
 | Security agent | The independent security and privacy audit |
+| Technical coordinator | Acceptance of the architecture, the database and the contract |
 | Founder | Decisions, spending, and the yes for Phase 2 |
 
 ## Working rules for this branch
@@ -51,5 +56,5 @@ Read `PLAN.md`, `TRACKER.md`, `DECISIONS.md` and the root `CLAUDE.md` at the sta
 - Push only to `feature/food-logging-v1`. No pull request, and no merge into any other branch.
 - Commits carry `[skip ci]`.
 - This repository is public. Never put a key, a password or a person's email address in these files.
-- Never store raw provider responses here.
+- Never store raw provider responses here. The samples hold only a few cleaned public facts.
 - A coverage figure needs a source and a date. Anything not measured is written as not verified.

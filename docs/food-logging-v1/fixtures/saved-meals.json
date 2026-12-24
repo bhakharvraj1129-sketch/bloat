@@ -1,0 +1,417 @@
+{
+ "contract": "food-1",
+ "about": "Sample data. Made-up people and ids, public USDA records. Never real use.",
+ "scenarios": [
+  {
+   "id": "saved-create",
+   "title": "Save a meal for later",
+   "request": {
+    "method": "POST",
+    "path": "/v1/foods/saved-meals",
+    "headers": {
+     "Idempotency-Key": "sample-key-000001"
+    },
+    "body": {
+     "name": "Usual breakfast",
+     "items": [
+      {
+       "name": "Chobani Vanilla Blended Non- Fat Greek Yogurt",
+       "food": {
+        "from": "catalogue",
+        "key": "fdc-2757738",
+        "copy": "fc1.SAMPLE_fdc-2757738.NOT_A_REAL_SIGNATURE"
+       },
+       "amount": {
+        "count": 1,
+        "unit": "servings"
+       }
+      },
+      {
+       "name": "Black coffee",
+       "portion": "small"
+      }
+     ]
+    }
+   },
+   "response": {
+    "status": 201,
+    "headers": {},
+    "body": {
+     "saved_meal": {
+      "id": "00000000-0000-4000-8000-000000000701",
+      "name": "Usual breakfast",
+      "revision": 1,
+      "created_at": "2026-12-24T14:05:00Z",
+      "items": [
+       {
+        "input": {
+         "name": "Chobani Vanilla Blended Non- Fat Greek Yogurt",
+         "food": {
+          "from": "catalogue",
+          "key": "fdc-2757738",
+          "copy": "fc1.SAMPLE_fdc-2757738.NOT_A_REAL_SIGNATURE"
+         },
+         "amount": {
+          "count": 1,
+          "unit": "servings"
+         }
+        },
+        "brand": "Chobani",
+        "place": null,
+        "package": null,
+        "serving": {
+         "text": null,
+         "amount": 150,
+         "unit": "g"
+        },
+        "food_state": "held"
+       },
+       {
+        "input": {
+         "name": "Black coffee",
+         "portion": "small"
+        },
+        "brand": null,
+        "place": null,
+        "package": null,
+        "serving": null,
+        "food_state": "typed"
+       }
+      ]
+     }
+    }
+   },
+   "schema": {
+    "request": "savedMealBody",
+    "response": "savedMealAnswer"
+   }
+  },
+  {
+   "id": "saved-from-meal",
+   "title": "Save a meal that was already logged. Ingredient answers are not copied",
+   "request": {
+    "method": "POST",
+    "path": "/v1/foods/saved-meals",
+    "headers": {
+     "Idempotency-Key": "sample-key-000001"
+    },
+    "body": {
+     "name": "Usual breakfast",
+     "from_meal": "00000000-0000-4000-8000-000000000801"
+    }
+   },
+   "response": {
+    "status": 201,
+    "headers": {},
+    "body": {
+     "saved_meal": {
+      "id": "00000000-0000-4000-8000-000000000701",
+      "name": "Usual breakfast",
+      "revision": 1,
+      "created_at": "2026-12-24T14:05:00Z",
+      "items": [
+       {
+        "input": {
+         "name": "Chobani Vanilla Blended Non- Fat Greek Yogurt",
+         "food": {
+          "from": "catalogue",
+          "key": "fdc-2757738",
+          "copy": "fc1.SAMPLE_fdc-2757738.NOT_A_REAL_SIGNATURE"
+         },
+         "amount": {
+          "count": 1,
+          "unit": "servings"
+         }
+        },
+        "brand": "Chobani",
+        "place": null,
+        "package": null,
+        "serving": {
+         "text": null,
+         "amount": 150,
+         "unit": "g"
+        },
+        "food_state": "held"
+       },
+       {
+        "input": {
+         "name": "Black coffee",
+         "portion": "small"
+        },
+        "brand": null,
+        "place": null,
+        "package": null,
+        "serving": null,
+        "food_state": "typed"
+       }
+      ]
+     }
+    }
+   },
+   "schema": {
+    "request": "savedMealBody",
+    "response": "savedMealAnswer"
+   }
+  },
+  {
+   "id": "saved-read",
+   "title": "The complete contents. Every item can be used, also when its food has left our copy or was deleted",
+   "request": {
+    "method": "GET",
+    "path": "/v1/foods/saved-meals/00000000-0000-4000-8000-000000000702",
+    "headers": {},
+    "body": null
+   },
+   "response": {
+    "status": 200,
+    "headers": {},
+    "body": {
+     "saved_meal": {
+      "id": "00000000-0000-4000-8000-000000000702",
+      "name": "Friday bowl",
+      "revision": 2,
+      "created_at": "2026-12-18T23:40:00Z",
+      "items": [
+       {
+        "input": {
+         "name": "White rice",
+         "place": "Chipotle",
+         "group": {
+          "no": 1,
+          "name": "Friday bowl"
+         }
+        },
+        "brand": null,
+        "place": "Chipotle",
+        "package": null,
+        "serving": null,
+        "food_state": "typed"
+       },
+       {
+        "input": {
+         "name": "Black beans",
+         "place": "Chipotle",
+         "group": {
+          "no": 1,
+          "name": "Friday bowl"
+         },
+         "part_amount": "half"
+        },
+        "brand": null,
+        "place": "Chipotle",
+        "package": null,
+        "serving": null,
+        "food_state": "typed"
+       },
+       {
+        "input": {
+         "name": "Chicken",
+         "place": "Chipotle",
+         "group": {
+          "no": 1,
+          "name": "Friday bowl"
+         }
+        },
+        "brand": null,
+        "place": "Chipotle",
+        "package": null,
+        "serving": null,
+        "food_state": "typed"
+       },
+       {
+        "input": {
+         "name": "Whole Milk",
+         "food": {
+          "from": "catalogue",
+          "key": "fdc-2676443",
+          "copy": "fc1.SAMPLE_fdc-2676443.NOT_A_REAL_SIGNATURE"
+         },
+         "amount": {
+          "count": 1,
+          "unit": "cups"
+         }
+        },
+        "brand": "Great Value",
+        "place": null,
+        "package": "1 GAL/3.78 L",
+        "serving": {
+         "text": "1 cup",
+         "amount": 240,
+         "unit": "ml"
+        },
+        "food_state": "copy_only"
+       },
+       {
+        "input": {
+         "name": "Grandma's dal"
+        },
+        "brand": null,
+        "place": null,
+        "package": null,
+        "serving": {
+         "text": "1 bowl",
+         "amount": null,
+         "unit": null
+        },
+        "food_state": "own_food_deleted"
+       }
+      ]
+     }
+    }
+   },
+   "schema": {
+    "response": "savedMealAnswer"
+   }
+  },
+  {
+   "id": "saved-edit",
+   "title": "Change the name",
+   "request": {
+    "method": "PATCH",
+    "path": "/v1/foods/saved-meals/00000000-0000-4000-8000-000000000701",
+    "headers": {
+     "Idempotency-Key": "sample-key-1-0001",
+     "If-Match": "1"
+    },
+    "body": {
+     "name": "Weekday breakfast"
+    }
+   },
+   "response": {
+    "status": 200,
+    "headers": {},
+    "body": {
+     "saved_meal": {
+      "id": "00000000-0000-4000-8000-000000000701",
+      "name": "Weekday breakfast",
+      "revision": 2,
+      "created_at": "2026-12-24T14:05:00Z",
+      "items": [
+       {
+        "input": {
+         "name": "Chobani Vanilla Blended Non- Fat Greek Yogurt",
+         "food": {
+          "from": "catalogue",
+          "key": "fdc-2757738",
+          "copy": "fc1.SAMPLE_fdc-2757738.NOT_A_REAL_SIGNATURE"
+         },
+         "amount": {
+          "count": 1,
+          "unit": "servings"
+         }
+        },
+        "brand": "Chobani",
+        "place": null,
+        "package": null,
+        "serving": {
+         "text": null,
+         "amount": 150,
+         "unit": "g"
+        },
+        "food_state": "held"
+       },
+       {
+        "input": {
+         "name": "Black coffee",
+         "portion": "small"
+        },
+        "brand": null,
+        "place": null,
+        "package": null,
+        "serving": null,
+        "food_state": "typed"
+       }
+      ]
+     }
+    }
+   },
+   "schema": {
+    "request": "editSavedMealBody",
+    "response": "savedMealAnswer"
+   }
+  },
+  {
+   "id": "saved-with-answers",
+   "title": "Ingredient answers are refused in a saved meal",
+   "request": {
+    "method": "POST",
+    "path": "/v1/foods/saved-meals",
+    "headers": {
+     "Idempotency-Key": "sample-key-000001"
+    },
+    "body": {
+     "name": "x",
+     "items": [
+      {
+       "name": "Milk",
+       "food_groups": [
+        {
+         "food_group": "TAG-01",
+         "answer": "had"
+        }
+       ]
+      }
+     ]
+    }
+   },
+   "response": {
+    "status": 422,
+    "headers": {},
+    "body": {
+     "error": {
+      "code": "VALIDATION",
+      "message": "Some answers were not valid.",
+      "details": null
+     },
+     "request_id": "7a1c0e1e-5b7a-4f0e-8f0a-2b1d9c3e4f5a"
+    }
+   },
+   "schema": {
+    "response": "errorAnswer"
+   }
+  },
+  {
+   "id": "saved-missing",
+   "title": "Deleted on another device",
+   "request": {
+    "method": "GET",
+    "path": "/v1/foods/saved-meals/00000000-0000-4000-8000-000000000999",
+    "headers": {},
+    "body": null
+   },
+   "response": {
+    "status": 404,
+    "headers": {},
+    "body": {
+     "error": {
+      "code": "NOT_FOUND",
+      "message": "Saved meal not found.",
+      "details": null
+     },
+     "request_id": "7a1c0e1e-5b7a-4f0e-8f0a-2b1d9c3e4f5a"
+    }
+   },
+   "schema": {
+    "response": "errorAnswer"
+   }
+  },
+  {
+   "id": "saved-delete",
+   "title": "Delete it. Meals logged from it stay",
+   "request": {
+    "method": "DELETE",
+    "path": "/v1/foods/saved-meals/00000000-0000-4000-8000-000000000701",
+    "headers": {
+     "Idempotency-Key": "sample-key-delete-1"
+    },
+    "body": null
+   },
+   "response": {
+    "status": 204,
+    "headers": {},
+    "body": null
+   },
+   "schema": {}
+  }
+ ]
+}

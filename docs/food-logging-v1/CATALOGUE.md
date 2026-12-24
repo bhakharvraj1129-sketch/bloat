@@ -1,14 +1,15 @@
 # Food catalogue: the hybrid architecture
 
-Revised on 23 December 2026 for Prompt C.1. **The founder approved the hybrid direction (FL-19). The design below waits for
-technical review. Nothing is built.** Barcodes are not in V1 (FL-05). Measurements are in [BENCHMARK.md](BENCHMARK.md), Part 2.
+Revised on 24 December 2026 after the technical review. **The founder approved the hybrid direction (FL-19). The design below
+waits for acceptance. Nothing is built.** Barcodes are not in V1 (FL-05). Measurements are in [BENCHMARK.md](BENCHMARK.md), Parts 2 and 3. The
+modules are in [ARCHITECTURE.md](ARCHITECTURE.md).
 
 ## 1. The idea
 
 | Layer | Holds | Answers |
 |---|---|---|
 | 1. The person's own | Recents, favorites, own foods, saved meals | At once |
-| 2. Our small list | About 5,400 everyday foods and older chain items, loaded by us | At once |
+| 2. Our small list | About 5,400 everyday foods and older chain items, loaded by us, and our own 30 dish names | At once |
 | 3. Our cache | Packaged foods USDA returned for earlier searches | At once |
 | 4. USDA, live | 434,125 packaged foods | In about 0.6 seconds, when asked |
 | 5. FatSecret | Nothing yet. Switched off | Only after five checks (section 8) |
@@ -35,21 +36,22 @@ flowchart LR
 | Step | What | Rule |
 |---|---|---|
 | 1 | Typing pauses for 250 ms | Search layers 1 to 3 only. **Nothing leaves our server** |
-| 2 | Quick answer | Always says whether it is `complete`. It is not complete until USDA has been asked |
+| 2 | Quick answer | Always says it covers only our own copy. Never "not found" |
 | 3 | Should the wider search be offered first? | `suggested` is true unless an everyday food matches word for word, with at most two extra words, or an item of the typed chain does |
 | 4 | The person taps the button or presses Enter | The wider search starts. It never starts by itself in V1 (FL-16) |
-| 5 | Cache check | The same words within 7 days are answered from the cache, with no request |
-| 6 | Privacy filter | Removes symbols. Stops text that looks personal ([SECURITY-HANDOFF.md](SECURITY-HANDOFF.md)) |
-| 7 | Limits | Shared budget, each person's limit, and whether USDA is paused |
+| 5 | Privacy filter | Removes symbols. Stops text that looks personal ([SECURITY-HANDOFF.md](SECURITY-HANDOFF.md)) |
+| 6 | Cache check | The same words within 7 days are answered from the saved list, with no request |
+| 7 | Switch, pause and limits | All read in one step in the database |
 | 8 | First request | Every important word required. Packaged foods only, 50 records |
 | 9 | Second try | Only if fewer than 5 came back: the same words, not required |
 | 10 | Clean, group, rank | Section 4 |
-| 11 | Answer, then save | The person does not wait for the cache to be written |
+| 11 | Save the list, then answer from it | So further rows always continue the same list |
+| 12 | More rows, if asked | From the saved list. Then the next 50 records from USDA, at most four times |
 
 **Why incomplete results cannot hide a product.** During testing, "Oreo cookies" matched a McFlurry with Oreo in our small
-list. An early rule treated that as enough and would have hidden real Oreos. The rule in step 3 is the fix: on all 90 packaged-food
-test searches, it now offers the wider search every time. As a second guard, the button is always available, even when
-`suggested` is false.
+list. An early rule treated that as enough and would have hidden real Oreos. The rule in step 3 is the fix. On 170 test searches
+with a brand it offers the wider search first in 169. The one left is "Cup Noodles chicken", because both words of that brand are everyday
+words. As a second guard, the button is always available, even when `suggested` is false.
 
 ## 3. Keeping requests low
 
@@ -57,9 +59,9 @@ test searches, it now offers the wider search every time. As a second guard, the
 |---|---|
 | Waiting for a pause | 250 ms, for our own copy only |
 | Cancelling | A new search cancels the browser's wait for the old one. Late answers are ignored |
-| Same search twice | Two people asking at the same moment on one server share one USDA request. Across servers a duplicate is possible and harmless |
-| Shared budget | 900 requests an hour, counted in the database for all servers together |
-| Each person | 30 wider searches an hour |
+| Same search twice | Two people asking at the same moment on one server share one USDA request. Across servers a second request is possible. The first saved list is kept, and both read it |
+| Shared budget | 900 requests in any 60 minutes, counted in the database for all servers together |
+| Each person | 30 wider searches or further pages an hour |
 | Time-outs | 2.5 seconds for one USDA request, 4 seconds for the whole wider search |
 | Errors 502, 503 and 504 | One more try, if time allows. It counts as a request |
 | Three failures in a row | Pause USDA for 2 minutes |
@@ -68,15 +70,27 @@ test searches, it now offers the wider search every time. As a second guard, the
 ## 4. Cleaning, grouping and ranking
 
 **Cleaning.** Names are shortened to 120 letters. A repeated ending such as "Classic potato chips, classic" is removed. The
-published name is kept beside it. `GRM`, `GM` and `MLT` become g and ml. mg and IU give no serving. Barcodes and nutrients in
-USDA's answer are dropped at once and never stored.
+published name is kept beside it. `GRM`, `GM` and `MLT` become g and ml. mg and IU give no serving. "None" and "N/A" as a brand or
+serving count as missing. "Quantity not specified" is not offered as a weight. Barcodes and nutrients in USDA's answer are dropped at
+once and never stored.
 
 **Grouping.** One row stands for records with the same brand and the same name once pack sizes are ignored. Flavor, fat
-level, "zero sugar", "organic" and every other word stay, so different products are never merged. The person picks the size.
+level, "zero sugar", "organic" and every other word stay, so different products never share a row. A container word counts as a size
+only next to a number or at the very end: "peanut butter cup" stays a product. **When in doubt, two rows.**
 
-**Ranking**, in order of weight: every typed word is there; the typed brand or chain; few extra words; the newer record.
-When no brand is typed, everyday foods come before packaged ones. That last rule was added after the test and still
-needs measuring.
+**Behind a row,** every record stays its own choice, with its package, serving and label. In our sample 61% of the products with
+several records had different ingredient labels among them. Only exact repeats are dropped.
+
+**Ranking, version 3,** in this order:
+
+1. If no brand or chain is typed: up to three plain everyday foods that answer the whole search, the ordinary form first. "Rice, white,
+   cooked" comes before puffed rice, and "Sour cream, regular" before the light one.
+2. Then every typed word, the typed brand or chain, few extra words, and the newer record.
+3. Words written together or apart agree: "meatloaf" and "meat loaf", "soy milk" and "soymilk".
+4. A chain counts only as a whole name. "Cheeseburger" is not Burger King.
+
+Tested on 60 fresh searches after it was fixed: the ordinary plain food came first in 34 of 40, read by eye, against 29 with the first method.
+Brands did not suffer. Details and weak points: [BENCHMARK.md](BENCHMARK.md), Part 3.
 
 **Spelling.** Each unknown word is compared with a list of food and brand words, for "Did you mean…". The app never changes
 the words by itself. The brand words come from USDA's file (FL-24).
@@ -85,19 +99,20 @@ the words by itself. The brand words come from USDA's file (FL-24).
 
 | Topic | Rule | Why |
 |---|---|---|
-| What is kept | The first 20 foods of each wider search | That is what people see. About 16 were new per search |
-| Most foods kept | 50,000, about 32 MB | Small, and enough to about 5,800 daily users (estimate). Can rise to 200,000 on the Free plan |
-| Most searches kept | 3,000 | Matches 50,000 foods |
+| What is kept | Whole pages of 50 records, up to four for a search | Further rows need them. About 44 were new per search |
+| Most foods kept | 50,000, about 43 MB | Small, and enough to about 4,600 daily users (estimate). 150,000 would fit the Free plan too, and last to about 5,900 |
+| Most searches kept | 3,000 | In practice about 1,150 fill 50,000 foods |
 | A search answer lasts | 7 days | USDA updates monthly. Longer made no difference in the estimate |
-| A food lasts | 90 days after it was last used | Frees space |
-| Tidying | At most once an hour, after a wider search. Oldest use goes first | No scheduled job is needed |
+| A food lasts | 90 days after it was last found or chosen | Frees space |
+| Staying within limits | **In every save, one saver at a time.** Least recently used goes first | The limits hold at every moment. No scheduled job is needed |
 | Typed words | **Never stored.** Only a keyed fingerprint | Nobody can read what was searched |
 | Who | No person is linked to anything in the cache | |
 
 **May we keep it?** Yes. USDA's data is public domain (CC0). USDA asks for credit, and to be told about the product if
 possible. A record's number changes when its data changes, so a cached record stays true to its number.
 
-**Meals do not depend on the cache.** A meal keeps its own copy. The cache can be emptied at any time.
+**Meals do not depend on the cache.** The food's facts travel with the row as a signed copy, and the meal keeps them. The cache can
+be emptied or refreshed at any time, even between choosing a food and saving the meal. Favorites and saved meals keep their own copies too.
 
 ## 6. When something fails
 
@@ -106,20 +121,22 @@ possible. A record's number changes when its data changes, so a cached record st
 | USDA is slow, down, paused or over budget | Layers 1 to 3, own foods, Build a meal, typed names, saving |
 | Our cache is empty | The same, with fewer packaged foods until people search |
 | Our database is down | Nothing saves, as today. The app says so |
-| The chosen food has left the cache when the meal is saved | The server asks USDA for that one record if it may. Otherwise the meal saves with the name only |
+| The chosen food has left the cache when the meal is saved | The signed copy is enough. Without one, the meal saves with the name only. USDA is never asked while saving |
+| Further rows cannot be fetched | The rows already shown stay. The same request can be tried later |
 
 Food search never blocks quick typed meals, bloating or anything else.
 
 ## 7. One shape for every service
 
 Each outside service is a small adapter. The rest of the app sees only Bloat Buddy's own food shape, so adding a service
-changes no screen. This code was type-checked outside the repository.
+changes no screen. Only `gateway.ts` may call an adapter, after every switch and check ([ARCHITECTURE.md](ARCHITECTURE.md),
+section 4). This code was type-checked outside the repository.
 
 ```ts
 /** What Bloat Buddy keeps about a food, whichever service it came from. */
 export type NormalFood = {
   key: string;                       // "fdc-2676443". Another service gets its own prefix
-  kind: "everyday" | "branded" | "chain";
+  kind: "everyday" | "branded" | "chain";   // our own dish names are added by the server, not by a service
   name: string;                      // cleaned for display, at most 120 letters
   sourceName: string;                // exactly as published
   brand: string | null;

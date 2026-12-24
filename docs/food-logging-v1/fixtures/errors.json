@@ -1,0 +1,241 @@
+{
+ "contract": "food-1",
+ "about": "Sample data. Made-up people and ids, public USDA records. Never real use.",
+ "scenarios": [
+  {
+   "id": "signed-out",
+   "title": "The session ended",
+   "request": {
+    "method": "POST",
+    "path": "/v1/foods/search",
+    "headers": {},
+    "body": {
+     "q": "milk",
+     "kind": "all"
+    }
+   },
+   "response": {
+    "status": 401,
+    "headers": {},
+    "body": {
+     "error": {
+      "code": "UNAUTHENTICATED",
+      "message": "Sign in to continue.",
+      "details": null
+     },
+     "request_id": "7a1c0e1e-5b7a-4f0e-8f0a-2b1d9c3e4f5a"
+    }
+   },
+   "schema": {
+    "response": "errorAnswer"
+   }
+  },
+  {
+   "id": "country-paused",
+   "title": "New entries are paused in the person's country",
+   "request": {
+    "method": "POST",
+    "path": "/v1/meals",
+    "headers": {
+     "Idempotency-Key": "sample-key-000001"
+    },
+    "body": {
+     "save_key": "sample-meal-0001",
+     "dish_text": "Toast with jam",
+     "eaten": {
+      "mode": "now",
+      "zone": "America/Chicago"
+     }
+    }
+   },
+   "response": {
+    "status": 403,
+    "headers": {},
+    "body": {
+     "error": {
+      "code": "CAPABILITY_OFF",
+      "message": "New entries are paused in your country for now. You can still read, export and delete your records.",
+      "details": null
+     },
+     "request_id": "7a1c0e1e-5b7a-4f0e-8f0a-2b1d9c3e4f5a"
+    }
+   },
+   "schema": {
+    "response": "errorAnswer"
+   }
+  },
+  {
+   "id": "feature-off",
+   "title": "Food logging was switched off while the screen was open",
+   "request": {
+    "method": "POST",
+    "path": "/v1/foods/search",
+    "headers": {},
+    "body": {
+     "q": "milk",
+     "kind": "all"
+    }
+   },
+   "response": {
+    "status": 404,
+    "headers": {},
+    "body": {
+     "error": {
+      "code": "NOT_AVAILABLE",
+      "message": "This isn't part of this version of Bloat Buddy.",
+      "details": null
+     },
+     "request_id": "7a1c0e1e-5b7a-4f0e-8f0a-2b1d9c3e4f5a"
+    }
+   },
+   "schema": {
+    "response": "errorAnswer"
+   }
+  },
+  {
+   "id": "key-reused",
+   "title": "The same key with a different body",
+   "request": {
+    "method": "POST",
+    "path": "/v1/meals",
+    "headers": {
+     "Idempotency-Key": "sample-key-000001"
+    },
+    "body": {
+     "save_key": "sample-meal-0001",
+     "dish_text": "Toast with jam",
+     "eaten": {
+      "mode": "now",
+      "zone": "America/Chicago"
+     }
+    }
+   },
+   "response": {
+    "status": 409,
+    "headers": {},
+    "body": {
+     "error": {
+      "code": "IDEMPOTENCY_KEY_REUSED",
+      "message": "This save key was already used for a different request.",
+      "details": null
+     },
+     "request_id": "7a1c0e1e-5b7a-4f0e-8f0a-2b1d9c3e4f5a"
+    }
+   },
+   "schema": {
+    "response": "errorAnswer"
+   }
+  },
+  {
+   "id": "still-saving",
+   "title": "The first try is still being saved",
+   "request": {
+    "method": "POST",
+    "path": "/v1/meals",
+    "headers": {
+     "Idempotency-Key": "sample-key-000001"
+    },
+    "body": {
+     "save_key": "sample-meal-0001",
+     "dish_text": "Toast with jam",
+     "eaten": {
+      "mode": "now",
+      "zone": "America/Chicago"
+     }
+    }
+   },
+   "response": {
+    "status": 409,
+    "headers": {},
+    "body": {
+     "error": {
+      "code": "IN_PROGRESS",
+      "message": "This request is already being saved. Check save status.",
+      "details": null
+     },
+     "request_id": "7a1c0e1e-5b7a-4f0e-8f0a-2b1d9c3e4f5a"
+    }
+   },
+   "schema": {
+    "response": "errorAnswer"
+   }
+  },
+  {
+   "id": "server-error",
+   "title": "Something failed. Nothing was saved",
+   "request": {
+    "method": "POST",
+    "path": "/v1/meals",
+    "headers": {
+     "Idempotency-Key": "sample-key-000001"
+    },
+    "body": {
+     "save_key": "sample-meal-0001",
+     "dish_text": "Toast with jam",
+     "eaten": {
+      "mode": "now",
+      "zone": "America/Chicago"
+     }
+    }
+   },
+   "response": {
+    "status": 500,
+    "headers": {},
+    "body": {
+     "error": {
+      "code": "SERVER_ERROR",
+      "message": "Something went wrong. Nothing was saved.",
+      "details": null
+     },
+     "request_id": "7a1c0e1e-5b7a-4f0e-8f0a-2b1d9c3e4f5a"
+    }
+   },
+   "schema": {
+    "response": "errorAnswer"
+   }
+  },
+  {
+   "id": "database-down",
+   "title": "Our database cannot be read. Search is off, typing still works",
+   "request": {
+    "method": "POST",
+    "path": "/v1/foods/search",
+    "headers": {},
+    "body": {
+     "q": "milk",
+     "kind": "all"
+    }
+   },
+   "response": {
+    "status": 503,
+    "headers": {},
+    "body": {
+     "error": {
+      "code": "UNAVAILABLE",
+      "message": "Couldn’t search right now. Try again.",
+      "details": null
+     },
+     "request_id": "7a1c0e1e-5b7a-4f0e-8f0a-2b1d9c3e4f5a"
+    }
+   },
+   "schema": {
+    "response": "errorAnswer"
+   }
+  },
+  {
+   "id": "no-connection",
+   "title": "No answer at all. The app's api() throws ApiFailure with code NETWORK",
+   "request": {
+    "method": "POST",
+    "path": "/v1/foods/search",
+    "headers": {},
+    "body": {
+     "q": "milk",
+     "kind": "all"
+    }
+   },
+   "response": null,
+   "schema": {}
+  }
+ ]
+}

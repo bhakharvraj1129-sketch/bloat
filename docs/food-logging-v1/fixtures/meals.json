@@ -1,0 +1,771 @@
+{
+ "contract": "food-1",
+ "about": "Sample data. Made-up people and ids, public USDA records. Never real use.",
+ "scenarios": [
+  {
+   "id": "meal-typed",
+   "title": "A typed meal, exactly as today. This must always work",
+   "request": {
+    "method": "POST",
+    "path": "/v1/meals",
+    "headers": {
+     "Idempotency-Key": "sample-key-000001"
+    },
+    "body": {
+     "save_key": "sample-meal-0001",
+     "dish_text": "Toast with jam",
+     "eaten": {
+      "mode": "now",
+      "zone": "America/Chicago"
+     }
+    }
+   },
+   "response": {
+    "status": 201,
+    "headers": {},
+    "body": {
+     "meal": {
+      "id": "00000000-0000-4000-8000-000000000801",
+      "eaten_at": "2026-12-24T18:30:00.000Z",
+      "dish_text": "Toast with jam",
+      "ai_check_status": "free_plan",
+      "revision": 1
+     },
+     "ingredients": [],
+     "items": [],
+     "saved_dish_id": null
+    }
+   },
+   "schema": {
+    "request": "createMealBody",
+    "response": "createMealAnswer"
+   }
+  },
+  {
+   "id": "meal-packaged-pro",
+   "title": "A packaged food with an amount and one answer (Pro)",
+   "request": {
+    "method": "POST",
+    "path": "/v1/meals",
+    "headers": {
+     "Idempotency-Key": "sample-key-000001"
+    },
+    "body": {
+     "save_key": "sample-meal-0002",
+     "dish_text": "Chobani vanilla yogurt",
+     "eaten": {
+      "mode": "now",
+      "zone": "America/Chicago"
+     },
+     "label": "breakfast",
+     "items": [
+      {
+       "name": "Chobani Vanilla Blended Non- Fat Greek Yogurt",
+       "food": {
+        "from": "catalogue",
+        "key": "fdc-2757738",
+        "copy": "fc1.SAMPLE_fdc-2757738.NOT_A_REAL_SIGNATURE"
+       },
+       "amount": {
+        "count": 1,
+        "unit": "servings"
+       },
+       "food_groups": [
+        {
+         "food_group": "TAG-01",
+         "answer": "had",
+         "on_label": true
+        }
+       ]
+      }
+     ]
+    }
+   },
+   "response": {
+    "status": 201,
+    "headers": {},
+    "body": {
+     "meal": {
+      "id": "00000000-0000-4000-8000-000000000802",
+      "eaten_at": "2026-12-24T18:30:00.000Z",
+      "dish_text": "Chobani vanilla yogurt",
+      "ai_check_status": "manual",
+      "revision": 1
+     },
+     "ingredients": [],
+     "items": [
+      {
+       "id": "00000000-0000-4000-8000-000000008021",
+       "position": 1,
+       "name": "Chobani Vanilla Blended Non- Fat Greek Yogurt",
+       "portion": null,
+       "preparation": [],
+       "food_details": "saved"
+      }
+     ],
+     "saved_dish_id": null
+    }
+   },
+   "schema": {
+    "request": "createMealBody",
+    "response": "createMealAnswer"
+   }
+  },
+  {
+   "id": "meal-chain",
+   "title": "A chain item with something left out. The note answers no food group",
+   "request": {
+    "method": "POST",
+    "path": "/v1/meals",
+    "headers": {
+     "Idempotency-Key": "sample-key-000001"
+    },
+    "body": {
+     "save_key": "sample-meal-0003",
+     "dish_text": "Big Mac, no pickles",
+     "eaten": {
+      "mode": "approximate",
+      "local": "2026-12-24T12:30",
+      "zone": "America/Chicago"
+     },
+     "origin": "restaurant_or_takeaway",
+     "label": "lunch",
+     "items": [
+      {
+       "name": "Big Mac (McDonalds)",
+       "food": {
+        "from": "catalogue",
+        "key": "fdc-2706916",
+        "copy": "fc1.SAMPLE_fdc-2706916.NOT_A_REAL_SIGNATURE"
+       },
+       "amount": {
+        "count": 1,
+        "unit": "pieces"
+       },
+       "left_out": [
+        "pickles"
+       ]
+      }
+     ]
+    }
+   },
+   "response": {
+    "status": 201,
+    "headers": {},
+    "body": {
+     "meal": {
+      "id": "00000000-0000-4000-8000-000000000803",
+      "eaten_at": "2026-12-24T18:30:00.000Z",
+      "dish_text": "Big Mac, no pickles",
+      "ai_check_status": "free_plan",
+      "revision": 1
+     },
+     "ingredients": [],
+     "items": [
+      {
+       "id": "00000000-0000-4000-8000-000000008031",
+       "position": 1,
+       "name": "Big Mac (McDonalds)",
+       "portion": null,
+       "preparation": [],
+       "food_details": "saved"
+      }
+     ],
+     "saved_dish_id": null
+    }
+   },
+   "schema": {
+    "request": "createMealBody",
+    "response": "createMealAnswer"
+   }
+  },
+  {
+   "id": "meal-built",
+   "title": "A bowl built from parts. One item for each part, none for the bowl",
+   "request": {
+    "method": "POST",
+    "path": "/v1/meals",
+    "headers": {
+     "Idempotency-Key": "sample-key-000001"
+    },
+    "body": {
+     "save_key": "sample-meal-0004",
+     "dish_text": "Chicken burrito bowl, Chipotle",
+     "eaten": {
+      "mode": "now",
+      "zone": "America/Chicago"
+     },
+     "origin": "restaurant_or_takeaway",
+     "label": "dinner",
+     "portion": "large",
+     "items": [
+      {
+       "name": "White rice",
+       "place": "Chipotle",
+       "group": {
+        "no": 1,
+        "name": "Chicken burrito bowl"
+       },
+       "part_amount": "regular"
+      },
+      {
+       "name": "Black beans",
+       "place": "Chipotle",
+       "group": {
+        "no": 1,
+        "name": "Chicken burrito bowl"
+       },
+       "part_amount": "half",
+       "food_groups": [
+        {
+         "food_group": "TAG-04",
+         "answer": "had"
+        }
+       ]
+      },
+      {
+       "name": "Chicken",
+       "place": "Chipotle",
+       "group": {
+        "no": 1,
+        "name": "Chicken burrito bowl"
+       }
+      },
+      {
+       "name": "Cheese",
+       "place": "Chipotle",
+       "group": {
+        "no": 1,
+        "name": "Chicken burrito bowl"
+       },
+       "food_groups": [
+        {
+         "food_group": "TAG-01",
+         "answer": "had"
+        }
+       ]
+      },
+      {
+       "name": "Tomato salsa",
+       "place": "Chipotle",
+       "group": {
+        "no": 1,
+        "name": "Chicken burrito bowl"
+       },
+       "part_amount": "extra",
+       "food_groups": [
+        {
+         "food_group": "TAG-03",
+         "answer": "not_sure"
+        }
+       ]
+      }
+     ]
+    }
+   },
+   "response": {
+    "status": 201,
+    "headers": {},
+    "body": {
+     "meal": {
+      "id": "00000000-0000-4000-8000-000000000804",
+      "eaten_at": "2026-12-24T18:30:00.000Z",
+      "dish_text": "Chicken burrito bowl, Chipotle",
+      "ai_check_status": "manual",
+      "revision": 1
+     },
+     "ingredients": [],
+     "items": [
+      {
+       "id": "00000000-0000-4000-8000-000000008041",
+       "position": 1,
+       "name": "White rice",
+       "portion": null,
+       "preparation": []
+      },
+      {
+       "id": "00000000-0000-4000-8000-000000008042",
+       "position": 2,
+       "name": "Black beans",
+       "portion": null,
+       "preparation": []
+      },
+      {
+       "id": "00000000-0000-4000-8000-000000008043",
+       "position": 3,
+       "name": "Chicken",
+       "portion": null,
+       "preparation": []
+      },
+      {
+       "id": "00000000-0000-4000-8000-000000008044",
+       "position": 4,
+       "name": "Cheese",
+       "portion": null,
+       "preparation": []
+      },
+      {
+       "id": "00000000-0000-4000-8000-000000008045",
+       "position": 5,
+       "name": "Tomato salsa",
+       "portion": null,
+       "preparation": []
+      }
+     ],
+     "saved_dish_id": null
+    }
+   },
+   "schema": {
+    "request": "createMealBody",
+    "response": "createMealAnswer"
+   }
+  },
+  {
+   "id": "meal-food-not-at-hand",
+   "title": "The food could not be found any more. The meal is saved, with the name",
+   "request": {
+    "method": "POST",
+    "path": "/v1/meals",
+    "headers": {
+     "Idempotency-Key": "sample-key-000001"
+    },
+    "body": {
+     "save_key": "sample-meal-0005",
+     "dish_text": "Old favorite",
+     "eaten": {
+      "mode": "now"
+     },
+     "items": [
+      {
+       "name": "Old favorite",
+       "food": {
+        "from": "catalogue",
+        "key": "fdc-1"
+       }
+      }
+     ]
+    }
+   },
+   "response": {
+    "status": 201,
+    "headers": {},
+    "body": {
+     "meal": {
+      "id": "00000000-0000-4000-8000-000000000805",
+      "eaten_at": "2026-12-24T18:30:00.000Z",
+      "dish_text": "Old favorite",
+      "ai_check_status": "free_plan",
+      "revision": 1
+     },
+     "ingredients": [],
+     "items": [
+      {
+       "id": "00000000-0000-4000-8000-000000008051",
+       "position": 1,
+       "name": "Old favorite",
+       "portion": null,
+       "preparation": [],
+       "food_details": "not_available"
+      }
+     ],
+     "saved_dish_id": null
+    }
+   },
+   "schema": {
+    "request": "createMealBody",
+    "response": "createMealAnswer"
+   }
+  },
+  {
+   "id": "meal-free-with-answers",
+   "title": "Food group answers on Free. Nothing is saved",
+   "request": {
+    "method": "POST",
+    "path": "/v1/meals",
+    "headers": {
+     "Idempotency-Key": "sample-key-000001"
+    },
+    "body": {
+     "save_key": "sample-meal-0002",
+     "dish_text": "Chobani vanilla yogurt",
+     "eaten": {
+      "mode": "now",
+      "zone": "America/Chicago"
+     },
+     "label": "breakfast",
+     "items": [
+      {
+       "name": "Chobani Vanilla Blended Non- Fat Greek Yogurt",
+       "food": {
+        "from": "catalogue",
+        "key": "fdc-2757738",
+        "copy": "fc1.SAMPLE_fdc-2757738.NOT_A_REAL_SIGNATURE"
+       },
+       "amount": {
+        "count": 1,
+        "unit": "servings"
+       },
+       "food_groups": [
+        {
+         "food_group": "TAG-01",
+         "answer": "had",
+         "on_label": true
+        }
+       ]
+      }
+     ]
+    }
+   },
+   "response": {
+    "status": 403,
+    "headers": {},
+    "body": {
+     "error": {
+      "code": "PLAN_REQUIRED",
+      "message": "This is part of Bloat Buddy Pro.",
+      "details": null
+     },
+     "request_id": "7a1c0e1e-5b7a-4f0e-8f0a-2b1d9c3e4f5a"
+    }
+   },
+   "schema": {
+    "request": "createMealBody",
+    "response": "errorAnswer"
+   }
+  },
+  {
+   "id": "meal-read",
+   "title": "One meal with everything in it, ready to change",
+   "request": {
+    "method": "GET",
+    "path": "/v1/meals/00000000-0000-4000-8000-000000000804",
+    "headers": {},
+    "body": null
+   },
+   "response": {
+    "status": 200,
+    "headers": {},
+    "body": {
+     "meal": {
+      "id": "00000000-0000-4000-8000-000000000804",
+      "revision": 1,
+      "dish_text": "Chicken burrito bowl, Chipotle",
+      "eaten_at": "2026-12-24T18:30:00Z",
+      "zone": "America/Chicago",
+      "offset_min": -360,
+      "time_precision": "exact",
+      "label": "dinner",
+      "portion": "large",
+      "origin": "restaurant_or_takeaway",
+      "pace": null,
+      "source": "typed",
+      "ai_check_status": "manual"
+     },
+     "items": [
+      {
+       "id": "00000000-0000-4000-8000-000000008041",
+       "position": 1,
+       "input": {
+        "id": "00000000-0000-4000-8000-000000008041",
+        "name": "White rice",
+        "place": "Chipotle",
+        "group": {
+         "no": 1,
+         "name": "Chicken burrito bowl"
+        },
+        "part_amount": "regular"
+       },
+       "brand": null,
+       "place": "Chipotle",
+       "package": null,
+       "serving": null,
+       "food_state": "typed"
+      },
+      {
+       "id": "00000000-0000-4000-8000-000000008042",
+       "position": 2,
+       "input": {
+        "id": "00000000-0000-4000-8000-000000008042",
+        "name": "Black beans",
+        "place": "Chipotle",
+        "group": {
+         "no": 1,
+         "name": "Chicken burrito bowl"
+        },
+        "part_amount": "half",
+        "food_groups": [
+         {
+          "food_group": "TAG-04",
+          "answer": "had"
+         }
+        ]
+       },
+       "brand": null,
+       "place": "Chipotle",
+       "package": null,
+       "serving": null,
+       "food_state": "typed"
+      },
+      {
+       "id": "00000000-0000-4000-8000-000000008043",
+       "position": 3,
+       "input": {
+        "id": "00000000-0000-4000-8000-000000008043",
+        "name": "Chicken",
+        "place": "Chipotle",
+        "group": {
+         "no": 1,
+         "name": "Chicken burrito bowl"
+        }
+       },
+       "brand": null,
+       "place": "Chipotle",
+       "package": null,
+       "serving": null,
+       "food_state": "typed"
+      },
+      {
+       "id": "00000000-0000-4000-8000-000000008044",
+       "position": 4,
+       "input": {
+        "id": "00000000-0000-4000-8000-000000008044",
+        "name": "Cheese",
+        "place": "Chipotle",
+        "group": {
+         "no": 1,
+         "name": "Chicken burrito bowl"
+        },
+        "food_groups": [
+         {
+          "food_group": "TAG-01",
+          "answer": "had"
+         }
+        ]
+       },
+       "brand": null,
+       "place": "Chipotle",
+       "package": null,
+       "serving": null,
+       "food_state": "typed"
+      },
+      {
+       "id": "00000000-0000-4000-8000-000000008045",
+       "position": 5,
+       "input": {
+        "id": "00000000-0000-4000-8000-000000008045",
+        "name": "Tomato salsa",
+        "place": "Chipotle",
+        "group": {
+         "no": 1,
+         "name": "Chicken burrito bowl"
+        },
+        "part_amount": "extra",
+        "food_groups": [
+         {
+          "food_group": "TAG-03",
+          "answer": "not_sure"
+         }
+        ]
+       },
+       "brand": null,
+       "place": "Chipotle",
+       "package": null,
+       "serving": null,
+       "food_state": "typed"
+      }
+     ],
+     "whole_meal_answers": []
+    }
+   },
+   "schema": {
+    "response": "mealAnswer"
+   }
+  },
+  {
+   "id": "meal-edit",
+   "title": "Change one part. The whole list goes back, each item with its id. Fields left out stay as they are",
+   "request": {
+    "method": "PATCH",
+    "path": "/v1/meals/00000000-0000-4000-8000-000000000804",
+    "headers": {
+     "Idempotency-Key": "sample-key-1-0001",
+     "If-Match": "1"
+    },
+    "body": {
+     "items": [
+      {
+       "id": "00000000-0000-4000-8000-000000008041",
+       "name": "White rice",
+       "part_amount": "extra"
+      },
+      {
+       "id": "00000000-0000-4000-8000-000000008042",
+       "name": "Black beans"
+      },
+      {
+       "id": "00000000-0000-4000-8000-000000008043",
+       "name": "Chicken"
+      },
+      {
+       "id": "00000000-0000-4000-8000-000000008044",
+       "name": "Cheese"
+      },
+      {
+       "id": "00000000-0000-4000-8000-000000008045",
+       "name": "Tomato salsa"
+      }
+     ]
+    }
+   },
+   "response": {
+    "status": 200,
+    "headers": {},
+    "body": {
+     "meal": {
+      "id": "00000000-0000-4000-8000-000000000804",
+      "revision": 2,
+      "dish_text": "Chicken burrito bowl, Chipotle"
+     },
+     "items": [
+      {
+       "id": "00000000-0000-4000-8000-000000008041",
+       "position": 1,
+       "name": "White rice",
+       "portion": null,
+       "preparation": []
+      },
+      {
+       "id": "00000000-0000-4000-8000-000000008042",
+       "position": 2,
+       "name": "Black beans",
+       "portion": null,
+       "preparation": []
+      },
+      {
+       "id": "00000000-0000-4000-8000-000000008043",
+       "position": 3,
+       "name": "Chicken",
+       "portion": null,
+       "preparation": []
+      },
+      {
+       "id": "00000000-0000-4000-8000-000000008044",
+       "position": 4,
+       "name": "Cheese",
+       "portion": null,
+       "preparation": []
+      },
+      {
+       "id": "00000000-0000-4000-8000-000000008045",
+       "position": 5,
+       "name": "Tomato salsa",
+       "portion": null,
+       "preparation": []
+      }
+     ]
+    }
+   },
+   "schema": {
+    "request": "editMealBody",
+    "response": "editMealAnswer"
+   }
+  },
+  {
+   "id": "meal-edit-clear",
+   "title": "Clear an amount and the meal type with null",
+   "request": {
+    "method": "PATCH",
+    "path": "/v1/meals/00000000-0000-4000-8000-000000000802",
+    "headers": {
+     "Idempotency-Key": "sample-key-1-0001",
+     "If-Match": "1"
+    },
+    "body": {
+     "label": null,
+     "items": [
+      {
+       "id": "00000000-0000-4000-8000-000000008021",
+       "name": "Chobani Vanilla Blended Non- Fat Greek Yogurt",
+       "amount": null
+      }
+     ]
+    }
+   },
+   "response": {
+    "status": 200,
+    "headers": {},
+    "body": {
+     "meal": {
+      "id": "00000000-0000-4000-8000-000000000802",
+      "revision": 2,
+      "dish_text": "Chobani vanilla yogurt"
+     },
+     "items": [
+      {
+       "id": "00000000-0000-4000-8000-000000008021",
+       "position": 1,
+       "name": "Chobani Vanilla Blended Non- Fat Greek Yogurt",
+       "portion": null,
+       "preparation": []
+      }
+     ]
+    }
+   },
+   "schema": {
+    "request": "editMealBody",
+    "response": "editMealAnswer"
+   }
+  },
+  {
+   "id": "meal-edit-conflict",
+   "title": "Changed on another device, or an older tab that cannot tell two same-named items apart",
+   "request": {
+    "method": "PATCH",
+    "path": "/v1/meals/00000000-0000-4000-8000-000000000804",
+    "headers": {
+     "Idempotency-Key": "sample-key-1-0001",
+     "If-Match": "1"
+    },
+    "body": {
+     "portion": "small"
+    }
+   },
+   "response": {
+    "status": 409,
+    "headers": {},
+    "body": {
+     "error": {
+      "code": "REVISION_CONFLICT",
+      "message": "This record changed somewhere else. Reload and try again.",
+      "details": {
+       "revision": 2
+      }
+     },
+     "request_id": "7a1c0e1e-5b7a-4f0e-8f0a-2b1d9c3e4f5a"
+    }
+   },
+   "schema": {
+    "request": "editMealBody",
+    "response": "errorAnswer"
+   }
+  },
+  {
+   "id": "meal-delete",
+   "title": "Delete a meal, as today",
+   "request": {
+    "method": "DELETE",
+    "path": "/v1/meals/00000000-0000-4000-8000-000000000804",
+    "headers": {
+     "Idempotency-Key": "sample-key-delete-1"
+    },
+    "body": null
+   },
+   "response": {
+    "status": 204,
+    "headers": {},
+    "body": null
+   },
+   "schema": {}
+  }
+ ]
+}

@@ -9,6 +9,9 @@ person's data was used. **FatSecret was not tested:** access is pending, so ever
 > **Part 2 was added on 23 December 2026 (Prompt C.1).** It compares USDA direct, our own copy, and a hybrid. Part 1 below is
 > unchanged.
 
+> **Part 3 was added on 24 December 2026.** It tests the order of results again, on 190 new searches. Parts 1 and 2 are unchanged, and
+> their figures belong to the methods of their day.
+
 ## Result in short
 
 | Group | Searches | Right answer first | Right answer in top five | Target | Met? |
@@ -613,3 +616,372 @@ Positions are 1 for first. "none" means not in the first 50.
 [api.data.gov manual](https://api.data.gov/docs/developer-manual/) ·
 [Vercel fixed addresses](https://vercel.com/docs/networking/static-ips) ·
 [Supabase database size](https://supabase.com/docs/guides/platform/database-size)
+
+---
+
+# Part 3: fresh test of the order of results
+
+Run on 24 December 2026, 07:17 to 07:23 UTC, after the technical review. 190 new made-up searches, 270 requests to USDA in all, none
+failed. Everything below is measured, except where it says "estimate". FatSecret was not tested.
+
+## Answer in short
+
+| Question of the review | Answer |
+|---|---|
+| Do everyday foods come before packaged ones when no brand is typed? | **Yes, in 38 of 40 new searches.** It was 33 of 40 with the first method |
+| Is the first one also the ordinary form (cooked rice, not puffed rice)? | In 34 of 40, read by eye (85%). It was 29 (73%) |
+| Did brands suffer from it? | No. In 95 new searches with a brand or an asked kind, the right product was first in 93, and in the top five in all |
+| Are flavors, kinds and sizes kept apart? | Yes. In 15 of 15 searches for a flavor or kind, the asked one came first |
+| Is something shown as a hit that USDA does not have? | No, in 10 of 10 |
+| Can people read on past the first 20 rows? | Yes. USDA's pages fit together without repeats |
+
+## How it was kept fair
+
+1. Version 2 of the method was adjusted only on the 190 searches of Parts 1 and 2. Then it was fixed.
+2. **Test A:** 130 new searches, written after that. Run once.
+3. Test A showed two mistakes and one weakness (below). Version 3 corrects them. Then it was fixed as well.
+4. **Test B:** 60 more new searches, written after that, with stricter rules for plain foods. Run once. Nothing was adjusted afterwards.
+
+File fingerprints (SHA-256), noted before each run: version 2 `8e049707…`, test A `f3409846…`, version 3 `0b9af0a4…`, test B
+`71164af7…`. **The figures to quote for the final method are those of test B.** One person wrote and read these searches. That is a
+weakness, and they are examples, not a share of all foods.
+
+## Results
+
+Each cell: right one first / right one in the top five.
+
+| Group | Searches | First method | New method | New, first, read by eye |
+|---|---:|---:|---:|---:|
+| **Test A, version 2** | | | | |
+| Plain foods | 40 | 30 / 33 | 35 / 36 | 26 (first method: 20) |
+| Brands | 30 | 30 / 30 | 30 / 30 | |
+| Brands that are also everyday words | 20 | 18 / 20 | 19 / 20 | |
+| Packaged kinds without a brand | 15 | 15 / 15 | 15 / 15 | |
+| Asked flavor or kind | 15 | 15 / 15 | 15 / 15 | |
+| Foods USDA should not have | 10 | none shown as a hit | none shown as a hit | |
+| **Test B, version 3** | | | | |
+| Plain foods, stricter | 40 | 31 / 35 | 35 / 36 | **34** (first method: 29) |
+| Brands | 15 | 14 / 14 | 14 / 15 | |
+| Chain items | 5 | 4 / 4 | 4 / 4 | |
+
+- By rule, a plain food counts as right only if it is an everyday food, not a packaged one. By eye, it must also be the ordinary form.
+- Read by eye, one of the 80 packaged searches of test A is weaker than its rule says: "M&M's peanut" gives a seasonal pack first.
+
+### What test A showed, and version 3 corrects
+
+| Found | Example | Now |
+|---|---|---|
+| **A mistake:** a chain was recognized by its first six letters | "cheeseburger" was read as Burger King | A chain counts only as a whole name |
+| **A mistake:** a repeated word was removed from a name although it was only part of another word | "Strawberries, raw" became "Strawberries". Found while adjusting version 2 | Whole words only |
+| The ordinary form did not come first | Puffed rice, light sour cream, "Pina Colada" for cola | The ordinary form first, special forms after |
+| Words written together or apart did not meet | "Silk soy milk" and "SOYMILK" | They agree |
+
+### Weak points that remain
+
+- **Missing everyday names.** "Maple syrup", "vanilla pudding", "turkey breast" and "corn on the cob" have no plain entry in our
+  list, so packaged foods come first. These foods are right, but they carry a brand.
+- "Soy milk" gives the chocolate one first, and "zucchini" the pickled one.
+- "Cup Noodles chicken" gives a plain soup first, because both words of the brand are everyday words. The product is second. It is
+  also the only one of 170 searches with a brand where the wider search is not offered first. The button is still there.
+- "Wendy's chili" is not among our chain items. A shop product with that name comes first.
+- Restaurants are as weak as in Part 2. Only five more searches were made here.
+
+## Flavors, sizes and labels
+
+10,232 different USDA records from these searches and the page test:
+
+| What | Count |
+|---|---:|
+| Rows after grouping by brand and name | 8,057 |
+| Rows that stand for several records | 1,246 |
+| … where the package or the serving differs | 1,085 |
+| … **where the ingredient labels differ** | **766 (61%)** |
+| … that are only exact repeats | 68 |
+| Most separate choices behind one row | 17 |
+
+**This is why every record now stays its own choice.** The first plan counted the sizes, but said nothing about labels.
+
+The new comparison was also tried on 16 made-up pairs: 12 that must stay apart, such as peanut butter cup ice cream and peanut butter ice cream,
+and 4 that belong together. All 16 were right. A full test with 50 pairs is in [QA-GATE.md](QA-GATE.md) (H-09).
+
+## Reading on past the first rows
+
+Ten broad searches such as "potato chips" and "orange juice", four pages of 50 records each.
+
+| Question | Measured |
+|---|---|
+| Does a record come twice? | No. 200 different records in each search |
+| Is a page the same when asked again? | Yes, in 10 of 10 |
+| New products on each further page | 11 to 48 |
+| Time for a page of 50 | Middle 585 ms, slow 1,140 ms |
+| Time for one page of 200 instead | Middle 833 ms, and four times the data (1.4 MB) |
+
+Pages of 50 are kept: the first answer is faster, and most people never read on.
+
+## Speed and reliability
+
+| What | Middle (P50) | Slow (P95) |
+|---|---:|---:|
+| One request, test A (143 requests) | 571 ms | 736 ms |
+| One request, test B (67 requests) | 590 ms | 739 ms |
+
+A second try was needed for 20 of 190 searches, 11 in 100. In Part 2 it was 21 in 100.
+
+## Users and requests (estimate, updated)
+
+Whole pages are kept now, so the cache fills faster: 43.7 new foods for each search (measured), instead of about 16. The same assumptions as in
+Part 2.
+
+| Foods kept | Database space | Lasts to about, middle case | In a busy case |
+|---:|---:|---:|---:|
+| 50,000, the first plan with 20 rows | 36 MB | 5,800 daily users | 1,900 |
+| **50,000, whole pages** | **46 MB** (measured) | **4,600 daily users** | **1,700** |
+| 150,000, whole pages | About 130 MB | 5,900 daily users | 1,950 |
+
+Further pages cost requests too, and are not in this estimate. Nobody knows yet how often people read on.
+
+## Not measured
+
+- Real people, real typing and real food choices.
+- Speed between Vercel and Supabase, and on phones.
+- Store brands again. Part 2 stands: 11 of 15.
+- FatSecret, in any way.
+
+## The 190 new searches
+
+Positions are 1 for first. "none" means not in the first 60. Raw replies are kept outside this repository.
+
+### Test A: plain foods
+
+| # | Search | First method | Version 2 | Right first, by eye: first method | Version 2 | First result, version 2 |
+|---:|---|---:|---:|---:|---:|---|
+| A1 | evaporated milk | 2 | 1 | no | yes | Milk, evaporated, whole |
+| A2 | skim milk | 3 | 1 | no | yes | Milk, fat free (skim) |
+| A3 | swiss cheese | 1 | 1 | yes | yes | Cheese, Swiss |
+| A4 | cottage cheese | 1 | 1 | yes | yes | Cheese, cottage |
+| A5 | cream cheese | 1 | 1 | no | no | Cream cheese, light |
+| A6 | sour cream | 1 | 1 | no | no | Sour cream, light |
+| A7 | plain bagel | 42 | 1 | no | yes | Bagel |
+| A8 | rye bread | 1 | 1 | yes | yes | Bread, rye |
+| A9 | white rice | 1 | 1 | no | no | Rice, white, puffed |
+| A10 | brown rice | 1 | 1 | no | no | Brown rice, puffed |
+| A11 | spaghetti with meat sauce | 1 | 1 | no | no | Spaghetti sauce with meat |
+| A12 | french fries | 1 | 1 | yes | yes | Potato, french fries |
+| A13 | potato chips | 1 | 1 | yes | yes | Potato chips |
+| A14 | popcorn | 1 | 1 | yes | yes | Popcorn |
+| A15 | pretzels | 1 | 1 | yes | yes | Pretzels |
+| A16 | apple pie | 1 | 1 | yes | yes | Pie, apple |
+| A17 | chocolate cake | 1 | 1 | no | no | Snack cake, chocolate |
+| A18 | vanilla ice cream | 1 | 1 | yes | yes | Ice cream, vanilla |
+| A19 | chocolate milk | 1 | 1 | yes | yes | Chocolate milk |
+| A20 | apple juice | 1 | 1 | yes | yes | Apple juice, 100% |
+| A21 | lemonade | 1 | 1 | no | yes | Lemonade, fruit juice drink |
+| A22 | beer | 1 | 1 | yes | yes | Beer |
+| A23 | red wine | 1 | 1 | yes | yes | Wine, red |
+| A24 | cola | 1 | 1 | no | no | Pina Colada |
+| A25 | hot chocolate | 1 | 1 | yes | yes | Hot chocolate / cocoa |
+| A26 | pork chop | 1 | 1 | no | no | Pork, chop, stuffed |
+| A27 | turkey breast | none | none | no | no | TURKEY BREAST (SHOPRITE) |
+| A28 | ham | 1 | 1 | yes | yes | Ham |
+| A29 | meatloaf | none | none | no | no | MEATLOAF |
+| A30 | hot dog | 1 | 1 | yes | yes | Hot dog |
+| A31 | cheeseburger | 3 | 3 | no | no | Cheeseburger (Burger King) |
+| A32 | pepperoni pizza | 20 | 1 | no | no | Pizza with pepperoni, stuffed crust |
+| A33 | caesar salad | none | none | no | yes | Caesar salad, with romaine, no dressing |
+| A34 | cooked spinach | 1 | 1 | yes | yes | Spinach, fresh, cooked with oil |
+| A35 | corn on the cob | 39 | 39 | no | no | CORN ON THE COB (RALEY'S) |
+| A36 | carrot raw | 1 | 1 | yes | yes | Carrots, raw |
+| A37 | avocado | 1 | 1 | yes | yes | Avocado, raw |
+| A38 | pineapple | 1 | 1 | yes | yes | Pineapple, raw |
+| A39 | walnuts | 14 | 1 | no | no | Walnuts, honey roasted |
+| A40 | fried egg | 1 | 1 | no | yes | Egg, whole, fried with oil |
+
+### Test A: brands
+
+| # | Search | First method | Version 2 | First result, version 2 |
+|---:|---|---:|---:|---|
+| A41 | Yoplait strawberry yogurt | 1 | 1 | Yoplait Protein Strawberry Yogurt |
+| A42 | Activia vanilla yogurt | 1 | 1 | VANILLA LOWFAT YOGURT (ACTIVIA) |
+| A43 | Oikos triple zero vanilla | 1 | 1 | VANILLA TRIPLE ZERO BLENDED GREEK NONFAT YOGURT (OIKOS) |
+| A44 | Breyers natural vanilla ice cream | 1 | 1 | NATURAL VANILLA ICE CREAM (BREYERS) |
+| A45 | Talenti sea salt caramel gelato | 1 | 1 | GELATO SEA SALT CARAMEL (TALENTI) |
+| A46 | Philadelphia cream cheese original | 1 | 1 | Philadelphia Original Cream Cheese 2ct-8oz |
+| A47 | Sargento sliced provolone | 1 | 1 | SARGENTO Provolone Sliced Cheese |
+| A48 | Tillamook medium cheddar | 1 | 1 | Tillamook Medium Cheddar Cheese |
+| A49 | Babybel original | 1 | 1 | Babybel Semisoft Cheeses Original - 6 count |
+| A50 | Fairlife 2% milk | 1 | 1 | Fairlife Lactose- Free 2% Milk - 52 fl oz |
+| A51 | Pringles sour cream and onion | 1 | 1 | Pringles Crisps Sour Cream & Onion 1.4oz |
+| A52 | Takis fuego | 1 | 1 | TORTILLA CHIPS MIX, FUEGO, NITRO (TAKIS) |
+| A53 | Smartfood white cheddar popcorn | 1 | 1 | WHITE CHEDDAR POPCORN (SMARTFOOD) |
+| A54 | Snyder's of Hanover mini pretzels | 1 | 1 | Snyder's of Hanover Mini Pretzels, 16 oz Bag |
+| A55 | Nabisco Nilla wafers | 1 | 1 | NILLA WAFERS (NABISCO) |
+| A56 | Lucky Charms cereal | 1 | 1 | Lucky Charms Cereal |
+| A57 | Cinnamon Toast Crunch | 1 | 1 | Cinnamon Toast Crunch Cereal |
+| A58 | Raisin Bran Kellogg's | 1 | 1 | Kellogg's Raisin Bran Cereal 56oz 4ct |
+| A59 | Larabar peanut butter chocolate chip | 1 | 1 | PEANUT BUTTER CHOCOLATE CHIP BARS (LARABAR) |
+| A60 | Quest protein bar cookies and cream | 1 | 1 | COOKIES & CREAM PROTEIN BAR (QUEST) |
+| A61 | Snickers bar | 1 | 1 | BARS (SNICKERS) |
+| A62 | M&M's peanut | 1 | 1 | M&MS PEANUT MILK CHOCOLATE PASTEL EASTER CANDY |
+| A63 | Reese's peanut butter cups | 1 | 1 | REESE'S, PEANUT BUTTER CUPS |
+| A64 | Ghirardelli dark chocolate sea salt | 1 | 1 | DARK CHOCOLATE, SEA SALT CARAMEL (GHIRARDELLI) |
+| A65 | Poland Spring sparkling water lemon | 1 | 1 | LEMON SPARKLING WATER (POLAND SPRING) |
+| A66 | Monster energy original | 1 | 1 | ORIGINAL ENERGY DRINK (MONSTER ENERGY) |
+| A67 | Minute Maid lemonade | 1 | 1 | MINUTE MAID LEMONADE CAN, 12 FL OZ |
+| A68 | V8 vegetable juice original | 1 | 1 | V8 Original Vegetable Juice, 11.5 fl oz Can |
+| A69 | Prego traditional sauce | 1 | 1 | Prego Traditional Sauce, 14 oz Jar |
+| A70 | Amy's cheese pizza frozen | 1 | 1 | CHEESE PIZZA (AMY'S) |
+
+### Test A: brands that are also everyday words
+
+| # | Search | First method | Version 2 | First result, version 2 |
+|---:|---|---:|---:|---|
+| A71 | Kind peanut butter dark chocolate bar | 1 | 1 | PEANUT BUTTER DARK CHOCOLATE BAR (KIND) |
+| A72 | Silk soy milk vanilla | 1 | 1 | SOYMILK, LIGHT VANILLA (SILK) |
+| A73 | Simply lemonade | 1 | 1 | Simply Lemonade Bottles, 52 fl oz, 2 Pack |
+| A74 | Life cereal original | 2 | 2 | CINNAMON MULTIGRAIN CEREAL (LIFE) |
+| A75 | Total raisin bran | 1 | 1 | Total Raisin Bran Cereal |
+| A76 | Special K red berries | 1 | 1 | RED BERRIES CEREAL (SPECIAL K) |
+| A77 | Smart Balance butter spread | 1 | 1 | SMART BALANCE, BUTTER SPREAD |
+| A78 | Almond Joy candy | 1 | 1 | COCONUT & ALMOND CHOCOLATE CANDY BAR (ALMOND JOY) |
+| A79 | Bear Naked granola | 1 | 1 | PUMPKIN SPICE GRANOLA (BEAR NAKED) |
+| A80 | Honey Maid graham crackers | 1 | 1 | HONEY MAID CRACKERS GRAHAM 1X1.06 OZ |
+| A81 | Land O Lakes salted butter | 1 | 1 | SALTED BUTTER (LAND O LAKES) |
+| A82 | Bush's baked beans | 1 | 1 | BUSH'S BEST, BAKED BEANS |
+| A83 | Annie's shells and white cheddar | 1 | 1 | SHELLS & WHITE CHEDDAR MACARONI & CHEESE (ANNIE'S) |
+| A84 | Newman's Own balsamic dressing | 1 | 1 | BALSAMIC VINAIGRETTE DRESSING (NEWMAN'S OWN) |
+| A85 | Blue Diamond smokehouse almonds | 1 | 1 | SMOKEHOUSE ALMONDS (BLUE DIAMOND) |
+| A86 | Ocean Spray cranberry juice cocktail | 1 | 1 | OCEAN SPRAY, JUICE COCKTAIL, CRANBERRY |
+| A87 | Green Giant sweet corn | 1 | 1 | SWEET WHOLE KERNEL CORN (GREEN GIANT) |
+| A88 | Uncle Ben's brown rice | 1 | 1 | BROWN BASMATI RICE (UNCLE BEN'S) |
+| A89 | Sun-Maid raisins | 2 | 1 | Sun-Maid California Sun-Dried Raisins 1.33 oz Pouches |
+| A90 | Dave's Killer Bread 21 whole grains | 1 | 1 | DAVE'S KILLER BREAD, 21 WHOLE GRAINS AND SEEDS ORGANIC BRE |
+
+### Test A: packaged kinds, no brand
+
+| # | Search | First method | Version 2 | First result, version 2 |
+|---:|---|---:|---:|---|
+| A91 | chocolate protein bar | 1 | 1 | CHOCOLATE PROTEIN BARS (CLIF) |
+| A92 | frozen cheese ravioli | 1 | 1 | Bertolli Cheese & Spinach Ravioli, Frozen Appetizer, 13 oz |
+| A93 | salt and vinegar chips | 1 | 1 | CHIPS, SALT AND VINEGAR (ROUNDY'S) |
+| A94 | everything bagel seasoning | 1 | 1 | EVERYTHING BAGEL SEASONING (BADIA) |
+| A95 | unsweetened coconut milk | 1 | 1 | UNSWEETENED COCONUT MILK (SHOPRITE) |
+| A96 | gluten free pasta | 1 | 1 | Pasta, gluten free |
+| A97 | beef jerky teriyaki | 1 | 1 | TERIYAKI BEEF JERKY (TILLAMOOK) |
+| A98 | mango smoothie | 1 | 1 | MANGO SMOOTHIE (F'REAL) |
+| A99 | rice cakes lightly salted | 1 | 1 | LIGHTLY SALTED RICE CAKES (SCHNUCKS) |
+| A100 | veggie burger | 1 | 1 | Veggie burger, on bun |
+| A101 | kombucha ginger | 1 | 1 | GINGER KOMBUCHA (ANNE'S KOMBUCHA) |
+| A102 | ramen noodles chicken flavor | 1 | 1 | RAMEN NOODLE SOUP CHICKEN FLAVOR (MARUCHAN) |
+| A103 | fig bars | 1 | 1 | Cookie, fig bar |
+| A104 | seltzer grapefruit | 1 | 1 | GRAPEFRUIT SELTZER (SHOPRITE) |
+| A105 | frozen blueberries | 1 | 1 | Blueberries, frozen |
+
+### Test A: asked flavor or kind
+
+| # | Search | First method | Version 2 | First result, version 2 |
+|---:|---|---:|---:|---|
+| A106 | Chobani peach greek yogurt | 1 | 1 | GREEK YOGURT, PEACH ON THE BOTTOM (CHOBANI) |
+| A107 | Chobani blueberry greek yogurt | 1 | 1 | BLUEBERRY GREEK YOGURT (CHOBANI) |
+| A108 | Lay's sour cream and onion | 1 | 1 | 1.87OZ LAY'S SOUR CREAM AND ONION |
+| A109 | Doritos spicy sweet chili | 1 | 1 | 2.12OZ DORITOS SPICY SWEET CHILI |
+| A110 | Oreo mint | 1 | 1 | OREO COOKIES MINT 1X25 LB |
+| A111 | Oreo golden | 1 | 1 | OREO GOLDEN COOKIES 0.78 OZ |
+| A112 | Coca-Cola zero sugar | 1 | 1 | Coca-Cola Zero Sugar Bottles, 8.5 fl oz, 12 Pack |
+| A113 | Pepsi wild cherry | 1 | 1 | WILD CHERRY COLA (PEPSI) |
+| A114 | Gatorade fruit punch | 1 | 1 | Gatorade Powder Fruit Punch 18.30Z |
+| A115 | Cheerios apple cinnamon | 1 | 1 | Apple Cinnamon Cheerios Cereal |
+| A116 | Fage total 2% plain | 1 | 1 | 2% Plain Greek Yogurt 16oz - 16 oz (Fage) |
+| A117 | Ben & Jerry's cherry garcia | 1 | 1 | CHERRY GARCIA ICE CREAM (BEN & JERRY'S) |
+| A118 | Ruffles cheddar and sour cream | 1 | 1 | CHEDDAR & SOUR CREAM POTATO CHIPS (RUFFLES) |
+| A119 | Skippy super chunk peanut butter | 1 | 1 | SUPER CHUNK PEANUT BUTTER (SKIPPY) |
+| A120 | Silk almond milk vanilla unsweetened | 1 | 1 | Silk Unsweetened Vanilla Almond Milk, 96 Oz. |
+
+### Test A: foods USDA should not have
+
+| # | Search | Records with every word | Shown as an exact match | First near match |
+|---:|---|---:|---|---|
+| A121 | Zorblatt crunch cereal | 0 | no | Cereal, crunch |
+| A122 | Mrs Quimbleton oat biscuits | 0 | no | GOLDEN OATS BISCUITS (BREAKFAST) |
+| A123 | Vexxo mango fizz | 0 | no | FIZZ, BOLA COLA |
+| A124 | Tesco finest lasagne | 0 | no | FINEST, HOT SAUCE PICAKLE |
+| A125 | Greggs sausage roll | 0 | no | SAUSAGE ROLLS (JOHNSONVILLE) |
+| A126 | Haldiram's zebra mix | 0 | no | Snack mix |
+| A127 | Brindlewick farm yogurt | 0 | no | SUNRIDGE FARMS, YOGURT PRETZELS |
+| A128 | Oreo pickle flavor | 0 | no | OREO CONES |
+| A129 | Chobani garlic yogurt | 9 | no | TZATZIKI MEZE YOGURT DIP (CHOBANI) |
+| A130 | Doritos blueberry | 0 | no | .75OZ DORITOS NACHO |
+
+### Test B: plain foods
+
+| # | Search | First method | Version 3 | Right first, by eye: first method | Version 3 | First result, version 3 |
+|---:|---|---:|---:|---:|---:|---|
+| B1 | parmesan cheese | 1 | 1 | yes | yes | Cheese, Parmesan, hard |
+| B2 | goat cheese | 1 | 1 | yes | yes | Cheese, goat |
+| B3 | mozzarella cheese | 1 | 1 | yes | yes | Cheese, Mozzarella |
+| B4 | feta | 1 | 1 | yes | yes | Cheese, Feta |
+| B5 | half and half | 1 | 1 | yes | yes | Cream, half and half |
+| B6 | soy milk | 2 | 2 | no | no | Soy milk, chocolate |
+| B7 | oat milk | 1 | 1 | yes | yes | Oat milk |
+| B8 | sourdough bread | none | none | no | yes | Bread, sour dough |
+| B9 | english muffin | 1 | 1 | yes | yes | Muffin, English |
+| B10 | croissant | 1 | 1 | yes | yes | Croissant |
+| B11 | corn tortilla | 1 | 1 | yes | yes | Tortilla, corn |
+| B12 | macaroni and cheese | none | none | no | no | Macaroni or noodles, creamed, with cheese |
+| B13 | mushrooms raw | 1 | 1 | yes | yes | Mushrooms, raw |
+| B14 | cauliflower cooked | 1 | 1 | yes | yes | Cauliflower, fresh, cooked, no added fat |
+| B15 | asparagus | 1 | 1 | yes | yes | Asparagus, raw |
+| B16 | celery | 1 | 1 | yes | yes | Celery, raw |
+| B17 | bell pepper red | 1 | 1 | yes | yes | Peppers, bell, red, raw |
+| B18 | zucchini | 2 | 1 | no | no | Zucchini, pickled |
+| B19 | peaches | 1 | 1 | yes | yes | Peach, raw |
+| B20 | pears | 1 | 1 | yes | yes | Pear, raw |
+| B21 | cantaloupe | 1 | 1 | yes | yes | Cantaloupe, raw |
+| B22 | raspberries | 1 | 1 | yes | yes | Raspberries, raw |
+| B23 | cranberry juice | 3 | 1 | no | yes | Cranberry juice, 100%, not a blend |
+| B24 | ginger ale | 1 | 1 | no | yes | Soft drink, ginger ale |
+| B25 | iced tea | 9 | 1 | no | yes | Tea, iced, bottled, black |
+| B26 | espresso | 1 | 1 | yes | yes | Coffee, espresso |
+| B27 | white wine | 1 | 1 | yes | yes | Wine, white |
+| B28 | vodka | 1 | 1 | yes | yes | Vodka |
+| B29 | chicken wings | 2 | 1 | no | no | Chicken wing, stewed |
+| B30 | beef steak | 1 | 1 | yes | yes | Beef, steak |
+| B31 | lamb chop | 1 | 1 | yes | yes | Lamb, chop |
+| B32 | crab | 1 | 1 | yes | yes | Crab |
+| B33 | lobster | 1 | 1 | yes | yes | Lobster |
+| B34 | cod | 1 | 1 | no | yes | Fish, cod |
+| B35 | boiled egg | 1 | 1 | yes | yes | Egg, whole, boiled or poached |
+| B36 | cashews | 1 | 1 | yes | yes | Cashews |
+| B37 | sunflower seeds | 1 | 1 | yes | yes | Sunflower seeds |
+| B38 | honey | 1 | 1 | yes | yes | Honey |
+| B39 | maple syrup | 39 | 39 | no | no | MAPLE SYRUP (MEIJER) |
+| B40 | vanilla pudding | none | none | no | no | VANILLA PUDDING (TROPICAL) |
+
+### Test B: brands
+
+| # | Search | First method | Version 3 | First result, version 3 |
+|---:|---|---:|---:|---|
+| B41 | Tyson chicken nuggets | 1 | 1 | TYSON, CHICKEN NUGGETS |
+| B42 | Oscar Mayer turkey bacon | 1 | 1 | TURKEY BACON (OSCAR MAYER) |
+| B43 | Hillshire Farm smoked sausage | 1 | 1 | SMOKED SAUSAGE (HILLSHIRE FARM) |
+| B44 | StarKist chunk light tuna | 1 | 1 | CHUNK LIGHT TUNA (STARKIST) |
+| B45 | Morningstar Farms veggie burger | 1 | 1 | Morningstar Farms Veggie Burgers Grillers 27oz 4ct |
+| B46 | Hellmann's mayonnaise | 1 | 1 | REAL MAYONNAISE (HELLMANN'S) |
+| B47 | Tabasco hot sauce | 1 | 1 | TABASCO HABANERO HOT! SAUCE, 2 FL OZ |
+| B48 | Cup Noodles chicken | 13 | 2 | Soup, chicken noodle |
+| B49 | Triscuit rosemary | 1 | 1 | ROSEMARY & OLIVE OIL CRACKERS (TRISCUIT) |
+| B50 | Ritz bits cheese | 1 | 1 | CHEESE BITS CRACKER SANDWICHES (RITZ) |
+| B51 | Orville Redenbacher butter popcorn | 1 | 1 | ORVILLE REDENBACHERS BUTTER POPCORN 3.3 OZ |
+| B52 | Jello strawberry gelatin | 1 | 1 | STRAWBERRY GELATIN DESSERT (JELL-O) |
+| B53 | Tropicana apple juice | 1 | 1 | APPLE JUICE (TROPICANA) |
+| B54 | Swiss Miss hot cocoa | 1 | 1 | Swiss Miss Liquid Hot Cocoa, 12/26.5oz |
+| B55 | Planters mixed nuts | 1 | 1 | PLANTERS MIXED NUTS, 15 OZ |
+
+### Test B: chain items
+
+| # | Search | First method | Version 3 | First result, version 3 |
+|---:|---|---:|---:|---|
+| B56 | Burger King cheeseburger | 1 | 1 | Cheeseburger (Burger King) |
+| B57 | Wendy's chili | none | none | Wendy's Chili With Beans, 29g Protein Per Serving, Canned  |
+| B58 | KFC coleslaw | 1 | 1 | KFC, Coleslaw |
+| B59 | Taco Bell burrito supreme | 1 | 1 | TACO BELL, BURRITO SUPREME with beef |
+| B60 | Pizza Hut pepperoni pizza | 1 | 1 | PIZZA HUT 12" Pepperoni Pizza, Pan Crust |
