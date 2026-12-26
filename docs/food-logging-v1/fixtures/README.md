@@ -1,24 +1,27 @@
 # Samples for building screens
 
-For **GPT Astra**. 74 made-up requests and answers for the contract `food-1`, so screens can be built before the server exists.
-All were checked against [API-CONTRACT.md](../API-CONTRACT.md) on 24 December 2026: 274 checks, all passed.
+For **GPT Astra**. 87 made-up requests and answers for the contract `food-1`, so screens can be built before the server exists.
+All were checked against [API-CONTRACT.md](../API-CONTRACT.md) on 25 December 2026: 324 checks, all passed.
 
 **These are samples, not real use.** The people, ids, meals and signed copies are made up. The foods are public USDA records, in the public domain
 (CC0). Brand and chain names appear only as plain text, and nobody named here works with us. Nothing in these files is a statement about a
 product today.
 
+**No sample holds real FatSecret data,** because its licence does not allow that. "Sample Grill" and "Sample Market" do not exist, and their keys start with
+`fs-sample-`. The credit text is the real one.
+
 ## The files
 
 | File | Samples | Shows |
 |---|---:|---|
-| [state.json](state.json) | 4 | Is food logging on, and for whom |
-| [search.json](search.json) | 23 | Quick and wider search, further rows, and every state |
-| [detail.json](detail.json) | 7 | One food: sizes, weights, label prompts |
+| [state.json](state.json) | 5 | Is food logging on, and for whom |
+| [search.json](search.json) | 29 | Quick and wider search, further rows, and every state |
+| [detail.json](detail.json) | 9 | One food: sizes, weights, label prompts |
 | [home.json](home.json) | 4 | The start of food search, and the complete lists |
-| [own-foods.json](own-foods.json) | 9 | Own foods and favorites |
-| [saved-meals.json](saved-meals.json) | 7 | Saving, reading and changing a saved meal |
+| [own-foods.json](own-foods.json) | 10 | Own foods and favorites |
+| [saved-meals.json](saved-meals.json) | 8 | Saving, reading and changing a saved meal |
 | [builder.json](builder.json) | 1 | Parts for Build a meal |
-| [meals.json](meals.json) | 11 | Saving, reading, changing and deleting a meal |
+| [meals.json](meals.json) | 13 | Saving, reading, changing and deleting a meal |
 | [errors.json](errors.json) | 8 | Errors that any call can give |
 | [contract.schema.json](contract.schema.json) | | The contract as JSON Schema, for tools |
 
@@ -44,6 +47,7 @@ Two sets that belong together:
 | Story | Samples, in order |
 |---|---|
 | Reading on | `wider-page-1`, `wider-page-2`, `wider-page-later`, `wider-page-too-many`, and `page-list-changed` |
+| A restaurant meal, start to end | `chain-live`, `detail-restaurant`, `meal-restaurant`, `meal-restaurant-read`, `home-used`, `saved-not-allowed` |
 | Building, reading and changing a bowl | `builder`, `meal-built`, `meal-read`, `meal-edit`, `meal-edit-conflict`, `meal-delete` |
 
 ## Samples you should not miss
@@ -58,6 +62,9 @@ Two sets that belong together:
 | `saved-read` | A saved meal with every kind of item, also a deleted own food |
 | `meal-food-not-at-hand` | The meal is saved, although the food is gone |
 | `state-off` | Today's screens, unchanged |
+| `chain-live`, `chain-sizes` | Menu items with FatSecret's credit. Sizes are separate rows |
+| `chain-other-country` | What a person in Canada or India gets for the same search |
+| `favorite-not-allowed` | A food that can be logged, but not kept as a favorite |
 
 ## If something is missing
 

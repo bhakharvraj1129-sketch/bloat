@@ -1,6 +1,7 @@
 # Food data sources: what is known and what is not
 
-Updated 23 December 2026, from official pages, live counts and the USDA search test ([BENCHMARK.md](BENCHMARK.md)). Licence notes are a plain reading, not legal advice.
+Updated 25 December 2026, from official pages, live tests of USDA and FatSecret ([BENCHMARK.md](BENCHMARK.md)), and FatSecret's written answer
+([fatsecret-permission.md](fatsecret-permission.md)). Licence notes are a plain reading, not legal advice.
 "Not verified" means nobody has checked it yet.
 
 **Barcodes are not in V1** (owner, 23 Dec 2026, FL-05). Barcode facts below are kept for a future version.
@@ -10,21 +11,24 @@ Updated 23 December 2026, from official pages, live counts and the USDA search t
 
 ## Short answer
 
-**No single source covers V1.**
+**USDA and FatSecret together cover V1. Neither does alone.**
 
-| Need | USDA FoodData Central | FatSecret | Open Food Facts |
+| Need | USDA FoodData Central | FatSecret Premier Free | Open Food Facts |
 |---|---|---|---|
-| Everyday foods | Yes | Yes | Weak: it is a packaged-product database |
-| Supermarket brands | Yes | Yes | Yes |
-| Restaurant chains | Partly: 227 items from 17 chains, 213 of them from 2018. No Chipotle or Starbucks menu | **Yes, the only one of the three with a restaurant brand type** | Hardly any |
-| Ingredient lists | **Yes, for branded foods** | None found in the pages read | Yes, where volunteers added them |
-| Barcode lookup (future version) | Yes, but only after converting the number format | Only on Premier or Premier Free | Yes |
-| May we keep the data? | **Yes, freely** | **Only ID numbers; the rest for 24 hours,** unless it gives written permission | Yes, with share-alike duties |
-| Cost | Free | Free tiers, then a quote | Free |
+| Everyday foods | **Yes**, and we may keep them | Yes | Weak: it is a packaged-product database |
+| National brands | Yes: 180 of 181 in the top five | Yes: 178 of 181 | Yes |
+| Store brands | Weaker: 28 of 42 | **Strong: 41 of 42** | Yes |
+| Restaurant chains | Weak: 41 of 149. Mostly records of 2018 | **Strong: 138 of 149, read by eye.** All 30 chains tested are there | Hardly any |
+| Ingredient lists | **Yes, for branded foods** | **None.** Checked, and confirmed by its staff | Yes, where volunteers added them |
+| Date of a record | Yes | None | Yes |
+| Speed | About 0.4 to 0.6 seconds | About 0.2 seconds | Not tested |
+| May we keep the data? | **Yes, freely** | **Only what a person logged.** The rest for 24 hours at most | Yes, with share-alike duties |
+| Where may it be used? | Everywhere | **US only** | Everywhere |
+| Cost | Free | Free for small start-ups. $3,000 a month for each further country, or $1,500 for eligible start-ups | Free |
+| Barcodes | Not in V1 (FL-05) | Not in V1, although the account could | Not in V1 |
 
-**Decided (FL-19):** USDA is searched live, and we keep a small list and a cache. Open Food Facts is out of V1: its only
-proposed use was barcodes. Do not build on FatSecret until it agrees in writing to storage and to
-this kind of app. Restaurant chains remain the hardest need.
+**Recommended:** USDA stays the main source. FatSecret is asked for restaurants, and when USDA has no match. The rule and the evidence are
+in [CATALOGUE.md](CATALOGUE.md), section 8. FatSecret stays switched off for real people until FL-25 is decided.
 
 ## How this compares with the handoff
 
@@ -33,22 +37,22 @@ The handoff ([PLAN.md](PLAN.md), section 3) and this research were written separ
 | Source | Handoff | This research |
 |---|---|---|
 | USDA | Selected core, once the scope is approved | Same |
-| FatSecret | Conditional: US restaurants, only with confirmed access and storage rights | Same. One more risk: its terms forbid health advice (FL-15) |
+| FatSecret | Conditional: US restaurants, only with confirmed access and storage rights | Same. Access works since 25 December. Storage of logged foods is allowed in writing |
 | Open Food Facts | Conditional, after a licence review | Not in V1, since barcodes are deferred. Later: the same, kept apart from other data |
 | UK CoFID and France Ciqual | Later, with those countries | Not researched yet |
 | Restaurants' own menus | To check gaps only, no bulk copying | Same. Reuse terms not read yet |
 
-**The USDA part of the 100-search test is done** ([BENCHMARK.md](BENCHMARK.md)). The FatSecret part waits for access. The Open
-Food Facts counts below are first impressions, not test results.
+**Both parts of the search test are done** ([BENCHMARK.md](BENCHMARK.md), Parts 1 to 4). The Open Food Facts counts below are first impressions,
+not test results.
 
 ## Coverage checked against the named examples
 
 | Example | USDA | FatSecret | Open Food Facts (US products) |
 |---|---|---|---|
-| Chobani | About 400 records. Plain, vanilla and strawberry found | Not verified | At least 150 (the number with ingredients filled in; the full count returned an error) |
-| Lay's | Classic and barbecue found first in the test | Not verified | 552, of which 388 have ingredients filled in |
-| Chipotle | **None.** 0 of 5 searches | On its public website, including single parts such as rice, beans, guacamole and tortilla. Not checked through the API | 5 |
-| McDonald's | 52 items, 45 of them from 2018. 6 of 6 searches | Not verified | 13 |
+| Chobani | About 400 records. Plain, vanilla and strawberry found | Found, with all flavors asked | At least 150 (the number with ingredients filled in; the full count returned an error) |
+| Lay's | Classic and barbecue found first in the test | Found first | 552, of which 388 have ingredients filled in |
+| Chipotle | **None.** 0 of 11 searches | 6 of 11, by eye. All 20 parts of a bowl. Built meals are missing | 5 |
+| McDonald's | 52 items, 45 of them from 2018. 14 of 14 searches | 14 of 14 searches | 13 |
 
 Open Food Facts counts were read from its live search on 23 Dec 2026, 09:20 to 09:27 UTC. It listed 1,017,250 US
 products: 913,806 marked as having nutrition filled in, and 416 marked fully complete. Volunteers set these marks. They
@@ -108,31 +112,106 @@ USDA publishes all of these as public domain (CC0), so all may be stored. FL-06 
 
 ## FatSecret Platform API
 
-| Topic | Basic | Premier Free | Premier |
-|---|---|---|---|
-| Price | Free | Free, after they verify you | By quote |
-| Who | Anyone | Start-ups under US$1M revenue **and** under US$1M raised, non-profits, students | Businesses |
-| Calls | 5,000 a day | Unlimited | Unlimited |
-| Data | US, English | US, English | 62+ countries |
-| Barcode and autocomplete | No | Yes | Yes |
-| Credit shown in the app | Required | Required | Not required |
+### What our account can really do
 
-**Three problems to solve before choosing it**
+Checked on 25 December 2026 with the founder's own credentials, from one computer. They are stored outside this repository.
 
-1. **Storage.** Only listed ID numbers may be kept for good, such as the food ID and serving ID. Everything else must go
-   or be fetched again within 24 hours. The food's *name* is not on the list. Our meals, history, reports and data
-   download all keep the name. The plan table mentions custom storage permission for Premier Free, and staff say many
-   clients have it, so ask: [fatsecret-questions.md](fatsecret-questions.md).
-2. **Purpose.** The terms forbid using it to give diet, nutrition or health advice or diagnosis. Bloat Buddy says it does
-   neither, but it links food to symptoms. Ask FatSecret in writing.
-3. **It can end.** They may stop access at any time, and stored content must then be removed.
+| Topic | Result |
+|---|---|
+| Sign-in | OAuth 2.0 works. A token lasts 24 hours |
+| Permissions granted | `basic`, `premier`, `barcode` |
+| Permissions refused | `localization`, `nlp`, `image-recognition`, `feedback` |
+| What we ask for | **`premier` only.** Barcodes stay out of V1, so that permission is never requested |
+| Versions | Search 1 to 6 and food 2 to 6 answer. **Version 6 is the current one** of both |
+| Search | At most 50 foods a page. Holds servings, so a second request is seldom needed |
+| Autocomplete, version 2 | Works. Not used, because letters would leave our server while typing |
+| Brand list, version 2 | Works, by kind: 1,125 restaurants and 408 store brands |
+| Food categories, version 2 | Works, but FatSecret has marked it as outdated |
+| Allergen marks | Not in the answers. A separate offer |
+| Ingredient lists, dates | **No such field** |
+| Country | US data only. **Asking for another country gives no error, just US data** |
+| Limits in the answer | None stated. 0 of 582 searches failed at about 10 a second |
+| Errors | Usually come with status 200. The number inside the answer counts |
+| Internet addresses | Only registered addresses may use the account. This computer's works. Vercel's change (FL-27) |
 
-**Quality.** Its public pages gave two different figures for the same item, "Burrito Bowl" from Chipotle (910 and 710
-calories), and marked another Chipotle bowl as outdated. Restaurant entries need a date and a check.
+### Servings
 
-**Custom meals.** Chipotle parts appear as separate foods, which suits build-your-own meals. Coverage of other chains is
-not verified. No ingredient list was found in the pages read, so a restaurant meal would still leave food groups
-unknown until the person answers.
+- Restaurant items often have only "1 serving": 58%. Only 39% have a weight or volume.
+- Sizes such as small and large are separate foods.
+- An ounce can mean weight or volume, so it stays text.
+- "100 g" and "1 oz" are added by FatSecret by calculation. We leave them out.
+
+## What may be kept, field by field
+
+"Written" means the answer of 24 December 2026. "General rule" means FatSecret's published terms. USDA's data is public domain (CC0), so nothing
+there has a limit set by USDA. Limits in its column are our own choice.
+
+| Data | USDA | FatSecret |
+|---|---|---|
+| **Public catalogue facts** (name, brand, serving, package) | Kept: small list and cache. 90 days after last use | **Not kept.** General rule: 24 hours at most |
+| **Search results** | Kept 7 days, without the words | **Not kept.** Asked again each time |
+| **Food ID** | Kept | Kept with a logged food. General rule: without limit |
+| **Serving ID** | None exists | May be kept without limit. V1 does not need it |
+| **Logged meal: name, brand, restaurant, serving, amount** | Kept until the person deletes it | **Kept until the person deletes it. Written** |
+| **Ingredient lists** | Kept in the cache, for suggestions (FL-22, off) | Allowed in writing, but **none exist** |
+| **Raw nutrition values** | Dropped at once (FL-08) | Dropped at once. At most 24 hours would be allowed |
+| **Daily or meal totals** | None (FL-08) | None (FL-08), although allowed |
+| **Favorites** | Kept until deleted | **Not yet.** Not named in the answer (question Q2) |
+| **Saved meals** | Kept until deleted | **Not yet.** Same question |
+| **Recents** | Read from logged meals | Read from logged meals. No second copy |
+| **Signed copy in the browser** | No end | Ends after 24 hours |
+| **List of restaurant brands** | None | In the server's memory for at most 24 hours |
+| **The person's own foods** | Not from a provider | Not from a provider |
+| **Sign-in token** | None | In the server's memory for at most 24 hours |
+
+### Deleting, devices and the end of access
+
+| Case | USDA | FatSecret |
+|---|---|---|
+| The person deletes a meal or the account | Their copy goes at once | Same |
+| Same person, several devices | No limit | Allowed in writing |
+| The cache is emptied | No meal changes | Nothing is in the cache |
+| Data download | All of it | The person's logged foods. The credit has to be there (question Q3) |
+| **Access ends** | Nothing changes | **Open (question Q1).** The general terms say everything must go. Every such food is marked with `fs-`, so it can be found |
+| Another country | No limit | Its own licence. Until then only people who live in the US |
+
+**The permission is for logged meals, not for the catalogue.** Tried on 25 December: our database refuses a FatSecret food in the shared cache and in the small
+list, whatever the code does.
+
+## Credit and notice
+
+### FatSecret's credit
+
+Its rules ask for the text below, **unchanged**, or one of its badges.
+
+```html
+<!-- Begin fatsecret Platform API HTML Attribution Snippet -->
+<a href="https://platform.fatsecret.com">Powered by fatsecret Platform API</a>
+<!-- End fatsecret Platform API HTML Attribution Snippet -->
+```
+
+| Where | Needed | For Bloat Buddy |
+|---|---|---|
+| Wherever its content is shown | Yes | Results, details, recents, meals, the day, the history, and reports that name such foods |
+| In at least one place open without sign-in | Yes | For example the public page about how Bloat Buddy works |
+| On our website | Yes | The start page or its footer |
+| App stores | Yes, the phrase "Powered by fatsecret nutrition API" (www.fatsecret.com) in the description | Only if there is ever a store listing |
+| After we stop using it | The terms ask to keep credit links | To check with a lawyer |
+
+**Use the text, not the badge loaded from their server.** A picture from their address would tell them who opens the page.
+
+### USDA's credit
+
+"Food names and labels from USDA FoodData Central, public domain (CC0 1.0)." USDA asks for it. The app already shows one like it.
+
+### The medical notice
+
+FatSecret's condition: the app must say clearly that the information does not replace professional medical advice, evaluation or treatment. The app
+already says it is a wellness tracker and gives no medical advice. **It does not yet say this in these terms.** Proposed for the founder's approval (FL-29):
+
+> Food information is general information. It is not a substitute for professional medical advice, evaluation or treatment.
+
+Fixed wording like this belongs into `src/lib/wording.ts` in Phase 2, and only after the founder agrees.
 
 ## Open Food Facts
 
@@ -163,8 +242,8 @@ should confirm. The owner excluded this source on 10 Dec 2026 (D56).
 | # | Check | Needs |
 |---|---|---|
 | 1 | Branded food count, Chobani, and share of entries with ingredients | **Done** 23 Dec: [BENCHMARK.md](BENCHMARK.md) |
-| 2 | FatSecret coverage of the four examples and of the largest US chains | FatSecret approval, applied for (tracker task P08) |
-| 3 | FatSecret's written answer on storage and purpose | Owner sends the question (FL-15) |
+| 2 | FatSecret coverage of the four examples and of the largest US chains | **Done** 25 Dec: [BENCHMARK.md](BENCHMARK.md), Part 4 |
+| 3 | FatSecret's written answer on storage and purpose | **Received** 24 Dec: [fatsecret-permission.md](fatsecret-permission.md). Seven smaller questions are open |
 | 4 | Whether SR Legacy names restaurant chains | **Done** 23 Dec: yes, 17 found so far |
 | 5 | Reuse terms of chain nutrition pages | Reading each chain's terms |
 | 6 | Barcode scanning in iPhone and Android browsers | **Not needed for V1.** Future version |
@@ -187,7 +266,11 @@ should confirm. The owner excluded this source on 10 Dec 2026 (D56).
 [Attribution](https://platform.fatsecret.com/attribution) ·
 [Data types](https://platform.fatsecret.com/docs/guides/data-types) ·
 [Barcode lookup](https://platform.fatsecret.com/docs/v1/food.find_id_for_barcode) ·
-[Storage questions and draft message](fatsecret-questions.md) ·
+[OAuth 2.0](https://platform.fatsecret.com/docs/guides/authentication/oauth2) ·
+[Search, version 6](https://platform.fatsecret.com/docs/v6/foods.search) ·
+[Food, version 6](https://platform.fatsecret.com/docs/v6/food.get) ·
+[Error codes](https://platform.fatsecret.com/docs/guides/error-codes) ·
+[Written permission](fatsecret-permission.md) · [Open questions](fatsecret-questions.md) ·
 [Chipotle search, public site](https://foods.fatsecret.com/calories-nutrition/search?q=chipotle+mexican+grill&pg=1) ·
 Burrito Bowl [910](https://foods.fatsecret.com/calories-nutrition/chipotle-mexican-grill/burrito-bowl) and
 [710](https://mobile.fatsecret.com/calories-nutrition/chipotle-mexican-grill/burrito-bowl)
@@ -198,5 +281,4 @@ Burrito Bowl [910](https://foods.fatsecret.com/calories-nutrition/chipotle-mexic
 **Chains:** [Chipotle calculator](https://www.chipotle.com/nutrition-calculator) ·
 [McDonald's calculator](https://www.mcdonalds.com/us/en-us/about-our-food/nutrition-calculator.html)
 
-Most provider pages were read as stored copies dated 22 or 23 Dec 2026. Terms can change, so read them again before
-signing up.
+Most provider pages were read on 22 and 23 Dec 2026, FatSecret's again on 25 Dec. Terms can change, so read them again before launch.

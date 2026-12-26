@@ -1,10 +1,10 @@
 # Frontend handoff: food logging V1
 
 For **GPT Astra**, who owns UI and UX design, prototypes, frontend code, accessibility and visual regression tests. Written by
-Claude Code, who owns the backend. Second version, 24 December 2026.
+Claude Code, who owns the backend. Third version, 25 December 2026.
 
 **Status: ready to design and prototype against. Nothing is built, and there is no server to call yet.** You can work with
-[74 samples](fixtures/README.md) that cover every state below.
+[87 samples](fixtures/README.md) that cover every state below.
 
 ## 1. What is yours, and what this file is
 
@@ -23,6 +23,20 @@ draft of screens. Treat it as input: its **rules** (section 10 here) are binding
 - So you can build food logging in today's approved interface, and move it to the new design later, without any backend change.
 - Keep the calls and the saving rules in one place of your code, apart from the components. Then only the components change later.
 - If the new design needs something the contract cannot give, tell Claude Code and the technical coordinator **before** building around it.
+
+### New on 25 December: restaurant menus from FatSecret
+
+The founder's FatSecret account works, and it knows the menus of all 30 US chains we tested. **It is not switched on, and may never be for some people.**
+Everything below is an addition. What matters for screens:
+
+1. **A credit is part of the licence.** Show every entry of `credits` wherever such a food is shown: results, detail, home, a meal, the day, the history and
+   reports. Text unchanged, as a link. No badge picture from their server.
+2. **Also in one place that is open without sign-in.** Where is your choice.
+3. **A medical notice** has to be clearly visible. The founder decides the wording (FL-29).
+4. **Only for people who live in the US.** For others `sources` says `not_in_country`. Do not mention FatSecret to them.
+5. **Sizes are separate rows:** small, medium and large fries are three foods.
+6. **`keep: "meals_only"`:** hide "favorite" and "save for later" for this food.
+7. **No date, often no weight.** Do not write that a menu is current. Do not guess a weight.
 
 ## 2. Founder requirements for the frontend
 
@@ -63,8 +77,8 @@ There are two answers with the same shape.
 
 | | Quick | Wider |
 |---|---|---|
-| Looks in | The person's foods, our small list, our cache | All of that, plus USDA's 434,125 packaged foods |
-| Usual time | Very fast | About 0.6 seconds. Up to 4 |
+| Looks in | The person's foods, our small list, our cache | All of that, plus USDA's 434,125 packaged foods, or FatSecret's menus |
+| Usual time | Very fast | About 0.2 to 0.6 seconds. Up to 4 |
 | Starts | While typing | Only when the person asks |
 | Food words leave our server | No | Yes, without any identity |
 
@@ -92,7 +106,7 @@ the wider search. It may come later, or never.
 |---|---|---|
 | We have not looked everywhere | `searched` is `own_copy` or `interrupted` | More foods may exist. Offer the wider search if `wider.state` is `ready` |
 | We looked everywhere and found it | `everywhere` and `found` | The foods |
-| **It is not in USDA's list** | `not_listed: true` | Now it may say so. Offer adding an own food |
+| **It is not in the lists we may ask** | `not_listed: true` | Now it may say so. Offer adding an own food |
 
 ### Rules the data needs
 
@@ -124,7 +138,12 @@ Every state has a sample. The names are in the last column.
 | Not in the list, near matches | `not_listed`, `close_only` | Say it is not listed. Show near matches as such | `wider-near-only` |
 | Not in the list, nothing | `not_listed`, `none` | Add an own food, save as typed | `wider-not-listed` |
 | Spelling idea | `did_you_mean` | Offer it. Never change the words by itself | `spelling-idea` |
-| Chain without items | `chain_without_menu` | Say we do not have its menu. Offer Build a meal and an own food | `chain-without-menu` |
+| Chain without items | `chain_without_menu` | Say we do not have its menu. Offer Build a meal and an own food | `chain-without-menu`, `chain-other-country` |
+| Menu items of a chain | `kind: "chain"`, `source: "fatsecret"` | Pick. Show the credit | `chain-live`, `chain-sizes` |
+| FatSecret helped out | Both services `answered` | The same as any result, with both credits | `fallback-found` |
+| FatSecret is silent | `interrupted`, older items with `menu_year` | Show the year. Allow trying again | `chain-fatsecret-silent` |
+| Chain almost typed right | `did_you_mean` | Offer it | `chain-spelling` |
+| Food that may only be logged | `keep: "meals_only"` | Log it. No favorite, no saved meal | `favorite-not-allowed`, `saved-not-allowed` |
 | Wider search off | `wider.state: "off"` | Do not show the button | `wider-off` |
 | Limit reached | `"limited"` | Say to try again later. All else works | `wider-limited` |
 | USDA trouble | `"unavailable"` | Same | `wider-unavailable` |
@@ -162,7 +181,9 @@ trying again.
   "sizes": 2,
   "match": "full",
   "record_date": "2021-03-19",
-  "menu_year": null
+  "menu_year": null,
+  "source": "usda",
+  "keep": "anywhere"
 }
 ```
 
@@ -177,11 +198,13 @@ trying again.
 | `match` | `close` must not look like an exact hit |
 | `record_date` | USDA's date. Useful for old labels. null for a dish |
 | `menu_year` | Set for older chain items. **Must be shown** (FL-18) |
+| `source` | Where the food comes from. Accept values you do not know |
+| `keep` | `meals_only`: no favorite, no saved meal |
 
 **Variants.** Vanilla and strawberry, 0% and 5%, regular and zero sugar are always separate rows. The API never merges
 them. Never merge rows in the browser.
 
-**Credit.** `credit` must be readable wherever USDA foods are listed.
+**Credit.** Every entry of `credits` must be readable wherever these foods are shown. `credit` is the same in one line, but FatSecret's text has to be a link.
 
 ## 7. Sizes and amounts
 
@@ -189,6 +212,8 @@ them. Never merge rows in the browser.
 - `label_differs: true` means this record has another ingredient label than the row. In our sample that is so for 61% of the products with several
   records. Let the person see that there is a difference.
 - If there is one size only, there is nothing to ask.
+- `servings` gives the amounts a source offers itself, each with a ready `food`: samples `detail-servings` and `detail-restaurant`. **Save the `food` of the chosen
+  one.** Some have no weight. That is fine.
 - `portions` gives the record's own weights, such as "1 cup, cooked" and 158 g. Many packaged foods have none.
 - Amounts are optional. Units: servings, g, oz, cups, pieces, slices, bowls, plates, cans or bottles, packages, fl oz, ml.
 - **Send what the person entered.** Do not convert before sending.
@@ -225,7 +250,7 @@ Samples: `builder` for the parts, `meal-built` for what a finished bowl sends.
 3. "Left out onions" is not a "Didn't have" answer for onion and garlic.
 4. A meal can always be saved with just a typed name.
 5. No health judgement about a food, and none of `BANNED_PHRASES` in `src/lib/wording.ts`.
-6. No logos, and no hint that a brand or chain works with us.
+6. No logos, and no hint that a brand, a chain or FatSecret works with us or recommends us. The prescribed credit is the only exception.
 7. Food names come from outside. Show them as plain text only.
 8. Search words and foods must not go into page addresses, analytics or error reports.
 
@@ -240,6 +265,7 @@ Samples: `builder` for the parts, `meal-built` for what a finished bowl sends.
     "wider_search": false,
     "label_suggestions": false,
     "food_group_answers": false,
+    "sources": [],
     "limits": {
       "items_in_meal": 12,
       "custom_foods": 500,
@@ -254,6 +280,7 @@ Samples: `builder` for the parts, `meal-built` for what a finished bowl sends.
 |---|---|
 | `wider_search` | Hide the wider search. Quick search still works |
 | `label_suggestions` | `label_groups` is null. People can still answer groups by hand |
+| `sources` (a list) | The outside services this person may use. Empty: none |
 | `food_group_answers` | The person is on Free. Do not send `food_groups`: the server answers 403 |
 
 | Feature | Free | Pro |
@@ -296,6 +323,8 @@ The order of the backend work, and when you can connect to it: [BUILD-SEQUENCE.m
 3. Is 20 rows at a time right on a phone?
 4. Are the samples enough? Which state is missing?
 
+5. Where would you show the credit and the medical notice, so that they are clear but quiet?
+
 ## 15. Changes to this file, and two that need your yes
 
 **Nothing was removed or renamed.** Two changes could touch work you have already started. They count only when you and the technical
@@ -309,4 +338,5 @@ coordinator agree.
 | Date | Change |
 |---|---|
 | 23 Dec 2026 | First version |
-| 24 Dec 2026 | Samples added. Three separate signs for "not looked everywhere", "found" and "not listed". Further pages. Complete saved meals and meals. The signed `food`. Sizes with their labels. One contract for today's screens and the new design. The full list is in [API-CONTRACT.md](API-CONTRACT.md), section 12 |
+| 24 Dec 2026 | Samples added. Three separate signs for "not looked everywhere", "found" and "not listed". Further pages. Complete saved meals and meals. The signed `food`. Sizes with their labels. One contract for today's screens and the new design. The full list is in [API-CONTRACT.md](API-CONTRACT.md), section 13 |
+| 25 Dec 2026 | FatSecret: `source`, `credits`, `sources`, `servings`, `keep` and 13 samples. Additions only. Section 1 lists what they mean for screens |

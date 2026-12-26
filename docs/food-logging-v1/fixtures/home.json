@@ -23,7 +23,8 @@
       "favorites": 0,
       "custom": 0,
       "saved_meals": 0
-     }
+     },
+     "credits": []
     }
    },
    "schema": {
@@ -63,7 +64,8 @@
        },
        "amount": null,
        "item_count": null,
-       "revision": null
+       "revision": null,
+       "source": "usda"
       },
       {
        "type": "favorite",
@@ -83,10 +85,36 @@
        },
        "amount": null,
        "item_count": null,
-       "revision": null
+       "revision": null,
+       "source": null
       }
      ],
      "recent": [
+      {
+       "type": "recent",
+       "id": null,
+       "name": "Smoky Chicken Bowl",
+       "brand": null,
+       "place": "Sample Grill",
+       "package": null,
+       "serving": {
+        "text": "1 serving",
+        "amount": null,
+        "unit": null
+       },
+       "food": {
+        "from": "catalogue",
+        "key": "fs-sample-1",
+        "copy": "fc1.SAMPLE_fs-sample-1.NOT_A_REAL_SIGNATURE"
+       },
+       "amount": {
+        "count": 1,
+        "unit": "servings"
+       },
+       "item_count": null,
+       "revision": null,
+       "source": "fatsecret"
+      },
       {
        "type": "recent",
        "id": null,
@@ -105,7 +133,8 @@
         "unit": "pieces"
        },
        "item_count": null,
-       "revision": null
+       "revision": null,
+       "source": "usda"
       },
       {
        "type": "recent",
@@ -129,7 +158,8 @@
         "unit": "cups"
        },
        "item_count": null,
-       "revision": null
+       "revision": null,
+       "source": "usda"
       },
       {
        "type": "recent",
@@ -142,7 +172,8 @@
        "food": null,
        "amount": null,
        "item_count": null,
-       "revision": null
+       "revision": null,
+       "source": null
       }
      ],
      "custom": [
@@ -164,7 +195,8 @@
        },
        "amount": null,
        "item_count": null,
-       "revision": 1
+       "revision": 1,
+       "source": null
       },
       {
        "type": "custom",
@@ -184,7 +216,8 @@
        },
        "amount": null,
        "item_count": null,
-       "revision": 3
+       "revision": 3,
+       "source": null
       }
      ],
      "saved_meals": [
@@ -199,7 +232,8 @@
        "food": null,
        "amount": null,
        "item_count": 2,
-       "revision": 1
+       "revision": 1,
+       "source": null
       },
       {
        "type": "saved_meal",
@@ -212,14 +246,27 @@
        "food": null,
        "amount": null,
        "item_count": 5,
-       "revision": 2
+       "revision": 2,
+       "source": null
       }
      ],
      "totals": {
       "favorites": 2,
       "custom": 27,
       "saved_meals": 2
-     }
+     },
+     "credits": [
+      {
+       "source": "usda",
+       "text": "Food names and labels from USDA FoodData Central, public domain (CC0 1.0).",
+       "url": "https://fdc.nal.usda.gov/"
+      },
+      {
+       "source": "fatsecret",
+       "text": "Powered by fatsecret Platform API",
+       "url": "https://platform.fatsecret.com"
+      }
+     ]
     }
    },
    "schema": {
@@ -258,7 +305,8 @@
        },
        "amount": null,
        "item_count": null,
-       "revision": 1
+       "revision": 1,
+       "source": null
       },
       {
        "type": "custom",
@@ -278,11 +326,13 @@
        },
        "amount": null,
        "item_count": null,
-       "revision": 3
+       "revision": 3,
+       "source": null
       }
      ],
      "total": 27,
-     "next_cursor": "fl1.SAMPLE_custom_2.NOT_A_REAL_SIGNATURE"
+     "next_cursor": "fl1.SAMPLE_custom_2.NOT_A_REAL_SIGNATURE",
+     "credits": []
     }
    },
    "schema": {
@@ -321,11 +371,13 @@
        },
        "amount": null,
        "item_count": null,
-       "revision": 3
+       "revision": 3,
+       "source": null
       }
      ],
      "total": 27,
-     "next_cursor": null
+     "next_cursor": null,
+     "credits": []
     }
    },
    "schema": {

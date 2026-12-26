@@ -1,9 +1,9 @@
 # Food logging V1: tests and release gate
 
-Written on 23 December 2026 (Prompt C), revised for the hybrid (Prompt C.1) and on 24 December after the technical review. **None of
-these tests has been run, because nothing is built.** Trials were run on the plans themselves: the database SQL (135 checks passed), the
-contract and samples (274), the door to outside services (108), the signed copy (13), older tabs (200,000 random edits), and the search
-method on 290 new searches ([BENCHMARK.md](BENCHMARK.md), Parts 2 and 3). **A trial of a plan is not a passed test.**
+Written on 23 December 2026 (Prompt C), revised for the hybrid (Prompt C.1), on 24 December after the technical review, and on 25 December for
+FatSecret (section 18). **None of these tests has been run, because nothing is built.** Trials were run on the plans themselves: the database SQL (135 checks passed), the
+contract and samples (324), the door to outside services (318), the signed copy (17), the FatSecret adapter (29), older tabs (200,000 random edits), and the search
+methods on 472 new searches ([BENCHMARK.md](BENCHMARK.md), Parts 2 to 4). **A trial of a plan is not a passed test.**
 
 Barcode tests are not part of V1 (FL-05). All tests use made-up accounts and made-up meals.
 
@@ -26,7 +26,7 @@ Barcode tests are not part of V1 (FL-05). All tests use made-up accounts and mad
 
 ## 2. Search
 
-Run on the hybrid with the wider search. **A fresh set is written first,** because the 380 searches in [BENCHMARK.md](BENCHMARK.md) have now
+Run on the hybrid with the wider search. **A fresh set is written first,** because the 562 searches in [BENCHMARK.md](BENCHMARK.md) have now
 been seen: 100 new ones, then 500 before launch. Pass rules are written before the results, and results are read by eye.
 
 | ID | Test | Pass | Must |
@@ -40,11 +40,11 @@ been seen: 100 new ones, then 500 before launch. Pass rules are written before t
 | S-07 | Same name, several records | One row. Every package, serving and label behind it can be chosen on its own. Only exact repeats are missing | Yes |
 | S-08 | One typing mistake in a brand or food, 30 searches | The right spelling is offered in 80%. The words are never changed without asking | Yes |
 | S-09 | Nonsense, and products USDA lacks, 20 searches | No exact match shown. Close ones are marked. "Add it yourself" is always there | Yes |
-| S-10 | A chain without items: Chipotle, Starbucks, Panda Express, Five Guys, Dunkin | The "We don't have…" message. Never a shop product under Restaurants | Yes |
+| S-10 | A chain we have no items for, and every chain while FatSecret is off | The "We don't have…" message. Never a shop product under Restaurants | Yes |
 | S-11 | Chains with items, top five | At least 80% for chains the app claims to have. Every 2018 item shows its year | Yes |
 | S-12 | A UK-only product | No false match | Yes |
 | S-13 | Searches with symbols, quotes, emoji, other scripts and 120 letters | No error | Yes |
-| S-14 | FatSecret, the same 93 searches | **Waits for its approval.** Not needed if it stays off | No |
+| S-14 | FatSecret, a fresh set of 100 restaurant searches, read by eye | At least 85% in the top five (trial: 138 of 149). Needed only if FatSecret is switched on | If on |
 | S-15 | Plain foods without a brand, 40 searches | An everyday food is on top in at least 90% (trial: 38 of 40) | Yes |
 | S-16 | The same, read by eye | The ordinary form is first in at least 80% (trial: 34 of 40) | Yes |
 | S-17 | Brands that are also everyday words, and chain names inside other words ("cheeseburger") | The asked brand is in the top five in at least 90%. No chain is recognized that was not typed | Yes |
@@ -115,17 +115,17 @@ been seen: 100 new ones, then 500 before launch. Pass rules are written before t
 | P-05 | `tests/api/privacy.test.ts` | Passes, with the new tables included | Yes |
 | P-06 | Logs, events and addresses during 100 searches and saves | No food name, search text, amount or food number | Yes |
 | P-07 | Browser download and page source | No server secret, no provider key, no catalogue file | Yes |
-| P-08 | Network calls while typing | None to any outside service. USDA only after the person asks. FatSecret never | Yes |
+| P-08 | Network calls while typing | None to any outside service. USDA or FatSecret only after the person asks | Yes |
 | P-09 | What USDA receives, recorded for 200 made-up searches | Cleaned food words, page and kind. No identity, session, country or symptom | Yes |
 | P-10 | 100 made-up personal texts | All those with addresses, long numbers or listed words stay on our server | Yes |
 | P-11 | The wider search with `BLOAT_USDA_LIVE` off, and set to `test` | Off: no request at all. Test: only the named synthetic accounts | Yes |
 | P-12 | The cache tables after 200 searches | No typed words and no person, in any column | Yes |
 | P-13 | Security agent's audit | No open finding that they mark as blocking | Yes |
-| P-14 | Each of the six kinds of outside request, against each switch and limit, with a made-up USDA | No request goes out when any of them says no (trial: 60 of 60 combinations) | Yes |
+| P-14 | Both services, each of the six kinds of outside request, against each switch, approval and limit, with made-up services | No request goes out when any of them says no (trial: 132 of 132 combinations) | Yes |
 | P-15 | Saving, changing, reading and deleting 200 meals with foods | No outside request at all | Yes |
 | P-16 | A changed, foreign or outdated signed copy | Never accepted. The meal still saves | Yes |
 | P-17 | A search of the code | Only the one door contacts an outside food service. The files that save meals do not use it | Yes |
-| P-18 | `BLOAT_USDA_LIVE=1` without the approval setting | No request for anyone | Yes |
+| P-18 | `BLOAT_USDA_LIVE=1` or `BLOAT_FATSECRET=1` without its own approval setting, or with the other one's | No request for anyone | Yes |
 
 ## 7. Export and account deletion
 
@@ -170,7 +170,7 @@ Last full baseline, on the published build `2241b00` and the days before it, is 
 | O-06 | Going back to the previous small list, and emptying the cache | Under 5 minutes, with no meal changed | Yes |
 | O-08 | USDA down, for real or blocked in the test | Quick search, own foods, Build a meal and saving all work. `complete` is false | Yes |
 | O-09 | USDA answers 429, 503, broken text, or a changed shape | Paused or retried as designed. Nothing wrong is stored or shown | Yes |
-| O-07 | FatSecret slow, down, or refusing | Our own results are not delayed. Only if it is ever switched on | No |
+| O-07 | FatSecret slow, down, or refusing | Gives up after 1.5 seconds. Older chain items stand in with their year. Nothing else is delayed | If on |
 
 ## 10. Speed
 
@@ -235,6 +235,7 @@ connection, and dark mode. **No camera test.**
 | 6. Preview with the switch on, wider search on `test` only | A separate owner's yes. The Preview workflow and its settings check updated first |
 | 6b. Label suggestions | The check by people on at least 200 real labels, written down (FL-22) |
 | 6c. Real people's words to USDA | FL-16 settled, and P-13 passed |
+| 6d. Real people's words to FatSecret, in the US | FL-25, FL-27 and FL-29 settled, questions Q1 and Q3 answered or the risk accepted, section 18 and P-13 passed |
 | 7. Real people | Legal and privacy review, as already required for launch |
 
 **Stop at once** if a person's data shows to someone else, a saved meal changes by itself, an unknown answer becomes "Didn't
@@ -278,6 +279,7 @@ have", or a meal cannot be saved. Switch the feature off first, then look for th
 | Duplicate entry prevention | D-01, D-02, D-07, S-07 |
 | Existing meal logging, Today, History, Patterns, Reports | C-01 to C-15, D-05, D-06 |
 | One contract for today's screens and the new design | C-13, C-14 |
+| FatSecret, its licence and its limits | K-01 to K-19, S-14, O-07, P-14, P-18 |
 | Export and deletion | E-01 to E-04 |
 | Provider outages | O-01 to O-09 |
 | Search performance | F-01 to F-09 |
@@ -299,3 +301,30 @@ have", or a meal cannot be saved. Switch the feature off first, then look for th
 | 8 | Not looked everywhere, finished, or not listed | H-01, H-02, H-18 |
 | 9 | Switches and privacy rules on every outside path | P-08 to P-11, P-14, P-15, P-17, P-18 |
 | 10 | Existing meal logging and analysis unchanged | C-01 to C-15 |
+
+## 18. FatSecret
+
+All with made-up accounts, and first against a made-up FatSecret. **"Must" here means: before FatSecret is switched on for anyone.** Without FatSecret,
+food logging can pass the gate without this section.
+
+| ID | Test | Pass | Must |
+|---|---|---|---|
+| K-01 | People in Canada, India, without a country, and someone who changes it | No request to FatSecret unless the person lives in the US. Older logged foods stay | Yes |
+| K-02 | A chain is typed, for all 75 names on our list | FatSecret is asked, USDA is not | Yes |
+| K-03 | 100 searches without a chain | FatSecret is asked only when USDA has no full match | Yes |
+| K-04 | "Chili", "church picnic salad" and 50 more words that look like chains, and 30 names typed almost right | No chain is recognized wrongly. A near spelling is only suggested | Yes |
+| K-05 | 50 menu items and 50 shop products with chain names | None is shown as the other kind | Yes |
+| K-06 | Small, medium, large, 4 and 10 pieces, 30 items | Always separate rows. The asked size is in the top three | Yes |
+| K-07 | Searches where both services answer | No row mixes facts of the two. Each has its source and credit | Yes |
+| K-08 | Every error number of its guide, sent with status 200 | Never shown as "nothing found". Paused as designed | Yes |
+| K-09 | Reading on past the last page | Stops at the first page's total. No looser matches, no food twice | Yes |
+| K-10 | Nutrition values, after 200 searches and saves | None in the database, answers, logs, errors or the export | Yes |
+| K-11 | The database and the server after 200 searches without saving | No FatSecret food anywhere. Lists in memory are gone after 24 hours | Yes |
+| K-12 | A chosen food is saved after 23 and after 25 hours | With its facts, then with the name only. Both meals save | Yes |
+| K-13 | Favorite and saved meal with a FatSecret food | Refused with `NOT_KEEPABLE`, also when sent directly. Recents and logging the same meal again work | Yes |
+| K-14 | Every screen, report and download that names such a food | The credit is there, unchanged, as a link. Nothing is loaded from FatSecret's server | Yes |
+| K-15 | The public site, signed out | The credit and the medical notice can be read | Yes |
+| K-16 | Tokens and secrets | Only the `premier` permission is asked for. Neither appears in logs, errors or the browser | Yes |
+| K-17 | What leaves, recorded for 200 made-up searches | Cleaned words in the body only. No identity, country or symptom, and no words in an address | Yes |
+| K-18 | Access ends, as an exercise | All logged FatSecret foods can be found and treated as decided. Nothing else changes | Yes |
+| K-19 | Patterns, reports and "didn't have" answers with FatSecret foods | The same as with typed foods. A menu item answers no food group | Yes |

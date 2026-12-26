@@ -39,7 +39,9 @@
       "sizes": 7,
       "match": "full",
       "record_date": "2023-11-16",
-      "menu_year": null
+      "menu_year": null,
+      "source": "usda",
+      "keep": "anywhere"
      },
      "sizes": [
       {
@@ -164,9 +166,17 @@
      ],
      "portions": [],
      "supplier_date": null,
+     "servings": [],
      "label_groups": null,
      "label_vague": null,
-     "favorite_id": null
+     "favorite_id": null,
+     "credits": [
+      {
+       "source": "usda",
+       "text": "Food names and labels from USDA FoodData Central, public domain (CC0 1.0).",
+       "url": "https://fdc.nal.usda.gov/"
+      }
+     ]
     }
    },
    "schema": {
@@ -207,7 +217,9 @@
       "sizes": 1,
       "match": "full",
       "record_date": "2024-10-31",
-      "menu_year": null
+      "menu_year": null,
+      "source": "usda",
+      "keep": "anywhere"
      },
      "sizes": [],
      "portions": [
@@ -217,9 +229,17 @@
       }
      ],
      "supplier_date": null,
+     "servings": [],
      "label_groups": null,
      "label_vague": null,
-     "favorite_id": null
+     "favorite_id": null,
+     "credits": [
+      {
+       "source": "usda",
+       "text": "Food names and labels from USDA FoodData Central, public domain (CC0 1.0).",
+       "url": "https://fdc.nal.usda.gov/"
+      }
+     ]
     }
    },
    "schema": {
@@ -264,14 +284,24 @@
       "sizes": 1,
       "match": "full",
       "record_date": "2023-11-16",
-      "menu_year": null
+      "menu_year": null,
+      "source": "usda",
+      "keep": "anywhere"
      },
      "sizes": [],
      "portions": [],
      "supplier_date": "2023-10-30",
+     "servings": [],
      "label_groups": null,
      "label_vague": null,
-     "favorite_id": null
+     "favorite_id": null,
+     "credits": [
+      {
+       "source": "usda",
+       "text": "Food names and labels from USDA FoodData Central, public domain (CC0 1.0).",
+       "url": "https://fdc.nal.usda.gov/"
+      }
+     ]
     }
    },
    "schema": {
@@ -316,16 +346,26 @@
       "sizes": 1,
       "match": "full",
       "record_date": "2026-04-23",
-      "menu_year": null
+      "menu_year": null,
+      "source": "usda",
+      "keep": "anywhere"
      },
      "sizes": [],
      "portions": [],
      "supplier_date": null,
+     "servings": [],
      "label_groups": [
       "TAG-01"
      ],
      "label_vague": true,
-     "favorite_id": "00000000-0000-4000-8000-000000000601"
+     "favorite_id": "00000000-0000-4000-8000-000000000601",
+     "credits": [
+      {
+       "source": "usda",
+       "text": "Food names and labels from USDA FoodData Central, public domain (CC0 1.0).",
+       "url": "https://fdc.nal.usda.gov/"
+      }
+     ]
     }
    },
    "schema": {
@@ -370,14 +410,24 @@
       "sizes": 1,
       "match": "full",
       "record_date": "2026-04-23",
-      "menu_year": null
+      "menu_year": null,
+      "source": "usda",
+      "keep": "anywhere"
      },
      "sizes": [],
      "portions": [],
      "supplier_date": null,
+     "servings": [],
      "label_groups": null,
      "label_vague": null,
-     "favorite_id": "00000000-0000-4000-8000-000000000601"
+     "favorite_id": "00000000-0000-4000-8000-000000000601",
+     "credits": [
+      {
+       "source": "usda",
+       "text": "Food names and labels from USDA FoodData Central, public domain (CC0 1.0).",
+       "url": "https://fdc.nal.usda.gov/"
+      }
+     ]
     }
    },
    "schema": {
@@ -422,14 +472,24 @@
       "sizes": 1,
       "match": "full",
       "record_date": "2023-11-16",
-      "menu_year": null
+      "menu_year": null,
+      "source": "usda",
+      "keep": "anywhere"
      },
      "sizes": [],
      "portions": [],
      "supplier_date": null,
+     "servings": [],
      "label_groups": null,
      "label_vague": null,
-     "favorite_id": null
+     "favorite_id": null,
+     "credits": [
+      {
+       "source": "usda",
+       "text": "Food names and labels from USDA FoodData Central, public domain (CC0 1.0).",
+       "url": "https://fdc.nal.usda.gov/"
+      }
+     ]
     }
    },
    "schema": {
@@ -463,6 +523,168 @@
    "schema": {
     "request": "detailBody",
     "response": "errorAnswer"
+   }
+  },
+  {
+   "id": "detail-restaurant",
+   "title": "A menu item. Often there is just \"1 serving\", without a weight. Do not guess one",
+   "request": {
+    "method": "POST",
+    "path": "/v1/foods/detail",
+    "headers": {},
+    "body": {
+     "key": "fs-sample-1",
+     "copy": "fc1.SAMPLE_fs-sample-1.NOT_A_REAL_SIGNATURE"
+    }
+   },
+   "response": {
+    "status": 200,
+    "headers": {},
+    "body": {
+     "detail": "full",
+     "food": {
+      "key": "fs-sample-1",
+      "food": {
+       "from": "catalogue",
+       "key": "fs-sample-1",
+       "copy": "fc1.SAMPLE_fs-sample-1.NOT_A_REAL_SIGNATURE"
+      },
+      "kind": "chain",
+      "name": "Smoky Chicken Bowl",
+      "brand": null,
+      "place": "Sample Grill",
+      "package": null,
+      "serving": {
+       "text": "1 serving",
+       "amount": null,
+       "unit": null
+      },
+      "sizes": 1,
+      "match": "full",
+      "record_date": null,
+      "menu_year": null,
+      "source": "fatsecret",
+      "keep": "meals_only"
+     },
+     "sizes": [],
+     "portions": [],
+     "supplier_date": null,
+     "servings": [
+      {
+       "id": "s1",
+       "text": "1 serving",
+       "amount": null,
+       "unit": null,
+       "usual": true,
+       "food": {
+        "from": "catalogue",
+        "key": "fs-sample-1",
+        "copy": "fc1.SAMPLE_fs-sample-1_s1.NOT_A_REAL_SIGNATURE"
+       }
+      }
+     ],
+     "label_groups": null,
+     "label_vague": null,
+     "favorite_id": null,
+     "credits": [
+      {
+       "source": "fatsecret",
+       "text": "Powered by fatsecret Platform API",
+       "url": "https://platform.fatsecret.com"
+      }
+     ]
+    }
+   },
+   "schema": {
+    "request": "detailBody",
+    "response": "detailAnswer"
+   }
+  },
+  {
+   "id": "detail-servings",
+   "title": "A food with several amounts of its own. Each has a ready food. An ounce stays text: it can mean weight or volume",
+   "request": {
+    "method": "POST",
+    "path": "/v1/foods/detail",
+    "headers": {},
+    "body": {
+     "key": "fs-sample-9",
+     "copy": "fc1.SAMPLE_fs-sample-9.NOT_A_REAL_SIGNATURE"
+    }
+   },
+   "response": {
+    "status": 200,
+    "headers": {},
+    "body": {
+     "detail": "full",
+     "food": {
+      "key": "fs-sample-9",
+      "food": {
+       "from": "catalogue",
+       "key": "fs-sample-9",
+       "copy": "fc1.SAMPLE_fs-sample-9.NOT_A_REAL_SIGNATURE"
+      },
+      "kind": "everyday",
+      "name": "Plain Soup",
+      "brand": null,
+      "place": null,
+      "package": null,
+      "serving": {
+       "text": "1 cup",
+       "amount": 240,
+       "unit": "ml"
+      },
+      "sizes": 1,
+      "match": "full",
+      "record_date": null,
+      "menu_year": null,
+      "source": "fatsecret",
+      "keep": "meals_only"
+     },
+     "sizes": [],
+     "portions": [],
+     "supplier_date": null,
+     "servings": [
+      {
+       "id": "s1",
+       "text": "1 cup",
+       "amount": 240,
+       "unit": "ml",
+       "usual": true,
+       "food": {
+        "from": "catalogue",
+        "key": "fs-sample-9",
+        "copy": "fc1.SAMPLE_fs-sample-9_s1.NOT_A_REAL_SIGNATURE"
+       }
+      },
+      {
+       "id": "s2",
+       "text": "1 bowl (12 oz)",
+       "amount": null,
+       "unit": null,
+       "usual": false,
+       "food": {
+        "from": "catalogue",
+        "key": "fs-sample-9",
+        "copy": "fc1.SAMPLE_fs-sample-9_s2.NOT_A_REAL_SIGNATURE"
+       }
+      }
+     ],
+     "label_groups": null,
+     "label_vague": null,
+     "favorite_id": null,
+     "credits": [
+      {
+       "source": "fatsecret",
+       "text": "Powered by fatsecret Platform API",
+       "url": "https://platform.fatsecret.com"
+      }
+     ]
+    }
+   },
+   "schema": {
+    "request": "detailBody",
+    "response": "detailAnswer"
    }
   }
  ]

@@ -2,7 +2,7 @@
 
 Revised on 24 December 2026 after the technical review. **The founder approved the hybrid direction (FL-19). The design below
 waits for acceptance. Nothing is built.** Barcodes are not in V1 (FL-05). Measurements are in [BENCHMARK.md](BENCHMARK.md), Parts 2 and 3. The
-modules are in [ARCHITECTURE.md](ARCHITECTURE.md).
+modules are in [ARCHITECTURE.md](ARCHITECTURE.md). **Since 25 December 2026 it also says when FatSecret would be asked** (section 8).
 
 ## 1. The idea
 
@@ -12,7 +12,7 @@ modules are in [ARCHITECTURE.md](ARCHITECTURE.md).
 | 2. Our small list | About 5,400 everyday foods and older chain items, loaded by us, and our own 30 dish names | At once |
 | 3. Our cache | Packaged foods USDA returned for earlier searches | At once |
 | 4. USDA, live | 434,125 packaged foods | In about 0.6 seconds, when asked |
-| 5. FatSecret | Nothing yet. Switched off | Only after five checks (section 8) |
+| 5. FatSecret, live | US restaurant menus, and packaged foods USDA lacks. **Switched off** | In about 0.2 seconds, when needed (section 8). Nothing is kept |
 
 There is no fixed limit on which products can be found. What is limited is how many we keep a copy of.
 
@@ -29,6 +29,8 @@ flowchart LR
   U --> M[Clean, group and rank]
   M --> C
   M --> R2[Wider answer]
+  F -. "chain typed, or no USDA match, and lives in the US" .-> X[FatSecret]
+  X --> R2
 ```
 
 ## 2. What happens on a search
@@ -44,6 +46,7 @@ flowchart LR
 | 7 | Switch, pause and limits | All read in one step in the database |
 | 8 | First request | Every important word required. Packaged foods only, 50 records |
 | 9 | Second try | Only if fewer than 5 came back: the same words, not required |
+| 9b | FatSecret, if needed | Section 8. For a chain it comes first, and USDA is not asked |
 | 10 | Clean, group, rank | Section 4 |
 | 11 | Save the list, then answer from it | So further rows always continue the same list |
 | 12 | More rows, if asked | From the saved list. Then the next 50 records from USDA, at most four times |
@@ -174,23 +177,76 @@ export interface FoodProvider {
 `storage` is checked by the code that writes the cache and the meal. A service that may not be stored cannot be stored by
 mistake.
 
-## 8. FatSecret: five checks before it can be used
+## 8. When FatSecret is asked
 
-| # | Check | State on 23 December 2026 |
+**Proposed. It waits for the coordinator and the founder.** Evidence: [BENCHMARK.md](BENCHMARK.md), Part 4.
+
+```mermaid
+flowchart TB
+  S[Person asks for the wider search] --> US{Lives in the US, and FatSecret is on?}
+  US -- no --> U1[USDA, as before]
+  US -- yes --> C{Chain typed, restaurant chosen, or an old chain item fits best?}
+  C -- yes --> F[FatSecret only]
+  F -- no answer --> O[Older USDA chain items, with their year]
+  C -- no --> U2[USDA]
+  U2 --> M{A food with every important word?}
+  M -- yes --> R[USDA answer]
+  M -- no --> F2[FatSecret as well]
+```
+
+| Rule | Why |
+|---|---|
+| **One service for one question,** not both together | Asking both each time gave the same product twice in 216 of 562 searches, and hardly any more right answers |
+| USDA stays the main source for packaged foods | It has ingredient labels and dates, may be kept, may become a favorite, and works in every country |
+| FatSecret for restaurants | 138 of 149 by eye, against 41 |
+| FatSecret when USDA has no full match | It brings the packaged foods from 238 to 252 of 253, mostly store brands |
+| In a chain search, FatSecret's order stays as it is | Our own order ignores sizes, and sizes matter on a menu |
+| Rows of the two services are **never merged** | In half of the pairs the servings differ. Nobody can say which is right |
+| Each row says where it comes from | `source` and its credit |
+| Older USDA chain items | Hidden when FatSecret has answered. They stand in when it is silent, with their year |
+
+### Recognizing a chain
+
+- **Our own list of 75 chain names,** written by the project, not copied from a provider. It found the chain in 149 of 149 restaurant searches, and in no other
+  search that was spelled correctly.
+- A name that is almost right ("mcdonlds") becomes "Did you mean…". It is never applied by itself.
+- FatSecret also lists which of its brands are restaurants. The server reads that list when needed and forgets it after 24 hours. It decides
+  whether a row is a menu item. Capital letters are ignored.
+
+### The five checks
+
+| # | Check | State on 25 December 2026 |
 |---|---|---|
-| 1 | Account access | Applied. Pending |
-| 2 | Measured coverage, on the same searches | Not started. Needs 1 |
-| 3 | Written permission to store | Not asked yet ([questions](fatsecret-questions.md), FL-15) |
-| 4 | Privacy check | Open |
-| 5 | Licence and its health-use rule | Open |
+| 1 | Account access | **Passed.** Premier Free works |
+| 2 | Measured coverage, on the same searches | **Passed** for the 30 chains and 33 brands tested |
+| 3 | Written permission to store | **Passed for logged meals.** Open for favorites, saved meals and the end of access |
+| 4 | Privacy check | **Open.** Food words would go to a private company (FL-25) |
+| 5 | Licence and its health-use rule | **Passed with conditions:** credit, medical notice, US only, no diagnosis. A qualified person should confirm |
 
-Until all five pass, no FatSecret code runs, and no table or screen mentions it.
+**Until 4 is passed and FL-25 is decided, no real person's words go to FatSecret.** The build may go on with made-up accounts, if Phase 2 is authorized.
+
+### What the adapter must handle
+
+All of this was seen on 25 December, and tried with made-up answers: 29 of 29 checks passed.
+
+| What FatSecret does | What the adapter does |
+|---|---|
+| Sends errors with status 200 | Reads the error number |
+| Sends one result as a list or as an object | Accepts both |
+| Goes on with other foods after the last page | Stops at the total of the first page |
+| Sends nutrition values with every food | Drops them at once |
+| Adds "100 g" and "1 oz" by calculation | Leaves them out |
+| Uses ounces for weight and for volume | Keeps them as text |
+| Ignores a foreign country without a word | Our server checks the country first |
+| Accepts words in the body of a request | We use that, so no food word stands in an address |
 
 ## 9. Restaurants
 
-- We hold 227 older items from 17 chains, 213 of them from 2018. Each shows its year (FL-18).
-- By eye, only 7 of 20 new restaurant searches found the right item. The app must not suggest it covers restaurants.
-- For Chipotle and any other gap: **Build a meal**, or an own food. No menu is invented or copied.
+- **Without FatSecret:** 227 older items from 17 chains, 213 of them from 2018. Each shows its year (FL-18). Only 41 of 149 searches found the right
+  item.
+- **With FatSecret, in the US:** 138 of 149. All 30 chains tested are there.
+- **Always:** Build a meal, or an own food. Chains with built meals, such as Chipotle, list the parts, not every finished bowl. No menu is invented or copied.
+- No menu item has a date. The app must not promise that a menu is current.
 
 ## 10. What this replaced
 
@@ -201,8 +257,8 @@ the dependence on USDA's limits.
 
 ## 11. What not to claim
 
-Do not say "every food", "all brands" or "all restaurants". The evidence supports: "Search everyday foods and many US supermarket
-products. Add anything else yourself."
+Do not say "every food", "all brands", "all restaurants" or "up-to-date menus". The evidence supports: "Search everyday foods and many US supermarket
+products. Add anything else yourself." With FatSecret switched on, for people in the US: "… and items from many large US restaurant chains."
 
 ## 12. For a future version: barcodes
 

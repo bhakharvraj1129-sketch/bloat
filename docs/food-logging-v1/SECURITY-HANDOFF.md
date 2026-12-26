@@ -2,11 +2,12 @@
 
 For the **independent security agent**, who owns the final audit. Written by Claude Code on 23 December 2026 (Prompt C.1), updated on
 24 December 2026 after the technical review. **All earlier findings, R1 to R16, are kept with their numbers.** What changed is in section 13.
+**Updated again on 25 December 2026 for FatSecret:** R23 to R31 are new. Section 14 is for you to read first if you know the earlier version.
 
 **Status: a design to review. Nothing is built, no data flows, and this file claims no approval.** It does not touch or replace any
 work the security agent has already started. Findings here come from reading the code, a throwaway database, and public pages.
 
-**One rule stands above the rest: no real person's food search may be sent to any outside service until FL-16 is settled.**
+**One rule stands above the rest: no real person's food search may be sent to USDA until FL-16 is settled, nor to FatSecret until FL-25 is settled.**
 
 ## 1. The privacy question at the centre
 
@@ -101,7 +102,24 @@ sequenceDiagram
 
 Nobody outside takes part.
 
-**FatSecret:** no flow exists. It is switched off, with no code, table or key.
+**FatSecret, a proposal.** It is switched off. Tested only with made-up searches, from the founder's computer.
+
+```mermaid
+sequenceDiagram
+  participant B as Browser
+  participant S as Bloat Buddy server
+  participant D as Supabase
+  participant F as FatSecret (outside, private company)
+  B->>S: POST /v1/foods/search/live (a chain was typed)
+  S->>S: Settings, own approval, country is US, privacy filter
+  S->>D: FatSecret's switch, pause and limits (one step)
+  S->>F: Cleaned words in the body + token (header)
+  F-->>S: Foods, servings, nutrition
+  S->>S: Drop nutrition, links and pictures. Keep nothing
+  S-->>B: Answer with the credit
+```
+
+The browser never talks to FatSecret. A food is written down only when the person logs it, in their own meal.
 
 ## 3. Tables and ownership
 
@@ -153,6 +171,7 @@ All have a fixed search path.
 
 | Secret | Use | Rule |
 |---|---|---|
+| `FATSECRET_CLIENT_ID`, `FATSECRET_CLIENT_SECRET` | Getting a FatSecret token | Server only. The token lasts 24 hours, stays in memory, is asked for the `premier` permission only, and is treated like a secret |
 | `USDA_API_KEY` | USDA requests | Server only. In a header, never in an address. A separate key for each environment |
 | `BLOAT_FOOD_CACHE_SECRET` | Search fingerprints, signed copies and page markers. A separate key is derived for each use | Server only. Changing it empties the search cache and makes old copies and markers invalid. Meals still save |
 | Existing server secret | Database functions | Unchanged |
@@ -160,6 +179,8 @@ All have a fixed search path.
 - The key used for these tests sits in a private folder on the owner's computer, outside the repository. It was never printed or
   committed. Production should use a new one.
 - USDA says it switches off keys it finds published. This repository is public.
+- FatSecret's values were typed by the founder into a hidden prompt on 25 December 2026 and are stored in the same private folder. They were never shown,
+  logged or committed. **If the secret was ever pasted anywhere before, it should be replaced.** Production should use its own.
 
 ## 7. Cache
 
@@ -171,7 +192,7 @@ All have a fixed search path.
 | Size | 50,000 foods, 3,000 searches. Checked in every save, one saver at a time |
 | Separate from meals | Meals keep their own copy. Emptying the cache changes no meal |
 | On account deletion | Nothing to delete, because nothing is linked |
-| FatSecret, if ever | Never in this cache. Its rules allow at most 24 hours |
+| FatSecret | **Never in this cache.** The database refuses its keys (tried). Nothing else of it is stored, except what a person logs |
 
 ## 8. Logs and data minimization
 
@@ -189,11 +210,14 @@ All have a fixed search path.
 | Switch | Off by default | Stops |
 |---|---|---|
 | `BLOAT_FOOD_LOGGING` | Yes | Everything here |
-| `BLOAT_USDA_LIVE` | Yes. `test` allows the accounts named in `BLOAT_USDA_TEST_ACCOUNTS` only | Every request to USDA |
+| `BLOAT_USDA_LIVE` | Yes. `test` allows the accounts named in `BLOAT_FOOD_TEST_ACCOUNTS` only | Every request to USDA |
 | `BLOAT_FOOD_WORDS_APPROVED` | Yes. Must be `FL-16` before `BLOAT_USDA_LIVE=1` does anything | Real people's words |
 | `feature_flags.usda_live` | Yes | USDA at once, without a release. The database checks it too |
 | `BLOAT_LABEL_SUGGESTIONS` | Yes | Suggestions from labels |
-| `BLOAT_FATSECRET` and `feature_flags.fatsecret_live` | Yes | FatSecret |
+| `BLOAT_FATSECRET` | Yes. `test` works in the same way | Every request to FatSecret |
+| `BLOAT_FATSECRET_APPROVED` | Yes. Must be `FL-25` before `BLOAT_FATSECRET=1` does anything | Real people's words to FatSecret |
+| `feature_flags.fatsecret_live` | Yes | FatSecret at once, without a release |
+| The person's country | | FatSecret for everyone who does not live in the US |
 | Automatic pause | | USDA for 2 minutes after three failures, or an hour after "too many requests" |
 
 ### Every outside path, and what stops it
@@ -201,19 +225,20 @@ All have a fixed search path.
 One file, `gateway.ts`, is the only door ([ARCHITECTURE.md](ARCHITECTURE.md), section 4). Six kinds of request go through it: a first search, a second
 try, a repeat after an error, a further page, one food, and a daily check with one fixed search.
 
-**Tried on 24 December 2026** with a small copy of that door and a made-up USDA. For each of the six kinds, each of these ten reasons
-gave **zero** outside requests:
+**Tried on 25 December 2026** with a small copy of that door and made-up services. For both services, each of the six kinds and each of these eleven reasons
+gave **zero** outside requests, and no token was fetched:
 
 | Reason to stop | | Reason to stop |
 |---|---|---|
-| The feature is off | | FatSecret was asked for |
-| The USDA setting is off | | The switch in the database is off |
-| The USDA setting has an unknown value | | USDA is paused |
-| Set for real people, without the approval | | The shared limit is reached |
-| No key | | The database cannot be read |
+| The feature is off | | The switch in the database is off |
+| The service's setting is off | | The service is paused |
+| Its setting has an unknown value | | The shared limit is reached |
+| Set for real people, without the approval | | The person's limit is reached |
+| **Only the other service is approved** | | The database cannot be read |
+| No key | | |
 
-Also checked: a real person in `test` mode, five made-up personal texts, and that no person, account or key is in the address or the body. 108 of 108 passed.
-This was a trial of the design, not of app code, because none exists.
+Also checked: a real person in `test` mode, five made-up personal texts, people from Canada, India, Britain and without a country (FatSecret is not asked), and that
+no person, country, account, key or food word is in the address, and no person, country, account or key in the body. 318 of 318 passed. This was a trial of the design, not of app code, because none exists.
 
 If a switch cannot be read, it counts as off.
 
@@ -241,8 +266,17 @@ If a switch cannot be read, it counts as off.
 | R18 | **New.** The limit counted clock hours, so almost twice the limit could go out around a full hour | It now counts the last 60 minutes, in one locked step | Confirm with many real callers |
 | R19 | **New.** `feature_flags` can be read by anyone, as today | The new rows say only that a service is on or off | Accept? |
 | R20 | **New.** Nothing is deleted on a timer. Without new searches, old cache rows and the last search counts stay | Old rows are never used. They hold no words | Do you want a daily job? It would need a settings change, approved by the founder |
-| R21 | **New.** `BLOAT_USDA_TEST_ACCOUNTS` could name a real person by mistake | Named accounts only | Who checks the list? |
+| R21 | **New.** `BLOAT_FOOD_TEST_ACCOUNTS` could name a real person by mistake | Named accounts only | Who checks the list? |
 | R22 | **New.** An older build, published again, would drop new meal details when a person edits items | Use the switch, not an old build ([MIGRATION-PLAN.md](MIGRATION-PLAN.md), section 4) | Accuracy of health records |
+| R23 | **FatSecret is a private company.** What it does with search words is not known. Its terms are governed by the law of Victoria, Australia | The same filter as for USDA, no identity, only when needed (36% of the test searches), US only, off | Read its privacy policy. Is a contract about data needed? Consent or notice? This is a bigger step than USDA |
+| R24 | Only registered internet addresses may use the account, but Vercel's change. Opening the list to every address would let a stolen secret work anywhere | Not decided (FL-27). Tests from a known address only | Which way is acceptable: a fixed address, a small relay of our own, or an open list with a strictly kept secret? |
+| R25 | Its terms let FatSecret crawl and monitor the app, and forbid blocking it | It must never reach a signed-in person's pages. It gets no account and no special access | Is this clause acceptable for a health app? |
+| R26 | If access ends, the general terms ask for everything to be removed. Logged food names are part of a person's health diary | Every such food is marked. Question Q1 is ready to send | Accuracy and duty to keep, against the licence |
+| R27 | **Errors look like success** (status 200), and a wrong country gives US data without a word | The adapter reads the error number. Our server checks the country itself | Confirm in code |
+| R28 | A credit badge loaded from FatSecret's server would tell it who opens the page | Text link only. No picture, no script | Confirm in Astra's code. Which page address does the link pass on? |
+| R29 | Nutrition values come with every answer, although nobody asked | Dropped in the adapter. No column for them. Never logged | Confirm that errors and logs never hold an answer |
+| R30 | FatSecret offers its own diaries, favorites and profiles | Never used. They would tell it what a person eats | Confirm that no such function is in the code |
+| R31 | The account also has the barcode permission | Tokens are asked for without it | Confirm in code |
 
 ## 11. Open questions
 
@@ -271,10 +305,26 @@ If a switch cannot be read, it counts as off.
 | Limits over any 60 minutes, and a cache that never passes its size | R7 and R18 |
 | R17 to R22 are new. R1 to R16 are kept. R13, R14 and R15 have new text | |
 
+## 14. FatSecret in short, for your review
+
+| Question | Answer today |
+|---|---|
+| Is it in use? | No. No code exists. Only made-up searches were sent, on 25 December 2026 |
+| What would leave? | Food words, or a food number, in the body of a request |
+| Who gets them? | FatSecret, a private company. It sees our server's address, our account and the time |
+| What would never leave? | Name, account, country, symptoms, diary, other meals |
+| What do we keep? | Only foods a person logs. Written permission of 24 December 2026: [fatsecret-permission.md](fatsecret-permission.md) |
+| What do we need from you? | R23, R24, R25 and R26 above all. **Which of them block real people, and which block tests?** |
+
+**Sending the same words to two services is avoided on purpose.** A search goes to one of them. The second is asked only when the first has no match.
+
 ## Sources
 
 [USDA API guide](https://fdc.nal.usda.gov/api-guide/) ·
 [NAL web policies](https://www.nal.usda.gov/web-policies-and-important-links) ·
 [Data.gov privacy policy](https://data.gov/privacy-policy/) ·
 [api.data.gov manual](https://api.data.gov/docs/developer-manual/) ·
-[FatSecret storage questions](fatsecret-questions.md)
+[FatSecret's written permission](fatsecret-permission.md) ·
+[Open questions for FatSecret](fatsecret-questions.md) ·
+[FatSecret terms](https://platform.fatsecret.com/terms) ·
+[FatSecret sign-in guide](https://platform.fatsecret.com/docs/guides/authentication/oauth2)

@@ -64,7 +64,8 @@
          "amount": 150,
          "unit": "g"
         },
-        "food_state": "held"
+        "food_state": "held",
+        "source": "usda"
        },
        {
         "input": {
@@ -75,10 +76,18 @@
         "place": null,
         "package": null,
         "serving": null,
+        "source": null,
         "food_state": "typed"
        }
       ]
-     }
+     },
+     "credits": [
+      {
+       "source": "usda",
+       "text": "Food names and labels from USDA FoodData Central, public domain (CC0 1.0).",
+       "url": "https://fdc.nal.usda.gov/"
+      }
+     ]
     }
    },
    "schema": {
@@ -131,7 +140,8 @@
          "amount": 150,
          "unit": "g"
         },
-        "food_state": "held"
+        "food_state": "held",
+        "source": "usda"
        },
        {
         "input": {
@@ -142,10 +152,18 @@
         "place": null,
         "package": null,
         "serving": null,
+        "source": null,
         "food_state": "typed"
        }
       ]
-     }
+     },
+     "credits": [
+      {
+       "source": "usda",
+       "text": "Food names and labels from USDA FoodData Central, public domain (CC0 1.0).",
+       "url": "https://fdc.nal.usda.gov/"
+      }
+     ]
     }
    },
    "schema": {
@@ -185,6 +203,7 @@
         "place": "Chipotle",
         "package": null,
         "serving": null,
+        "source": null,
         "food_state": "typed"
        },
        {
@@ -201,6 +220,7 @@
         "place": "Chipotle",
         "package": null,
         "serving": null,
+        "source": null,
         "food_state": "typed"
        },
        {
@@ -216,6 +236,7 @@
         "place": "Chipotle",
         "package": null,
         "serving": null,
+        "source": null,
         "food_state": "typed"
        },
        {
@@ -239,7 +260,8 @@
          "amount": 240,
          "unit": "ml"
         },
-        "food_state": "copy_only"
+        "food_state": "copy_only",
+        "source": "usda"
        },
        {
         "input": {
@@ -253,10 +275,18 @@
          "amount": null,
          "unit": null
         },
+        "source": null,
         "food_state": "own_food_deleted"
        }
       ]
-     }
+     },
+     "credits": [
+      {
+       "source": "usda",
+       "text": "Food names and labels from USDA FoodData Central, public domain (CC0 1.0).",
+       "url": "https://fdc.nal.usda.gov/"
+      }
+     ]
     }
    },
    "schema": {
@@ -308,7 +338,8 @@
          "amount": 150,
          "unit": "g"
         },
-        "food_state": "held"
+        "food_state": "held",
+        "source": "usda"
        },
        {
         "input": {
@@ -319,10 +350,18 @@
         "place": null,
         "package": null,
         "serving": null,
+        "source": null,
         "food_state": "typed"
        }
       ]
-     }
+     },
+     "credits": [
+      {
+       "source": "usda",
+       "text": "Food names and labels from USDA FoodData Central, public domain (CC0 1.0).",
+       "url": "https://fdc.nal.usda.gov/"
+      }
+     ]
     }
    },
    "schema": {
@@ -412,6 +451,41 @@
     "body": null
    },
    "schema": {}
+  },
+  {
+   "id": "saved-not-allowed",
+   "title": "The meal holds a FatSecret food, so it cannot become a saved meal yet. Logging the same meal again from the history works",
+   "request": {
+    "method": "POST",
+    "path": "/v1/foods/saved-meals",
+    "headers": {
+     "Idempotency-Key": "sample-key-000004"
+    },
+    "body": {
+     "name": "Friday lunch",
+     "from_meal": "00000000-0000-4000-8000-000000000806"
+    }
+   },
+   "response": {
+    "status": 422,
+    "headers": {},
+    "body": {
+     "error": {
+      "code": "NOT_KEEPABLE",
+      "message": "One food in this meal can't be saved for later. You can log the meal again from your history.",
+      "details": {
+       "positions": [
+        1
+       ]
+      }
+     },
+     "request_id": "7a1c0e1e-5b7a-4f0e-8f0a-2b1d9c3e4f5a"
+    }
+   },
+   "schema": {
+    "request": "savedMealBody",
+    "response": "errorAnswer"
+   }
   }
  ]
 }

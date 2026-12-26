@@ -41,6 +41,7 @@
       "wider_search": false,
       "label_suggestions": false,
       "food_group_answers": false,
+      "sources": [],
       "limits": {
        "items_in_meal": 12,
        "custom_foods": 500,
@@ -74,6 +75,46 @@
       "wider_search": true,
       "label_suggestions": false,
       "food_group_answers": false,
+      "sources": [
+       "usda",
+       "fatsecret"
+      ],
+      "limits": {
+       "items_in_meal": 12,
+       "custom_foods": 500,
+       "favorites": 200,
+       "saved_meals": 100
+      }
+     }
+    }
+   },
+   "schema": {
+    "state": "foodLoggingState"
+   }
+  },
+  {
+   "id": "state-canada",
+   "title": "On, Free, a person who lives in Canada. FatSecret may be used for the US only",
+   "request": {
+    "method": "GET",
+    "path": "/v1/me/state",
+    "headers": {},
+    "body": null
+   },
+   "response": {
+    "status": 200,
+    "headers": {},
+    "body": {
+     "onboarded": true,
+     "plan": "free",
+     "food_logging": {
+      "contract": "food-1",
+      "wider_search": true,
+      "label_suggestions": false,
+      "food_group_answers": false,
+      "sources": [
+       "usda"
+      ],
       "limits": {
        "items_in_meal": 12,
        "custom_foods": 500,
@@ -107,6 +148,10 @@
       "wider_search": true,
       "label_suggestions": true,
       "food_group_answers": true,
+      "sources": [
+       "usda",
+       "fatsecret"
+      ],
       "limits": {
        "items_in_meal": 12,
        "custom_foods": 500,

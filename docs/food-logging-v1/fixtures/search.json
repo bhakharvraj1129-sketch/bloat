@@ -36,7 +36,9 @@
        "sizes": 1,
        "match": "full",
        "record_date": "2024-10-31",
-       "menu_year": null
+       "menu_year": null,
+       "source": "usda",
+       "keep": "anywhere"
       },
       {
        "key": "fdc-2708405",
@@ -54,7 +56,9 @@
        "sizes": 1,
        "match": "full",
        "record_date": "2024-10-31",
-       "menu_year": null
+       "menu_year": null,
+       "source": "usda",
+       "keep": "anywhere"
       },
       {
        "key": "fdc-2708406",
@@ -72,7 +76,9 @@
        "sizes": 1,
        "match": "full",
        "record_date": "2024-10-31",
-       "menu_year": null
+       "menu_year": null,
+       "source": "usda",
+       "keep": "anywhere"
       },
       {
        "key": "fdc-2779250",
@@ -90,7 +96,9 @@
        "sizes": 1,
        "match": "full",
        "record_date": "2026-10-29",
-       "menu_year": null
+       "menu_year": null,
+       "source": "usda",
+       "keep": "anywhere"
       },
       {
        "key": "fdc-2708990",
@@ -108,7 +116,9 @@
        "sizes": 1,
        "match": "full",
        "record_date": "2024-10-31",
-       "menu_year": null
+       "menu_year": null,
+       "source": "usda",
+       "keep": "anywhere"
       },
       {
        "key": "fdc-790214",
@@ -126,7 +136,9 @@
        "sizes": 1,
        "match": "full",
        "record_date": "2026-10-29",
-       "menu_year": null
+       "menu_year": null,
+       "source": "usda",
+       "keep": "anywhere"
       }
      ],
      "best": "fdc-2708408",
@@ -142,8 +154,25 @@
      "did_you_mean": null,
      "chain_without_menu": null,
      "next_cursor": null,
-     "credit": "Food names and labels from USDA FoodData Central, public domain (CC0 1.0).",
-     "complete": false
+     "complete": false,
+     "sources": [
+      {
+       "source": "usda",
+       "state": "not_needed"
+      },
+      {
+       "source": "fatsecret",
+       "state": "not_needed"
+      }
+     ],
+     "credits": [
+      {
+       "source": "usda",
+       "text": "Food names and labels from USDA FoodData Central, public domain (CC0 1.0).",
+       "url": "https://fdc.nal.usda.gov/"
+      }
+     ],
+     "credit": "Food names and labels from USDA FoodData Central, public domain (CC0 1.0)."
     }
    },
    "schema": {
@@ -185,7 +214,9 @@
        "sizes": 1,
        "match": "close",
        "record_date": "2024-10-31",
-       "menu_year": null
+       "menu_year": null,
+       "source": "usda",
+       "keep": "anywhere"
       },
       {
        "key": "fdc-2705399",
@@ -203,7 +234,9 @@
        "sizes": 1,
        "match": "close",
        "record_date": "2024-10-31",
-       "menu_year": null
+       "menu_year": null,
+       "source": "usda",
+       "keep": "anywhere"
       },
       {
        "key": "fdc-2705426",
@@ -221,7 +254,9 @@
        "sizes": 1,
        "match": "close",
        "record_date": "2024-10-31",
-       "menu_year": null
+       "menu_year": null,
+       "source": "usda",
+       "keep": "anywhere"
       }
      ],
      "best": null,
@@ -237,8 +272,25 @@
      "did_you_mean": null,
      "chain_without_menu": null,
      "next_cursor": null,
-     "credit": "Food names and labels from USDA FoodData Central, public domain (CC0 1.0).",
-     "complete": false
+     "complete": false,
+     "sources": [
+      {
+       "source": "usda",
+       "state": "not_needed"
+      },
+      {
+       "source": "fatsecret",
+       "state": "not_needed"
+      }
+     ],
+     "credits": [
+      {
+       "source": "usda",
+       "text": "Food names and labels from USDA FoodData Central, public domain (CC0 1.0).",
+       "url": "https://fdc.nal.usda.gov/"
+      }
+     ],
+     "credit": "Food names and labels from USDA FoodData Central, public domain (CC0 1.0)."
     }
    },
    "schema": {
@@ -277,8 +329,25 @@
      "did_you_mean": null,
      "chain_without_menu": null,
      "next_cursor": null,
-     "credit": "Food names and labels from USDA FoodData Central, public domain (CC0 1.0).",
-     "complete": false
+     "complete": false,
+     "sources": [
+      {
+       "source": "usda",
+       "state": "not_needed"
+      },
+      {
+       "source": "fatsecret",
+       "state": "not_needed"
+      }
+     ],
+     "credits": [
+      {
+       "source": "usda",
+       "text": "Food names and labels from USDA FoodData Central, public domain (CC0 1.0).",
+       "url": "https://fdc.nal.usda.gov/"
+      }
+     ],
+     "credit": "Food names and labels from USDA FoodData Central, public domain (CC0 1.0)."
     }
    },
    "schema": {
@@ -321,7 +390,8 @@
        },
        "amount": null,
        "item_count": null,
-       "revision": 1
+       "revision": 1,
+       "source": null
       }
      ],
      "foods": [
@@ -341,7 +411,9 @@
        "sizes": 1,
        "match": "full",
        "record_date": null,
-       "menu_year": null
+       "menu_year": null,
+       "source": "bloat",
+       "keep": "anywhere"
       },
       {
        "key": "dal-makhani",
@@ -359,7 +431,9 @@
        "sizes": 1,
        "match": "full",
        "record_date": null,
-       "menu_year": null
+       "menu_year": null,
+       "source": "bloat",
+       "keep": "anywhere"
       }
      ],
      "best": "dal-tadka",
@@ -375,8 +449,25 @@
      "did_you_mean": null,
      "chain_without_menu": null,
      "next_cursor": null,
-     "credit": "Food names and labels from USDA FoodData Central, public domain (CC0 1.0).",
-     "complete": false
+     "complete": false,
+     "sources": [
+      {
+       "source": "usda",
+       "state": "not_needed"
+      },
+      {
+       "source": "fatsecret",
+       "state": "not_needed"
+      }
+     ],
+     "credits": [
+      {
+       "source": "usda",
+       "text": "Food names and labels from USDA FoodData Central, public domain (CC0 1.0).",
+       "url": "https://fdc.nal.usda.gov/"
+      }
+     ],
+     "credit": "Food names and labels from USDA FoodData Central, public domain (CC0 1.0)."
     }
    },
    "schema": {
@@ -418,7 +509,9 @@
        "sizes": 1,
        "match": "full",
        "record_date": "2024-10-31",
-       "menu_year": null
+       "menu_year": null,
+       "source": "usda",
+       "keep": "anywhere"
       },
       {
        "key": "fdc-330137",
@@ -436,7 +529,9 @@
        "sizes": 1,
        "match": "full",
        "record_date": "2026-10-29",
-       "menu_year": null
+       "menu_year": null,
+       "source": "usda",
+       "keep": "anywhere"
       },
       {
        "key": "fdc-2259794",
@@ -454,7 +549,9 @@
        "sizes": 2,
        "match": "full",
        "record_date": "2026-10-29",
-       "menu_year": null
+       "menu_year": null,
+       "source": "usda",
+       "keep": "anywhere"
       },
       {
        "key": "fdc-2475934",
@@ -476,7 +573,9 @@
        "sizes": 1,
        "match": "full",
        "record_date": "2023-02-16",
-       "menu_year": null
+       "menu_year": null,
+       "source": "usda",
+       "keep": "anywhere"
       },
       {
        "key": "fdc-2038865",
@@ -498,7 +597,9 @@
        "sizes": 3,
        "match": "full",
        "record_date": "2021-10-28",
-       "menu_year": null
+       "menu_year": null,
+       "source": "usda",
+       "keep": "anywhere"
       },
       {
        "key": "fdc-2098882",
@@ -520,7 +621,9 @@
        "sizes": 1,
        "match": "full",
        "record_date": "2021-10-28",
-       "menu_year": null
+       "menu_year": null,
+       "source": "usda",
+       "keep": "anywhere"
       },
       {
        "key": "fdc-330415",
@@ -538,7 +641,9 @@
        "sizes": 1,
        "match": "full",
        "record_date": "2026-10-29",
-       "menu_year": null
+       "menu_year": null,
+       "source": "usda",
+       "keep": "anywhere"
       },
       {
        "key": "fdc-2756150",
@@ -560,7 +665,9 @@
        "sizes": 1,
        "match": "full",
        "record_date": "2026-04-23",
-       "menu_year": null
+       "menu_year": null,
+       "source": "usda",
+       "keep": "anywhere"
       },
       {
        "key": "fdc-2525338",
@@ -582,7 +689,9 @@
        "sizes": 1,
        "match": "full",
        "record_date": "2023-04-27",
-       "menu_year": null
+       "menu_year": null,
+       "source": "usda",
+       "keep": "anywhere"
       },
       {
        "key": "fdc-2387048",
@@ -604,7 +713,9 @@
        "sizes": 1,
        "match": "full",
        "record_date": "2022-12-22",
-       "menu_year": null
+       "menu_year": null,
+       "source": "usda",
+       "keep": "anywhere"
       },
       {
        "key": "fdc-2035482",
@@ -626,7 +737,9 @@
        "sizes": 1,
        "match": "full",
        "record_date": "2021-10-28",
-       "menu_year": null
+       "menu_year": null,
+       "source": "usda",
+       "keep": "anywhere"
       },
       {
        "key": "fdc-2067023",
@@ -648,7 +761,9 @@
        "sizes": 1,
        "match": "full",
        "record_date": "2021-10-28",
-       "menu_year": null
+       "menu_year": null,
+       "source": "usda",
+       "keep": "anywhere"
       },
       {
        "key": "fdc-2026853",
@@ -670,7 +785,9 @@
        "sizes": 1,
        "match": "full",
        "record_date": "2021-10-28",
-       "menu_year": null
+       "menu_year": null,
+       "source": "usda",
+       "keep": "anywhere"
       },
       {
        "key": "fdc-2072488",
@@ -692,7 +809,9 @@
        "sizes": 1,
        "match": "full",
        "record_date": "2021-10-28",
-       "menu_year": null
+       "menu_year": null,
+       "source": "usda",
+       "keep": "anywhere"
       },
       {
        "key": "fdc-2075447",
@@ -714,7 +833,9 @@
        "sizes": 1,
        "match": "full",
        "record_date": "2021-10-28",
-       "menu_year": null
+       "menu_year": null,
+       "source": "usda",
+       "keep": "anywhere"
       },
       {
        "key": "fdc-2093007",
@@ -736,7 +857,9 @@
        "sizes": 1,
        "match": "full",
        "record_date": "2021-10-28",
-       "menu_year": null
+       "menu_year": null,
+       "source": "usda",
+       "keep": "anywhere"
       },
       {
        "key": "fdc-2099705",
@@ -758,7 +881,9 @@
        "sizes": 1,
        "match": "full",
        "record_date": "2021-10-28",
-       "menu_year": null
+       "menu_year": null,
+       "source": "usda",
+       "keep": "anywhere"
       },
       {
        "key": "fdc-2065054",
@@ -780,7 +905,9 @@
        "sizes": 1,
        "match": "full",
        "record_date": "2021-10-28",
-       "menu_year": null
+       "menu_year": null,
+       "source": "usda",
+       "keep": "anywhere"
       },
       {
        "key": "fdc-2057702",
@@ -802,7 +929,9 @@
        "sizes": 1,
        "match": "full",
        "record_date": "2021-10-28",
-       "menu_year": null
+       "menu_year": null,
+       "source": "usda",
+       "keep": "anywhere"
       },
       {
        "key": "fdc-2105448",
@@ -824,7 +953,9 @@
        "sizes": 1,
        "match": "full",
        "record_date": "2021-10-28",
-       "menu_year": null
+       "menu_year": null,
+       "source": "usda",
+       "keep": "anywhere"
       }
      ],
      "best": "fdc-2705441",
@@ -840,8 +971,25 @@
      "did_you_mean": null,
      "chain_without_menu": null,
      "next_cursor": "fl1.SAMPLE_greek-yogurt_2.NOT_A_REAL_SIGNATURE",
-     "credit": "Food names and labels from USDA FoodData Central, public domain (CC0 1.0).",
-     "complete": true
+     "complete": true,
+     "sources": [
+      {
+       "source": "usda",
+       "state": "answered"
+      },
+      {
+       "source": "fatsecret",
+       "state": "not_needed"
+      }
+     ],
+     "credits": [
+      {
+       "source": "usda",
+       "text": "Food names and labels from USDA FoodData Central, public domain (CC0 1.0).",
+       "url": "https://fdc.nal.usda.gov/"
+      }
+     ],
+     "credit": "Food names and labels from USDA FoodData Central, public domain (CC0 1.0)."
     }
    },
    "schema": {
@@ -888,7 +1036,9 @@
        "sizes": 1,
        "match": "full",
        "record_date": "2021-07-29",
-       "menu_year": null
+       "menu_year": null,
+       "source": "usda",
+       "keep": "anywhere"
       },
       {
        "key": "fdc-1903583",
@@ -910,7 +1060,9 @@
        "sizes": 1,
        "match": "full",
        "record_date": "2021-07-29",
-       "menu_year": null
+       "menu_year": null,
+       "source": "usda",
+       "keep": "anywhere"
       },
       {
        "key": "fdc-373595",
@@ -932,7 +1084,9 @@
        "sizes": 1,
        "match": "full",
        "record_date": "2019-04-01",
-       "menu_year": null
+       "menu_year": null,
+       "source": "usda",
+       "keep": "anywhere"
       },
       {
        "key": "fdc-468388",
@@ -954,7 +1108,9 @@
        "sizes": 1,
        "match": "full",
        "record_date": "2019-04-01",
-       "menu_year": null
+       "menu_year": null,
+       "source": "usda",
+       "keep": "anywhere"
       },
       {
        "key": "fdc-468399",
@@ -976,7 +1132,9 @@
        "sizes": 1,
        "match": "full",
        "record_date": "2019-04-01",
-       "menu_year": null
+       "menu_year": null,
+       "source": "usda",
+       "keep": "anywhere"
       },
       {
        "key": "fdc-600460",
@@ -998,7 +1156,9 @@
        "sizes": 1,
        "match": "full",
        "record_date": "2019-04-01",
-       "menu_year": null
+       "menu_year": null,
+       "source": "usda",
+       "keep": "anywhere"
       },
       {
        "key": "fdc-2705430",
@@ -1016,7 +1176,9 @@
        "sizes": 1,
        "match": "full",
        "record_date": "2024-10-31",
-       "menu_year": null
+       "menu_year": null,
+       "source": "usda",
+       "keep": "anywhere"
       },
       {
        "key": "fdc-2705432",
@@ -1034,7 +1196,9 @@
        "sizes": 1,
        "match": "full",
        "record_date": "2024-10-31",
-       "menu_year": null
+       "menu_year": null,
+       "source": "usda",
+       "keep": "anywhere"
       },
       {
        "key": "fdc-2705424",
@@ -1052,7 +1216,9 @@
        "sizes": 1,
        "match": "full",
        "record_date": "2024-10-31",
-       "menu_year": null
+       "menu_year": null,
+       "source": "usda",
+       "keep": "anywhere"
       },
       {
        "key": "fdc-2404680",
@@ -1074,7 +1240,9 @@
        "sizes": 1,
        "match": "full",
        "record_date": "2022-12-22",
-       "menu_year": null
+       "menu_year": null,
+       "source": "usda",
+       "keep": "anywhere"
       },
       {
        "key": "fdc-2021431",
@@ -1096,7 +1264,9 @@
        "sizes": 2,
        "match": "full",
        "record_date": "2021-10-28",
-       "menu_year": null
+       "menu_year": null,
+       "source": "usda",
+       "keep": "anywhere"
       },
       {
        "key": "fdc-2076457",
@@ -1118,7 +1288,9 @@
        "sizes": 1,
        "match": "full",
        "record_date": "2021-10-28",
-       "menu_year": null
+       "menu_year": null,
+       "source": "usda",
+       "keep": "anywhere"
       },
       {
        "key": "fdc-2076056",
@@ -1140,7 +1312,9 @@
        "sizes": 1,
        "match": "full",
        "record_date": "2021-10-28",
-       "menu_year": null
+       "menu_year": null,
+       "source": "usda",
+       "keep": "anywhere"
       },
       {
        "key": "fdc-2096404",
@@ -1162,7 +1336,9 @@
        "sizes": 1,
        "match": "full",
        "record_date": "2021-10-28",
-       "menu_year": null
+       "menu_year": null,
+       "source": "usda",
+       "keep": "anywhere"
       },
       {
        "key": "fdc-2096399",
@@ -1184,7 +1360,9 @@
        "sizes": 1,
        "match": "full",
        "record_date": "2021-10-28",
-       "menu_year": null
+       "menu_year": null,
+       "source": "usda",
+       "keep": "anywhere"
       },
       {
        "key": "fdc-2049508",
@@ -1206,7 +1384,9 @@
        "sizes": 1,
        "match": "full",
        "record_date": "2021-10-28",
-       "menu_year": null
+       "menu_year": null,
+       "source": "usda",
+       "keep": "anywhere"
       },
       {
        "key": "fdc-2027393",
@@ -1228,7 +1408,9 @@
        "sizes": 1,
        "match": "full",
        "record_date": "2021-10-28",
-       "menu_year": null
+       "menu_year": null,
+       "source": "usda",
+       "keep": "anywhere"
       },
       {
        "key": "fdc-1864840",
@@ -1250,7 +1432,9 @@
        "sizes": 1,
        "match": "full",
        "record_date": "2021-07-29",
-       "menu_year": null
+       "menu_year": null,
+       "source": "usda",
+       "keep": "anywhere"
       },
       {
        "key": "fdc-1880691",
@@ -1272,7 +1456,9 @@
        "sizes": 1,
        "match": "full",
        "record_date": "2021-07-29",
-       "menu_year": null
+       "menu_year": null,
+       "source": "usda",
+       "keep": "anywhere"
       },
       {
        "key": "fdc-464109",
@@ -1294,7 +1480,9 @@
        "sizes": 1,
        "match": "full",
        "record_date": "2019-04-01",
-       "menu_year": null
+       "menu_year": null,
+       "source": "usda",
+       "keep": "anywhere"
       }
      ],
      "best": null,
@@ -1310,8 +1498,25 @@
      "did_you_mean": null,
      "chain_without_menu": null,
      "next_cursor": "fl1.SAMPLE_greek-yogurt_3.NOT_A_REAL_SIGNATURE",
-     "credit": "Food names and labels from USDA FoodData Central, public domain (CC0 1.0).",
-     "complete": true
+     "complete": true,
+     "sources": [
+      {
+       "source": "usda",
+       "state": "answered"
+      },
+      {
+       "source": "fatsecret",
+       "state": "not_needed"
+      }
+     ],
+     "credits": [
+      {
+       "source": "usda",
+       "text": "Food names and labels from USDA FoodData Central, public domain (CC0 1.0).",
+       "url": "https://fdc.nal.usda.gov/"
+      }
+     ],
+     "credit": "Food names and labels from USDA FoodData Central, public domain (CC0 1.0)."
     }
    },
    "schema": {
@@ -1358,7 +1563,9 @@
        "sizes": 1,
        "match": "full",
        "record_date": "2019-04-01",
-       "menu_year": null
+       "menu_year": null,
+       "source": "usda",
+       "keep": "anywhere"
       },
       {
        "key": "fdc-2705431",
@@ -1376,7 +1583,9 @@
        "sizes": 1,
        "match": "full",
        "record_date": "2024-10-31",
-       "menu_year": null
+       "menu_year": null,
+       "source": "usda",
+       "keep": "anywhere"
       },
       {
        "key": "fdc-2705423",
@@ -1394,7 +1603,9 @@
        "sizes": 1,
        "match": "full",
        "record_date": "2024-10-31",
-       "menu_year": null
+       "menu_year": null,
+       "source": "usda",
+       "keep": "anywhere"
       },
       {
        "key": "fdc-2653003",
@@ -1416,7 +1627,9 @@
        "sizes": 1,
        "match": "full",
        "record_date": "2023-10-26",
-       "menu_year": null
+       "menu_year": null,
+       "source": "usda",
+       "keep": "anywhere"
       },
       {
        "key": "fdc-2380245",
@@ -1438,7 +1651,9 @@
        "sizes": 1,
        "match": "full",
        "record_date": "2022-12-07",
-       "menu_year": null
+       "menu_year": null,
+       "source": "usda",
+       "keep": "anywhere"
       }
      ],
      "best": null,
@@ -1454,8 +1669,25 @@
      "did_you_mean": null,
      "chain_without_menu": null,
      "next_cursor": null,
-     "credit": "Food names and labels from USDA FoodData Central, public domain (CC0 1.0).",
-     "complete": true
+     "complete": true,
+     "sources": [
+      {
+       "source": "usda",
+       "state": "answered"
+      },
+      {
+       "source": "fatsecret",
+       "state": "not_needed"
+      }
+     ],
+     "credits": [
+      {
+       "source": "usda",
+       "text": "Food names and labels from USDA FoodData Central, public domain (CC0 1.0).",
+       "url": "https://fdc.nal.usda.gov/"
+      }
+     ],
+     "credit": "Food names and labels from USDA FoodData Central, public domain (CC0 1.0)."
     }
    },
    "schema": {
@@ -1495,8 +1727,25 @@
      "did_you_mean": null,
      "chain_without_menu": null,
      "next_cursor": "fl1.SAMPLE_greek-yogurt_3.NOT_A_REAL_SIGNATURE",
-     "credit": "Food names and labels from USDA FoodData Central, public domain (CC0 1.0).",
-     "complete": false
+     "complete": false,
+     "sources": [
+      {
+       "source": "usda",
+       "state": "limited"
+      },
+      {
+       "source": "fatsecret",
+       "state": "not_needed"
+      }
+     ],
+     "credits": [
+      {
+       "source": "usda",
+       "text": "Food names and labels from USDA FoodData Central, public domain (CC0 1.0).",
+       "url": "https://fdc.nal.usda.gov/"
+      }
+     ],
+     "credit": "Food names and labels from USDA FoodData Central, public domain (CC0 1.0)."
     }
    },
    "schema": {
@@ -1572,7 +1821,9 @@
        "sizes": 2,
        "match": "full",
        "record_date": "2021-03-19",
-       "menu_year": null
+       "menu_year": null,
+       "source": "usda",
+       "keep": "anywhere"
       },
       {
        "key": "fdc-2504476",
@@ -1594,7 +1845,9 @@
        "sizes": 1,
        "match": "full",
        "record_date": "2023-03-16",
-       "menu_year": null
+       "menu_year": null,
+       "source": "usda",
+       "keep": "anywhere"
       },
       {
        "key": "fdc-2668714",
@@ -1616,7 +1869,9 @@
        "sizes": 1,
        "match": "full",
        "record_date": "2023-11-16",
-       "menu_year": null
+       "menu_year": null,
+       "source": "usda",
+       "keep": "anywhere"
       },
       {
        "key": "fdc-2505243",
@@ -1638,7 +1893,9 @@
        "sizes": 1,
        "match": "full",
        "record_date": "2023-03-16",
-       "menu_year": null
+       "menu_year": null,
+       "source": "usda",
+       "keep": "anywhere"
       },
       {
        "key": "fdc-2490530",
@@ -1660,7 +1917,9 @@
        "sizes": 2,
        "match": "full",
        "record_date": "2023-02-16",
-       "menu_year": null
+       "menu_year": null,
+       "source": "usda",
+       "keep": "anywhere"
       },
       {
        "key": "fdc-2668715",
@@ -1682,7 +1941,9 @@
        "sizes": 1,
        "match": "full",
        "record_date": "2023-11-16",
-       "menu_year": null
+       "menu_year": null,
+       "source": "usda",
+       "keep": "anywhere"
       },
       {
        "key": "fdc-2668717",
@@ -1704,7 +1965,9 @@
        "sizes": 2,
        "match": "full",
        "record_date": "2023-11-16",
-       "menu_year": null
+       "menu_year": null,
+       "source": "usda",
+       "keep": "anywhere"
       },
       {
        "key": "fdc-2656648",
@@ -1726,7 +1989,9 @@
        "sizes": 1,
        "match": "full",
        "record_date": "2023-10-26",
-       "menu_year": null
+       "menu_year": null,
+       "source": "usda",
+       "keep": "anywhere"
       }
      ],
      "best": "fdc-1609657",
@@ -1742,8 +2007,25 @@
      "did_you_mean": null,
      "chain_without_menu": null,
      "next_cursor": null,
-     "credit": "Food names and labels from USDA FoodData Central, public domain (CC0 1.0).",
-     "complete": true
+     "complete": true,
+     "sources": [
+      {
+       "source": "usda",
+       "state": "answered"
+      },
+      {
+       "source": "fatsecret",
+       "state": "not_needed"
+      }
+     ],
+     "credits": [
+      {
+       "source": "usda",
+       "text": "Food names and labels from USDA FoodData Central, public domain (CC0 1.0).",
+       "url": "https://fdc.nal.usda.gov/"
+      }
+     ],
+     "credit": "Food names and labels from USDA FoodData Central, public domain (CC0 1.0)."
     }
    },
    "schema": {
@@ -1789,7 +2071,9 @@
        "sizes": 1,
        "match": "full",
        "record_date": "2021-03-19",
-       "menu_year": null
+       "menu_year": null,
+       "source": "usda",
+       "keep": "anywhere"
       },
       {
        "key": "fdc-1594163",
@@ -1811,7 +2095,9 @@
        "sizes": 1,
        "match": "full",
        "record_date": "2021-03-19",
-       "menu_year": null
+       "menu_year": null,
+       "source": "usda",
+       "keep": "anywhere"
       },
       {
        "key": "fdc-2658179",
@@ -1833,7 +2119,9 @@
        "sizes": 7,
        "match": "full",
        "record_date": "2023-10-26",
-       "menu_year": null
+       "menu_year": null,
+       "source": "usda",
+       "keep": "anywhere"
       },
       {
        "key": "fdc-2672308",
@@ -1855,7 +2143,9 @@
        "sizes": 7,
        "match": "full",
        "record_date": "2023-11-16",
-       "menu_year": null
+       "menu_year": null,
+       "source": "usda",
+       "keep": "anywhere"
       },
       {
        "key": "fdc-2562815",
@@ -1877,7 +2167,9 @@
        "sizes": 1,
        "match": "full",
        "record_date": "2023-06-29",
-       "menu_year": null
+       "menu_year": null,
+       "source": "usda",
+       "keep": "anywhere"
       },
       {
        "key": "fdc-2674649",
@@ -1899,7 +2191,9 @@
        "sizes": 1,
        "match": "full",
        "record_date": "2023-11-16",
-       "menu_year": null
+       "menu_year": null,
+       "source": "usda",
+       "keep": "anywhere"
       }
      ],
      "best": "fdc-1460593",
@@ -1915,8 +2209,25 @@
      "did_you_mean": null,
      "chain_without_menu": null,
      "next_cursor": null,
-     "credit": "Food names and labels from USDA FoodData Central, public domain (CC0 1.0).",
-     "complete": true
+     "complete": true,
+     "sources": [
+      {
+       "source": "usda",
+       "state": "answered"
+      },
+      {
+       "source": "fatsecret",
+       "state": "not_needed"
+      }
+     ],
+     "credits": [
+      {
+       "source": "usda",
+       "text": "Food names and labels from USDA FoodData Central, public domain (CC0 1.0).",
+       "url": "https://fdc.nal.usda.gov/"
+      }
+     ],
+     "credit": "Food names and labels from USDA FoodData Central, public domain (CC0 1.0)."
     }
    },
    "schema": {
@@ -1962,7 +2273,9 @@
        "sizes": 1,
        "match": "close",
        "record_date": "2023-03-16",
-       "menu_year": null
+       "menu_year": null,
+       "source": "usda",
+       "keep": "anywhere"
       },
       {
        "key": "fdc-1459624",
@@ -1984,7 +2297,9 @@
        "sizes": 1,
        "match": "close",
        "record_date": "2021-03-19",
-       "menu_year": null
+       "menu_year": null,
+       "source": "usda",
+       "keep": "anywhere"
       },
       {
        "key": "fdc-2114718",
@@ -2006,7 +2321,9 @@
        "sizes": 1,
        "match": "close",
        "record_date": "2021-10-28",
-       "menu_year": null
+       "menu_year": null,
+       "source": "usda",
+       "keep": "anywhere"
       },
       {
        "key": "fdc-2500704",
@@ -2028,7 +2345,9 @@
        "sizes": 1,
        "match": "close",
        "record_date": "2023-03-16",
-       "menu_year": null
+       "menu_year": null,
+       "source": "usda",
+       "keep": "anywhere"
       }
      ],
      "best": null,
@@ -2044,8 +2363,25 @@
      "did_you_mean": null,
      "chain_without_menu": null,
      "next_cursor": null,
-     "credit": "Food names and labels from USDA FoodData Central, public domain (CC0 1.0).",
-     "complete": true
+     "complete": true,
+     "sources": [
+      {
+       "source": "usda",
+       "state": "answered"
+      },
+      {
+       "source": "fatsecret",
+       "state": "not_needed"
+      }
+     ],
+     "credits": [
+      {
+       "source": "usda",
+       "text": "Food names and labels from USDA FoodData Central, public domain (CC0 1.0).",
+       "url": "https://fdc.nal.usda.gov/"
+      }
+     ],
+     "credit": "Food names and labels from USDA FoodData Central, public domain (CC0 1.0)."
     }
    },
    "schema": {
@@ -2084,8 +2420,25 @@
      "did_you_mean": null,
      "chain_without_menu": null,
      "next_cursor": null,
-     "credit": "Food names and labels from USDA FoodData Central, public domain (CC0 1.0).",
-     "complete": true
+     "complete": true,
+     "sources": [
+      {
+       "source": "usda",
+       "state": "answered"
+      },
+      {
+       "source": "fatsecret",
+       "state": "not_needed"
+      }
+     ],
+     "credits": [
+      {
+       "source": "usda",
+       "text": "Food names and labels from USDA FoodData Central, public domain (CC0 1.0).",
+       "url": "https://fdc.nal.usda.gov/"
+      }
+     ],
+     "credit": "Food names and labels from USDA FoodData Central, public domain (CC0 1.0)."
     }
    },
    "schema": {
@@ -2124,8 +2477,25 @@
      "did_you_mean": null,
      "chain_without_menu": null,
      "next_cursor": null,
-     "credit": "Food names and labels from USDA FoodData Central, public domain (CC0 1.0).",
-     "complete": false
+     "complete": false,
+     "sources": [
+      {
+       "source": "usda",
+       "state": "off"
+      },
+      {
+       "source": "fatsecret",
+       "state": "off"
+      }
+     ],
+     "credits": [
+      {
+       "source": "usda",
+       "text": "Food names and labels from USDA FoodData Central, public domain (CC0 1.0).",
+       "url": "https://fdc.nal.usda.gov/"
+      }
+     ],
+     "credit": "Food names and labels from USDA FoodData Central, public domain (CC0 1.0)."
     }
    },
    "schema": {
@@ -2167,7 +2537,9 @@
        "sizes": 1,
        "match": "close",
        "record_date": "2024-10-31",
-       "menu_year": null
+       "menu_year": null,
+       "source": "usda",
+       "keep": "anywhere"
       },
       {
        "key": "fdc-2705399",
@@ -2185,7 +2557,9 @@
        "sizes": 1,
        "match": "close",
        "record_date": "2024-10-31",
-       "menu_year": null
+       "menu_year": null,
+       "source": "usda",
+       "keep": "anywhere"
       },
       {
        "key": "fdc-2705426",
@@ -2203,7 +2577,9 @@
        "sizes": 1,
        "match": "close",
        "record_date": "2024-10-31",
-       "menu_year": null
+       "menu_year": null,
+       "source": "usda",
+       "keep": "anywhere"
       }
      ],
      "best": null,
@@ -2219,8 +2595,25 @@
      "did_you_mean": null,
      "chain_without_menu": null,
      "next_cursor": null,
-     "credit": "Food names and labels from USDA FoodData Central, public domain (CC0 1.0).",
-     "complete": false
+     "complete": false,
+     "sources": [
+      {
+       "source": "usda",
+       "state": "limited"
+      },
+      {
+       "source": "fatsecret",
+       "state": "not_needed"
+      }
+     ],
+     "credits": [
+      {
+       "source": "usda",
+       "text": "Food names and labels from USDA FoodData Central, public domain (CC0 1.0).",
+       "url": "https://fdc.nal.usda.gov/"
+      }
+     ],
+     "credit": "Food names and labels from USDA FoodData Central, public domain (CC0 1.0)."
     }
    },
    "schema": {
@@ -2262,7 +2655,9 @@
        "sizes": 1,
        "match": "close",
        "record_date": "2024-10-31",
-       "menu_year": null
+       "menu_year": null,
+       "source": "usda",
+       "keep": "anywhere"
       },
       {
        "key": "fdc-2705399",
@@ -2280,7 +2675,9 @@
        "sizes": 1,
        "match": "close",
        "record_date": "2024-10-31",
-       "menu_year": null
+       "menu_year": null,
+       "source": "usda",
+       "keep": "anywhere"
       },
       {
        "key": "fdc-2705426",
@@ -2298,7 +2695,9 @@
        "sizes": 1,
        "match": "close",
        "record_date": "2024-10-31",
-       "menu_year": null
+       "menu_year": null,
+       "source": "usda",
+       "keep": "anywhere"
       }
      ],
      "best": null,
@@ -2314,8 +2713,25 @@
      "did_you_mean": null,
      "chain_without_menu": null,
      "next_cursor": null,
-     "credit": "Food names and labels from USDA FoodData Central, public domain (CC0 1.0).",
-     "complete": false
+     "complete": false,
+     "sources": [
+      {
+       "source": "usda",
+       "state": "unavailable"
+      },
+      {
+       "source": "fatsecret",
+       "state": "not_needed"
+      }
+     ],
+     "credits": [
+      {
+       "source": "usda",
+       "text": "Food names and labels from USDA FoodData Central, public domain (CC0 1.0).",
+       "url": "https://fdc.nal.usda.gov/"
+      }
+     ],
+     "credit": "Food names and labels from USDA FoodData Central, public domain (CC0 1.0)."
     }
    },
    "schema": {
@@ -2354,8 +2770,25 @@
      "did_you_mean": null,
      "chain_without_menu": null,
      "next_cursor": null,
-     "credit": "Food names and labels from USDA FoodData Central, public domain (CC0 1.0).",
-     "complete": false
+     "complete": false,
+     "sources": [
+      {
+       "source": "usda",
+       "state": "not_needed"
+      },
+      {
+       "source": "fatsecret",
+       "state": "not_needed"
+      }
+     ],
+     "credits": [
+      {
+       "source": "usda",
+       "text": "Food names and labels from USDA FoodData Central, public domain (CC0 1.0).",
+       "url": "https://fdc.nal.usda.gov/"
+      }
+     ],
+     "credit": "Food names and labels from USDA FoodData Central, public domain (CC0 1.0)."
     }
    },
    "schema": {
@@ -2394,8 +2827,25 @@
      "did_you_mean": "chobani yogurt",
      "chain_without_menu": null,
      "next_cursor": null,
-     "credit": "Food names and labels from USDA FoodData Central, public domain (CC0 1.0).",
-     "complete": false
+     "complete": false,
+     "sources": [
+      {
+       "source": "usda",
+       "state": "not_needed"
+      },
+      {
+       "source": "fatsecret",
+       "state": "not_needed"
+      }
+     ],
+     "credits": [
+      {
+       "source": "usda",
+       "text": "Food names and labels from USDA FoodData Central, public domain (CC0 1.0).",
+       "url": "https://fdc.nal.usda.gov/"
+      }
+     ],
+     "credit": "Food names and labels from USDA FoodData Central, public domain (CC0 1.0)."
     }
    },
    "schema": {
@@ -2434,8 +2884,25 @@
      "did_you_mean": null,
      "chain_without_menu": "Chipotle",
      "next_cursor": null,
-     "credit": "Food names and labels from USDA FoodData Central, public domain (CC0 1.0).",
-     "complete": false
+     "complete": false,
+     "sources": [
+      {
+       "source": "usda",
+       "state": "not_needed"
+      },
+      {
+       "source": "fatsecret",
+       "state": "not_needed"
+      }
+     ],
+     "credits": [
+      {
+       "source": "usda",
+       "text": "Food names and labels from USDA FoodData Central, public domain (CC0 1.0).",
+       "url": "https://fdc.nal.usda.gov/"
+      }
+     ],
+     "credit": "Food names and labels from USDA FoodData Central, public domain (CC0 1.0)."
     }
    },
    "schema": {
@@ -2477,7 +2944,9 @@
        "sizes": 1,
        "match": "full",
        "record_date": "2019-04-01",
-       "menu_year": 2018
+       "menu_year": 2018,
+       "source": "usda",
+       "keep": "anywhere"
       }
      ],
      "best": "fdc-170721",
@@ -2493,8 +2962,25 @@
      "did_you_mean": null,
      "chain_without_menu": null,
      "next_cursor": null,
-     "credit": "Food names and labels from USDA FoodData Central, public domain (CC0 1.0).",
-     "complete": false
+     "complete": false,
+     "sources": [
+      {
+       "source": "usda",
+       "state": "not_needed"
+      },
+      {
+       "source": "fatsecret",
+       "state": "not_needed"
+      }
+     ],
+     "credits": [
+      {
+       "source": "usda",
+       "text": "Food names and labels from USDA FoodData Central, public domain (CC0 1.0).",
+       "url": "https://fdc.nal.usda.gov/"
+      }
+     ],
+     "credit": "Food names and labels from USDA FoodData Central, public domain (CC0 1.0)."
     }
    },
    "schema": {
@@ -2540,7 +3026,9 @@
        "sizes": 7,
        "match": "full",
        "record_date": "2023-09-14",
-       "menu_year": null
+       "menu_year": null,
+       "source": "usda",
+       "keep": "anywhere"
       },
       {
        "key": "fdc-2622059",
@@ -2558,7 +3046,9 @@
        "sizes": 7,
        "match": "full",
        "record_date": "2023-08-31",
-       "menu_year": null
+       "menu_year": null,
+       "source": "usda",
+       "keep": "anywhere"
       }
      ],
      "best": "fdc-2633776",
@@ -2574,8 +3064,25 @@
      "did_you_mean": null,
      "chain_without_menu": null,
      "next_cursor": null,
-     "credit": "Food names and labels from USDA FoodData Central, public domain (CC0 1.0).",
-     "complete": true
+     "complete": true,
+     "sources": [
+      {
+       "source": "usda",
+       "state": "answered"
+      },
+      {
+       "source": "fatsecret",
+       "state": "not_needed"
+      }
+     ],
+     "credits": [
+      {
+       "source": "usda",
+       "text": "Food names and labels from USDA FoodData Central, public domain (CC0 1.0).",
+       "url": "https://fdc.nal.usda.gov/"
+      }
+     ],
+     "credit": "Food names and labels from USDA FoodData Central, public domain (CC0 1.0)."
     }
    },
    "schema": {
@@ -2648,6 +3155,617 @@
    "schema": {
     "request": "searchBody",
     "response": "errorAnswer"
+   }
+  },
+  {
+   "id": "chain-live",
+   "title": "A chain was typed. Its menu comes from FatSecret, in FatSecret's order. USDA was not needed",
+   "request": {
+    "method": "POST",
+    "path": "/v1/foods/search/live",
+    "headers": {},
+    "body": {
+     "q": "sample grill chicken bowl",
+     "kind": "all"
+    }
+   },
+   "response": {
+    "status": 200,
+    "headers": {},
+    "body": {
+     "mine": [],
+     "foods": [
+      {
+       "key": "fs-sample-1",
+       "food": {
+        "from": "catalogue",
+        "key": "fs-sample-1",
+        "copy": "fc1.SAMPLE_fs-sample-1.NOT_A_REAL_SIGNATURE"
+       },
+       "kind": "chain",
+       "name": "Smoky Chicken Bowl",
+       "brand": null,
+       "place": "Sample Grill",
+       "package": null,
+       "serving": {
+        "text": "1 serving",
+        "amount": null,
+        "unit": null
+       },
+       "sizes": 1,
+       "match": "full",
+       "record_date": null,
+       "menu_year": null,
+       "source": "fatsecret",
+       "keep": "meals_only"
+      },
+      {
+       "key": "fs-sample-2",
+       "food": {
+        "from": "catalogue",
+        "key": "fs-sample-2",
+        "copy": "fc1.SAMPLE_fs-sample-2.NOT_A_REAL_SIGNATURE"
+       },
+       "kind": "chain",
+       "name": "Smoky Chicken Bowl - Kids",
+       "brand": null,
+       "place": "Sample Grill",
+       "package": null,
+       "serving": {
+        "text": "1 serving",
+        "amount": null,
+        "unit": null
+       },
+       "sizes": 1,
+       "match": "full",
+       "record_date": null,
+       "menu_year": null,
+       "source": "fatsecret",
+       "keep": "meals_only"
+      },
+      {
+       "key": "fs-sample-3",
+       "food": {
+        "from": "catalogue",
+        "key": "fs-sample-3",
+        "copy": "fc1.SAMPLE_fs-sample-3.NOT_A_REAL_SIGNATURE"
+       },
+       "kind": "chain",
+       "name": "Chicken",
+       "brand": null,
+       "place": "Sample Grill",
+       "package": null,
+       "serving": {
+        "text": "1 serving (4 oz)",
+        "amount": null,
+        "unit": null
+       },
+       "sizes": 1,
+       "match": "full",
+       "record_date": null,
+       "menu_year": null,
+       "source": "fatsecret",
+       "keep": "meals_only"
+      },
+      {
+       "key": "fs-sample-4",
+       "food": {
+        "from": "catalogue",
+        "key": "fs-sample-4",
+        "copy": "fc1.SAMPLE_fs-sample-4.NOT_A_REAL_SIGNATURE"
+       },
+       "kind": "chain",
+       "name": "Chicken Quesadilla",
+       "brand": null,
+       "place": "Sample Grill",
+       "package": null,
+       "serving": {
+        "text": "1 serving",
+        "amount": null,
+        "unit": null
+       },
+       "sizes": 1,
+       "match": "full",
+       "record_date": null,
+       "menu_year": null,
+       "source": "fatsecret",
+       "keep": "meals_only"
+      }
+     ],
+     "best": "fs-sample-1",
+     "searched": "everywhere",
+     "result": "found",
+     "not_listed": false,
+     "more": "no",
+     "wider": {
+      "state": "ready",
+      "suggested": false,
+      "retry_after": null
+     },
+     "did_you_mean": null,
+     "chain_without_menu": null,
+     "next_cursor": null,
+     "sources": [
+      {
+       "source": "usda",
+       "state": "not_needed"
+      },
+      {
+       "source": "fatsecret",
+       "state": "answered"
+      }
+     ],
+     "complete": true,
+     "credits": [
+      {
+       "source": "fatsecret",
+       "text": "Powered by fatsecret Platform API",
+       "url": "https://platform.fatsecret.com"
+      }
+     ],
+     "credit": "Powered by fatsecret Platform API"
+    }
+   },
+   "schema": {
+    "request": "searchBody",
+    "response": "searchAnswer"
+   }
+  },
+  {
+   "id": "chain-sizes",
+   "title": "Small, medium and large are separate menu items, so they are separate rows",
+   "request": {
+    "method": "POST",
+    "path": "/v1/foods/search/live",
+    "headers": {},
+    "body": {
+     "q": "sample grill waffle fries",
+     "kind": "all"
+    }
+   },
+   "response": {
+    "status": 200,
+    "headers": {},
+    "body": {
+     "mine": [],
+     "foods": [
+      {
+       "key": "fs-sample-5",
+       "food": {
+        "from": "catalogue",
+        "key": "fs-sample-5",
+        "copy": "fc1.SAMPLE_fs-sample-5.NOT_A_REAL_SIGNATURE"
+       },
+       "kind": "chain",
+       "name": "Waffle Fries - Small",
+       "brand": null,
+       "place": "Sample Grill",
+       "package": null,
+       "serving": {
+        "text": "1 serving",
+        "amount": 90,
+        "unit": "g"
+       },
+       "sizes": 1,
+       "match": "full",
+       "record_date": null,
+       "menu_year": null,
+       "source": "fatsecret",
+       "keep": "meals_only"
+      },
+      {
+       "key": "fs-sample-6",
+       "food": {
+        "from": "catalogue",
+        "key": "fs-sample-6",
+        "copy": "fc1.SAMPLE_fs-sample-6.NOT_A_REAL_SIGNATURE"
+       },
+       "kind": "chain",
+       "name": "Waffle Fries - Medium",
+       "brand": null,
+       "place": "Sample Grill",
+       "package": null,
+       "serving": {
+        "text": "1 serving",
+        "amount": 125,
+        "unit": "g"
+       },
+       "sizes": 1,
+       "match": "full",
+       "record_date": null,
+       "menu_year": null,
+       "source": "fatsecret",
+       "keep": "meals_only"
+      },
+      {
+       "key": "fs-sample-7",
+       "food": {
+        "from": "catalogue",
+        "key": "fs-sample-7",
+        "copy": "fc1.SAMPLE_fs-sample-7.NOT_A_REAL_SIGNATURE"
+       },
+       "kind": "chain",
+       "name": "Waffle Fries - Large",
+       "brand": null,
+       "place": "Sample Grill",
+       "package": null,
+       "serving": {
+        "text": "1 serving",
+        "amount": 180,
+        "unit": "g"
+       },
+       "sizes": 1,
+       "match": "full",
+       "record_date": null,
+       "menu_year": null,
+       "source": "fatsecret",
+       "keep": "meals_only"
+      }
+     ],
+     "best": "fs-sample-5",
+     "searched": "everywhere",
+     "result": "found",
+     "not_listed": false,
+     "more": "no",
+     "wider": {
+      "state": "ready",
+      "suggested": false,
+      "retry_after": null
+     },
+     "did_you_mean": null,
+     "chain_without_menu": null,
+     "next_cursor": null,
+     "sources": [
+      {
+       "source": "usda",
+       "state": "not_needed"
+      },
+      {
+       "source": "fatsecret",
+       "state": "answered"
+      }
+     ],
+     "complete": true,
+     "credits": [
+      {
+       "source": "fatsecret",
+       "text": "Powered by fatsecret Platform API",
+       "url": "https://platform.fatsecret.com"
+      }
+     ],
+     "credit": "Powered by fatsecret Platform API"
+    }
+   },
+   "schema": {
+    "request": "searchBody",
+    "response": "searchAnswer"
+   }
+  },
+  {
+   "id": "fallback-found",
+   "title": "USDA has no full match, so FatSecret was asked as well. Its foods first, near matches after",
+   "request": {
+    "method": "POST",
+    "path": "/v1/foods/search/live",
+    "headers": {},
+    "body": {
+     "q": "sample market dark chocolate cups",
+     "kind": "all"
+    }
+   },
+   "response": {
+    "status": 200,
+    "headers": {},
+    "body": {
+     "mine": [],
+     "foods": [
+      {
+       "key": "fs-sample-8",
+       "food": {
+        "from": "catalogue",
+        "key": "fs-sample-8",
+        "copy": "fc1.SAMPLE_fs-sample-8.NOT_A_REAL_SIGNATURE"
+       },
+       "kind": "branded",
+       "name": "Dark Chocolate Cups",
+       "brand": "Sample Market",
+       "place": null,
+       "package": null,
+       "serving": {
+        "text": "3 pieces",
+        "amount": 38,
+        "unit": "g"
+       },
+       "sizes": 1,
+       "match": "full",
+       "record_date": null,
+       "menu_year": null,
+       "source": "fatsecret",
+       "keep": "meals_only"
+      },
+      {
+       "key": "fdc-2048467",
+       "food": {
+        "from": "catalogue",
+        "key": "fdc-2048467",
+        "copy": "fc1.SAMPLE_fdc-2048467.NOT_A_REAL_SIGNATURE"
+       },
+       "kind": "branded",
+       "name": "Reese's, Peanut Butter Cups",
+       "brand": "Reese's",
+       "place": null,
+       "package": "1.2 oz/34 g",
+       "serving": {
+        "text": "1.2 oz",
+        "amount": 34,
+        "unit": "g"
+       },
+       "sizes": 12,
+       "match": "close",
+       "record_date": "2021-10-28",
+       "menu_year": null,
+       "source": "usda",
+       "keep": "anywhere"
+      },
+      {
+       "key": "fdc-577791",
+       "food": {
+        "from": "catalogue",
+        "key": "fdc-577791",
+        "copy": "fc1.SAMPLE_fdc-577791.NOT_A_REAL_SIGNATURE"
+       },
+       "kind": "branded",
+       "name": "Peanut Butter Cup",
+       "brand": "Reese's",
+       "place": null,
+       "package": null,
+       "serving": {
+        "text": "0.25 PACKAGE",
+        "amount": 35,
+        "unit": "g"
+       },
+       "sizes": 1,
+       "match": "close",
+       "record_date": "2019-04-01",
+       "menu_year": null,
+       "source": "usda",
+       "keep": "anywhere"
+      }
+     ],
+     "best": "fs-sample-8",
+     "searched": "everywhere",
+     "result": "found",
+     "not_listed": false,
+     "more": "no",
+     "wider": {
+      "state": "ready",
+      "suggested": false,
+      "retry_after": null
+     },
+     "did_you_mean": null,
+     "chain_without_menu": null,
+     "next_cursor": null,
+     "sources": [
+      {
+       "source": "usda",
+       "state": "answered"
+      },
+      {
+       "source": "fatsecret",
+       "state": "answered"
+      }
+     ],
+     "complete": true,
+     "credits": [
+      {
+       "source": "usda",
+       "text": "Food names and labels from USDA FoodData Central, public domain (CC0 1.0).",
+       "url": "https://fdc.nal.usda.gov/"
+      },
+      {
+       "source": "fatsecret",
+       "text": "Powered by fatsecret Platform API",
+       "url": "https://platform.fatsecret.com"
+      }
+     ],
+     "credit": "Food names and labels from USDA FoodData Central, public domain (CC0 1.0). · Powered by fatsecret Platform API"
+    }
+   },
+   "schema": {
+    "request": "searchBody",
+    "response": "searchAnswer"
+   }
+  },
+  {
+   "id": "chain-fatsecret-silent",
+   "title": "FatSecret does not answer. Older USDA items stand in, with their year",
+   "request": {
+    "method": "POST",
+    "path": "/v1/foods/search/live",
+    "headers": {},
+    "body": {
+     "q": "mcdonalds french fries",
+     "kind": "all"
+    }
+   },
+   "response": {
+    "status": 200,
+    "headers": {},
+    "body": {
+     "mine": [],
+     "foods": [
+      {
+       "key": "fdc-170721",
+       "food": {
+        "from": "catalogue",
+        "key": "fdc-170721",
+        "copy": "fc1.SAMPLE_fdc-170721.NOT_A_REAL_SIGNATURE"
+       },
+       "kind": "chain",
+       "name": "McDONALD'S, french fries",
+       "brand": null,
+       "place": "McDonald's",
+       "package": null,
+       "serving": null,
+       "sizes": 1,
+       "match": "full",
+       "record_date": "2019-04-01",
+       "menu_year": 2018,
+       "source": "usda",
+       "keep": "anywhere"
+      }
+     ],
+     "best": "fdc-170721",
+     "searched": "interrupted",
+     "result": "found",
+     "not_listed": false,
+     "more": "no",
+     "wider": {
+      "state": "unavailable",
+      "suggested": false,
+      "retry_after": 120
+     },
+     "did_you_mean": null,
+     "chain_without_menu": null,
+     "next_cursor": null,
+     "sources": [
+      {
+       "source": "usda",
+       "state": "not_needed"
+      },
+      {
+       "source": "fatsecret",
+       "state": "unavailable"
+      }
+     ],
+     "complete": false,
+     "credits": [
+      {
+       "source": "usda",
+       "text": "Food names and labels from USDA FoodData Central, public domain (CC0 1.0).",
+       "url": "https://fdc.nal.usda.gov/"
+      }
+     ],
+     "credit": "Food names and labels from USDA FoodData Central, public domain (CC0 1.0)."
+    }
+   },
+   "schema": {
+    "request": "searchBody",
+    "response": "searchAnswer"
+   }
+  },
+  {
+   "id": "chain-other-country",
+   "title": "The person does not live in the US. FatSecret may not be asked. Offer Build a meal and an own food",
+   "request": {
+    "method": "POST",
+    "path": "/v1/foods/search/live",
+    "headers": {},
+    "body": {
+     "q": "sample grill chicken bowl",
+     "kind": "all"
+    }
+   },
+   "response": {
+    "status": 200,
+    "headers": {},
+    "body": {
+     "mine": [],
+     "foods": [],
+     "best": null,
+     "searched": "everywhere",
+     "result": "none",
+     "not_listed": false,
+     "more": "no",
+     "wider": {
+      "state": "ready",
+      "suggested": false,
+      "retry_after": null
+     },
+     "did_you_mean": null,
+     "chain_without_menu": "Sample Grill",
+     "next_cursor": null,
+     "sources": [
+      {
+       "source": "usda",
+       "state": "answered"
+      },
+      {
+       "source": "fatsecret",
+       "state": "not_in_country"
+      }
+     ],
+     "complete": true,
+     "credits": [
+      {
+       "source": "usda",
+       "text": "Food names and labels from USDA FoodData Central, public domain (CC0 1.0).",
+       "url": "https://fdc.nal.usda.gov/"
+      }
+     ],
+     "credit": "Food names and labels from USDA FoodData Central, public domain (CC0 1.0)."
+    }
+   },
+   "schema": {
+    "request": "searchBody",
+    "response": "searchAnswer"
+   }
+  },
+  {
+   "id": "chain-spelling",
+   "title": "A chain that was almost typed right. Only a suggestion",
+   "request": {
+    "method": "POST",
+    "path": "/v1/foods/search",
+    "headers": {},
+    "body": {
+     "q": "mcdonlds fries",
+     "kind": "all"
+    }
+   },
+   "response": {
+    "status": 200,
+    "headers": {},
+    "body": {
+     "mine": [],
+     "foods": [],
+     "best": null,
+     "searched": "own_copy",
+     "result": "none",
+     "not_listed": false,
+     "more": "no",
+     "wider": {
+      "state": "ready",
+      "suggested": true,
+      "retry_after": null
+     },
+     "did_you_mean": "McDonald's fries",
+     "chain_without_menu": null,
+     "next_cursor": null,
+     "complete": false,
+     "sources": [
+      {
+       "source": "usda",
+       "state": "not_needed"
+      },
+      {
+       "source": "fatsecret",
+       "state": "not_needed"
+      }
+     ],
+     "credits": [
+      {
+       "source": "usda",
+       "text": "Food names and labels from USDA FoodData Central, public domain (CC0 1.0).",
+       "url": "https://fdc.nal.usda.gov/"
+      }
+     ],
+     "credit": "Food names and labels from USDA FoodData Central, public domain (CC0 1.0)."
+    }
+   },
+   "schema": {
+    "request": "searchBody",
+    "response": "searchAnswer"
    }
   }
  ]

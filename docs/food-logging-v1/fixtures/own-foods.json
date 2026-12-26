@@ -41,7 +41,8 @@
       },
       "amount": null,
       "item_count": null,
-      "revision": 1
+      "revision": 1,
+      "source": null
      }
     }
    },
@@ -83,7 +84,8 @@
       },
       "amount": null,
       "item_count": null,
-      "revision": 2
+      "revision": 2,
+      "source": null
      }
     }
    },
@@ -242,7 +244,8 @@
       },
       "amount": null,
       "item_count": null,
-      "revision": null
+      "revision": null,
+      "source": "usda"
      }
     }
    },
@@ -291,7 +294,8 @@
       },
       "amount": null,
       "item_count": null,
-      "revision": null
+      "revision": null,
+      "source": "usda"
      }
     }
    },
@@ -317,6 +321,40 @@
     "body": null
    },
    "schema": {}
+  },
+  {
+   "id": "favorite-not-allowed",
+   "title": "A FatSecret food can be logged, but not made a favorite yet. Hide the choice when keep is meals_only",
+   "request": {
+    "method": "POST",
+    "path": "/v1/foods/favorites",
+    "headers": {
+     "Idempotency-Key": "sample-key-000003"
+    },
+    "body": {
+     "food": {
+      "from": "catalogue",
+      "key": "fs-sample-1",
+      "copy": "fc1.SAMPLE_fs-sample-1.NOT_A_REAL_SIGNATURE"
+     }
+    }
+   },
+   "response": {
+    "status": 422,
+    "headers": {},
+    "body": {
+     "error": {
+      "code": "NOT_KEEPABLE",
+      "message": "This food can be added to a meal, but not saved as a favorite.",
+      "details": null
+     },
+     "request_id": "7a1c0e1e-5b7a-4f0e-8f0a-2b1d9c3e4f5a"
+    }
+   },
+   "schema": {
+    "request": "favoriteBody",
+    "response": "errorAnswer"
+   }
   }
  ]
 }

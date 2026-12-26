@@ -1,7 +1,31 @@
 # Questions for FatSecret
 
-**A draft. Nothing has been sent.** The owner decides whether to send it (FL-15). Checked on 23 December 2026. This is a
-plain reading, not legal advice.
+> **Updated on 25 December 2026.** FatSecret answered the main questions in writing on 24 December 2026. The answer is recorded in
+> [fatsecret-permission.md](fatsecret-permission.md). **Seven smaller questions are open.** The message for them is below. It has not been sent. The founder
+> decides (FL-15).
+
+This is a plain reading, not legal advice. The sections after the message describe the general terms as read on 23 December 2026.
+
+## The new message, a draft
+
+> Subject: Follow-up on storage and hosting for Bloat Buddy, Premier Free
+>
+> Hello,
+>
+> Thank you for the upgrade to Premier Free and for your written confirmation of 24 December 2026. Seven short questions remain:
+>
+> 1. If our access ends one day, may people keep the foods they already logged (name, brand, restaurant item, serving, amount and IDs)?
+> 2. May a person save a logged food as a favorite, or in a meal they reuse, and may we keep its name, brand and serving for that?
+> 3. May logged food names appear in a person's own data download, in PDF reports they create, and behind a link they share with a doctor? How
+>    should the credit look in those places?
+> 4. Our server runs on Vercel, where outgoing addresses change. What do you recommend for the list of allowed addresses?
+> 5. Your confirmation mentions ingredient declarations "where available". We found none in foods.search v6 and food.get v6. Is there a way to read them?
+> 6. How many requests per second does Premier Free allow?
+> 7. If a US user moves abroad, may they keep the foods they already logged?
+>
+> Thank you.
+
+Send it as a reply to their message. Do not include any key or any person's data.
 
 ## What its pages say about keeping data
 
@@ -15,8 +39,7 @@ plain reading, not legal advice.
 | If access ends | All content must go at once, including what could be kept for good. No exception for people's diaries was found | Terms 1.5 |
 | Changes | FatSecret can change the terms at any time, and can take an item off the "keep" list | Terms 1.1 and 1.5 |
 
-**So today, a Bloat Buddy diary cannot keep FatSecret food names for good.** Our history, reports and data download all
-need the name. Written permission is required first.
+**These general rules alone would not let a diary keep food names.** The written answer of 24 December 2026 now allows it for logged foods.
 
 ## Other open concerns
 
@@ -33,33 +56,10 @@ need the name. Written permission is required first.
    quote.
 7. **Not read:** one staff answer of 13 May 2026, on storing daily totals, did not load.
 
-## Draft message
+## If there is no answer
 
-> Subject: Storage permission and permitted use for a food diary on Premier Free
->
-> Hello,
->
-> We have applied for Premier Free. Our app is a personal wellness diary. People record what they eat and how they feel.
-> It does not diagnose, treat or give diet advice, and we do not plan to show calories. Before we build anything, please
-> confirm in writing:
->
-> 1. When a person saves a food to their diary, may we keep its name, brand, serving description and amount on our own
->    server for as long as they keep the entry?
-> 2. If we need custom storage permission, is it available on Premier Free, and what exactly would it cover?
-> 3. May the person see those saved entries in their history, in reports they create and in a download of their own data?
-> 4. If our access ends, may people keep the diary entries they already saved?
-> 5. Is a diary that lets people compare foods with digestive symptoms allowed under section 1.7 of your terms?
-> 6. Which US restaurant chains are included, how often are menus updated, and are ingredient lists available?
-> 7. Is the Premier Free call limit unlimited, as in the plan table, or 5,000 a day, as in the terms?
-> 8. May food names a person typed themselves be stored without limit, next to your food ID?
->
-> Thank you.
-
-Send it through [the contact page](https://platform.fatsecret.com/contact). Do not include any person's data or any key.
-
-## If the answer is no, or there is none
-
-Launch with USDA and private restaurant entries. FatSecret stays switched off.
+The plan works without it, on the safer side: FatSecret foods can be logged, but not made favorites or put in saved meals, and real people get no
+FatSecret search before questions 1 and 3 are answered, or the founder accepts that risk in writing.
 
 ## Sources
 

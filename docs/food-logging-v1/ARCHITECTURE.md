@@ -1,6 +1,6 @@
 # Food logging V1: backend architecture
 
-Written on 24 December 2026, after the technical review. **A design. Nothing is built.** It waits for the technical coordinator's
+Written on 24 December 2026, after the technical review, and updated on 25 December for FatSecret. **A design. Nothing is built.** It waits for the technical coordinator's
 acceptance, the security audit, and separate Phase 2 authorization.
 
 Other files hold the details: [API-CONTRACT.md](API-CONTRACT.md) (what screens can ask), [DATABASE.md](DATABASE.md) (tables),
@@ -28,6 +28,9 @@ flowchart TB
   MD --> CP & OC
   GW["gateway: switches, privacy, limits"] --> US[usda adapter]
   US -.-> USDA[(USDA)]
+  GW --> FA[fatsecret adapter]
+  FA -.-> FS[(FatSecret)]
+  SE --> RO[routing]
   OC & CA --> DB[(Supabase: catalogue)]
   PE & MD --> TX[srv_tx] --> ME[(Supabase: meals and own foods)]
 ```
@@ -42,6 +45,8 @@ flowchart TB
 | `src/server/food/privacy.ts` | Decide whether words may leave | |
 | `src/server/food/gateway.ts` | **The only door to outside services** | Be bypassed |
 | `src/server/food/providers/usda.ts` | Turn a question into USDA's form, and USDA's answer into our own shape | Know who is asking |
+| `src/server/food/providers/fatsecret.ts` | The same for FatSecret. Also its token, and dropping nutrition | Know who is asking. Ask for barcodes. Write anything down |
+| `src/server/food/routing.ts` | Decide which service a search needs ([CATALOGUE.md](CATALOGUE.md), section 8). Holds our list of chain names | Contact anyone |
 | `src/server/food/own-copy.ts` | Read the small list and the cache | Cause an outside request |
 | `src/server/food/cache.ts` | Save and read lists. Holds the size limits | Store typed words |
 | `src/server/food/search.ts` | Put quick and wider search together, page by page. Decide what the answer covers | |
@@ -109,17 +114,17 @@ There are six kinds of outside request. All go through `gateway.ts`, and all pas
 |---:|---|---|
 | 1 | `BLOAT_FOOD_LOGGING` is `1` | off |
 | 2 | The service is one we have approved code for | off |
-| 3 | `BLOAT_USDA_LIVE`: `test` lets named made-up accounts through. `1` also needs `BLOAT_FOOD_WORDS_APPROVED=FL-16` | off |
-| 4 | A key is set | off |
+| 3 | The setting of **this** service: `test` lets named made-up accounts through. `1` also needs the approval recorded for this service: FL-16 for USDA, FL-25 for FatSecret | off |
+| 4 | Its key is set, and it may be used where the person lives (FatSecret: US only) | off, not in country |
 | 5 | The words pass the privacy filter, or the food number has the right form | words not sent |
-| 6 | In the database, in one step: the `usda_live` switch, the pause, the person's limit, the shared limit | off, unavailable or limited |
-| 7 | Only now: one fixed address, no redirects, 2.5 seconds | |
+| 6 | In the database, in one step: the switch of this service, its pause, the person's limit, its shared limit | off, unavailable or limited |
+| 7 | Only now: one fixed address for each service, no redirects, 2.5 or 1.5 seconds | |
 
-**Tried on 24 December 2026** with a small copy of this door and a made-up USDA: 108 of 108 checks passed. For each of the six kinds, each
-of ten reasons to stop gave zero outside requests.
+**Tried on 25 December 2026** with a small copy of this door and made-up services: 318 of 318 checks passed. For both services, each of the six kinds and
+each of eleven reasons to stop gave zero outside requests (132 combinations). An approval for USDA never opens FatSecret, and the other way round.
 
 `BLOAT_USDA_LIVE=1` is not enough by itself on purpose. The app already uses this pattern for AI: a second setting names the
-approval. **Until FL-16 is decided, real people's words cannot leave, even by mistake.**
+approval. **Until FL-16 and FL-25 are decided, real people's words cannot leave, even by mistake.**
 
 ## 5. Main flows
 
@@ -147,24 +152,33 @@ reads comes from one fixed list, so rows never move or repeat. If saving fails, 
 | An older tab is asked to reload when two items share a name and differ | Taking the first one with that name | The old rule gave items another product's brand |
 | Every record stays its own choice | One row that hides its records | In 61% of the rows with several records, the ingredient lists differ |
 
-## 7. Preparing for another service
+## 7. A second service, as planned
 
-A second service would add one adapter file and one line in the door. Its foods get their own key prefix. The screens treat keys
-as opaque, so nothing changes for them. Its `storage` rules decide what may be kept. If a service may not be stored,
-the server gives no signed copy and writes nothing to the cache.
+FatSecret adds one adapter file, one entry in the door, and the routing rules. **The database needs no new table and no new column.** Its foods have the prefix
+`fs-`. The contract only gains fields.
 
-FatSecret stays out until its five checks pass ([CATALOGUE.md](CATALOGUE.md), section 8). No code, table or key exists for it.
+| Its rule | How the design keeps it |
+|---|---|
+| Only logged foods may be kept | The adapter marks its foods `meals_only`. The shared cache refuses keys that do not start with `fdc-` |
+| At most 24 hours for the rest | Nothing is written down. A signed copy ends after 24 hours |
+| Credit wherever it is shown | `credits` comes with every answer that names such a food |
+| US only | The door checks where the person lives. FatSecret itself would not |
+| Everything may have to go if access ends | Each logged food keeps its source, so it can be found |
+
+A third service would be added in the same way.
 
 ## 8. What was tried, and what was not
 
 | Tried on 24 December 2026, outside this repository | Result |
 |---|---|
 | The whole database design, after the app's 12 real migrations | 135 checks passed, 0 failed |
-| The door to outside services | 108 of 108 |
-| The signed copy | 13 of 13 |
+| The door to outside services, for both | 318 of 318 (25 December) |
+| The FatSecret adapter, with made-up answers | 29 of 29 (25 December) |
+| FatSecret's rules in the same database | 10 of 10 (25 December) |
+| The signed copy, also with an end time | 17 of 17 (25 December) |
 | The rule for older tabs, 200,000 random edits | No item got another product's details |
 | The app's own analysis code on old-style and new-style meals | 56,000 results compared, 0 different |
-| The contract and 74 samples | 274 of 274 |
+| The contract and 87 samples | 324 of 324 (25 December) |
 
 **Not tried:** many real connections at once, real speed, the hosted database, and any app code, because none exists. This computer has
 no PostgreSQL server or Docker. Those tests are in [QA-GATE.md](QA-GATE.md) and run in Phase 2.

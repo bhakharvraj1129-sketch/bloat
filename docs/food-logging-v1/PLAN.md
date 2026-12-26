@@ -19,6 +19,10 @@
 > [MIGRATION-PLAN.md](MIGRATION-PLAN.md), [BUILD-SEQUENCE.md](BUILD-SEQUENCE.md) and [samples for Astra](fixtures/README.md). A new Bloat interface is being
 > developed separately. The backend stays independent of it. Food logging is designed against the current approved interface and must also fit the new one.
 >
+> **FatSecret, 25 December 2026 (Prompt C.3).** The account was upgraded to Premier Free, and FatSecret allowed the storage of logged foods in writing
+> ([fatsecret-permission.md](fatsecret-permission.md)). It was tested against USDA ([BENCHMARK.md](BENCHMARK.md), Part 4). It would be asked for restaurants and as a second
+> source ([CATALOGUE.md](CATALOGUE.md), section 8). **It stays switched off.** Where the text below calls its access or storage unconfirmed, this note replaces it.
+>
 > Read these with it:
 >
 > - Section 1 says the branch has not been created. It now exists, made from the expected baseline `6a06657`.

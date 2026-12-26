@@ -56,7 +56,7 @@ Use the smallest step that solves the problem.
 
 | Level | What | When | What people lose |
 |---|---|---|---|
-| 0 | Turn `usda_live` off in the database | USDA trouble, or any privacy doubt | Only the wider search. At once, without a release |
+| 0 | Turn `usda_live` or `fatsecret_live` off in the database | Trouble with that service, or any privacy doubt | Only its part of the wider search. At once, without a release |
 | 1 | Switch `BLOAT_FOOD_LOGGING` off | A problem in the feature | Nothing. Meals keep their names, portions and answers. Hidden details come back later |
 | 2 | Empty the cache with `srv_food_cache_tidy` | Wrong food data | Nothing |
 | 3 | Remove the second migration | Food search is dropped | Nothing personal. Meals keep their own copies |

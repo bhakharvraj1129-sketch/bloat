@@ -12,6 +12,9 @@ person's data was used. **FatSecret was not tested:** access is pending, so ever
 > **Part 3 was added on 24 December 2026.** It tests the order of results again, on 190 new searches. Parts 1 and 2 are unchanged, and
 > their figures belong to the methods of their day.
 
+> **Part 4 was added on 25 December 2026.** It tests FatSecret for the first time and compares it with USDA. Parts 1 to 3 are unchanged. Where they say that
+> FatSecret was not tested, Part 4 now has the answer.
+
 ## Result in short
 
 | Group | Searches | Right answer first | Right answer in top five | Target | Met? |
@@ -985,3 +988,401 @@ Positions are 1 for first. "none" means not in the first 60. Raw replies are kep
 | B58 | KFC coleslaw | 1 | 1 | KFC, Coleslaw |
 | B59 | Taco Bell burrito supreme | 1 | 1 | TACO BELL, BURRITO SUPREME with beef |
 | B60 | Pizza Hut pepperoni pizza | 1 | 1 | PIZZA HUT 12" Pepperoni Pizza, Pan Crust |
+
+---
+
+# Part 4: FatSecret Premier Free, compared with USDA
+
+Run on 25 December 2026 (Central time). 562 made-up searches: 182 new ones, and 380 repeated from Parts 1 to 3. No person's data was used.
+
+> **What is kept here.** Our own searches, counts, positions and FatSecret's food ID numbers. FatSecret allows ID numbers to be kept without limit. Its
+> names, servings and nutrition values are not repeated in this public repository. The working copies are deleted within 24 hours.
+
+## Answer in short
+
+| Question | Answer |
+|---|---|
+| Does FatSecret close the restaurant gap? | **Yes, for the chains tested.** Right menu item in the top five in 138 of 149 searches, read by eye (93%). USDA: 41 of 149 (28%) |
+| Are all 30 chains there? | Yes. FatSecret marks 1,125 brands as restaurants |
+| What is still missing? | Build-your-own meals, such as a Chipotle steak burrito. The parts are there: 20 of 20 for a Chipotle bowl |
+| Packaged foods | Both are strong. USDA with our order: 238 of 253 in the top five. FatSecret: 249 of 253 |
+| Store brands | FatSecret is clearly better: 41 of 42, against 28 |
+| Plain foods | Our own list with USDA is better: 121 of 130, against 114, and it answers at once |
+| Ingredient lists | **None.** No answer had such a field, and FatSecret's staff say they publish none |
+| Dates | **None.** The age of a menu item cannot be told |
+| Speed | About three times as fast as USDA |
+| Should both be asked every time? | **No.** It gives almost nothing extra, and shows the same product twice in 216 of 562 searches |
+
+## How it was kept fair
+
+1. The new searches and their pass rules were written and fixed before any FatSecret answer was seen. Fingerprint (SHA-256): `cf0307c6…`.
+2. The order of USDA's results is version 3 of Part 3 (`0b9af0a4…`), unchanged.
+3. FatSecret is judged in its own order. Our order was tried on its restaurant results as well. By rule it did about as well (142 first, 144 in the top
+   five). But it ignores sizes, so it put 4 pieces first when 10 were asked for. So FatSecret's order is kept.
+4. For restaurants, only an item that the source files under the chain counts. A shop product with the chain's name does not.
+5. All 149 restaurant results were then read by eye. For the rest, the figures are by rule.
+
+One person wrote and read these searches. They favor well-known chains and brands, so they are not a share of what people really eat.
+
+## Results
+
+Each cell: right one first / right one in the top five, by rule.
+
+| Group | Searches | USDA with our list | FatSecret |
+|---|---:|---:|---:|
+| Restaurant items, new | 94 | 13 / 13 | 88 / 92 |
+| Restaurant items, repeated | 55 | 26 / 28 | 49 / 51 |
+| National brands | 181 | 171 / 180 | 166 / 178 |
+| Store brands | 42 | 27 / 28 | 39 / 41 |
+| Asked flavor or kind | 15 | 15 / 15 | 14 / 15 |
+| Packaged kinds without a brand | 15 | 15 / 15 | 14 / 15 |
+| Plain foods | 130 | 115 / 121 | 99 / 114 |
+| Spelling mistakes | 20 | 6 / 7 | 12 / 14 |
+| Foods that should not exist | 10 | none shown as a hit | none shown as a hit |
+
+Plain foods count as right only if they are not a packaged product, for both sources.
+
+### Restaurants, chain by chain
+
+| Chain | Searches | USDA, top five | FatSecret, top five | First, by eye | Top five, by eye |
+|---|---:|---:|---:|---:|---:|
+| Chipotle | 11 | 0 | 8 | 5 | 6 |
+| McDonald's | 14 | 14 | 14 | 13 | 14 |
+| Starbucks | 9 | 0 | 9 | 9 | 9 |
+| Chick-fil-A | 7 | 1 | 6 | 5 | 7 |
+| Subway | 8 | 5 | 7 | 2 | 6 |
+| Dunkin' | 7 | 0 | 7 | 6 | 7 |
+| Taco Bell | 9 | 4 | 9 | 9 | 9 |
+| Wendy's | 9 | 3 | 9 | 9 | 9 |
+| Burger King | 8 | 4 | 8 | 8 | 8 |
+| Panda Express | 5 | 0 | 5 | 5 | 5 |
+| Five Guys | 5 | 0 | 4 | 3 | 3 |
+| Domino's | 7 | 3 | 7 | 6 | 7 |
+| Pizza Hut | 7 | 3 | 7 | 7 | 7 |
+| KFC | 7 | 3 | 7 | 6 | 7 |
+| Panera Bread | 6 | 0 | 6 | 5 | 6 |
+| 15 other chains | 30 | 1 | 30 | 26 | 28 |
+| **All 30** | **149** | **41** | **143** | **124** | **138** |
+
+**What went wrong, by eye:**
+
+| Kind of miss | Searches |
+|---|---|
+| Built meals that the chain does not list as one item | Chipotle steak burrito, chicken burrito, chicken burrito bowl, barbacoa tacos, chips with queso; a Cava bowl |
+| Size or variant not listed | Subway footlong turkey |
+| Not found | Five Guys veggie sandwich and bacon burger, In-N-Out animal style fries, Subway Italian B.M.T. |
+
+**A Chipotle bowl can be built from its records.** 20 of 20 parts were found: rice, beans, meats, salsas, cheese, guacamole and more. One needed other words
+("fajita vegetables").
+
+### Menu items and shop products
+
+FatSecret files a restaurant's items under a restaurant brand, and it can list those brands. That separates a menu item from a shop
+product with a similar name, for example a frozen "Chipotle chicken burrito bowl" of another maker. Two weak points:
+
+- 69 items stand under a second spelling of the chain ("Chick-Fil-A" beside "Chick-fil-A") that is not marked as a restaurant. The server must
+  ignore capital letters.
+- Some chains also list drinks of other makers, for example a soda brand.
+
+### Are the menus current?
+
+Nobody can tell from the data, because there is **no date in any record**. A small test with ten items that chains stopped selling, as far as is publicly
+known: eight were gone, two were still listed. That is better than USDA's 2018 set, but it is not proof. The app must not promise a current menu.
+
+## Servings, sizes and duplicates
+
+18,866 different FatSecret foods from these searches:
+
+| Kind | Foods | With a weight or volume of their own | Only "1 serving" |
+|---|---:|---:|---:|
+| Generic | 4,361 | 98% | 0% |
+| **Restaurant** | 4,177 | **39%** | **58%** |
+| Store brands | 2,676 | 92% | 0% |
+| Other brands | 7,652 | 93% | 1% |
+
+- **Restaurant sizes are separate foods,** not servings of one food. 38% of the names hold a size or a count. So small, medium and large must stay
+  separate rows.
+- The package size is not a field of its own. Sometimes it stands in brackets in the name.
+- An ounce can mean weight (chicken) or volume (a latte). It must not be turned into grams.
+- 607 products are listed more than once. In 488 of them the servings differ.
+
+## The same product in both sources
+
+In 238 packaged searches:
+
+| What | Count |
+|---|---:|
+| FatSecret foods in its first ten | 2,253 |
+| … that USDA's answer has too, by brand and most words | 1,378 (61%) |
+| … with exactly the same words | 453 |
+| Pairs where both give a serving in the same unit | 1,076 |
+| … **where the servings differ** | **534 (50%)** |
+| … by more than a fifth | 363 (34%) |
+
+**So the two must not be merged into one row.** Often they are other pack sizes or other years, and nobody can say which is right.
+
+## When should FatSecret be asked?
+
+A simulation on all 562 searches. Right one in the top five, by rule.
+
+| Rule | Restaurants (149) | Packaged (253) | Plain (130) | Misspelled (20) | Asks FatSecret | Asks USDA | Same product twice in the first ten |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| A. USDA and our list only | 41 | 238 | 121 | 7 | 0% | 100% | 0 |
+| B. FatSecret only | 143 | 249 | 114 | 14 | 100% | 0% | 0 |
+| C. Both, every time, in one list | 144 | 253 | 128 | 10 | 100% | 100% | **216** |
+| **D. FatSecret only when needed** | **143** | **252** | **122** | **14** | **36%** | 73% | **4** |
+
+**D is recommended.** FatSecret is asked in these cases only:
+
+1. The person typed the name of a chain, or chose "restaurant". Then USDA is not asked at all.
+2. The best match in our own list is an older chain item, such as "Big Mac".
+3. USDA has no food with every important word.
+
+| Check of D | Result |
+|---|---|
+| Chain recognized, with our own list of 75 chain names | 149 of 149 restaurant searches, and in none of the 393 others that are spelled correctly |
+| Almost typed right ("mcdonlds") | 10 of 10 recognized. Three at once, seven as "Did you mean…" |
+| Famous dishes typed without the chain | 12 of 15 lead to FatSecret. "Frosty", "munchkins" and "dave's double" do not: USDA has shop products with these words. The restaurant filter helps |
+
+One correction was made after the first run: "chili" was read as the chain Chili's. The figures are after it. Our test holds many restaurant searches, so
+**36% is not a forecast** of real use.
+
+## Speed, paging and suggestions
+
+| What | FatSecret | USDA, same searches |
+|---|---:|---:|
+| One request, middle (P50) | 163 ms | 416 ms |
+| One request, slow (P95) | 293 ms | 716 ms |
+| Failed requests | 0 of 582 | 0 of 314 |
+| Requests for one search | 1 | 1.7 in this set |
+
+- **Paging works, with a trap.** Four pages of 50 held no food twice, and a repeated page was the same. But after the last real page FatSecret goes on with
+  looser matches and a new total. "Starbucks latte" has 122 matches, and asking further still gave 50 foods. We must stop at the total of the first page.
+- The largest total seen was about 2,500.
+- **Autocomplete** answers in 89 ms and gave ideas in 33 of 33 tries. It does not correct spelling: nothing came for "chobanni" or "mcdonlds".
+  It would send letters outside while typing, so it is **not** recommended.
+- Ten requests at the same moment all worked. The limit per second was not looked for on purpose.
+
+### Requests for one meal (estimate)
+
+A person looks up two foods with the wider search. If a quarter of the searches name a chain, that makes about 0.7 requests to FatSecret and 1.7 to
+USDA. Quick search adds none. Real use is unknown.
+
+## How it fails
+
+| What we did | What came back |
+|---|---|
+| Wrong token, missing permission, too many results asked, unknown food | **Status 200** with an error number inside. The status alone says nothing |
+| Asked for Britain, Canada, India or France | **No error, and US data.** The country is silently ignored. So our server must check it |
+| Asked for a page far beyond the end | An empty answer with a total of minus 3 |
+| A single result | Sometimes a list with one entry, sometimes a single object |
+| Nonsense | An empty answer, or loose matches. None held all words |
+
+## Not measured
+
+- Whether nutrition values or menus are correct. We do not use nutrition.
+- Regional and small chains, and seasonal items.
+- The limit per second, and longer outages. None happened.
+- Speed from Vercel, which also needs an answer on internet addresses (FL-27).
+- Real people and real typing.
+
+## The 182 new searches
+
+Positions are 1 for first. "none" means not in the first 50. The ID belongs to the first food that fits the rule.
+
+### New searches: restaurant items
+
+| # | Search | USDA hybrid | FatSecret | In its top five, by eye | FatSecret food ID |
+|---:|---|---:|---:|---|---:|
+| F1 | Chipotle steak burrito | none | 3 | no | 1192699 |
+| F2 | Chipotle brown rice | none | 1 | yes | 3921504 |
+| F3 | Chipotle sofritas | none | 1 | yes | 5674710 |
+| F4 | Chipotle kids quesadilla | none | 1 | yes | 104054370 |
+| F5 | McDonald's large fries | 1 | 1 | yes | 68444005 |
+| F6 | McDonald's 10 piece chicken mcnuggets | 1 | 1 | yes | 68427859 |
+| F7 | McDonald's oreo mcflurry | 1 | 1 | yes | 103243733 |
+| F8 | McDonald's snack wrap | 1 | 1 | yes | 104340135 |
+| F9 | Starbucks grande caffe latte | none | 1 | yes | 125075074 |
+| F10 | Starbucks bacon gouda egg sandwich | none | 1 | yes | 69266360 |
+| F11 | Starbucks iced matcha latte | none | 1 | yes | 103646664 |
+| F12 | Starbucks cake pop | none | 1 | yes | 5290616 |
+| F13 | Starbucks cold brew venti | none | 1 | yes | 103646372 |
+| F14 | Chick-fil-A waffle potato fries medium | none | 1 | yes | 104058567 |
+| F15 | Chick-fil-A 8 count nuggets | none | 2 | yes | 68752649 |
+| F16 | Chick-fil-A cobb salad | none | 1 | yes | 5513824 |
+| F17 | Chick-fil-A chick-n-minis | none | none | yes |  |
+| F18 | Subway footlong turkey breast | 1 | 2 | no | 68267665 |
+| F19 | Subway 6 inch meatball marinara | 1 | 1 | yes | 68265996 |
+| F20 | Subway tuna sub | 1 | 1 | yes | 22316125 |
+| F21 | Subway chocolate chip cookie | none | 1 | yes | 83543369 |
+| F22 | Subway steak and cheese | 1 | 1 | yes | 68267715 |
+| F23 | Dunkin' glazed donut | none | 1 | yes | 111928 |
+| F24 | Dunkin' medium iced latte | none | 1 | yes | 133749793 |
+| F25 | Dunkin' bacon egg and cheese croissant | none | 1 | yes | 104520460 |
+| F26 | Dunkin' munchkins | none | 1 | yes | 68758329 |
+| F27 | Dunkin' hash browns | none | 1 | yes | 68738019 |
+| F28 | Taco Bell doritos locos taco | none | 1 | yes | 68994926 |
+| F29 | Taco Bell cinnamon twists | none | 1 | yes | 52365 |
+| F30 | Taco Bell mexican pizza | none | 1 | yes | 83500081 |
+| F31 | Wendy's small chili | none | 1 | yes | 110331772 |
+| F32 | Wendy's chocolate frosty large | none | 1 | yes | 123911483 |
+| F33 | Wendy's spicy chicken sandwich | none | 1 | yes | 3924273 |
+| F34 | Wendy's baked potato sour cream and chive | none | 1 | yes | 71231949 |
+| F35 | Burger King impossible whopper | none | 1 | yes | 29778811 |
+| F36 | Burger King chicken fries 9 piece | none | 1 | yes | 83793347 |
+| F37 | Burger King hershey's sundae pie | none | 1 | yes | 104995 |
+| F38 | Burger King french toast sticks | 1 | 1 | yes | 72269436 |
+| F39 | Panda Express chow mein | none | 1 | yes | 51920 |
+| F40 | Panda Express beijing beef | none | 1 | yes | 49415 |
+| F41 | Panda Express fried rice | none | 1 | yes | 47577 |
+| F42 | Panda Express cream cheese rangoon | none | 1 | yes | 72691038 |
+| F43 | Five Guys little fries | none | 1 | yes | 76265180 |
+| F44 | Five Guys cajun fries | none | 1 | yes | 76265180 |
+| F45 | Five Guys veggie sandwich | none | none | no |  |
+| F46 | Five Guys bacon burger | none | 1 | no | 5303704 |
+| F47 | Domino's medium pepperoni hand tossed pizza | 1 | 1 | yes | 68922445 |
+| F48 | Domino's parmesan bread bites | none | 1 | yes | 84025937 |
+| F49 | Domino's philly cheese steak pizza | none | 1 | yes | 68922747 |
+| F50 | Domino's chocolate lava crunch cake | none | 1 | yes | 650662 |
+| F51 | Domino's boneless chicken | none | 1 | yes | 84025941 |
+| F52 | Pizza Hut personal pan cheese pizza | none | 1 | yes | 84808419 |
+| F53 | Pizza Hut meat lovers large | none | 1 | yes | 84532173 |
+| F54 | Pizza Hut breadsticks | 1 | 1 | yes | 437175 |
+| F55 | Pizza Hut stuffed crust pepperoni | none | 1 | yes | 84819596 |
+| F56 | Pizza Hut buffalo wings | none | 1 | yes | 69868381 |
+| F57 | KFC famous bowl | none | 1 | yes | 71312184 |
+| F58 | KFC biscuit | 1 | 1 | yes | 4923767 |
+| F59 | KFC pot pie | none | 1 | yes | 130328 |
+| F60 | KFC mac and cheese | none | 1 | yes | 110078080 |
+| F61 | Panera Bread broccoli cheddar soup bowl | none | 1 | yes | 122424084 |
+| F62 | Panera Bread fuji apple chicken salad | none | 1 | yes | 84354254 |
+| F63 | Panera Bread mac and cheese | none | 1 | yes | 84357270 |
+| F64 | Panera Bread bacon turkey bravo | none | 1 | yes | 69219213 |
+| F65 | Panera Bread asiago bagel | none | 1 | yes | 145772926 |
+| F66 | Popeyes red beans and rice | none | 1 | yes | 74727401 |
+| F67 | Arby's classic roast beef | 1 | 1 | yes | 105696130 |
+| F68 | Arby's curly fries | none | 1 | yes | 68820270 |
+| F69 | Sonic tater tots | none | 1 | yes | 96850691 |
+| F70 | Sonic cherry limeade | none | 1 | yes | 69396547 |
+| F71 | Jimmy John's italian night club | none | 1 | yes | 84114030 |
+| F72 | Jimmy John's vito | none | 1 | yes | 84114005 |
+| F73 | Shake Shack shackburger | none | 1 | yes | 2451339 |
+| F74 | Shake Shack cheese fries | none | 1 | yes | 2451373 |
+| F75 | Raising Cane's chicken fingers | none | 1 | yes | 94226 |
+| F76 | Raising Cane's cane's sauce | none | 1 | yes | 113256243 |
+| F77 | In-N-Out double double | none | 1 | yes | 114710631 |
+| F78 | In-N-Out animal style fries | none | 3 | no | 25786 |
+| F79 | Wingstop lemon pepper wings | none | 1 | yes | 73817944 |
+| F80 | Wingstop cajun fried corn | none | 1 | yes | 73818347 |
+| F81 | Dairy Queen oreo blizzard | none | 1 | yes | 69936725 |
+| F82 | Dairy Queen dilly bar | none | 1 | yes | 139592787 |
+| F83 | Olive Garden chicken alfredo | none | 1 | yes | 126588396 |
+| F84 | Olive Garden breadstick | none | 1 | yes | 70359730 |
+| F85 | Cheesecake Factory avocado eggrolls | none | 1 | yes | 84546919 |
+| F86 | Cheesecake Factory original cheesecake | none | 1 | yes | 126590447 |
+| F87 | IHOP buttermilk pancakes | none | 1 | yes | 105694053 |
+| F88 | IHOP french toast | none | 1 | yes | 105694566 |
+| F89 | Qdoba chicken burrito | none | 1 | yes | 1112991 |
+| F90 | Qdoba queso | none | 1 | yes | 19931307 |
+| F91 | Sweetgreen harvest bowl | none | 1 | yes | 9161707 |
+| F92 | Sweetgreen kale caesar | none | 1 | yes | 85855339 |
+| F93 | Cava greens and grains bowl | none | 1 | no | 113820748 |
+| F94 | Cava harissa | none | 1 | yes | 75421304 |
+
+### New searches: brands
+
+| # | Search | USDA hybrid | FatSecret | FatSecret food ID |
+|---:|---|---:|---:|---:|
+| F95 | Chobani flip almond coco loco | 1 | 1 | 5193943 |
+| F96 | Chobani zero sugar mixed berry | 1 | 1 | 50212360 |
+| F97 | Chobani oat milk extra creamy | 1 | 1 | 34619226 |
+| F98 | Chobani complete vanilla protein | 1 | 1 | 41041079 |
+| F99 | Oikos pro strawberry | 1 | 1 | 47877447 |
+| F100 | Oikos triple zero banana cream | 1 | 4 | 9585211 |
+| F101 | Fage total 5% plain | 2 | 2 | 21676738 |
+| F102 | Fage trublend strawberry | none | 1 | 33970049 |
+| F103 | Lay's baked original | 1 | 1 | 7867888 |
+| F104 | Lay's dill pickle | 1 | 1 | 99947 |
+| F105 | Lay's kettle cooked jalapeno | 1 | 1 | 1933917 |
+| F106 | Lay's classic 8 oz | 1 | 1 | 46031975 |
+| F107 | Doritos flamin hot limon | 1 | 1 | 41047568 |
+| F108 | Doritos nacho cheese party size | 1 | 1 | 62888753 |
+| F109 | Doritos simply white cheddar | 2 | 1 | 15695051 |
+| F110 | Cheetos puffs | 3 | 1 | 78930 |
+| F111 | Cheetos flamin hot crunchy | 1 | 1 | 3592065 |
+| F112 | Cheetos white cheddar bites | 1 | 1 | 139591476 |
+| F113 | Kellogg's special k original | 1 | 1 | 42016 |
+| F114 | Kellogg's corn flakes | 1 | 1 | 4550055 |
+| F115 | Kellogg's rice krispies treats | 1 | 1 | 2982507 |
+| F116 | Kellogg's frosted mini wheats | 1 | 1 | 93708341 |
+| F117 | General Mills cocoa puffs | 3 | 1 | 1542551 |
+| F118 | General Mills rice chex | 1 | 1 | 58992 |
+| F119 | General Mills multi grain cheerios | 1 | 1 | 40954 |
+| F120 | Kraft singles american | 1 | 1 | 4221463 |
+| F121 | Kraft easy mac | 1 | 1 | 39766983 |
+| F122 | Kraft parmesan grated | 1 | 1 | 29523 |
+| F123 | Nestle nesquik chocolate milk | 1 | 1 | 2358391 |
+| F124 | Nestle toll house chocolate chip morsels | 1 | 1 | 3138564 |
+| F125 | Coca-Cola 12 oz can | 1 | 1 | 129637641 |
+| F126 | Coca-Cola cherry zero sugar | 1 | 1 | 54835 |
+| F127 | Coca-Cola vanilla coke | 1 | 1 | 71267 |
+| F128 | Pepsi zero sugar | 1 | 1 | 35448222 |
+| F129 | Pepsi mango | 1 | 1 | 48559144 |
+| F130 | Great Value 2% milk | 1 | 1 | 4153374 |
+| F131 | Great Value old fashioned oats | 1 | 2 | 73170734 |
+| F132 | Great Value frozen broccoli florets | 1 | 1 | 49651 |
+| F133 | Great Value sharp cheddar cheese shredded | 1 | 1 | 44768 |
+| F134 | Great Value whole wheat bread | 1 | 1 | 5854597 |
+| F135 | Kirkland protein bar chocolate chip cookie dough | none | 1 | 63869009 |
+| F136 | Kirkland mixed nuts | 1 | 1 | 5511805 |
+| F137 | Kirkland greek yogurt plain | none | 1 | 2430004 |
+| F138 | Kirkland rotisserie chicken | none | 1 | 17425729 |
+| F139 | Kirkland organic hummus | none | 1 | 12803027 |
+| F140 | Trader Joe's dark chocolate peanut butter cups | none | 1 | 6538770 |
+| F141 | Trader Joe's cold brew coffee | none | 1 | 7672358 |
+| F142 | Trader Joe's chicken tikka masala | none | 1 | 6958470 |
+| F143 | Kroger vitamin d whole milk | 1 | 1 | 42046 |
+| F144 | Kroger cottage cheese | 1 | 1 | 6687730 |
+| F145 | Good & Gather hummus classic | 1 | 1 | 49634685 |
+| F146 | Good & Gather almond butter | 1 | 1 | 99462937 |
+| F147 | Aldi clancy's pretzels | none | 1 | 140688971 |
+| F148 | 365 organic black beans | 1 | 1 | 4669671 |
+| F149 | Halo Top vanilla bean | 1 | 1 | 10278599 |
+| F150 | Premier Protein chocolate shake | 1 | 1 | 50660 |
+| F151 | Poppi strawberry lemon | 1 | 1 | 45700337 |
+| F152 | Olipop vintage cola | 1 | 1 | 37827473 |
+| F153 | Beyond Meat burger | 1 | 1 | 13935932 |
+| F154 | Oatly barista | 1 | 3 | 27247607 |
+| F155 | Dave's Killer Bread good seed | 1 | 1 | 107420 |
+| F156 | Celsius sparkling orange | 1 | 1 | 2190816 |
+| F157 | Tate's chocolate chip cookies | 1 | 1 | 760648 |
+| F158 | Skinny Pop original popcorn | 1 | 1 | 97508506 |
+| F159 | Liquid Death mango chainsaw | 1 | 1 | 60394380 |
+| F160 | Rao's marinara | 1 | 1 | 29387 |
+| F161 | Magic Spoon fruity | 1 | 1 | 29759281 |
+| F162 | Siete lime tortilla chips | 1 | 1 | 34158153 |
+
+### New searches: spelling mistakes
+
+| # | Search | USDA hybrid | FatSecret | FatSecret food ID |
+|---:|---|---:|---:|---:|
+| F163 | chipotel burrito bowl | 31 | 3 | 137908742 |
+| F164 | macdonalds big mac | 1 | 4 | 3145844 |
+| F165 | mcdonlds fries | 10 | none |  |
+| F166 | starbuks caramel macchiato | 6 | 35 | 27940 |
+| F167 | chikfila nuggets | none | 1 | 5513824 |
+| F168 | dunken donuts glazed | none | 1 | 111928 |
+| F169 | tacobell crunchwrap | none | 1 | 83500070 |
+| F170 | wendys baconater | none | 1 | 71231634 |
+| F171 | panda expres orange chiken | none | none |  |
+| F172 | dominoes pepperoni pizza | 1 | none |  |
+| F173 | chobanni strawberry yogurt | none | none |  |
+| F174 | dorritos cool ranch | 1 | 1 | 71985768 |
+| F175 | cheetoes puffs | 2 | 1 | 78930 |
+| F176 | kelloggs frosted flaks | 1 | 1 | 76851 |
+| F177 | coca cola zero suger | 1 | 1 | 146496095 |
+| F178 | grate value milk | none | none |  |
+| F179 | trader joes gnochi | none | 1 | 62585903 |
+| F180 | oreo cookys | 1 | 1 | 7024269 |
+| F181 | bannana | none | 1 | 35755 |
+| F182 | brocoli steamed | none | 1 | 74896160 |

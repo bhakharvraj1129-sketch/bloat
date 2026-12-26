@@ -306,7 +306,7 @@ begin
 end $$;
 ```
 
-Suggested numbers: 900 requests in 60 minutes for everyone, 30 searches an hour for each person. They are passed in, so they can change
+Suggested numbers: in 60 minutes 900 requests to USDA and 3,000 to FatSecret for everyone, and 30 searches an hour for each person. They are passed in, so they can change
 without a migration.
 
 ## 6. Saving, reading on, and staying within limits
@@ -601,6 +601,18 @@ meals, once with every new column filled in. All 56,000 results were the same.
 The day and today answers read every column of `meals`. The new `meal_label` would therefore appear in them, empty, as soon as
 the column exists. While the switch is off, the server must leave it out, so that existing answers stay exactly the same (test C-03).
 
+### FatSecret needs no change here
+
+Tried on 25 December 2026 with the same design: 10 of 10 checks passed.
+
+| Question | Result |
+|---|---|
+| Can a logged FatSecret food be kept with its number, name, chain, serving and amount? | Yes, in the columns above. `catalogue_key` is `fs-…`, and `catalogue_version` is `fatsecret:` and the day it was logged |
+| Can all of them be found again? | Yes, by `fs-` |
+| Can one get into the shared cache or the small list by mistake? | **No.** The database refuses the key |
+| Is there any place for nutrition values? | No |
+| Are its switch, limit and pause separate from USDA's? | Yes, all three |
+
 ## 9. Who owns what
 
 | Data | Where | Who can read it | Who can write it |
@@ -683,7 +695,7 @@ drop table public.saved_meals, public.favorite_foods, public.custom_foods;
 - Whether `pg_trgm` is available on the hosted project.
 - Whether the hosted database writes function inputs to its logs when a request is slow or fails (SECURITY-HANDOFF.md, R5).
 - Many real connections at once, and real speed, on the local Supabase stack.
-- FatSecret: no column or table is prepared for it. It gets its own migration if its five checks pass.
+- What must happen to logged FatSecret foods if access ends (question Q1 in [fatsecret-permission.md](fatsecret-permission.md)).
 
 ## Sources
 

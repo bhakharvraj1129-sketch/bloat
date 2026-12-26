@@ -321,6 +321,141 @@
    }
   },
   {
+   "id": "meal-restaurant",
+   "title": "A menu item from FatSecret. Every food group stays unknown until the person answers",
+   "request": {
+    "method": "POST",
+    "path": "/v1/meals",
+    "headers": {
+     "Idempotency-Key": "sample-key-000001"
+    },
+    "body": {
+     "save_key": "sample-meal-0006",
+     "dish_text": "Smoky Chicken Bowl",
+     "eaten": {
+      "mode": "now",
+      "zone": "America/Chicago"
+     },
+     "origin": "restaurant_or_takeaway",
+     "label": "lunch",
+     "items": [
+      {
+       "name": "Smoky Chicken Bowl",
+       "food": {
+        "from": "catalogue",
+        "key": "fs-sample-1",
+        "copy": "fc1.SAMPLE_fs-sample-1.NOT_A_REAL_SIGNATURE"
+       },
+       "amount": {
+        "count": 1,
+        "unit": "servings"
+       }
+      }
+     ]
+    }
+   },
+   "response": {
+    "status": 201,
+    "headers": {},
+    "body": {
+     "meal": {
+      "id": "00000000-0000-4000-8000-000000000806",
+      "eaten_at": "2026-12-24T18:30:00.000Z",
+      "dish_text": "Smoky Chicken Bowl",
+      "ai_check_status": "free_plan",
+      "revision": 1
+     },
+     "ingredients": [],
+     "items": [
+      {
+       "id": "00000000-0000-4000-8000-000000008061",
+       "position": 1,
+       "name": "Smoky Chicken Bowl",
+       "portion": null,
+       "preparation": [],
+       "food_details": "saved"
+      }
+     ],
+     "saved_dish_id": null
+    }
+   },
+   "schema": {
+    "request": "createMealBody",
+    "response": "createMealAnswer"
+   }
+  },
+  {
+   "id": "meal-restaurant-read",
+   "title": "The same meal, read later. The credit belongs wherever this name is shown",
+   "request": {
+    "method": "GET",
+    "path": "/v1/meals/00000000-0000-4000-8000-000000000806",
+    "headers": {},
+    "body": null
+   },
+   "response": {
+    "status": 200,
+    "headers": {},
+    "body": {
+     "meal": {
+      "id": "00000000-0000-4000-8000-000000000806",
+      "revision": 1,
+      "dish_text": "Smoky Chicken Bowl",
+      "eaten_at": "2026-12-24T18:30:00Z",
+      "zone": "America/Chicago",
+      "offset_min": -360,
+      "time_precision": "exact",
+      "label": "lunch",
+      "portion": null,
+      "origin": "restaurant_or_takeaway",
+      "pace": null,
+      "source": "typed",
+      "ai_check_status": "free_plan"
+     },
+     "items": [
+      {
+       "id": "00000000-0000-4000-8000-000000008061",
+       "position": 1,
+       "input": {
+        "id": "00000000-0000-4000-8000-000000008061",
+        "name": "Smoky Chicken Bowl",
+        "food": {
+         "from": "catalogue",
+         "key": "fs-sample-1",
+         "copy": "fc1.SAMPLE_fs-sample-1.NOT_A_REAL_SIGNATURE"
+        },
+        "amount": {
+         "count": 1,
+         "unit": "servings"
+        }
+       },
+       "brand": null,
+       "place": "Sample Grill",
+       "package": null,
+       "serving": {
+        "text": "1 serving",
+        "amount": null,
+        "unit": null
+       },
+       "food_state": "copy_only",
+       "source": "fatsecret"
+      }
+     ],
+     "credits": [
+      {
+       "source": "fatsecret",
+       "text": "Powered by fatsecret Platform API",
+       "url": "https://platform.fatsecret.com"
+      }
+     ],
+     "whole_meal_answers": []
+    }
+   },
+   "schema": {
+    "response": "mealAnswer"
+   }
+  },
+  {
    "id": "meal-food-not-at-hand",
    "title": "The food could not be found any more. The meal is saved, with the name",
    "request": {
@@ -479,6 +614,7 @@
        "place": "Chipotle",
        "package": null,
        "serving": null,
+       "source": null,
        "food_state": "typed"
       },
       {
@@ -504,6 +640,7 @@
        "place": "Chipotle",
        "package": null,
        "serving": null,
+       "source": null,
        "food_state": "typed"
       },
       {
@@ -522,6 +659,7 @@
        "place": "Chipotle",
        "package": null,
        "serving": null,
+       "source": null,
        "food_state": "typed"
       },
       {
@@ -546,6 +684,7 @@
        "place": "Chipotle",
        "package": null,
        "serving": null,
+       "source": null,
        "food_state": "typed"
       },
       {
@@ -571,9 +710,11 @@
        "place": "Chipotle",
        "package": null,
        "serving": null,
+       "source": null,
        "food_state": "typed"
       }
      ],
+     "credits": [],
      "whole_meal_answers": []
     }
    },

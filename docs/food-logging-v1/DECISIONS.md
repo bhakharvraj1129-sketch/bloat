@@ -1,16 +1,16 @@
 # Decision register for food logging V1
 
-Updated 24 December 2026, after the technical review. **The review changed the design, but no decision.** No new decision was needed.
+Updated 25 December 2026, after the FatSecret test (Prompt C.3). **No decision was taken for you.** Five new ones are open: FL-25 to FL-29.
 
 | State | Decisions |
 |---|---|
 | **Approved** | FL-01, FL-05, FL-06, FL-07, FL-08, FL-10, FL-13, FL-14, FL-19, FL-20, FL-21, FL-22. Some have conditions: see below |
-| **Still open** | FL-02, FL-03, FL-04, FL-09, FL-11, FL-12, FL-15, FL-16, FL-17, FL-18, FL-23, FL-24 |
+| **Still open** | FL-02, FL-03, FL-04, FL-09, FL-11, FL-12, FL-15, FL-16, FL-17, FL-18, FL-23, FL-24, FL-25, FL-26, FL-27, FL-28, FL-29 |
 
 An approval here covers only what its row says. **None of them starts Phase 2.**
 
 - FL-01 to FL-12 come from the supplied tracker and keep its numbers.
-- FL-13 to FL-24 were added here, because the tracker does not cover them.
+- FL-13 to FL-29 were added here, because the tracker does not cover them.
 - "FL" numbers belong to this folder. "D" numbers are in the root `DECISIONS.md`, which Phase 1 does not edit.
 
 ## In force now: the Phase 1 scope freeze (FL-01)
@@ -82,26 +82,31 @@ step of Phase 2.** FL-07 also changes the Master Plan's rule on everyday units (
 |---|---|---|---|---|---|
 | | **Blocks real people using the wider search** | | | | |
 | FL-16 | May real people's food words be sent to USDA, and how? | Yes, but only: on a tap or Enter; cleaned and filtered; without any identity; with a clear privacy notice; after the security review | The hybrid needs it to find most packaged foods. What someone eats, in this app, is close to health data | Ask for agreement first. Or never send, and use only our small list. Or load all of USDA's data on a paid plan | **Not authorized today.** USDA's own privacy policy could not be read. Needs the security agent and legal advice. Since 24 December the design needs a second setting that names this approval, so it cannot start by accident |
+| FL-25 | May real people's food words be sent to FatSecret, and how? | Yes, but only: on a tap or Enter; cleaned and filtered; without identity; only for a restaurant or when USDA has no match; only for people in the US; with a clear privacy notice; after the security review | It closes the restaurant gap: 138 of 149 searches, against 41 | No FatSecret: restaurants stay weak. Or ask each person first | **Not authorized today.** A private company, not a public service. Needs the security agent and legal advice. Separate from FL-16 |
 | | **Needed during design and build** | | | | |
-| FL-04 | How do restaurant meals work at launch? | Private entry and Build a meal for everyone. FatSecret only after its five checks | C.1 keeps both. By eye, 7 of 20 new restaurant searches found the right item | Wait for FatSecret before launch | People may expect menus. The app must say plainly that it lacks them |
+| FL-04 | How do restaurant meals work at launch? | In the US: FatSecret's menus, plus Build a meal and own foods. Elsewhere: Build a meal and own foods | All 30 chains tested are in FatSecret. Built meals such as a Chipotle bowl still need Build a meal | Launch without FatSecret, and say plainly that menus are missing | Needs FL-25 and FL-26. No menu has a date, so never promise a current one |
+| FL-26 | Approve FatSecret as a second source, and which fields? | Yes: food ID, name, brand, restaurant, serving and the credit, for logged meals only. No nutrition, no barcodes, no ingredient claims | FL-06 allows USDA only, and D56 rules other sources out | Keep USDA only | Needed before step 9b of the build. The written permission is from 24 December 2026 |
+| FL-28 | What do people outside the US get? Sign-up also accepts Canada and India | No FatSecret foods. USDA, Build a meal and own foods work everywhere | The licence is for the US. Each further country costs $3,000 a month, or $1,500 for eligible start-ups | Pay for a country. Or launch food logging in the US first (FL-02) | People will see different results. No spending without your yes (FL-11) |
+| FL-29 | Wording and place of the medical notice and of FatSecret's credit | The notice proposed in [PROVIDERS.md](PROVIDERS.md). The credit text exactly as prescribed, wherever its foods appear, on the public site, and on one page open without sign-in | Both are conditions of the permission | Another wording, checked by a qualified person | Astra decides the look. Fixed wording goes into the app only with your yes |
 | FL-09 | How is a customized meal recorded? | One meal whose parts share a group. A part not picked is unknown. "Left out" is only a note | No double counting. FL-21 approves the left-out question in principle, not this rule | One line of text with no parts | At most 12 parts and foods in a meal |
 | FL-17 | Which meal types, and is anything chosen in advance? | Breakfast, Lunch, Dinner and Snack. Nothing chosen in advance | FL-21 approves the question in principle. The choices are not confirmed | Other names, or a choice suggested by the time | Wording review with Astra |
-| FL-18 | Offer USDA's older chain items, mostly from 2018? | Yes, as names only, with the year shown | 227 items from 17 chains, and our only restaurant data | Only the 14 newer ones. Or none | Menus have changed. None lists ingredients |
+| FL-18 | Offer USDA's older chain items, mostly from 2018? | Yes, as names only, with the year shown | 227 items from 17 chains. Our only restaurant data without FatSecret, and the stand-in when it is silent | Only the 14 newer ones. Or none | Menus have changed. None lists ingredients |
 | FL-24 | May USDA's packaged-food file (187 MB) be downloaded once, outside the repository? | Yes, in Phase 2 | It gives the list of brand words for "Did you mean…" | No brand spelling help at first | Free. No product is loaded from it |
 | | **Needed before launch** | | | | |
 | FL-23 | Who asks USDA for a higher limit, and when? | You, before the public launch. The text can be drafted | The stated limit is 1,000 requests an hour. The hybrid is estimated to reach it near 4,600 daily users, or 1,700 in a busy case (updated 24 December: whole pages are kept now) | A bigger cache. Fixed addresses at $100 a month. Or all data on a paid plan | USDA counts by address, and Vercel's addresses are shared. It also likes to know which products use its data |
+| FL-27 | FatSecret accepts registered internet addresses only, but Vercel's change. What do we do? | Ask FatSecret first (question 4). Until then tests from known addresses only | It costs nothing and may solve it | A fixed address at Vercel, about $100 a month. A small relay with a fixed address, probably a few dollars a month (not priced yet). Or an open address list, free but riskier | Needed before any preview with FatSecret. The security agent should choose with you (R24) |
 | FL-12 | How is it released? | Behind switches that are off. Local tests, then the test preview if you approve | Safe to stop at any time | Straight to everyone on the preview | The preview's settings check must learn the new switches |
 | FL-02 | Which countries, in what order? | US first, then the UK, then other European countries one by one | The food data is American | US and UK together | Sign-up allows only the US, Canada and India today. European health-data rules need legal review |
 | FL-03 | Confirm USDA as the main source for V1? | Yes | FL-19 builds on it, but it was not named in the approvals | Another main source | Follows from FL-19 |
 | | **Any time** | | | | |
-| FL-15 | Send FatSecret the drafted questions? | Yes, now | Its rules allow only ID numbers to be kept, and a reply may take time | Wait for approval first. Or drop FatSecret | Its terms also forbid health advice |
-| FL-11 | May anything cost money? | Not without your clear yes each time. C.1 repeats this for now | You set this limit | A monthly limit agreed in advance | Nothing in the hybrid needs money at the start |
+| FL-15 | Send FatSecret the seven follow-up questions? | Yes, now. The message is ready in [fatsecret-questions.md](fatsecret-questions.md) | The main questions were answered on 24 December. Open: what happens to diaries if access ends, favorites, reports, addresses | Decide without an answer, and accept the risk | Questions 1 and 3 matter before real people |
+| FL-11 | May anything cost money? | Not without your clear yes each time. C.1 repeats this for now | You set this limit | A monthly limit agreed in advance | Nothing needs money at the start. Possible later: a fixed address (FL-27) or a further country (FL-28) |
 
 ### What only others can settle
 
 | Who | What |
 |---|---|
-| FatSecret | Account approval. Written permission to store. Whether a symptom diary is allowed |
+| FatSecret | **Answered 24 December:** account, storage of logged foods, symptom diary. **Open:** seven smaller questions |
 | USDA | A higher request limit. How it treats API request logs |
 | Security agent | The audit of [SECURITY-HANDOFF.md](SECURITY-HANDOFF.md) |
 | Technical coordinator | Review of the hybrid, the database and the API |
@@ -115,6 +120,7 @@ step of Phase 2.** FL-07 also changes the Master Plan's rule on everyday units (
 | 23 Dec, Prompt B | FL-16 recommended **not** sending any text to USDA, because all data would be stored by us |
 | 23 Dec, Prompt C | FL-19 proposed up to 100,000 stored foods on the Free plan |
 | 23 Dec, Prompt C.1 | The founder chose the hybrid. FL-16 is now a real question again. FL-23 and FL-24 were added |
+| 25 Dec, FatSecret test | FL-04 and FL-15 have new recommendations, because access, coverage and the main permission are settled. FL-25 to FL-29 are new |
 | 24 Dec, technical review | No decision changed. FL-16 became smaller: saving a meal no longer contacts USDA at all. Only the wider search and an unknown food's details do |
 
 ## Where the first draft's numbers went

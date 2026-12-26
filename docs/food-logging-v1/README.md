@@ -5,7 +5,7 @@ No app code, database, workflow, dependency or setting changes in Phase 1. Phase
 
 - **Branch:** `feature/food-logging-v1`, made from `6a06657be5e1ae3be35084a671b4e89b11853f19`
 - **Phase 1 deadline:** Sunday 27 December 2026
-- **Last updated:** 24 December 2026
+- **Last updated:** 25 December 2026
 - **Status:** see [TRACKER.md](TRACKER.md). It is the only place where status is kept
 
 ## Start here
@@ -19,7 +19,7 @@ Read `PLAN.md`, `TRACKER.md`, `DECISIONS.md` and the root `CLAUDE.md` at the sta
 | [DECISIONS.md](DECISIONS.md) | The scope freeze, the D56 conflict and the questions only the owner can answer |
 | [PROVIDERS.md](PROVIDERS.md) | USDA FoodData Central, FatSecret and Open Food Facts: what is known and what is not |
 | [FRONTEND-HANDOFF.md](FRONTEND-HANDOFF.md) | **For GPT Astra:** data, states and rules for the screens |
-| [fixtures/](fixtures/README.md) | **For GPT Astra:** 74 made-up requests and answers, and the contract as JSON Schema |
+| [fixtures/](fixtures/README.md) | **For GPT Astra:** 87 made-up requests and answers, and the contract as JSON Schema |
 | [SECURITY-HANDOFF.md](SECURITY-HANDOFF.md) | **For the security agent:** data flows, tables, keys, switches, risks and questions |
 | [UX.md](UX.md) | An earlier draft of screens. Input for Astra, not a final design |
 | [ARCHITECTURE.md](ARCHITECTURE.md) | The backend in modules, the one door to outside services, and what was tried |
@@ -29,8 +29,9 @@ Read `PLAN.md`, `TRACKER.md`, `DECISIONS.md` and the root `CLAUDE.md` at the sta
 | [BUILD-SEQUENCE.md](BUILD-SEQUENCE.md) | The order of the backend work in Phase 2 |
 | [QA-GATE.md](QA-GATE.md) | Tests with pass marks, and the release steps |
 | [CATALOGUE.md](CATALOGUE.md) | **The hybrid:** USDA live, our small list and our cache. A design, not built |
-| [BENCHMARK.md](BENCHMARK.md) | Part 1: USDA's own search. Part 2: three ways to search, compared. Part 3: the order of results, tested again |
-| [fatsecret-questions.md](fatsecret-questions.md) | FatSecret's storage rules, open concerns and a draft message |
+| [BENCHMARK.md](BENCHMARK.md) | Part 1: USDA's own search. Part 2: three ways to search, compared. Part 3: the order of results, tested again. Part 4: FatSecret compared with USDA |
+| [fatsecret-permission.md](fatsecret-permission.md) | What FatSecret allowed in writing on 24 December, how we read it, and what is open |
+| [fatsecret-questions.md](fatsecret-questions.md) | A draft message with seven follow-up questions, and FatSecret's general terms |
 | [current-state.md](current-state.md) | What food logging does today, what V1 lacks and which rules it runs into |
 | [deploy-safety.md](deploy-safety.md) | Why a push to this branch cannot publish anything |
 | [prompt-a-check.md](prompt-a-check.md) | The check of the earlier work against Prompt A |
@@ -56,5 +57,6 @@ Read `PLAN.md`, `TRACKER.md`, `DECISIONS.md` and the root `CLAUDE.md` at the sta
 - Push only to `feature/food-logging-v1`. No pull request, and no merge into any other branch.
 - Commits carry `[skip ci]`.
 - This repository is public. Never put a key, a password or a person's email address in these files.
-- Never store raw provider responses here. The samples hold only a few cleaned public facts.
+- Never store raw provider responses here. The samples hold only a few cleaned public facts from USDA.
+- **Never put FatSecret's food names, servings or values here.** Its licence allows only ID numbers. Our own searches and counts are fine.
 - A coverage figure needs a source and a date. Anything not measured is written as not verified.
