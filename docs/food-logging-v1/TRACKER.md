@@ -1,6 +1,6 @@
 # Bloat Buddy Food Logging V1 — progress tracker
 
-**Sprint:** 23–27 December 2026, America/Chicago. **Deadline:** Sunday night. **Repository:** `bhakharvraj1129-sketch/bloat`. **Branch target:** `feature/food-logging-v1` (created from the baseline, on GitHub). **Baseline:** `6a06657be5e1ae3be35084a671b4e89b11853f19`; last documented tested Silver app commit `2241b00`. **Phase:** planning only. No modifications to existing Bloat files, no hosted migrations, no publishing, no PR. This is the live tracker and the single source of truth. The version as supplied is [Bloat_Food_Logging_Progress_Tracker.md](Bloat_Food_Logging_Progress_Tracker.md). **Last updated:** 24 December 2026, Central time.
+**Sprint:** 23–27 December 2026, America/Chicago. **Deadline:** Sunday night. **Repository:** `bhakharvraj1129-sketch/bloat`. **Branch target:** `feature/food-logging-v1` (created from the baseline, on GitHub). **Baseline:** `6a06657be5e1ae3be35084a671b4e89b11853f19`; last documented tested Silver app commit `2241b00`. **Phase:** planning only. No modifications to existing Bloat files, no hosted migrations, no publishing, no PR. This is the live tracker and the single source of truth. The version as supplied is [Bloat_Food_Logging_Progress_Tracker.md](Bloat_Food_Logging_Progress_Tracker.md). **Last updated:** 25 December 2026, Central time.
 
 Status definitions: DONE = verified evidence; READY = plan prepared, action not verified; DOING = active; BLOCKED = requires external access/dependency; OWNER = decision needed; TODO = not started; REVIEW = written and self-checked, but not yet accepted by its reviewer, so **not counted as done** (added for C.1). Do not record projected results as actuals. One owner per task, no more than two active planning tasks simultaneously.
 
@@ -15,10 +15,10 @@ Status definitions: DONE = verified evidence; READY = plan prepared, action not 
 | P05 | Wed 23 | Claude Code | Install docs-only directory and verify push cannot publish | DONE | Commit `bcf4a31` read back from GitHub on 23 Dec. No workflow run, deployment or pull request followed, and the preview still served `2241b00`. |
 | P06 | Thu 24 | Founder | Confirm D56 scope addendum, gram units, data fields, US-first, no calorie targets, and no changes yet | OWNER | FL-06, FL-07 and FL-08 approved on 23 Dec (Prompt C.1). Still open here: US first (FL-02). |
 | P07 | Thu 24 | Claude Code | Record USDA dataset release and source/field licence matrix | DONE | Releases, licence and field table in [PROVIDERS.md](PROVIDERS.md). No data imported. |
-| P08 | Thu 24 | Founder | Apply for eligible FatSecret US API access or provide existing authorized local credentials | BLOCKED | Founder applied for Premier Free on 23 Dec. Approval pending. No cost. |
-| P09 | Thu 24 | Claude Code | Confirm FatSecret persistence and historical diary rights (written permission if needed) | BLOCKED | Only ID numbers may be kept for good by default. FatSecret staff say custom permission exists. Draft questions are ready to send: [fatsecret-questions.md](fatsecret-questions.md) (FL-15). |
-| P10 | Thu 24–Fri 25 | Claude Code | 100-query provider coverage benchmark, including real US branded/chain results | DOING | USDA: 100 searches, then 100 new ones comparing three ways to search ([BENCHMARK.md](BENCHMARK.md)). FatSecret part pending approval. |
-| P11 | Fri 25 | Founder / Claude Code | Resolve final core / restaurant source and fallback (barcodes deferred, FL-05) | OWNER | Main source settled: the hybrid (FL-19). Restaurants still open (FL-04). FatSecret needs its five checks ([CATALOGUE.md](CATALOGUE.md), section 8). |
+| P08 | Thu 24 | Founder | Apply for eligible FatSecret US API access or provide existing authorized local credentials | DONE | Upgraded to Premier Free on 24 Dec. Sign-in and Premier functions checked with the founder's credentials on 25 Dec, stored outside the repository. No cost. |
+| P09 | Thu 24 | Claude Code | Confirm FatSecret persistence and historical diary rights (written permission if needed) | DOING | **Main part answered in writing on 24 Dec:** logged foods may be kept ([fatsecret-permission.md](fatsecret-permission.md)). Seven questions are open, two of them important: the end of access, and reports. The message is ready (FL-15). |
+| P10 | Thu 24–Fri 25 | Claude Code | 100-query provider coverage benchmark, including real US branded/chain results | DONE | USDA and FatSecret on the same 562 made-up searches ([BENCHMARK.md](BENCHMARK.md), Parts 1 to 4). |
+| P11 | Fri 25 | Founder / Claude Code | Resolve final core / restaurant source and fallback (barcodes deferred, FL-05) | OWNER | Core: USDA, through the hybrid (FL-19). Restaurants: FatSecret is recommended for the US, with Build a meal for everyone. **The founder decides** FL-04, FL-25 and FL-26. |
 | P12 | Fri 25 | GPT Astra | Complete UX flows and restaurant customization rules | REVIEW | **Reopened by C.1.** Astra now owns screens. [UX.md](UX.md) is input, and [FRONTEND-HANDOFF.md](FRONTEND-HANDOFF.md) has the binding rules. A new Bloat interface is being developed separately (24 Dec). |
 | P13 | Sat 26 | Claude Code | Final proposed data fields, APIs, storage boundaries, privacy/security, fallback | REVIEW | **Revised on 24 Dec after the technical review.** [DATABASE.md](DATABASE.md) (135 checks passed in throwaway databases) and [API-CONTRACT.md](API-CONTRACT.md) (274 checks). Waits for acceptance. |
 | P14 | Sat 26 | Claude Code | QA and regression/release checklist | REVIEW | **Revised on 24 Dec.** [QA-GATE.md](QA-GATE.md) has 149 tests and a table from each finding to its tests. None has been run on app code, because none exists. |
@@ -35,24 +35,40 @@ Status definitions: DONE = verified evidence; READY = plan prepared, action not 
 | P25 | Added, 24 Dec | Claude Code, then technical coordinator | Migration and rollback plan | REVIEW | [MIGRATION-PLAN.md](MIGRATION-PLAN.md). Undo tried in a throwaway database. |
 | P26 | Added, 24 Dec | Claude Code, then technical coordinator | Fresh test: everyday or packaged food first | REVIEW | [BENCHMARK.md](BENCHMARK.md), Part 3: 190 new searches, 270 requests, none failed. |
 | P27 | Added, 24 Dec | Claude Code, then founder and coordinator | Order of the backend work | REVIEW | [BUILD-SEQUENCE.md](BUILD-SEQUENCE.md) |
+| P28 | Added, C.3 | Claude Code | Verify what the FatSecret account can do | DONE | [PROVIDERS.md](PROVIDERS.md), "What our account can really do". Checked live on 25 Dec. |
+| P29 | Added, C.3 | Claude Code, then technical coordinator | When to ask which service | REVIEW | [CATALOGUE.md](CATALOGUE.md), section 8. Four rules simulated on 562 searches. |
+| P30 | Added, C.3 | Claude Code, then security agent and legal advice | What may be kept from each service, credit and notice | REVIEW | [PROVIDERS.md](PROVIDERS.md), "What may be kept, field by field". |
+| P31 | Added, C.3 | Claude Code, then GPT Astra and technical coordinator | Contract additions and 13 samples for FatSecret | REVIEW | [API-CONTRACT.md](API-CONTRACT.md), section 13. Additions only, still `food-1`. |
 
-**Verified completion on 24 Dec:** 7/27 tasks (26%): P01 to P05, P07 and P17. It was 7/21 before: six tasks were added (P22 to P27), and none was closed, because each needs somebody else's acceptance. **Thirteen are written and wait for a reviewer:** P12 to P14 and P18 to P27. P10 is half done. P06, P11 and P16 wait for the founder. P08 and P09 wait for FatSecret. P15 is Sunday's check. External provider approvals cannot be guaranteed by Sunday.
+**Verified completion on 25 Dec:** 10/31 tasks (32%): P01 to P05, P07, P08, P10, P17 and P28. It was 7/27 before: four tasks were added, and three were closed with evidence (P08, P10, P28). **Sixteen are written and wait for a reviewer:** P12 to P14, P18 to P27 and P29 to P31. P09 is partly answered. P06, P11 and P16 wait for the founder. P15 is Sunday's check.
 
-## Where things stand on 24 December
+## Where things stand on 25 December
 
 **Three words are used strictly here.** *Written*: a document exists. *Tried*: a small copy or the plan itself was run outside the repository, with made-up data.
 *Built*: app code exists and its tests passed. **Nothing is built.**
 
 | Part | State | Evidence | Still missing |
 |---|---|---|---|
-| API contract `food-1` | Written and tried | 274 of 274 checks on shapes and samples | Acceptance by the coordinator and Astra. A real server |
-| Samples for the frontend | **Ready to use** | 74 samples in 9 files, each checked | Astra's view on missing states |
-| Backend architecture | Written. Risky parts tried | Outside door 108 of 108, signed copy 13 of 13, older tabs 200,000 edits | Acceptance |
-| Database and migrations | Written and tried in memory | 135 of 135 | PostgreSQL 17, many connections at once, real speed, hosted checks |
+| API contract `food-1` | Written and tried | 324 of 324 checks on shapes and samples | Acceptance by the coordinator and Astra. A real server |
+| Samples for the frontend | **Ready to use** | 87 samples in 9 files, each checked | Astra's view on missing states |
+| Backend architecture | Written. Risky parts tried | Outside door 318 of 318, FatSecret adapter 29 of 29, signed copy 17 of 17, older tabs 200,000 edits | Acceptance |
+| Database and migrations | Written and tried in memory | 135 of 135, and 10 of 10 for FatSecret. No change was needed for it | PostgreSQL 17, many connections at once, real speed, hosted checks |
 | Backend implementation | **Not started** | [BUILD-SEQUENCE.md](BUILD-SEQUENCE.md) | The founder's yes for Phase 2 |
 | Search order | Measured on USDA | 34 of 40 plain foods, 95 of 95 packaged foods in the top five | A second reader. 500 more searches before launch |
-| Restaurants | Weak, as before | 7 of 20 in Part 2 | FatSecret, or an honest claim (FL-04) |
+| Restaurants | **Solved in the test, for the US** | FatSecret: 138 of 149 by eye. USDA: 41 | FL-04, FL-25, FL-26. No menu has a date |
+| FatSecret account | **Checked live** | Sign-in, permissions, versions, errors, paging, country | A way to work from Vercel's changing addresses (FL-27) |
+| Storage rights | Written permission for logged foods | [fatsecret-permission.md](fatsecret-permission.md) | Seven questions (FL-15) |
 | Existing analysis | Tried with the app's own code | 56,000 results compared, none different | The full test suite on real changes |
+
+### The FatSecret test in five lines (25 December)
+
+| Kind | Finding |
+|---|---|
+| Measured | Restaurants 138 of 149 by eye, against 41 for USDA. Store brands 41 of 42, against 28. About three times as fast |
+| Measured | No ingredient lists, no dates, US data only. Often no weight for menu items |
+| Measured | Asking both services every time shows the same product twice in 216 of 562 searches. Asking only when needed: 4 |
+| Estimate | About 0.7 requests to FatSecret and 1.7 to USDA for a meal of two foods |
+| Proposed | USDA stays the main source. FatSecret for restaurants, and when USDA has no match. Nothing of it is kept, except what a person logs |
 
 ### The ten findings of the technical review
 
@@ -78,10 +94,11 @@ Recommendations and reasons are in [DECISIONS.md](DECISIONS.md).
 | When | Decisions |
 |---|---|
 | Before Phase 2 | The yes for Phase 2 itself (P16). Where the code is written: a new branch from the latest approved app |
-| During the build | FL-04 restaurants, FL-09 how a bowl is recorded, FL-17 meal types, FL-18 older chain items, FL-24 one USDA file |
-| Before real people use the wider search | **FL-16** food words to USDA |
+| During the build | FL-04 restaurants, **FL-26** FatSecret as a source, FL-09 how a bowl is recorded, FL-17 meal types, FL-18 older chain items, FL-24 one USDA file |
+| Before a preview with FatSecret | FL-27 internet addresses |
+| Before real people use the wider search | **FL-16** food words to USDA. **FL-25** food words to FatSecret. FL-28 people outside the US. FL-29 notice and credit |
 | Before launch | FL-02 countries, FL-03 main source, FL-12 release, FL-23 a higher USDA limit |
-| Any time | FL-11 money, FL-15 the letter to FatSecret |
+| Any time | FL-11 money, **FL-15** the follow-up questions to FatSecret |
 
 ### Who we are waiting for
 
@@ -89,8 +106,8 @@ Recommendations and reasons are in [DECISIONS.md](DECISIONS.md).
 |---|---|---|
 | Technical coordinator | Accepting the ten answers, the database and the contract | Phase 2 |
 | GPT Astra | Accepting the contract, with two small changes | Freezing `food-1` |
-| Security agent | Review of the design, then of the code. R1 and R2 above all | Phase 2, then real people |
-| FatSecret | Access, and written permission to store | FatSecret only |
+| Security agent | Review of the design, then of the code. R1, R2 and R23 to R26 above all | Phase 2, then real people |
+| FatSecret | Seven follow-up answers, once the founder sends them. Q1 (end of access) and Q3 (reports) above all | FatSecret for real people |
 | USDA | A higher limit. How it treats request logs | Growth beyond about 4,600 daily users. FL-16 |
 | Hosted project, read only | Is `pg_trgm` there? What is written to its logs? | Applying the migration |
 
@@ -104,7 +121,9 @@ Recommendations and reasons are in [DECISIONS.md](DECISIONS.md).
 | `a2034d5` | Barcodes deferred |
 | `5da003b` | Phase 1C |
 | `5635d08` | Prompt C.1 |
-| `c9174c9` | This update: answers to the technical review, contract `food-1`, samples |
+| `c9174c9` | Answers to the technical review, contract `food-1`, samples |
+| `93b1a4f` | Tracker for it |
+| `25cb17c` | This update: FatSecret checked, tested and planned (Prompt C.3) |
 
 The trial scripts are outside this repository, on the founder's computer. Their figures are repeated in the files named above. File fingerprints of the frozen search
 methods are in [BENCHMARK.md](BENCHMARK.md).
@@ -121,7 +140,7 @@ methods are in [BENCHMARK.md](BENCHMARK.md).
 | Wed Dec 23, sixth session | Prompt C authorized and done: [UX.md](UX.md), [DATABASE.md](DATABASE.md), [API-CONTRACT.md](API-CONTRACT.md), [QA-GATE.md](QA-GATE.md). One table of open decisions. Barcode removal checked in every planning file | Founder decisions; FatSecret approval and storage permission | Founder answers the decisions table; then Prompt D on Sunday |
 | Wed Dec 23, seventh session | Prompt C.1: nine decisions recorded; hybrid designed and tested on a throwaway database; 100 new searches compared three ways; official limits checked again; [FRONTEND-HANDOFF.md](FRONTEND-HANDOFF.md) and [SECURITY-HANDOFF.md](SECURITY-HANDOFF.md) written; planning files reconciled | Technical review; security audit; Astra's design; FL-16; FatSecret | Reviewers respond; founder decides FL-16 and the other open ones; Prompt D on Sunday |
 | Thu Dec 24, first session | Ten findings of the technical review answered in the design. Contract `food-1` with 74 samples. Database redesigned and tried again. 190 new searches. [ARCHITECTURE.md](ARCHITECTURE.md), [MIGRATION-PLAN.md](MIGRATION-PLAN.md), [BUILD-SEQUENCE.md](BUILD-SEQUENCE.md) | Acceptance by the coordinator and Astra; security audit; FL-16; FatSecret | Reviewers respond. Founder decides on Phase 2. Prompt D on Sunday |
-| Fri Dec 25 | — | — | Finish benchmark/gaps, confirm database choice, begin Prompt C |
+| Fri Dec 25, first session | FatSecret Premier Free checked live. 562 made-up searches compared with USDA. Written permission recorded. Routing, storage matrix, credit and 13 samples planned | Coordinator, Astra, security audit; FL-15, FL-25 to FL-29; FatSecret's seven answers | Founder sends the questions and decides. Reviewers respond. Prompt D on Sunday |
 | Sat Dec 26 | — | — | Finish UX, API/data and QA docs; list exact future integration points |
 | Sun Dec 27 | — | — | Prompt D: independent readiness audit and founder go/no-go |
 
@@ -132,7 +151,7 @@ methods are in [BENCHMARK.md](BENCHMARK.md).
 | FL-01: sprint scope | Docs-only planning, no changes to current app, no deployment | In force; checked against the baseline on 23 Dec |
 | FL-02: market | US first, UK next, continental Europe country-by-country; preserve current India/Canada | User favors US/Europe; exact sequence proposed |
 | FL-03: generic/branded | USDA FoodData Central, now used through the hybrid; credited | Follows from FL-19, but not named in the approvals. Open. Trials of the hybrid: 96% everyday, 91% packaged in the top five. On 24 Dec, with a better order: 95 of 95 packaged |
-| FL-04: restaurants | FatSecret US if access, benchmark and permitted persistent diary model; private manual restaurant fallback | Pending credentials, legal/storage confirmation, benchmark |
+| FL-04: restaurants | FatSecret US if access, benchmark and permitted persistent diary model; private manual restaurant fallback | **Open, ready to decide.** Access, benchmark and storage of logged foods are settled |
 | FL-05: barcodes | Not in V1. Scanning and manual lookup deferred to a future version; Open Food Facts not needed for V1 | **Decided** by the owner, 23 Dec |
 | FL-06: D56 addendum | Permit explicitly selected fields: names/brands/market/source IDs, serving/weight, optional licensed ingredient label suggestions | **Approved** 23 Dec, USDA only. No upstream doc edits in Phase 1 |
 | FL-07: quantities | Optional grams, ounces, servings, cups, pieces, ml plus current qualitative portions; never guessed conversion | **Approved** 23 Dec |
@@ -143,7 +162,7 @@ methods are in [BENCHMARK.md](BENCHMARK.md).
 | FL-12: rollout | Separate default-off feature flag in future phase; local synthetic tests then approved test preview only; no Phase 1 implementation | Proposed |
 | FL-13: feature freeze (added) | Lift the 10 Dec freeze for food logging only | **Approved** 23 Dec. Takes effect only with Phase 2 authorization |
 | FL-14: USDA test access (added) | Free data.gov key | Closed: key obtained 23 Dec |
-| FL-15: questions to FatSecret (added) | Ask in writing about keeping food names and about use in a symptom diary | Owner approval required |
+| FL-15: questions to FatSecret (added) | Seven follow-up questions. The main ones were answered on 24 Dec | Owner approval required to send |
 | FL-16: text sent outside (added) | Send only cleaned food words, on request, after the privacy work | **Open. Not authorized for real people** |
 | FL-17: meal labels (added) | Optional Breakfast, Lunch, Dinner, Snack | Proposed |
 | FL-18: older USDA chain items (added) | Offer as names only, with the year shown | Proposed |
@@ -153,6 +172,11 @@ methods are in [BENCHMARK.md](BENCHMARK.md).
 | FL-22: label word list (added) | A separate list | **Approved to build** 23 Dec. On only after people check at least 200 labels |
 | FL-23: USDA limit (added) | Ask USDA for more before launch | Open |
 | FL-24: USDA brand file (added) | One download, outside the repository, in Phase 2 | Open |
+| FL-25: words to FatSecret (added) | Only when needed, cleaned, US only, after the privacy work | **Open. Not authorized for real people** |
+| FL-26: FatSecret as a source (added) | Yes, for logged foods: ID, name, brand, restaurant, serving | Open |
+| FL-27: internet addresses (added) | Ask FatSecret first. Tests from known addresses only | Open |
+| FL-28: outside the US (added) | No FatSecret foods. Everything else works | Open |
+| FL-29: notice and credit (added) | The wording in PROVIDERS.md | Open |
 
 Full wording and reasons: [DECISIONS.md](DECISIONS.md).
 
@@ -166,7 +190,7 @@ Full wording and reasons: [DECISIONS.md](DECISIONS.md).
 | US branded supermarket | 35 | 35 | 27 (77%) | 80% | Just under. National brands 25 of 27; store brands 2 of 8. Five misses are in the data but badly ranked |
 | US restaurant chains | 30 | 30 | 16 (53%) | 80% | Not met. 9 of 15 chains had a match. Chipotle 0 of 5. Mostly 2018 records |
 | Barcode/edge cases (barcode part is history only) | 10 | 10 | 3 of 6 as printed; 6 of 6 as 14 digits | None for V1 (FL-05). Was 80% of known valid barcodes | Three of four edge cases behaved as expected; spelling mistakes failed |
-| FatSecret, without barcodes | 93 | 0 | — | As above | **Pending** approval |
+| FatSecret, without barcodes | 562 | 562 | Restaurants 138 of 149 by eye; packaged 249 of 253; plain foods 114 of 130 | As above | Targets met for restaurants (80%) and packaged foods (80%). See Part 4 |
 
 The figures above are for USDA. Details of every search: [BENCHMARK.md](BENCHMARK.md).
 
@@ -182,7 +206,10 @@ For each query record date, expected product/variant, market, provider, permitte
 | Food words sent to USDA (added, C.1) | They can hint at health, religion or names | Only on request, cleaned, no identity; security audit; FL-16 | OWNER |
 | USDA's request limit (added, C.1) | Reached near 4,600 daily users (estimate, updated 24 Dec). It may count shared Vercel addresses | Cache, shared budget, ask USDA (FL-23) | OWNER |
 | USDA changes how search works (added, C.1) | Required words are not in its API guide | A daily check (test H-14) and the looser second try | READY |
-| No FatSecret test access (added) | Its restaurant coverage is unknown | Applied for (P08); until then, private manual entry | BLOCKED |
+| No FatSecret test access (added) | Its restaurant coverage is unknown | Solved on 25 Dec: access works and coverage is measured | DONE |
+| FatSecret's access could end (added, C.3) | People could lose names in their diary | Every such food is marked. Question Q1; decide before real people | OWNER |
+| FatSecret and Vercel's addresses (added, C.3) | It would refuse our server | FL-27: ask FatSecret, a fixed address, or a relay | OWNER |
+| Menus without a date (added, C.3) | An item may be old | Never promise a current menu; own foods and Build a meal | READY |
 | USDA search ranks store brands badly (added) | People cannot find foods USDA has | A better question and our own ranking: 11 of 15 in the trial, against 4 | READY |
 | Catalogue too big for the Free plan (added) | Updates could fail or requests be refused | Solved by the hybrid: about 40 MB with a full cache | DONE for planning |
 | Older open tabs could erase or mix up new meal details (added) | People lose amounts, brands or an answer, or get another product's | New rule in [API-CONTRACT.md](API-CONTRACT.md) section 9; tests D-05, D-06, D-12 and D-13 | READY |
@@ -191,7 +218,7 @@ For each query record date, expected product/variant, market, provider, permitte
 | Two teams change the contract differently (added, 24 Dec) | Screens and server stop fitting | One version, `food-1`. Breaking changes need Astra and the coordinator | READY |
 | Label words read wrongly (added) | Wrong food group suggested | A separate list, off until people check 200 labels (FL-22); nothing answered in advance; test R-10 | READY |
 | No barcode lookup in V1 (added) | Packaged foods must be found by typing | Good name and brand search, pack sizes shown, private entry | READY |
-| FatSecret storage limits | Historical record persistence could violate terms | Written permissions or IDs-only approved approach plus independently user-authored records; otherwise no persistent provider logging | BLOCKED |
+| FatSecret storage limits | Historical record persistence could violate terms | Written permission for logged foods, 24 Dec. Nothing else is kept; the database refuses it. Favorites and saved meals wait (Q2) | READY |
 | Open Food Facts share-alike | Combined catalogue redistribution rights | Source separate, qualified license review; defer OFF until clear. Not in V1 (FL-05) | Deferred with barcodes |
 | Chain/menu gaps | Users cannot find exact brand/item | Honest coverage, private custom restaurant foods and component entry; test variants | TODO |
 | Stale / different regional food labels | Wrong identity or ingredient suggestions | Market, source revision, user confirmation; no assumed absence | READY |
@@ -237,6 +264,10 @@ The boxes are ticked on Sunday, by Prompt D, not before. On 23 Dec the branch, d
 ### Session close, 24 Dec, first session (technical review)
 
 `2026-12-24 01:45 CT | feature/food-logging-v1, on top of 5635d08, content commit c9174c9 | no task closed; P13, P14, P18 to P21 revised; P22 to P27 in review | ARCHITECTURE.md, API-CONTRACT.md, fixtures/, DATABASE.md, MIGRATION-PLAN.md, BENCHMARK.md Part 3, BUILD-SEQUENCE.md, handoffs, QA-GATE.md | Acceptance: coordinator and Astra; audit: security agent; Phase 2, FL-16 and others: founder; access: FatSecret | Wait for Phase 2 authorization | Only planning files in docs/food-logging-v1 (Markdown and sample JSON) | Costs: none | Nothing deployed`
+
+### Session close, 25 Dec, first session (Prompt C.3)
+
+`2026-12-25 18:01 CT | feature/food-logging-v1, on top of 93b1a4f, content commit 25cb17c | P08, P10, P28 done; P09 partly; P29 to P31 in review | BENCHMARK.md Part 4, PROVIDERS.md, CATALOGUE.md section 8, fatsecret-permission.md, API-CONTRACT.md, fixtures/, handoffs, QA-GATE.md section 18 | FL-15, FL-25 to FL-29 and Phase 2: founder; seven answers: FatSecret; acceptance: coordinator and Astra; audit: security agent | Wait for review and Phase 2 authorization | Only planning files in docs/food-logging-v1 (Markdown and sample JSON) | Costs: none | Nothing deployed`
 
 ### Session close format
 
