@@ -2,7 +2,7 @@
  "$schema": "https://json-schema.org/draft/2020-12/schema",
  "title": "Bloat Buddy food logging contract",
  "description": "Generated from the shapes in API-CONTRACT.md. If the two ever differ, API-CONTRACT.md is right. Rules that link fields to each other cannot be written here.",
- "contract": "food-1",
+ "contract": "food-2",
  "$defs": {
   "foodRef": {
    "oneOf": [
@@ -19,8 +19,8 @@
       },
       "copy": {
        "type": "string",
-       "maxLength": 1500,
-       "pattern": "^fc1\\.[A-Za-z0-9_-]+\\.[A-Za-z0-9_-]+$"
+       "maxLength": 2000,
+       "pattern": "^fc2\\.[a-z0-9]{1,8}\\.[A-Za-z0-9_-]+\\.[A-Za-z0-9_-]+$"
       }
      },
      "required": [
@@ -45,6 +45,37 @@
      "required": [
       "from",
       "id"
+     ],
+     "additionalProperties": false
+    },
+    {
+     "type": "object",
+     "properties": {
+      "from": {
+       "type": "string",
+       "const": "logged"
+      },
+      "id": {
+       "type": "string",
+       "format": "uuid",
+       "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+      },
+      "key": {
+       "anyOf": [
+        {
+         "type": "string",
+         "pattern": "^[a-z0-9][a-z0-9-]{1,59}$"
+        },
+        {
+         "type": "null"
+        }
+       ]
+      }
+     },
+     "required": [
+      "from",
+      "id",
+      "key"
      ],
      "additionalProperties": false
     }
@@ -82,6 +113,170 @@
    ],
    "additionalProperties": false
   },
+  "providerState": {
+   "type": "object",
+   "properties": {
+    "source": {
+     "type": "string",
+     "enum": [
+      "usda",
+      "fatsecret"
+     ]
+    },
+    "permission": {
+     "type": "string",
+     "enum": [
+      "not_asked",
+      "granted",
+      "withdrawn",
+      "expired",
+      "notice_changed",
+      "country_changed"
+     ]
+    },
+    "revision": {
+     "type": "integer",
+     "minimum": 0,
+     "maximum": 9007199254740991
+    },
+    "notice": {
+     "type": "string",
+     "maxLength": 40
+    },
+    "granted_at": {
+     "anyOf": [
+      {
+       "type": "string",
+       "format": "date-time",
+       "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$"
+      },
+      {
+       "type": "null"
+      }
+     ]
+    },
+    "expires_at": {
+     "anyOf": [
+      {
+       "type": "string",
+       "format": "date-time",
+       "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$"
+      },
+      {
+       "type": "null"
+      }
+     ]
+    },
+    "service": {
+     "type": "string",
+     "enum": [
+      "ready",
+      "off",
+      "not_in_country",
+      "unavailable"
+     ]
+    },
+    "blocked": {
+     "anyOf": [
+      {
+       "type": "string",
+       "enum": [
+        "off",
+        "not_in_country",
+        "not_allowed",
+        "withdrawn",
+        "ended",
+        "unavailable"
+       ]
+      },
+      {
+       "type": "null"
+      }
+     ]
+    }
+   },
+   "required": [
+    "source",
+    "permission",
+    "revision",
+    "notice",
+    "granted_at",
+    "expires_at",
+    "service",
+    "blocked"
+   ],
+   "additionalProperties": false
+  },
+  "permissionsAnswer": {
+   "type": "object",
+   "properties": {
+    "providers": {
+     "minItems": 2,
+     "maxItems": 2,
+     "type": "array",
+     "items": {
+      "$ref": "#/$defs/providerState"
+     }
+    }
+   },
+   "required": [
+    "providers"
+   ],
+   "additionalProperties": false
+  },
+  "permissionBody": {
+   "oneOf": [
+    {
+     "type": "object",
+     "properties": {
+      "allow": {
+       "type": "boolean",
+       "const": true
+      },
+      "notice": {
+       "type": "string",
+       "maxLength": 40
+      },
+      "revision": {
+       "type": "integer",
+       "minimum": 0,
+       "maximum": 9007199254740991
+      }
+     },
+     "required": [
+      "allow",
+      "notice",
+      "revision"
+     ],
+     "additionalProperties": false
+    },
+    {
+     "type": "object",
+     "properties": {
+      "allow": {
+       "type": "boolean",
+       "const": false
+      }
+     },
+     "required": [
+      "allow"
+     ],
+     "additionalProperties": false
+    }
+   ]
+  },
+  "permissionAnswer": {
+   "type": "object",
+   "properties": {
+    "provider": {
+     "$ref": "#/$defs/providerState"
+    }
+   },
+   "required": [
+    "provider"
+   ],
+   "additionalProperties": false
+  },
   "itemGroup": {
    "type": "object",
    "properties": {
@@ -105,16 +300,39 @@
   "serving": {
    "type": "object",
    "properties": {
+    "id": {
+     "anyOf": [
+      {
+       "type": "string",
+       "minLength": 1,
+       "maxLength": 40
+      },
+      {
+       "type": "null"
+      }
+     ]
+    },
     "text": {
-     "type": [
-      "string",
-      "null"
+     "anyOf": [
+      {
+       "type": "string",
+       "minLength": 1,
+       "maxLength": 60
+      },
+      {
+       "type": "null"
+      }
      ]
     },
     "amount": {
-     "type": [
-      "number",
-      "null"
+     "anyOf": [
+      {
+       "type": "number",
+       "exclusiveMinimum": 0
+      },
+      {
+       "type": "null"
+      }
      ]
     },
     "unit": {
@@ -133,6 +351,7 @@
     }
    },
    "required": [
+    "id",
     "text",
     "amount",
     "unit"
@@ -605,11 +824,54 @@
     "cursor": {
      "type": "string",
      "minLength": 1,
-     "maxLength": 300
+     "maxLength": 700
     }
    },
    "required": [
     "q"
+   ],
+   "additionalProperties": false
+  },
+  "liveBody": {
+   "type": "object",
+   "properties": {
+    "q": {
+     "type": "string",
+     "minLength": 2,
+     "maxLength": 120
+    },
+    "kind": {
+     "default": "all",
+     "type": "string",
+     "enum": [
+      "all",
+      "everyday",
+      "branded",
+      "restaurant"
+     ]
+    },
+    "cursor": {
+     "type": "string",
+     "minLength": 1,
+     "maxLength": 700
+    },
+    "provider": {
+     "type": "string",
+     "enum": [
+      "usda",
+      "fatsecret"
+     ]
+    },
+    "permission_revision": {
+     "type": "integer",
+     "minimum": 1,
+     "maximum": 9007199254740991
+    }
+   },
+   "required": [
+    "q",
+    "provider",
+    "permission_revision"
    ],
    "additionalProperties": false
   },
@@ -622,8 +884,30 @@
     },
     "copy": {
      "type": "string",
-     "maxLength": 1500,
-     "pattern": "^fc1\\.[A-Za-z0-9_-]+\\.[A-Za-z0-9_-]+$"
+     "maxLength": 2000,
+     "pattern": "^fc2\\.[a-z0-9]{1,8}\\.[A-Za-z0-9_-]+\\.[A-Za-z0-9_-]+$"
+    },
+    "look_up": {
+     "type": "object",
+     "properties": {
+      "provider": {
+       "type": "string",
+       "enum": [
+        "usda",
+        "fatsecret"
+       ]
+      },
+      "permission_revision": {
+       "type": "integer",
+       "minimum": 1,
+       "maximum": 9007199254740991
+      }
+     },
+     "required": [
+      "provider",
+      "permission_revision"
+     ],
+     "additionalProperties": false
     }
    },
    "required": [
@@ -841,24 +1125,44 @@
      ]
     },
     "name": {
-     "type": "string"
+     "type": "string",
+     "minLength": 1,
+     "maxLength": 120
     },
     "brand": {
-     "type": [
-      "string",
-      "null"
+     "anyOf": [
+      {
+       "type": "string",
+       "minLength": 1,
+       "maxLength": 120
+      },
+      {
+       "type": "null"
+      }
      ]
     },
     "place": {
-     "type": [
-      "string",
-      "null"
+     "anyOf": [
+      {
+       "type": "string",
+       "minLength": 1,
+       "maxLength": 80
+      },
+      {
+       "type": "null"
+      }
      ]
     },
     "package": {
-     "type": [
-      "string",
-      "null"
+     "anyOf": [
+      {
+       "type": "string",
+       "minLength": 1,
+       "maxLength": 80
+      },
+      {
+       "type": "null"
+      }
      ]
     },
     "serving": {
@@ -912,7 +1216,8 @@
      "enum": [
       "bloat",
       "usda",
-      "fatsecret"
+      "fatsecret",
+      "other"
      ]
     },
     "keep": {
@@ -920,6 +1225,20 @@
      "enum": [
       "anywhere",
       "meals_only"
+     ]
+    },
+    "keep_reason": {
+     "anyOf": [
+      {
+       "type": "string",
+       "enum": [
+        "provider_licence",
+        "unknown_source"
+       ]
+      },
+      {
+       "type": "null"
+      }
      ]
     }
    },
@@ -937,7 +1256,8 @@
     "record_date",
     "menu_year",
     "source",
-    "keep"
+    "keep",
+    "keep_reason"
    ],
    "additionalProperties": false
   },
@@ -966,24 +1286,44 @@
      ]
     },
     "name": {
-     "type": "string"
+     "type": "string",
+     "minLength": 1,
+     "maxLength": 120
     },
     "brand": {
-     "type": [
-      "string",
-      "null"
+     "anyOf": [
+      {
+       "type": "string",
+       "minLength": 1,
+       "maxLength": 120
+      },
+      {
+       "type": "null"
+      }
      ]
     },
     "place": {
-     "type": [
-      "string",
-      "null"
+     "anyOf": [
+      {
+       "type": "string",
+       "minLength": 1,
+       "maxLength": 80
+      },
+      {
+       "type": "null"
+      }
      ]
     },
     "package": {
-     "type": [
-      "string",
-      "null"
+     "anyOf": [
+      {
+       "type": "string",
+       "minLength": 1,
+       "maxLength": 80
+      },
+      {
+       "type": "null"
+      }
      ]
     },
     "serving": {
@@ -1047,7 +1387,36 @@
        "enum": [
         "bloat",
         "usda",
-        "fatsecret"
+        "fatsecret",
+        "other"
+       ]
+      },
+      {
+       "type": "null"
+      }
+     ]
+    },
+    "keep": {
+     "anyOf": [
+      {
+       "type": "string",
+       "enum": [
+        "anywhere",
+        "meals_only"
+       ]
+      },
+      {
+       "type": "null"
+      }
+     ]
+    },
+    "keep_reason": {
+     "anyOf": [
+      {
+       "type": "string",
+       "enum": [
+        "provider_licence",
+        "unknown_source"
        ]
       },
       {
@@ -1068,7 +1437,9 @@
     "amount",
     "item_count",
     "revision",
-    "source"
+    "source",
+    "keep",
+    "keep_reason"
    ],
    "additionalProperties": false
   },
@@ -1080,11 +1451,14 @@
      "enum": [
       "bloat",
       "usda",
-      "fatsecret"
+      "fatsecret",
+      "other"
      ]
     },
     "text": {
-     "type": "string"
+     "type": "string",
+     "minLength": 1,
+     "maxLength": 200
     },
     "url": {
      "anyOf": [
@@ -1105,7 +1479,7 @@
    ],
    "additionalProperties": false
   },
-  "sourceState": {
+  "offer": {
    "type": "object",
    "properties": {
     "source": {
@@ -1115,39 +1489,61 @@
       "fatsecret"
      ]
     },
-    "state": {
-     "type": "string",
-     "enum": [
-      "answered",
-      "not_needed",
-      "off",
-      "not_in_country",
-      "limited",
-      "unavailable"
+    "blocked": {
+     "anyOf": [
+      {
+       "type": "string",
+       "enum": [
+        "off",
+        "not_in_country",
+        "not_allowed",
+        "withdrawn",
+        "ended",
+        "unavailable"
+       ]
+      },
+      {
+       "type": "null"
+      }
      ]
+    },
+    "first": {
+     "type": "boolean"
     }
    },
    "required": [
     "source",
-    "state"
+    "blocked",
+    "first"
    ],
    "additionalProperties": false
   },
-  "wider": {
+  "lookup": {
    "type": "object",
    "properties": {
+    "source": {
+     "anyOf": [
+      {
+       "type": "string",
+       "enum": [
+        "usda",
+        "fatsecret"
+       ]
+      },
+      {
+       "type": "null"
+      }
+     ]
+    },
     "state": {
      "type": "string",
      "enum": [
-      "ready",
-      "off",
+      "not_asked",
+      "answered",
       "limited",
       "unavailable",
       "text_not_sent"
      ]
-    },
-    "suggested": {
-     "type": "boolean"
     },
     "retry_after": {
      "anyOf": [
@@ -1163,8 +1559,8 @@
     }
    },
    "required": [
+    "source",
     "state",
-    "suggested",
     "retry_after"
    ],
    "additionalProperties": false
@@ -1201,7 +1597,7 @@
      "type": "string",
      "enum": [
       "own_copy",
-      "everywhere",
+      "provider",
       "interrupted"
      ]
     },
@@ -1212,6 +1608,16 @@
       "close_only",
       "none"
      ]
+    },
+    "lookup": {
+     "$ref": "#/$defs/lookup"
+    },
+    "offers": {
+     "maxItems": 2,
+     "type": "array",
+     "items": {
+      "$ref": "#/$defs/offer"
+     }
     },
     "not_listed": {
      "type": "boolean"
@@ -1225,29 +1631,28 @@
       "later"
      ]
     },
-    "complete": {
-     "type": "boolean"
-    },
-    "wider": {
-     "$ref": "#/$defs/wider"
-    },
-    "sources": {
-     "maxItems": 4,
-     "type": "array",
-     "items": {
-      "$ref": "#/$defs/sourceState"
-     }
-    },
     "did_you_mean": {
-     "type": [
-      "string",
-      "null"
+     "anyOf": [
+      {
+       "type": "string",
+       "minLength": 1,
+       "maxLength": 120
+      },
+      {
+       "type": "null"
+      }
      ]
     },
     "chain_without_menu": {
-     "type": [
-      "string",
-      "null"
+     "anyOf": [
+      {
+       "type": "string",
+       "minLength": 1,
+       "maxLength": 80
+      },
+      {
+       "type": "null"
+      }
      ]
     },
     "next_cursor": {
@@ -1255,7 +1660,7 @@
       {
        "type": "string",
        "minLength": 1,
-       "maxLength": 300
+       "maxLength": 700
       },
       {
        "type": "null"
@@ -1268,9 +1673,6 @@
      "items": {
       "$ref": "#/$defs/credit"
      }
-    },
-    "credit": {
-     "type": "string"
     }
    },
    "required": [
@@ -1279,16 +1681,14 @@
     "best",
     "searched",
     "result",
+    "lookup",
+    "offers",
     "not_listed",
     "more",
-    "complete",
-    "wider",
-    "sources",
     "did_you_mean",
     "chain_without_menu",
     "next_cursor",
-    "credits",
-    "credit"
+    "credits"
    ],
    "additionalProperties": false
   },
@@ -1319,12 +1719,20 @@
         "$ref": "#/$defs/foodRef"
        },
        "name": {
-        "type": "string"
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 120
        },
        "package": {
-        "type": [
-         "string",
-         "null"
+        "anyOf": [
+         {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+         },
+         {
+          "type": "null"
+         }
         ]
        },
        "serving": {
@@ -1393,13 +1801,21 @@
       "type": "object",
       "properties": {
        "id": {
-        "type": [
-         "string",
-         "null"
+        "anyOf": [
+         {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 40
+         },
+         {
+          "type": "null"
+         }
         ]
        },
        "text": {
-        "type": "string"
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 60
        },
        "amount": {
         "anyOf": [
@@ -1488,6 +1904,48 @@
       }
      ]
     },
+    "look_up": {
+     "anyOf": [
+      {
+       "type": "object",
+       "properties": {
+        "source": {
+         "type": "string",
+         "enum": [
+          "usda",
+          "fatsecret"
+         ]
+        },
+        "blocked": {
+         "anyOf": [
+          {
+           "type": "string",
+           "enum": [
+            "off",
+            "not_in_country",
+            "not_allowed",
+            "withdrawn",
+            "ended",
+            "unavailable"
+           ]
+          },
+          {
+           "type": "null"
+          }
+         ]
+        }
+       },
+       "required": [
+        "source",
+        "blocked"
+       ],
+       "additionalProperties": false
+      },
+      {
+       "type": "null"
+      }
+     ]
+    },
     "credits": {
      "maxItems": 3,
      "type": "array",
@@ -1506,6 +1964,7 @@
     "label_groups",
     "label_vague",
     "favorite_id",
+    "look_up",
     "credits"
    ],
    "additionalProperties": false
@@ -1605,7 +2064,7 @@
       {
        "type": "string",
        "minLength": 1,
-       "maxLength": 300
+       "maxLength": 700
       },
       {
        "type": "null"
@@ -1687,21 +2146,39 @@
           "$ref": "#/$defs/mealItem"
          },
          "brand": {
-          "type": [
-           "string",
-           "null"
+          "anyOf": [
+           {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 120
+           },
+           {
+            "type": "null"
+           }
           ]
          },
          "place": {
-          "type": [
-           "string",
-           "null"
+          "anyOf": [
+           {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 80
+           },
+           {
+            "type": "null"
+           }
           ]
          },
          "package": {
-          "type": [
-           "string",
-           "null"
+          "anyOf": [
+           {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 80
+           },
+           {
+            "type": "null"
+           }
           ]
          },
          "serving": {
@@ -1730,7 +2207,50 @@
             "enum": [
              "bloat",
              "usda",
-             "fatsecret"
+             "fatsecret",
+             "other"
+            ]
+           },
+           {
+            "type": "null"
+           }
+          ]
+         },
+         "keep": {
+          "anyOf": [
+           {
+            "type": "string",
+            "enum": [
+             "anywhere",
+             "meals_only"
+            ]
+           },
+           {
+            "type": "null"
+           }
+          ]
+         },
+         "keep_reason": {
+          "anyOf": [
+           {
+            "type": "string",
+            "enum": [
+             "provider_licence",
+             "unknown_source"
+            ]
+           },
+           {
+            "type": "null"
+           }
+          ]
+         },
+         "record_state": {
+          "anyOf": [
+           {
+            "type": "string",
+            "enum": [
+             "kept",
+             "removed"
             ]
            },
            {
@@ -1746,7 +2266,10 @@
          "package",
          "serving",
          "food_state",
-         "source"
+         "source",
+         "keep",
+         "keep_reason",
+         "record_state"
         ],
         "additionalProperties": false
        }
@@ -2000,21 +2523,39 @@
         "$ref": "#/$defs/mealItem"
        },
        "brand": {
-        "type": [
-         "string",
-         "null"
+        "anyOf": [
+         {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+         },
+         {
+          "type": "null"
+         }
         ]
        },
        "place": {
-        "type": [
-         "string",
-         "null"
+        "anyOf": [
+         {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+         },
+         {
+          "type": "null"
+         }
         ]
        },
        "package": {
-        "type": [
-         "string",
-         "null"
+        "anyOf": [
+         {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+         },
+         {
+          "type": "null"
+         }
         ]
        },
        "serving": {
@@ -2043,7 +2584,50 @@
           "enum": [
            "bloat",
            "usda",
-           "fatsecret"
+           "fatsecret",
+           "other"
+          ]
+         },
+         {
+          "type": "null"
+         }
+        ]
+       },
+       "keep": {
+        "anyOf": [
+         {
+          "type": "string",
+          "enum": [
+           "anywhere",
+           "meals_only"
+          ]
+         },
+         {
+          "type": "null"
+         }
+        ]
+       },
+       "keep_reason": {
+        "anyOf": [
+         {
+          "type": "string",
+          "enum": [
+           "provider_licence",
+           "unknown_source"
+          ]
+         },
+         {
+          "type": "null"
+         }
+        ]
+       },
+       "record_state": {
+        "anyOf": [
+         {
+          "type": "string",
+          "enum": [
+           "kept",
+           "removed"
           ]
          },
          {
@@ -2061,7 +2645,10 @@
        "package",
        "serving",
        "food_state",
-       "source"
+       "source",
+       "keep",
+       "keep_reason",
+       "record_state"
       ],
       "additionalProperties": false
      }
@@ -2162,22 +2749,93 @@
         "enum": [
          "saved",
          "not_available",
-         "name_changed"
+         "name_changed",
+         "expired"
+        ]
+       },
+       "source": {
+        "anyOf": [
+         {
+          "type": "string",
+          "enum": [
+           "bloat",
+           "usda",
+           "fatsecret",
+           "other"
+          ]
+         },
+         {
+          "type": "null"
+         }
+        ]
+       },
+       "keep": {
+        "anyOf": [
+         {
+          "type": "string",
+          "enum": [
+           "anywhere",
+           "meals_only"
+          ]
+         },
+         {
+          "type": "null"
+         }
+        ]
+       },
+       "keep_reason": {
+        "anyOf": [
+         {
+          "type": "string",
+          "enum": [
+           "provider_licence",
+           "unknown_source"
+          ]
+         },
+         {
+          "type": "null"
+         }
+        ]
+       },
+       "record_state": {
+        "anyOf": [
+         {
+          "type": "string",
+          "enum": [
+           "kept",
+           "removed"
+          ]
+         },
+         {
+          "type": "null"
+         }
         ]
        }
       },
       "required": [
        "id",
        "position",
-       "name"
+       "name",
+       "source",
+       "keep",
+       "keep_reason",
+       "record_state"
       ],
       "additionalProperties": {}
+     }
+    },
+    "credits": {
+     "maxItems": 3,
+     "type": "array",
+     "items": {
+      "$ref": "#/$defs/credit"
      }
     }
    },
    "required": [
     "meal",
-    "items"
+    "items",
+    "credits"
    ],
    "additionalProperties": {}
   },
@@ -2227,33 +2885,145 @@
         "enum": [
          "saved",
          "not_available",
-         "name_changed"
+         "name_changed",
+         "expired"
+        ]
+       },
+       "source": {
+        "anyOf": [
+         {
+          "type": "string",
+          "enum": [
+           "bloat",
+           "usda",
+           "fatsecret",
+           "other"
+          ]
+         },
+         {
+          "type": "null"
+         }
+        ]
+       },
+       "keep": {
+        "anyOf": [
+         {
+          "type": "string",
+          "enum": [
+           "anywhere",
+           "meals_only"
+          ]
+         },
+         {
+          "type": "null"
+         }
+        ]
+       },
+       "keep_reason": {
+        "anyOf": [
+         {
+          "type": "string",
+          "enum": [
+           "provider_licence",
+           "unknown_source"
+          ]
+         },
+         {
+          "type": "null"
+         }
+        ]
+       },
+       "record_state": {
+        "anyOf": [
+         {
+          "type": "string",
+          "enum": [
+           "kept",
+           "removed"
+          ]
+         },
+         {
+          "type": "null"
+         }
         ]
        }
       },
       "required": [
        "id",
        "position",
-       "name"
+       "name",
+       "source",
+       "keep",
+       "keep_reason",
+       "record_state"
       ],
       "additionalProperties": {}
+     }
+    },
+    "credits": {
+     "maxItems": 3,
+     "type": "array",
+     "items": {
+      "$ref": "#/$defs/credit"
      }
     }
    },
    "required": [
-    "meal"
+    "meal",
+    "items",
+    "credits"
    ],
    "additionalProperties": {}
+  },
+  "commandAnswer": {
+   "type": "object",
+   "properties": {
+    "saved": {
+     "type": "boolean"
+    },
+    "type": {
+     "anyOf": [
+      {
+       "type": "string",
+       "enum": [
+        "meal",
+        "custom_food",
+        "favorite",
+        "saved_meal",
+        "permission"
+       ]
+      },
+      {
+       "type": "null"
+      }
+     ]
+    },
+    "id": {
+     "anyOf": [
+      {
+       "type": "string",
+       "format": "uuid",
+       "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+      },
+      {
+       "type": "null"
+      }
+     ]
+    }
+   },
+   "required": [
+    "saved",
+    "type",
+    "id"
+   ],
+   "additionalProperties": false
   },
   "foodLoggingState": {
    "type": "object",
    "properties": {
     "contract": {
      "type": "string",
-     "const": "food-1"
-    },
-    "wider_search": {
-     "type": "boolean"
+     "const": "food-2"
     },
     "label_suggestions": {
      "type": "boolean"
@@ -2261,15 +3031,12 @@
     "food_group_answers": {
      "type": "boolean"
     },
-    "sources": {
-     "maxItems": 4,
+    "providers": {
+     "minItems": 2,
+     "maxItems": 2,
      "type": "array",
      "items": {
-      "type": "string",
-      "enum": [
-       "usda",
-       "fatsecret"
-      ]
+      "$ref": "#/$defs/providerState"
      }
     },
     "limits": {
@@ -2306,10 +3073,9 @@
    },
    "required": [
     "contract",
-    "wider_search",
     "label_suggestions",
     "food_group_answers",
-    "sources",
+    "providers",
     "limits"
    ],
    "additionalProperties": false

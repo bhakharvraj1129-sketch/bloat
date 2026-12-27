@@ -1,27 +1,30 @@
-# Food logging V1: the API contract `food-1`
+# Food logging V1: the API contract `food-2`
 
-Revised on 24 December 2026 after the technical review, and extended on 25 December for FatSecret. **Nothing is built.** It waits for acceptance
-by the technical coordinator and GPT Astra. It follows the app's existing API: the `route()` wrapper, `ctx.commit()`, `srv_tx`, and the same error shape. There is no barcode
+Third version, 26 December 2026, after the independent security review. **Nothing is built.** It waits for acceptance by GPT Astra and the technical
+coordinator, and is frozen only then. It follows the app's existing API: the `route()` wrapper, `ctx.commit()`, `srv_tx`, and the same error shape. There is no barcode
 endpoint or field (FL-05).
 
-- **Screen builders start with** [FRONTEND-HANDOFF.md](FRONTEND-HANDOFF.md) and the [87 samples](fixtures/README.md).
-- **The contract does not depend on any design.** It names foods, amounts and states, never screens, steps or colors.
-- **Its version is still `food-1`.** The FatSecret fields of 25 December are only additions: nothing was removed, renamed or changed. Fields may be added. Removing, renaming or changing the meaning of a field needs a yes from Astra
-  and the technical coordinator, and a new version.
+- **What changed since `food-1`, on one page:** [CONTRACT-DELTA.md](CONTRACT-DELTA.md).
+- **Screen builders start with** [FRONTEND-HANDOFF.md](FRONTEND-HANDOFF.md) and the [123 samples](fixtures/README.md).
+- **The contract does not depend on any design.** It names foods, amounts, permissions and states, never screens, steps or colors.
+- **`food-2` is not `food-1` with additions.** The two do not understand each other (section 13).
 
 ## 1. Rules for every endpoint
 
 | Topic | Rule |
 |---|---|
 | Sign-in | Required. No public endpoint |
-| Saving | Needs `Idempotency-Key`. The same key and body returns the first answer. The same key with another body is 409 |
+| Saving | Needs `Idempotency-Key`. The same key and body answers with the record **as it is now**, for 24 hours, after all checks. If it was deleted since: 410 `SAVED_THEN_DELETED`. The same key with another body is 409 |
 | Changing | Needs `If-Match` with the record's revision. A stale revision is 409 `REVISION_CONFLICT` |
 | Someone else's record | 404, the same as a missing one |
 | Paused country | 403 `CAPABILITY_OFF` for saving, as today |
 | Private text | Search text and food numbers go in the request body, never in the address |
 | Logs and events | No food names, searches, amounts or food numbers |
-| Trust | The server fills in brand, package, serving and dates. Unknown fields are refused in requests |
-| New fields in answers | Can appear at any time. A screen must ignore what it does not know |
+| Trust | The server fills in brand, package, serving, source and dates. Unknown fields are refused in requests |
+| **Version** | Every call names it: `Food-Contract: food-2`. Section 13 |
+| From another site | With a cookie sign-in, a change needs our own `Origin` and JSON. Otherwise 403 `BAD_ORIGIN` or 415 `JSON_ONLY` |
+| Size | At most 64 KB. Otherwise 413 `TOO_LARGE` |
+| Did it save? | `GET /v1/commands/{key}?route=POST%20/v1/meals`. It answers with "saved" and the number, never with the record |
 | Browser caching | `no-store`, as every `/v1` answer today |
 
 ### Identifiers
@@ -30,7 +33,9 @@ endpoint or field (FL-05).
 |---|---|---|
 | Food | `key`, for example `fdc-2676443`, `fs-1641` or `dal-tadka` | **Opaque.** Compare it, never take it apart. Use `source` to learn where a food comes from |
 | Food to send back | `food` | Every row gives it ready-made. Send it back unchanged |
-| `food.copy` | A signed text, at most 1,500 letters | The facts as the server gave them. Never read or change it |
+| `food.copy` | A signed text, at most 2,000 letters | The facts as the server gave them, for this person, for 24 hours. Never read, change or store it |
+| `food.from: "logged"` | The number of an item of an earlier meal | Log a food again. The server copies the person's own record with its source. It never ends |
+| `revision` of a permission | A number | Send the one the person saw with every wider search |
 | Own food, favorite, saved meal, meal, item | A UUID | |
 | Item of a meal | A UUID that **stays the same** when the meal is changed | |
 
@@ -41,15 +46,17 @@ All are off unless set.
 | Setting | Values | Controls |
 |---|---|---|
 | `BLOAT_FOOD_LOGGING` | `1` | The whole feature |
-| `BLOAT_USDA_LIVE` | `test`, `1` | USDA in the wider search. `test` allows only the named made-up accounts |
-| `BLOAT_FATSECRET` | `test`, `1` | FatSecret in the wider search. The same meaning. Only ever for people who live in the US |
+| `BLOAT_USDA_LIVE` | `test`, `1` | USDA. `test` allows only the named made-up accounts |
+| `BLOAT_FATSECRET` | `test`, `1` | FatSecret. The same meaning |
 | `BLOAT_FOOD_TEST_ACCOUNTS` | Addresses of made-up accounts | Who may use `test`, for both services |
-| `BLOAT_FOOD_WORDS_APPROVED` | `FL-16` | Without it, `BLOAT_USDA_LIVE=1` does nothing. **Not to be set until FL-16 is settled** |
-| `BLOAT_FATSECRET_APPROVED` | `FL-25` | Without it, `BLOAT_FATSECRET=1` does nothing. **Not to be set until FL-25 is settled.** One approval never covers the other service |
+| `BLOAT_FOOD_WORDS_APPROVED` | `usda-clearance-1` | Without it, `BLOAT_USDA_LIVE=1` does nothing. **Not to be set before the clearance is written into [DECISIONS.md](DECISIONS.md)** |
+| `BLOAT_FATSECRET_APPROVED` | `fatsecret-clearance-1` | The same for FatSecret. One clearance never covers the other service |
 | `BLOAT_LABEL_SUGGESTIONS` | `1` | Food groups suggested from labels. Not allowed until the 200-label check has passed (FL-22) |
-| `feature_flags` rows `usda_live` and `fatsecret_live` | on, off | Stops a service at once, without a new release |
+| `private.food_providers` in the database | on or off, test or people, countries, notice, limits | Stops a service at once, without a new release. **Not public** |
 
-Secrets, on the server only: `USDA_API_KEY`, `FATSECRET_CLIENT_ID`, `FATSECRET_CLIENT_SECRET` and `BLOAT_FOOD_CACHE_SECRET`.
+A service works for a person only if the setting, the database and **that person's own permission** all say yes.
+
+Secrets, on the server only: `USDA_API_KEY`, `FATSECRET_CLIENT_ID`, `FATSECRET_CLIENT_SECRET` and `BLOAT_FOOD_SIGN_KEYS` (the present key, and for 24 hours the one before).
 
 With `BLOAT_FOOD_LOGGING` off, new endpoints answer 404 `NOT_AVAILABLE`, and existing ones refuse the new fields with 422, exactly as
 today. Phase 2 should add all settings to `scripts/check-preview-settings.mjs`.
@@ -72,8 +79,10 @@ The server decides the plan on every request. Anything uncertain counts as Free.
 |---|---|---|---|
 | `GET /v1/me/state` | **Existing.** Gains `food_logging` while the switch is on | Free | Never |
 | `POST /v1/foods/search` | Quick search of our own copy | Free | **Never** |
-| `POST /v1/foods/search/live` | Wider search, with USDA or FatSecret. Also its further pages | Free | Food words only |
-| `POST /v1/foods/detail` | One food, its sizes and weights | Free | Only if we do not hold it: the food number |
+| `POST /v1/foods/search/live` | Wider search at **one named service**. Also its further pages | Free | Food words, to that service only |
+| `POST /v1/foods/detail` | One food, its sizes and weights | Free | **Only with `look_up`:** the food number, to that service |
+| `GET /v1/foods/permissions`; `PUT …/{provider}` | What the person allows. Allow or withdraw one service | Free | Never |
+| `GET /v1/commands/{key}?route=…` | Did it save? **Existing**, gains `route` | Free | Never |
 | `GET /v1/foods/home` | The newest favorites, recents, own foods and saved meals | Free | Never |
 | `GET /v1/foods/custom`, `/favorites`, `/saved-meals` | The complete lists, 50 at a time | Free | Never |
 | `POST /v1/foods/custom`; `PATCH`, `DELETE …/{id}` | Own foods | Free | Never |
@@ -88,24 +97,25 @@ The server decides the plan on every request. Anything uncertain counts as Free.
 ## 3. Shapes
 
 The same shapes are in [contract.schema.json](fixtures/contract.schema.json), for tools that do not read Zod. If the two differ, this file is
-right. On 25 December 2026 all 87 samples and 24 requests and answers that must be refused were checked against these shapes: 324
+right. On 26 December 2026 all 123 samples, and 42 requests and answers that must be refused, were checked against these shapes: 613
 checks, all passed.
 
 ```ts
 import { z } from "zod";
-/** The version of this contract. It changes only when something is removed, renamed or given a new meaning. */
-export const CONTRACT = "food-1";
+/** The version of this contract. Any change to these shapes makes a new version. The browser names it in every call: Food-Contract: food-2 */
+export const CONTRACT = "food-2";
 
 // ---- Small parts ----
 const text = (max) => z.string().trim().min(1).max(max);
 /** Names a food. Treat it as opaque: today "fdc-2676443" or "dal-tadka". Another service will have its own prefix. */
 export const foodKey = z.string().regex(/^[a-z0-9][a-z0-9-]{1,59}$/);
-/** The facts of a food as the server gave them, signed by the server. Keep it and send it back. Never read or change it. */
-export const foodCopy = z.string().max(1500).regex(/^fc1\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+$/);
+/** The facts of a food as the server gave them, signed by the server for this person, for 24 hours. Send it back. Never read or change it. */
+export const foodCopy = z.string().max(2000).regex(/^fc2\.[a-z0-9]{1,8}\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+$/);
 /** Points to a food. Every answer gives it ready-made: send it back unchanged. */
 export const foodRef = z.discriminatedUnion("from", [
   z.strictObject({ from: z.literal("catalogue"), key: foodKey, copy: foodCopy.optional() }),
   z.strictObject({ from: z.literal("custom"), id: z.uuid() }),
+  z.strictObject({ from: z.literal("logged"), id: z.uuid(), key: foodKey.nullable() }),   // an item of an earlier meal of this person: the server copies it, with its source
 ]);
 export const foodUnit = z.enum(["servings", "g", "oz", "cups", "pieces", "slices", "bowls", "plates", "cans_or_bottles", "packages", "fl_oz", "ml"]);
 export const foodAmount = z.strictObject({ count: z.number().positive().max(10000), unit: foodUnit });
@@ -116,13 +126,59 @@ export const itemFoodGroups = z.array(z.strictObject({
   food_group: foodGroup, answer: z.enum(["had", "didnt_have", "not_sure"]), on_label: z.boolean().optional(),
 })).min(1).max(12).refine((g) => new Set(g.map((x) => x.food_group)).size === g.length);
 export const mealLabel = z.enum(["breakfast", "lunch", "dinner", "snack"]);
-export const serving = z.strictObject({ text: z.string().nullable(), amount: z.number().nullable(), unit: z.enum(["g", "ml"]).nullable() });
-const cursor = z.string().min(1).max(300);
-/** Where a food comes from. bloat: our own dish names. A later service adds a value, so a screen must accept values it does not know. */
-export const source = z.enum(["bloat", "usda", "fatsecret"]);
+const shown = (max) => z.string().min(1).max(max);
+/** id: the service's own number for this serving, if it has one. It says which serving was chosen. */
+export const serving = z.strictObject({ id: shown(40).nullable(), text: shown(60).nullable(), amount: z.number().positive().nullable(), unit: z.enum(["g", "ml"]).nullable() });
+const cursor = z.string().min(1).max(700);
+/** The outside services. One wider search asks exactly one of them. */
+export const provider = z.enum(["usda", "fatsecret"]);
+/** Where a food comes from. bloat: our own dish names. other: a service this version does not know. */
+export const source = z.enum(["bloat", "usda", "fatsecret", "other"]);
+/** anywhere: no limit. meals_only: it can be logged, but not made a favorite, put in a saved meal or recipe, or copied into an own food. */
+export const keep = z.enum(["anywhere", "meals_only"]);
+/** Why a food is limited. null: it is not. */
+export const keepReason = z.enum(["provider_licence", "unknown_source"]).nullable();
+/** kept: the record is complete. removed: the service's facts were taken out after its licence ended. The person's own amounts and answers stay. */
+export const recordState = z.enum(["kept", "removed"]);
 /** A credit that must be shown, unchanged, wherever foods of that source are shown. With a url it is a link. */
-export const credit = z.strictObject({ source, text: z.string(), url: z.url().nullable() });
+export const credit = z.strictObject({ source, text: shown(200), url: z.url().nullable() });
 const credits = z.array(credit).max(3);
+const FATSECRET_CREDIT = { text: "Powered by fatsecret Platform API", url: "https://platform.fatsecret.com" };
+/** What a screen may do with a food. Anything unknown or incomplete gets the narrowest answer. A source of null is the person's own words. */
+export function allowed(food, creditList) {
+  if (food.source === null || food.source === "bloat") return { show: true, log: true, reuse: true };
+  const c = (creditList ?? []).find((x) => x.source === food.source);
+  const known = food.source === "usda" || food.source === "fatsecret";
+  const show = known && !!c?.text && (food.source !== "fatsecret" || (c.text === FATSECRET_CREDIT.text && c.url === FATSECRET_CREDIT.url));
+  return { show, log: show, reuse: show && food.source === "usda" && food.keep === "anywhere" };
+}
+
+// ---- Permission: one for each outside service ----
+export const permission = z.enum(["not_asked", "granted", "withdrawn", "expired", "notice_changed", "country_changed"]);
+/** Why this person cannot ask this service now. null: they can. */
+export const blocked = z.enum(["off", "not_in_country", "not_allowed", "withdrawn", "ended", "unavailable"]).nullable();
+export const providerState = z.strictObject({
+  source: provider, permission,
+  revision: z.number().int().min(0),               // send it with every wider search. 0: never asked
+  notice: z.string().max(40),                      // which text must be shown before the person agrees
+  granted_at: z.iso.datetime({ offset: true }).nullable(), expires_at: z.iso.datetime({ offset: true }).nullable(),
+  service: z.enum(["ready", "off", "not_in_country", "unavailable"]),
+  blocked,
+}).superRefine((p, c) => {
+  const why = p.service === "off" || p.service === "not_in_country" ? p.service
+    : p.permission === "withdrawn" ? "withdrawn" : p.permission === "not_asked" ? "not_allowed" : p.permission !== "granted" ? "ended"
+    : p.service === "unavailable" ? "unavailable" : null;
+  if (p.blocked !== why) c.addIssue({ code: "custom", message: "blocked must follow permission and service" });
+});
+const providers = z.array(providerState).length(2);
+/** GET /v1/foods/permissions */
+export const permissionsAnswer = z.strictObject({ providers });
+/** PUT /v1/foods/permissions/{provider}. Agreeing names the text and the revision the person saw. Withdrawing needs neither. */
+export const permissionBody = z.discriminatedUnion("allow", [
+  z.strictObject({ allow: z.literal(true), notice: z.string().max(40), revision: z.number().int().min(0) }),
+  z.strictObject({ allow: z.literal(false) }),
+]);
+export const permissionAnswer = z.strictObject({ provider: providerState });
 
 // ---- Meals: new optional fields on the existing requests ----
 /** Added to the existing mealItemInput. Left out: unchanged (with an id) or not answered. null: cleared. */
@@ -169,9 +225,13 @@ export const editMealBody = z.strictObject({
 });
 
 // ---- Foods: requests ----
-/** Both searches take the same body. For a further page send the same q and kind again, with the cursor. */
-export const searchBody = z.strictObject({ q: z.string().trim().min(2).max(120), kind: z.enum(["all", "everyday", "branded", "restaurant"]).default("all"), cursor: cursor.optional() });
-export const detailBody = z.strictObject({ key: foodKey, copy: foodCopy.optional() });
+const words = { q: z.string().trim().min(2).max(120), kind: z.enum(["all", "everyday", "branded", "restaurant"]).default("all"), cursor: cursor.optional() };
+/** POST /v1/foods/search. Never leaves our server. For a further page send the same q and kind again, with the cursor. */
+export const searchBody = z.strictObject(words);
+/** POST /v1/foods/search/live. Names the one service to ask, and the permission the person sees. Only ever sent after a tap. */
+export const liveBody = z.strictObject({ ...words, provider, permission_revision: z.number().int().min(1) });
+/** Without look_up, detail never leaves our server. With it, the food number goes to that service. */
+export const detailBody = z.strictObject({ key: foodKey, copy: foodCopy.optional(), look_up: z.strictObject({ provider, permission_revision: z.number().int().min(1) }).optional() });
 const servingInput = z.strictObject({ text: text(60).optional(), amount: z.number().positive().max(10000).optional(), unit: z.enum(["g", "ml"]).optional() })
   .refine((s) => (s.amount === undefined) === (s.unit === undefined));
 export const customFoodBody = z.strictObject({ name: text(120), brand: text(120).optional(), place: text(80).optional(), serving: servingInput.optional() });
@@ -189,54 +249,55 @@ export const editSavedMealBody = z.strictObject({ name: text(120).optional(), it
 export const foodRow = z.strictObject({
   key: foodKey, food: foodRef,
   kind: z.enum(["everyday", "branded", "chain", "dish"]),     // dish: one of Bloat Buddy's own dish names
-  name: z.string(), brand: z.string().nullable(), place: z.string().nullable(),
-  package: z.string().nullable(), serving: serving.nullable(),
+  name: shown(120), brand: shown(120).nullable(), place: shown(80).nullable(),
+  package: shown(80).nullable(), serving: serving.nullable(),
   sizes: z.number().int().min(1),                 // how many separate records of this product stand behind the row
   match: z.enum(["full", "close"]),               // close: say so, never present it as a hit
   record_date: z.iso.date().nullable(),           // USDA's date for this record. null for a dish
   menu_year: z.number().int().nullable(),         // set for older chain items: show it
-  source,
-  keep: z.enum(["anywhere", "meals_only"]),        // meals_only: can be logged, but not made a favorite or put in a saved meal
-});
+  source, keep, keep_reason: keepReason,
+}).superRefine((f, c) => limits(f, c));
+/** A limited food always says so, and says why. */
+function limits(f, c) {
+  const need = f.source === "fatsecret" ? "provider_licence" : f.source === "other" ? "unknown_source" : null;
+  if (f.keep_reason !== need || (f.keep !== null && f.keep !== (need ? "meals_only" : "anywhere"))) c.addIssue({ code: "custom", message: "keep and keep_reason must follow source" });
+}
 export const myRow = z.strictObject({
-  type: z.enum(["custom", "favorite", "recent", "saved_meal"]), id: z.uuid().nullable(), name: z.string(),
-  brand: z.string().nullable(), place: z.string().nullable(), package: z.string().nullable(), serving: serving.nullable(),
+  type: z.enum(["custom", "favorite", "recent", "saved_meal"]), id: z.uuid().nullable(), name: shown(120),
+  brand: shown(120).nullable(), place: shown(80).nullable(), package: shown(80).nullable(), serving: serving.nullable(),
   food: foodRef.nullable(), amount: foodAmount.nullable(),
   item_count: z.number().int().min(1).max(12).nullable(),     // saved meals only. Read the items with GET …/saved-meals/{id}
   revision: z.number().int().nullable(),                      // for If-Match. null for favorites and recents
-  source: source.nullable(),                                  // null: the person's own words
-});
-/** Whether the wider search can be offered now, whether to offer it first, and when to try again. */
-export const wider = z.strictObject({
-  state: z.enum(["ready", "off", "limited", "unavailable", "text_not_sent"]), suggested: z.boolean(), retry_after: z.number().int().positive().nullable(),
-});
-/** Every outside service, and what happened to it in this search. */
-export const sourceState = z.strictObject({
-  source: z.enum(["usda", "fatsecret"]), state: z.enum(["answered", "not_needed", "off", "not_in_country", "limited", "unavailable"]),
+  source: source.nullable(), keep: keep.nullable(), keep_reason: keepReason,   // all null: the person's own words
+}).superRefine((f, c) => { limits(f, c); if ((f.source === null) !== (f.keep === null)) c.addIssue({ code: "custom", message: "source and keep go together" }); });
+/** Another place to look. It is only an offer: nothing is sent until the person taps it. first: show it before the near matches. */
+export const offer = z.strictObject({ source: provider, blocked, first: z.boolean() });
+/** What happened to the one service that was asked. */
+export const lookup = z.strictObject({
+  source: provider.nullable(), state: z.enum(["not_asked", "answered", "limited", "unavailable", "text_not_sent"]), retry_after: z.number().int().positive().nullable(),
 });
 export const searchAnswer = z.strictObject({
   mine: z.array(myRow).max(10), foods: z.array(foodRow).max(20), best: foodKey.nullable(),
-  searched: z.enum(["own_copy", "everywhere", "interrupted"]),   // what this answer covers
+  searched: z.enum(["own_copy", "provider", "interrupted"]),     // what this answer covers: our own list; that and one service; it did not finish
   result: z.enum(["found", "close_only", "none"]),               // the best match among foods and mine
-  not_listed: z.boolean(),                                       // true: USDA was asked, answered, and lists no such food
+  lookup, offers: z.array(offer).max(2),
+  not_listed: z.boolean(),                                       // true: the service in lookup.source answered, and lists no such food. Others may
   more: z.enum(["yes", "no", "refine", "later"]),                // further rows: yes; none; too many, add a word; not right now
-  complete: z.boolean(),                                         // the same as searched === "everywhere"
-  wider, sources: z.array(sourceState).max(4), did_you_mean: z.string().nullable(), chain_without_menu: z.string().nullable(), next_cursor: cursor.nullable(),
-  credits, credit: z.string(),                                   // credit: the same texts in one line, for simple uses
+  did_you_mean: shown(120).nullable(), chain_without_menu: shown(80).nullable(), next_cursor: cursor.nullable(), credits,
 }).superRefine((a, c) => {
   const no = (message) => c.addIssue({ code: "custom", message });
-  if (a.complete !== (a.searched === "everywhere")) no("complete must follow searched");
-  if (a.not_listed && (a.searched !== "everywhere" || a.result === "found" || a.more !== "no")) no("not_listed needs a finished search without a match");
+  const want = { own_copy: ["not_asked"], provider: ["answered"], interrupted: ["limited", "unavailable", "text_not_sent"] }[a.searched];
+  if (!want.includes(a.lookup.state)) no("lookup must follow searched");
+  if ((a.lookup.source === null) !== (a.searched === "own_copy")) no("a lookup names its service");
+  if (a.not_listed && (a.searched !== "provider" || a.result === "found" || a.more !== "no")) no("not_listed needs a finished lookup without a match");
   if ((a.next_cursor !== null) !== (a.more === "yes" || a.more === "later")) no("next_cursor must follow more");
-  if (a.searched === "interrupted" && a.wider.state === "ready") no("an interrupted search says why");
-  if (a.searched === "everywhere" && a.wider.suggested) no("nothing wider is left to suggest");
-  if (a.searched === "everywhere" && a.sources.some((s) => s.state === "limited" || s.state === "unavailable")) no("a service that was needed did not answer");
-  if (a.searched === "everywhere" && !a.sources.some((s) => s.state === "answered")) no("somebody must have answered");
+  if (a.offers.some((o) => o.source === a.lookup.source && a.searched === "provider")) no("a service that has answered is not offered again");
   for (const f of a.foods) if (f.source !== "bloat" && !a.credits.some((k) => k.source === f.source)) no("a credit is missing");
+  for (const f of a.foods) if (f.source === "fatsecret" && a.lookup.source !== "fatsecret") no("FatSecret foods come only from a lookup at FatSecret");
 });
-const sizeRow = z.strictObject({ key: foodKey, food: foodRef, name: z.string(), package: z.string().nullable(), serving: serving.nullable(), record_date: z.iso.date().nullable(), label_differs: z.boolean() });
+const sizeRow = z.strictObject({ key: foodKey, food: foodRef, name: shown(120), package: shown(80).nullable(), serving: serving.nullable(), record_date: z.iso.date().nullable(), label_differs: z.boolean() });
 /** An amount the source itself offers, such as "1 slice". Send the food of the chosen one. */
-const servingRow = z.strictObject({ id: z.string().nullable(), text: z.string(), amount: z.number().positive().nullable(), unit: z.enum(["g", "ml"]).nullable(), usual: z.boolean(), food: foodRef });
+const servingRow = z.strictObject({ id: shown(40).nullable(), text: shown(60), amount: z.number().positive().nullable(), unit: z.enum(["g", "ml"]).nullable(), usual: z.boolean(), food: foodRef });
 export const detailAnswer = z.strictObject({
   detail: z.enum(["full", "basic"]),              // basic: only the facts of the row, because the full record is not at hand
   food: foodRow, sizes: z.array(sizeRow).max(50),
@@ -244,7 +305,9 @@ export const detailAnswer = z.strictObject({
   servings: z.array(servingRow).max(20),
   supplier_date: z.iso.date().nullable(),
   label_groups: z.array(foodGroup).nullable(),    // null: Free plan, or label suggestions are off
-  label_vague: z.boolean().nullable(), favorite_id: z.uuid().nullable(), credits,
+  label_vague: z.boolean().nullable(), favorite_id: z.uuid().nullable(),
+  look_up: z.strictObject({ source: provider, blocked }).nullable(),   // this service has more about the food. Asking it is a new, deliberate tap
+  credits,
 });
 const totals = z.strictObject({ favorites: z.number().int(), custom: z.number().int(), saved_meals: z.number().int() });
 export const homeAnswer = z.strictObject({ favorites: z.array(myRow).max(20), recent: z.array(myRow).max(20), custom: z.array(myRow).max(20), saved_meals: z.array(myRow).max(20), totals, credits });
@@ -254,11 +317,13 @@ export const customFoodAnswer = z.strictObject({ custom_food: myRow });
 export const favoriteAnswer = z.strictObject({ favorite: myRow });
 /** Where an item's facts come from now. The item can be used in every case. */
 export const foodState = z.enum(["held", "copy_only", "own_food_deleted", "typed"]);
-const facts = { brand: z.string().nullable(), place: z.string().nullable(), package: z.string().nullable(), serving: serving.nullable(), food_state: foodState, source: source.nullable() };
+const facts = { brand: shown(120).nullable(), place: shown(80).nullable(), package: shown(80).nullable(), serving: serving.nullable(), food_state: foodState,
+  source: source.nullable(), keep: keep.nullable(), keep_reason: keepReason, record_state: recordState.nullable() };   // the last four are null for the person's own words
+const together = (i, c) => { limits(i, c); if ((i.source === null) !== (i.keep === null) || (i.source === null) !== (i.record_state === null)) c.addIssue({ code: "custom", message: "source, keep and record_state go together" }); };
 /** One saved meal with everything in it. Send items[].input to POST /v1/meals as they are. */
 export const savedMealAnswer = z.strictObject({ saved_meal: z.strictObject({
   id: z.uuid(), name: z.string(), revision: z.number().int(), created_at: z.iso.datetime({ offset: true }),
-  items: z.array(z.strictObject({ input: savedItem, ...facts })).min(1).max(12),
+  items: z.array(z.strictObject({ input: savedItem, ...facts }).superRefine(together).refine((i) => i.keep !== "meals_only")).min(1).max(12),
 }), credits });
 export const builderAnswer = z.strictObject({
   version: z.string(),
@@ -271,7 +336,7 @@ export const builderAnswer = z.strictObject({
 
 // ---- Meals: answers ----
 /** What happened to the food an item pointed to. The meal is saved in every case. */
-export const foodDetails = z.enum(["saved", "not_available", "name_changed"]);
+export const foodDetails = z.enum(["saved", "not_available", "name_changed", "expired"]);
 /** GET /v1/meals/{id}. Send items[].input back in PATCH, changed where the person changed something. */
 export const mealAnswer = z.strictObject({
   meal: z.strictObject({
@@ -279,75 +344,101 @@ export const mealAnswer = z.strictObject({
     time_precision: z.enum(["exact", "approximate", "unknown"]), label: mealLabel.nullable(), portion: z.enum(["small", "medium", "large", "not_sure"]).nullable(),
     origin: z.string().nullable(), pace: z.string().nullable(), source: z.string(), ai_check_status: z.string(),
   }),
-  items: z.array(z.strictObject({ id: z.uuid(), position: z.number().int().min(1).max(12), input: mealItem, ...facts })).max(12),
+  items: z.array(z.strictObject({ id: z.uuid(), position: z.number().int().min(1).max(12), input: mealItem, ...facts }).superRefine(together)).max(12),
   credits,
   whole_meal_answers: z.array(z.strictObject({ id: z.uuid(), name: z.string(), food_group: z.string(), answer: z.enum(["had", "didnt_have", "not_sure", "unknown"]) })),
 });
-const savedItemRow = z.looseObject({ id: z.uuid(), position: z.number().int(), name: z.string(), food_details: foodDetails.optional() });
-/** POST and PATCH answer as today. While food logging is on, "items" is always there and carries food_details. */
-export const createMealAnswer = z.looseObject({ meal: z.looseObject({ id: z.uuid(), revision: z.literal(1) }), items: z.array(savedItemRow) });
-export const editMealAnswer = z.looseObject({ meal: z.looseObject({ id: z.uuid(), revision: z.number().int().min(2) }), items: z.array(savedItemRow).optional() });
+const savedItemRow = z.looseObject({ id: z.uuid(), position: z.number().int(), name: z.string(), food_details: foodDetails.optional(),
+  source: source.nullable(), keep: keep.nullable(), keep_reason: keepReason, record_state: recordState.nullable() }).superRefine(together);
+/** POST and PATCH answer as today, and with these fields when the call names the contract. */
+export const createMealAnswer = z.looseObject({ meal: z.looseObject({ id: z.uuid(), revision: z.literal(1) }), items: z.array(savedItemRow), credits });
+export const editMealAnswer = z.looseObject({ meal: z.looseObject({ id: z.uuid(), revision: z.number().int().min(2) }), items: z.array(savedItemRow), credits });
+/** GET /v1/commands/{key}?route=POST%20/v1/meals. Did it save? The receipt only, never the meal. */
+export const commandAnswer = z.strictObject({ saved: z.boolean(), type: z.enum(["meal", "custom_food", "favorite", "saved_meal", "permission"]).nullable(), id: z.uuid().nullable() });
 
 // ---- The person, and errors ----
 /** Inside GET /v1/me/state, only while food logging is on. Missing: show today's screens. */
 export const foodLoggingState = z.strictObject({
-  contract: z.literal(CONTRACT), wider_search: z.boolean(), label_suggestions: z.boolean(), food_group_answers: z.boolean(),
-  sources: z.array(z.enum(["usda", "fatsecret"])).max(4),        // the outside services this person may use
+  contract: z.literal(CONTRACT), label_suggestions: z.boolean(), food_group_answers: z.boolean(),
+  providers,                                                     // both services, always: what this person allowed, and what works now
   limits: z.strictObject({ items_in_meal: z.literal(12), custom_foods: z.number().int(), favorites: z.number().int(), saved_meals: z.number().int() }),
 });
+/** details of the errors that food logging adds */
+export const errorDetails = {
+  LOOKUP_NOT_ALLOWED: z.strictObject({ source: provider, blocked: blocked.unwrap() }),
+  PERMISSION_CHANGED: z.strictObject({ provider: providerState }),
+  NOT_KEEPABLE: z.strictObject({ reason: z.enum(["provider_licence", "unknown_source"]), positions: z.array(z.number().int().min(1).max(12)) }),
+  CONTRACT_MISMATCH: z.strictObject({ supported: z.array(z.string()) }),
+};
 export const errorAnswer = z.strictObject({ error: z.strictObject({ code: z.string(), message: z.string(), details: z.unknown() }), request_id: z.uuid() });
 ```
 
 ## 4. Searching
 
-Both searches take the same body and give the same answer. The wider answer **replaces** the quick one, because our own matches are in it.
+Both searches give the same answer shape. The wider answer **replaces** the quick one, because our own matches are in it.
+
+| | Quick | Wider |
+|---|---|---|
+| Call | `/v1/foods/search` | `/v1/foods/search/live` |
+| Starts | While typing | **Only after a tap or Enter** |
+| Names a service | Never | Exactly one: `provider` |
+| Names the permission | | `permission_revision`, as the person sees it |
+| Leaves our server | Nothing | The cleaned words, to that one service |
 
 ### What an answer covers
 
-This is the most important part. Three different things must never look the same: *we have not looked everywhere*, *we looked everywhere*,
-and *it is not there*.
+Three different things must never look the same: *we have not looked there*, *that service has answered*, and *that service does not list it*.
 
-| `searched` | Means |
-|---|---|
-| `own_copy` | Only our own copy was searched. Other foods may exist |
-| `everywhere` | Every service that this search needed has answered |
-| `interrupted` | A service was wanted, but did not answer or was not asked. `wider.state` says why |
+| `searched` | Means | `lookup` |
+|---|---|---|
+| `own_copy` | Our small list and the person's own foods | `not_asked` |
+| `provider` | The same, and one service has answered | `answered`, with its name |
+| `interrupted` | One service was asked for, and did not answer or was not asked | `limited`, `unavailable` or `text_not_sent`, with its name |
 
-| `result` | Means |
-|---|---|
-| `found` | At least one row holds every important word |
-| `close_only` | Only near matches |
-| `none` | No rows |
-
-| Together | What may be said |
+| Together with `result` | What may be said |
 |---|---|
 | `own_copy` or `interrupted`, any result | "More foods may exist." **Never "not found"** |
-| `everywhere` and `found` | These are the foods |
-| `not_listed: true` | Every service we may ask has answered, and none lists such a food. Now it may be said. Near matches may still follow |
+| `provider` and `found` | These are the foods |
+| `not_listed: true` | **"USDA does not list this food."** Always with the name of the service. Others may still have it |
 
-`not_listed` speaks about the lists we may ask, not about the world: a food can exist and be missing there. `complete` says the same as
-`searched === "everywhere"`. It stays for simple uses.
+### Another place to look
 
-### Which service answered
+`offers` names each service that could still be asked. **It is only an offer. Nothing has been sent, and nothing is sent until the person taps it.**
 
-`sources` names each outside service and what happened to it. Screens normally need only `wider.state`.
-
-| `state` | Means |
+| Field | Means |
 |---|---|
-| `answered` | It was asked and answered |
-| `not_needed` | This search did not need it |
-| `off` | Switched off |
-| `not_in_country` | It may not be used where this person lives. FatSecret is for the US only |
-| `limited`, `unavailable` | Its limit is reached, or it is silent |
+| `source` | Which service would get the words. Show its name before the tap |
+| `blocked` | null: a tap may start a search. Otherwise the reason below. A tap then opens the choice, never a search |
+| `first` | Show it before the near matches |
 
-**Which one is asked is decided by the server** ([CATALOGUE.md](CATALOGUE.md), section 8): FatSecret for restaurants, USDA for the rest, and FatSecret as
-well when USDA has no full match. Rows of the two are never merged.
+An empty list: nothing else can be asked. USDA's answer can offer FatSecret and the other way round. **The server never asks a second service by itself.**
+
+### Permission and state of a service
+
+`providers` always holds both services, in `me/state` and in `/v1/foods/permissions`. **That a service works does not mean that it is allowed.**
+
+| `blocked` | Means | What helps |
+|---|---|---|
+| null | It can be asked | |
+| `not_allowed` | The person has never allowed it | Show the notice and the choice |
+| `withdrawn` | The person took it back | The choice is still there. Do not ask again by yourself |
+| `ended` | A year has passed, the notice changed, or the person moved | Ask once more. `permission` says which |
+| `off` | Switched off | Do not show it |
+| `not_in_country` | Not open where the person lives | Do not offer it |
+| `unavailable` | Paused after trouble | Try later |
+
+- **Allow:** `{ allow: true, notice, revision }` with what the person saw. If something changed in between: 409 `PERMISSION_CHANGED` with the new state.
+- **Withdraw:** `{ allow: false }`. It always works. Then stop every open request and forget its answers.
+- A wider search with an old revision gets the same 409. **Take the new state, and wait for a new tap.** Never repeat it by yourself.
+- A search that is not allowed gets 403 `LOOKUP_NOT_ALLOWED` with the reason. Nothing has left.
+- **Which of the two:** never asked, wrong country, or switched off: always 403. Another revision than the one sent: 409. The right revision, but withdrawn or ended: 403.
 
 ### Credits
 
-`credits` lists what must be shown wherever these foods are shown: the `text` **unchanged**, as a link if there is a `url`. `credit` holds the same texts
-in one line. FatSecret's licence prescribes its text. The same list comes with every answer that can name a FatSecret food: detail, home, the lists,
-one meal, one saved meal, and the day.
+`credits` lists what must be shown wherever these foods are shown: the `text` **unchanged**, as a link if there is a `url`. FatSecret's licence prescribes its text. The same
+list comes with every answer that can name a food of a service: search, detail, home, the lists, one meal, one saved meal, **a saved or changed meal**, and the day.
+
+**No credit, no food.** `allowed()` in section 3 says what a screen may do with a row. If the credit is missing or changed, the row is not shown.
 
 ### Further rows
 
@@ -360,9 +451,11 @@ one meal, one saved meal, and the day.
 
 - 20 rows at a time. **Add them below. Earlier rows never move, change places or come twice**, because every page comes from one
   saved list.
-- A list lives for 7 days. If it was renewed in between, the answer is 409 `LIST_CHANGED`: search again from the start.
+- USDA's list belongs to this person and ends 7 days after the search. Reading does not extend it. The marker ends after one hour. If either has ended, the answer is 409 `LIST_CHANGED`:
+  search again, after a tap.
+- A cursor works for the same person, service, words, kind and permission only. Each further page is checked like a first search.
 - If a list could not be saved, `more` is `later`, and the next call may answer `LIST_CHANGED`.
-- A cursor holds no food words and works for the same words only.
+- A cursor holds no food words.
 - Quick search has further rows too. They come from our own copy, so if that changed in between, the answer is also `LIST_CHANGED`.
 - If a new page holds another size of a product that is already shown, it is not shown again. It appears among the `sizes` in the detail.
 - For FatSecret, the cursor continues in FatSecret's own list, because we keep none. It ends at the total of the first page.
@@ -378,17 +471,16 @@ for twice was the same. Each further page brought 11 to 48 new products.
 | `foods` | Already ranked and grouped |
 | `best` | The row that matches every word best, or null. Always null on further pages |
 | `match` | `close` is a near match, to be marked as one |
-| `wider.state` | `ready`, `off`, `limited` (budget or personal limit), `unavailable` (USDA trouble), `text_not_sent` (looked personal) |
-| `wider.suggested` | Our copy is probably not enough. Offer the wider search first |
-| `wider.retry_after` | Seconds until it is worth trying again, or null |
+| `lookup.retry_after` | Seconds until it is worth trying again, or null |
 | `did_you_mean` | A spelling suggestion. Never applied by itself |
 | `chain_without_menu` | A chain was typed that we have no items for |
-| `source` | `usda`, `fatsecret`, or `bloat` for our own dish names. A screen must accept values it does not know |
-| `keep` | `meals_only`: this food can be logged, but not made a favorite or put in a saved meal. Hide those choices |
+| `source` | `usda`, `fatsecret`, `bloat` for our own dish names, or `other` for a service that this version does not know |
+| `keep` | `meals_only`: this food can be logged, but not made a favorite, put in a saved meal or recipe, or copied into an own food. Hide those choices |
+| `keep_reason` | `provider_licence` or `unknown_source`. null when there is no limit |
+| `serving.id` | The service's own number for the serving, if it has one |
 | `record_date` | null for FatSecret: it gives no dates. So the age of a menu item is unknown |
 
-**USDA trouble is not an error.** The wider search then answers 200 with our own foods. The answer never says whether it came from the cache.
-That would tell one person that somebody had searched for the same thing.
+**Trouble at a service is not an error.** The wider search then answers 200 with our own foods. A missing permission is an error, because then no search took place.
 
 Sample: `wider-store-brand` in [search.json](fixtures/search.json), its first row.
 
@@ -398,7 +490,7 @@ Sample: `wider-store-brand` in [search.json](fixtures/search.json), its first ro
   "food": {
     "from": "catalogue",
     "key": "fdc-1609657",
-    "copy": "fc1.SAMPLE_fdc-1609657.NOT_A_REAL_SIGNATURE"
+    "copy": "fc2.s1.SAMPLE_fdc-1609657.NOT_A_REAL_SIGNATURE"
   },
   "kind": "branded",
   "name": "Large White Eggs",
@@ -406,6 +498,7 @@ Sample: `wider-store-brand` in [search.json](fixtures/search.json), its first ro
   "place": null,
   "package": null,
   "serving": {
+    "id": null,
     "text": "1 EGG",
     "amount": 50,
     "unit": "g"
@@ -415,7 +508,8 @@ Sample: `wider-store-brand` in [search.json](fixtures/search.json), its first ro
   "record_date": "2021-03-19",
   "menu_year": null,
   "source": "usda",
-  "keep": "anywhere"
+  "keep": "anywhere",
+  "keep_reason": null
 }
 ```
 
@@ -439,8 +533,9 @@ picking "any size" for the person would often pick another recipe.
 
 `POST /v1/foods/detail` with the row's `key` and `copy`. Samples: [detail.json](fixtures/detail.json).
 
-- `detail: "full"` has everything. `"basic"` means the full record is not at hand, because the wider search is off or USDA is silent.
-  The facts of the row are still enough to choose an amount and save.
+- `detail: "full"` has everything. `"basic"` means the full record is not at hand. The facts of the row are still enough to choose an amount and save.
+- **Without `look_up` in the request, this call never leaves our server.** In the answer, `look_up` says that a service has more, which one, and whether it may be asked. Asking it is a new
+  tap: the same call, with `look_up: { provider, permission_revision }`. Then the food's number goes there.
 - `portions` holds weights from the record itself, such as "1 cup, cooked", 158 g. Many packaged foods have none.
 - `servings` holds the amounts a source offers itself, each with a ready `food`. Send the `food` of the chosen one. Restaurant items often have only
   "1 serving", without a weight. **No weight is guessed.** An ounce stays text, because it can mean weight or volume.
@@ -453,6 +548,7 @@ picking "any size" for the person would often pick another recipe.
 |---|---|
 | `GET /v1/foods/home` | The newest 20 of each, with `totals` |
 | `GET /v1/foods/custom` and the two others | All of them, 50 at a time, newest first |
+| Recents | Come from logged meals. Their `food` is `from: "logged"`, so logging again needs no copy and no permission |
 | Adding | 201 with the record. Adding a favorite twice answers 200 with the first one |
 | Over a limit (500 foods, 200 favorites, 100 saved meals) | 422 `LIMIT_REACHED` |
 | Deleting | 204. Meals that used it keep their own copy |
@@ -472,8 +568,8 @@ facts to show.
 - Lists show `item_count` only. The items come with this call.
 - `POST` takes either `items`, or `from_meal` with the number of a logged meal.
 - Ingredient answers are refused in a saved meal, and never copied into one.
-- **A food with `keep: "meals_only"` is refused as a favorite and in a saved meal:** 422 `NOT_KEEPABLE`. FatSecret's written permission names logged meals
-  only. If FatSecret agrees to more, `keep` becomes `anywhere`, and nothing else changes. Recents are not affected, because they are read from logged meals.
+- **A food with `keep: "meals_only"` is refused as a favorite, in a saved meal and in a saved recipe:** 422 `NOT_KEEPABLE` with `reason` and the `positions` of these foods. Nothing is
+  saved. Never drop them silently, and never save them as typed foods. FatSecret's written permission names logged meals only.
 - Logging a saved meal makes a new, independent meal. Changing either one later does not touch the other.
 - Pro's saved recipes and `/v1/dishes` are not changed.
 
@@ -495,33 +591,40 @@ For each item with a `food`, the server does this. **It never contacts any outsi
 
 | Order | Source | Result |
 |---:|---|---|
-| 1 | The signed `copy`, if the signature and the key are right | The meal keeps exactly what the person saw |
-| 2 | Our small list or the cache | The same facts from there |
-| 3 | Neither | The meal saves with the name only |
+| 1 | The signed `copy`, if everything in it fits: person, food, service, permission, time | The meal keeps exactly what the person saw |
+| 2 | `from: "logged"`: the person's own earlier item | The same facts, with the same source |
+| 3 | For USDA and our own foods: the small list, or this person's own list | The same facts from there |
+| 4 | None of them | The meal saves with the name only. **A FatSecret food keeps its mark and its limit** |
 
 The answer says for each such item what happened, in `food_details`:
 
 | Value | Means |
 |---|---|
 | `saved` | Brand, package and serving are kept with the meal |
-| `not_available` | Only the name is kept. Also when the copy of a FatSecret food is older than 24 hours |
+| `not_available` | Only the name is kept |
+| `expired` | The same, because the food was picked more than 24 hours ago |
 | `name_changed` | The item's name is not the food's name. The person's name wins, and the food is not linked |
 
 Then, as today: answers without Pro are refused (403), answers for both the meal and its items are refused (422), and everything goes through one
 `ctx.commit()`. All of it saves, or none. Each answer is stored under the group's own name, with the status `manual`, never `checked`.
 
-**A food can never stop a meal from saving.** A cache that was emptied, a refreshed record, a changed secret or a silent USDA all end
-in a saved meal.
+Every item of the answer also has `source`, `keep`, `keep_reason` and `record_state`, and the answer has `credits`.
 
-### Existing answers that gain fields, only while the switch is on
+**A food can never stop a meal from saving.** An ended copy, a withdrawn permission, a changed key or a silent service all end in a saved meal.
+
+### A meal of the past
+
+`record_state: "kept"` is a complete record. `"removed"` means that the licence of the service has ended and its facts were taken out: show "Food from a closed source", the amount and the answers,
+and let the person type a name. Withdrawing, moving, or trouble at a service never changes a meal.
+
+### Existing answers that gain fields, only while the switch is on and the call names `food-2`
 
 | Answer | Gains |
 |---|---|
 | `GET /v1/me/state` | `food_logging` |
-| `GET /v1/days/{date}` | `credits`, `label` for a meal, and for its items: `source`, `brand`, `place`, `package`, `serving`, `amount`, `group`, `part_amount`, `left_out` |
+| `GET /v1/days/{date}` | `credits`, `label` for a meal, and for its items: `source`, `brand`, `place`, `package`, `serving`, `amount`, `group`, `part_amount`, `left_out`, `keep`, `keep_reason`, `record_state` |
 | Today, history and reports that name logged foods | `credits`, if one of the foods comes from FatSecret |
-| `POST /v1/meals` | `food_details` on an item |
-| `PATCH /v1/meals/{id}` | `items`, when items were sent |
+| `POST /v1/meals`, `PATCH /v1/meals/{id}` | `credits`, and for each item `source`, `keep`, `keep_reason`, `record_state`, `food_details` |
 
 ## 9. Changing and deleting a meal
 
@@ -574,7 +677,7 @@ one Kroger, removing the first gave its brand to the second. The rule is now:
 | Limit | Value |
 |---|---|
 | Quick search | 250 ms after the last key. 60 a minute per person. The database stops after 1 second |
-| Wider search and further pages | On request only. 30 an hour per person. For everyone, in any 60 minutes: 900 to USDA, 3,000 to FatSecret (our own choice) |
+| Wider search, further pages and look-ups | On request only. 30 in any 60 minutes for each person, **both services together**. For everyone, in any 60 minutes: 900 to USDA, 3,000 to FatSecret (our own choice). Each service at most 5 a second |
 | One request | USDA 2.5 seconds, FatSecret 1.5. The whole wider search: 4 seconds |
 | Search text | 2 to 120 letters. For USDA, at least 3, at most 8 words and 80 letters after cleaning |
 
@@ -593,7 +696,13 @@ Errors have the same shape as now. Samples: [errors.json](fixtures/errors.json).
 | 409 | `LIST_CHANGED` | The list was renewed between pages. Search again | New |
 | 422 | `VALIDATION`, `IF_MATCH_REQUIRED`, `IDEMPOTENCY_KEY_REQUIRED`, `INGREDIENTS_CONFLICT` | As today | |
 | 422 | `LIMIT_REACHED` | Too many own foods, favorites or saved meals | New |
-| 422 | `NOT_KEEPABLE` | A food that may only be kept in logged meals. `details.positions` names the items | New |
+| 422 | `NOT_KEEPABLE` | A food that may only be kept in logged meals. `details.reason` and `details.positions` | New |
+| 403 | `LOOKUP_NOT_ALLOWED` | This service may not be asked for this person. `details.source`, `details.blocked` | New |
+| 409 | `PERMISSION_CHANGED` | The permission is not the one this screen shows. `details.provider` is the new state | New |
+| 409 | `CONTRACT_MISMATCH` | Another version. `details.supported`. Offer to reload | New |
+| 410 | `SAVED_THEN_DELETED` | A repeat of a save whose record was deleted since | New |
+| 403, 413, 415 | `BAD_ORIGIN`, `TOO_LARGE`, `JSON_ONLY` | Refused before anything is read | New |
+| 422 | `ROUTE_REQUIRED` | "Did it save?" without the address of the save | New |
 | 429 | `TOO_MANY_SEARCHES` | More than 60 quick searches in a minute. Sends `Retry-After` | New |
 | 500 | `SERVER_ERROR` | As today. Nothing was saved | |
 | 503 | `UNAVAILABLE` | Our own database cannot be read | |
@@ -606,6 +715,7 @@ Errors have the same shape as now. Samples: [errors.json](fixtures/errors.json).
 | Address | One fixed address. No redirects followed |
 | Key | In the `X-Api-Key` header, never in the address. This worked in all tests. USDA's guide shows only the address form |
 | Sent | The cleaned food words, the page and the kind. Or one food number |
+| Before each request | [SECURITY-DESIGN.md](SECURITY-DESIGN.md), section 3 |
 | Received | Checked against a strict shape. Barcodes and nutrients dropped. Text treated as plain text |
 | Never sent | Who is asking, a session or request number, symptoms, diary entries, time zone or country |
 | Who may ask | Only the one door in [ARCHITECTURE.md](ARCHITECTURE.md), section 4 |
@@ -618,32 +728,47 @@ Errors have the same shape as now. Samples: [errors.json](fixtures/errors.json).
 | Sign-in | A token from the server only, for the `premier` permission alone. Never for barcodes. Kept in memory for at most 24 hours |
 | Sent | The cleaned food words and the page, **in the body of the request**. Or one food number |
 | Received | Food ID, name, brand, kind and servings. Nutrition, pictures and links are dropped at once |
-| Kept | Nothing, except what a person logs |
+| Kept | Nothing, except the permitted facts of what a person logs ([SECURITY-DESIGN.md](SECURITY-DESIGN.md), section 5) |
 | Never sent | The same list as for USDA. Also never the country: our server checks it before |
 | Its own diary, favorites and profiles | **Never used.** They would give FatSecret a record of what a person eats |
 
-## 13. Staying compatible
+## 13. Versions, and staying compatible
 
-- No existing field is removed, renamed or given a new meaning. All new fields are optional.
+**`food-1` was a design. No server ever spoke it, and no screen was built on it.** So it can be replaced without a transition.
+
+An earlier text called the changes of 25 December "only additions". That was wrong, for two reasons: some of the new fields are required, and the shapes are strict, so an
+older reader refuses what it does not know. Checked on 26 December 2026 with both versions' own shapes:
+
+| Question | Result |
+|---|---|
+| How many `food-2` answers would a strict `food-1` reader accept? | **11 of 76.** No search answer, no state |
+| How many `food-1` answers would a `food-2` reader accept? | **2 of 61** |
+
+### The rules from now on
+
+| # | Rule |
+|---:|---|
+| 1 | **Any change of a shape makes a new version,** also a new optional field and a new value in a list. There are no silent additions |
+| 2 | The browser names its version in every call to `/v1/foods`, and in meal calls that use a new field or want one back. Without the name, meal calls behave exactly as today |
+| 3 | A version the server does not speak gets 409 `CONTRACT_MISMATCH`. Nothing is saved or sent. The screen keeps what was typed and offers to reload |
+| 4 | `me/state` says which version the server speaks. If the screen does not know it, today's screens are shown |
+| 5 | Once people use it, the server speaks the old and the new version together for at least 30 days, or until no call has used the old one for 7 days |
+| 6 | An answer never holds a value that its version does not know. A new service is sent as `source: "other"` |
+| 7 | A screen that still meets something unknown takes the narrowest reading: do not show it, do not log it, do not reuse it (`allowed()`) |
+| 8 | Freezing `food-2`, and every later version, needs a yes from GPT Astra and the technical coordinator |
+
+### The app of today
+
+- No field of today's requests or answers is removed, renamed or given a new meaning.
 - Old requests give the same results with the switch on or off.
 - If the switch is turned off after use, meals still show their names, portions and answers. Hidden details return when it is
   on again. The rules for older tabs stay active, so nothing is lost in between.
 - Every existing API test must pass unchanged, in both positions of the switch.
-- The export is the one exception. See [DATABASE.md](DATABASE.md), section 12.
+- The export is the one exception. See [DATABASE.md](DATABASE.md), section 11.
 
-### Added on 25 December, for FatSecret
+## 14. History
 
-| Addition | Where |
-|---|---|
-| `source` and `keep` | Every row. `source` also in the person's own rows and in items |
-| `credits` | Every answer that can name an outside food |
-| `sources` | Search answers, and `food_logging` |
-| `servings` | Detail |
-| `NOT_KEEPABLE` | A new error |
-
-**No field was removed, renamed or given another meaning.** `credit` still holds one line of text. Thirteen samples were added.
-
-### What changed between 23 and 24 December
+### Between 23 and 24 December, inside `food-1`
 
 | Change | Kind |
 |---|---|
@@ -658,3 +783,5 @@ Errors have the same shape as now. Samples: [errors.json](fixtures/errors.json).
 | **`home` gives the newest 20 of each, not all** | **A small change. Needs Astra's yes** |
 | Saving a meal no longer asks USDA for a missing food | Behavior. No shape changed |
 | Older tabs with two same-named items may be asked to reload | Behavior. No shape changed |
+
+On 25 December came `source`, `keep`, `credits`, `sources`, `servings` and `NOT_KEEPABLE`, for FatSecret. On 26 December came `food-2`.

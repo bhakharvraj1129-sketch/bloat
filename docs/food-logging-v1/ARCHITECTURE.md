@@ -1,9 +1,9 @@
 # Food logging V1: backend architecture
 
-Written on 24 December 2026, after the technical review, and updated on 25 December for FatSecret. **A design. Nothing is built.** It waits for the technical coordinator's
+Written on 24 December 2026, revised on 26 December after the independent security review. **A design. Nothing is built.** It waits for the technical coordinator's
 acceptance, the security audit, and separate Phase 2 authorization.
 
-Other files hold the details: [API-CONTRACT.md](API-CONTRACT.md) (what screens can ask), [DATABASE.md](DATABASE.md) (tables),
+Other files hold the details: [SECURITY-DESIGN.md](SECURITY-DESIGN.md) (permission, privacy, licence, how long), [API-CONTRACT.md](API-CONTRACT.md) (what screens can ask), [DATABASE.md](DATABASE.md) (tables),
 [CATALOGUE.md](CATALOGUE.md) (where foods come from), [MIGRATION-PLAN.md](MIGRATION-PLAN.md) (applying and undoing) and
 [BUILD-SEQUENCE.md](BUILD-SEQUENCE.md) (the order of work).
 
@@ -13,26 +13,30 @@ Other files hold the details: [API-CONTRACT.md](API-CONTRACT.md) (what screens c
 - **The backend does not know which screen is asking.** Today's screens, the new design and any later one use the same calls.
 - **Small modules with one job each,** and rules about which may use which. A test can check those rules.
 - **One door to the outside.** Only one file may contact a food service. Every switch and privacy rule sits in that door.
-- **Saving a meal never contacts anyone outside.** The first plan could. That path is gone.
+- **Saving a meal never contacts anyone outside.**
+- **Searches of one account never help or reveal another.** Only our own small list is shared.
+- **Nobody is asked without a tap and a permission** for that one service.
 
 ## 2. The parts
 
 ```mermaid
 flowchart TB
-  UI1[Screens of today] & UI2[New design] --> C{{"Contract food-1"}}
+  UI1[Screens of today] & UI2[New design] --> C{{"Contract food-2"}}
   C --> R["/v1/foods and /v1/meals"]
-  R --> SE[search] & DE[detail] & PE[personal] & MD[meal-details] & BU[builder]
-  SE --> OC[own-copy] & CA[cache] & RK[rank] & GW
+  R --> SE[search] & DE[detail] & PE[personal] & PM[permissions] & MD[meal-details] & BU[builder]
+  SE --> OC[own-copy] & LI[lists] & RK[rank] & GW
   DE --> OC & LG[label-groups] & GW
-  PE --> CP[copy]
+  PE --> CP[signed]
   MD --> CP & OC
-  GW["gateway: switches, privacy, limits"] --> US[usda adapter]
+  GW["gateway: switches, privacy filter"] --> TK["database: permission, revision, limits"]
+  GW --> US[usda adapter]
   US -.-> USDA[(USDA)]
   GW --> FA[fatsecret adapter]
   FA -.-> FS[(FatSecret)]
-  SE --> RO[routing]
-  OC & CA --> DB[(Supabase: catalogue)]
-  PE & MD --> TX[srv_tx] --> ME[(Supabase: meals and own foods)]
+  SE --> OF[offers]
+  OC --> DB[(Supabase: small list)]
+  LI --> PL[(Supabase: lists of one account)]
+  PE & PM & MD --> TX[srv_food_tx] --> ME[(Supabase: meals and own foods)]
 ```
 
 | Module | Its one job | Must not |
@@ -43,15 +47,18 @@ flowchart TB
 | `src/lib/food/units.ts` | The few allowed conversions. Screens may use it too | Guess a weight |
 | `src/server/food/switches.ts` | Read every setting in one place. Unreadable means off | |
 | `src/server/food/privacy.ts` | Decide whether words may leave | |
-| `src/server/food/gateway.ts` | **The only door to outside services** | Be bypassed |
+| `src/server/food/gateway.ts` | **The only door to outside services.** Also the only place for FatSecret's token | Be bypassed. Send between a no and a new yes |
+| `src/server/food/permissions.ts` | Allow, withdraw and read the permission for each service | Start a search |
+| `src/server/food/keep.ts` | Which field of which service may go where ([SECURITY-DESIGN.md](SECURITY-DESIGN.md), section 5) | Have a second copy elsewhere |
+| `src/server/food/receipts.ts` | What a save leaves behind, repeats, "Did it save?" | Keep a meal |
 | `src/server/food/providers/usda.ts` | Turn a question into USDA's form, and USDA's answer into our own shape | Know who is asking |
 | `src/server/food/providers/fatsecret.ts` | The same for FatSecret. Also its token, and dropping nutrition | Know who is asking. Ask for barcodes. Write anything down |
-| `src/server/food/routing.ts` | Decide which service a search needs ([CATALOGUE.md](CATALOGUE.md), section 8). Holds our list of chain names | Contact anyone |
-| `src/server/food/own-copy.ts` | Read the small list and the cache | Cause an outside request |
-| `src/server/food/cache.ts` | Save and read lists. Holds the size limits | Store typed words |
+| `src/server/food/offers.ts` | Decide which service to **offer** ([CATALOGUE.md](CATALOGUE.md), section 8). Holds our list of chain names | Contact anyone |
+| `src/server/food/own-copy.ts` | Read the small list | Cause an outside request. Read what other people searched |
+| `src/server/food/lists.ts` | Save and read one account's own USDA lists | Store typed words. Accept FatSecret |
 | `src/server/food/search.ts` | Put quick and wider search together, page by page. Decide what the answer covers | |
 | `src/server/food/detail.ts` | One food, its sizes and weights | |
-| `src/server/food/copy.ts` | Sign and check a food's facts, and page markers | |
+| `src/server/food/signed.ts` | Sign and check a food's facts, and page markers. Change of keys | |
 | `src/server/food/personal.ts` | Own foods, favorites, recents, saved meals | |
 | `src/server/food/meal-details.ts` | What an item keeps when a meal is saved or changed. Older tabs | Use the gateway or `label-groups` |
 | `src/server/food/builder.ts` | Parts for Build a meal, and its rules | Answer a food group |
@@ -67,15 +74,16 @@ The routes in `src/app/v1/foods/` stay thin: check the request, call one module,
 | `meal-details.ts` does not use `gateway.ts` | Saving a meal cannot leak anything or wait for anyone |
 | `meal-details.ts` does not use `label-groups.ts` | A label can never answer for the person |
 | `rank.ts` and `contract.ts` do not mention USDA or FatSecret | A new service changes no screen and no ranking |
-| Nothing in `src/server/food/` writes with anything but `srv_tx` or `srv_food_…` | One way in, as today |
+| Nothing in `src/server/food/` writes with anything but `srv_food_…` | One way in. `srv_food_tx` is `srv_tx`, without food names in the database's error log |
+| Only `keep.ts` names the forbidden destinations | One list to audit |
+| No file writes words, names or answers to `console` | |
 
 ## 3. What is reused
 
 | Already in the app | Used for |
 |---|---|
 | `route()` | Sign-in, plan checks, request checks, save keys, error shape |
-| `ctx.commit()` and `srv_tx` | Every personal save: all of it, or none |
-| `feature_flags` and `flag()` | The instant switch for each service |
+| `ctx.commit()` and `srv_tx` | Every personal save: all of it, or none. Also permissions |
 | `featureOff()` and the settings check | Deployment switches |
 | `staleReportOps` | Marking reports out of date after a change |
 | `loadUser`, `resolveTime` | Time zones and "now" |
@@ -85,56 +93,44 @@ The routes in `src/app/v1/foods/` stay thin: check the request, call one module,
 
 ### Existing files that Phase 2 has to change
 
-| File | Change |
-|---|---|
-| `src/server/meals.ts` | `mealItemInput` gets the optional fields. `mealItemRows` asks `meal-details` what to keep |
-| `src/app/v1/meals/route.ts`, `src/app/v1/meals/[id]/route.ts` | Accept the fields. Add `GET` for one meal |
-| `src/server/userdata.ts`, `src/app/v1/days/[date]/route.ts` | Give the new facts of items, only while the switch is on |
-| `src/app/v1/me/state/route.ts` | Add `food_logging` while the switch is on |
-| `src/server/export.ts` | Three more tables. The version becomes `bloat-export-3` |
-| `src/server/env.ts`, `scripts/check-preview-settings.mjs` | The new settings |
+The exact list, with the reason and the milestone of each, is in [BUILD-SEQUENCE.md](BUILD-SEQUENCE.md), section 4.
 
-**Not changed:** everything in `src/lib/domain/` (exposure, insights, meal timing, experiments, reports), sign-in, billing, reminders,
-`src/server/reports.ts`, and `/v1/dishes`. All files under `src/components/` and all style files belong to GPT Astra's work.
+**Not changed:** everything in `src/lib/domain/` (exposure, insights, meal timing, experiments, reports), sign-in, onboarding, symptom logging, navigation, billing, reminders,
+`src/server/reports.ts`, and all style files. Files under `src/components/` belong to GPT Astra's work.
 
 ## 4. Every way out
 
-There are six kinds of outside request. All go through `gateway.ts`, and all pass the same checks in the same order.
-
-| Kind | When | What leaves |
-|---|---|---|
-| First search | The person asks for the wider search | Cleaned food words |
-| Second try | Fewer than five foods came back | The same words |
-| Repeat | USDA answered 502, 503 or 504, and time allows | The same words |
-| Further page | The person asks for more rows | The same words, a page number |
-| One food | A food is chosen and we do not hold its full record | The food's number |
-| Daily check | Once a day, if it is ever switched on | One fixed search. Never a person's words |
+All requests go through `gateway.ts`. The 17 paths, with what leaves and what is counted, are in [SECURITY-DESIGN.md](SECURITY-DESIGN.md), section 8.
 
 | Order | Check | If it fails |
 |---:|---|---|
-| 1 | `BLOAT_FOOD_LOGGING` is `1` | off |
-| 2 | The service is one we have approved code for | off |
-| 3 | The setting of **this** service: `test` lets named made-up accounts through. `1` also needs the approval recorded for this service: FL-16 for USDA, FL-25 for FatSecret | off |
-| 4 | Its key is set, and it may be used where the person lives (FatSecret: US only) | off, not in country |
-| 5 | The words pass the privacy filter, or the food number has the right form | words not sent |
-| 6 | In the database, in one step: the switch of this service, its pause, the person's limit, its shared limit | off, unavailable or limited |
-| 7 | Only now: one fixed address for each service, no redirects, 2.5 or 1.5 seconds | |
+| 1 | `BLOAT_FOOD_LOGGING` is `1`, and the service is one we have code for | off |
+| 2 | The setting of **this** service: `test` lets named made-up accounts through. `1` also needs the clearance recorded for this service | off |
+| 3 | Its key is set | off |
+| 4 | The words pass the privacy filter, or the food number has the right form | words not sent |
+| 5 | For FatSecret: a valid sign-in token, fetched now if needed | unavailable |
+| 6 | **In the database, in one step:** switch, licence, clean-up, country, permission, revision, pause, the person's limit, the service's limits | the reason |
+| 7 | Immediately after: one fixed address, no redirects, 2.5 or 1.5 seconds | |
+| 8 | After the answer: is the permission still the same? | The answer is dropped |
 
-**Tried on 25 December 2026** with a small copy of this door and made-up services: 318 of 318 checks passed. For both services, each of the six kinds and
-each of eleven reasons to stop gave zero outside requests (132 combinations). An approval for USDA never opens FatSecret, and the other way round.
+A repeat, a second try, a further page and a look-up start again at step 4 or 5. **Tried on 26 December 2026** against the trial database with pretend services: 41 of 41 checks passed.
 
 `BLOAT_USDA_LIVE=1` is not enough by itself on purpose. The app already uses this pattern for AI: a second setting names the
-approval. **Until FL-16 and FL-25 are decided, real people's words cannot leave, even by mistake.**
+clearance. **Until the clearances are recorded, real people's words cannot leave, even by mistake.**
 
 ## 5. Main flows
 
 | Flow | Steps |
 |---|---|
-| Quick search | Own foods, small list and cache, then rank, then answer. Always `searched: "own_copy"` |
-| Wider search | Is this list held already? If not: the door, then USDA, then clean, rank, **save the list**, then answer from that list |
-| Further rows | From the saved list. If its next 50 records are not held yet: the door again, and the new rows go below the old ones |
-| Choosing a food | Our record, with every pack size and label we hold. Otherwise the door. Otherwise the basic facts |
-| Saving a meal | For each item: the signed copy, or else our own list, or else just the name. Then one `srv_tx` |
+| Allowing a service | The notice, a tap, one save. Nothing is searched |
+| Quick search | Own foods and the small list, then rank, then answer. Always `searched: "own_copy"`, with offers |
+| Wider search at USDA | Does **this person** hold the list already? If not: the door, then USDA, then clean, rank, **save the list for this person**, then answer from that list |
+| Wider search at FatSecret | The door, then the answer. Nothing is saved |
+| The other service | Only offered. A new tap starts a new search |
+| Further rows | From the person's own list. If its next 50 records are not held yet: the door again, and the new rows go below the old ones |
+| Choosing a food | The facts we hold. More from the service only after a tap |
+| Saving a meal | For each item: the signed copy, or the person's earlier item, or our own list, or just the name. Then one save, with a small receipt |
+| Repeating a save | All checks again, then the record as it is now |
 | Changing a meal | Items are matched by their id. Items from older tabs are matched by name only when there is no doubt |
 | Saved meal | Read with everything in it, then sent to `POST /v1/meals` unchanged |
 
@@ -145,40 +141,34 @@ reads comes from one fixed list, so rows never move or repeat. If saving fails, 
 
 | Choice | Instead of | Why |
 |---|---|---|
-| A signed copy of the food travels with the row | Looking the food up again when saving | The cache can be emptied or refreshed at any moment. The meal keeps what the person saw. No outside request while saving |
-| Whole pages of 50 records are kept | The first 20 rows | Further rows were impossible. It fills the cache faster: about 44 new foods a search, not 16 |
-| Savers of the cache take turns | Tidying once an hour | Between two tidy-ups, the old plan could pass its limit by up to about 18,000 foods |
+| Lists of one account | One cache for everybody | A shared cache tells one person what another searched (sec H-01). It costs more USDA requests |
+| No shared store of USDA records found by searches | Keeping them for 90 days | The same reason. Less to keep, less to delete |
+| The database decides on every request, in one step | Checks spread over the code | Permission, revision and limits cannot change between two checks |
+| The other service is offered | Asked automatically | The person decides who gets the words (sec H-02) |
+| A job in the database deletes every hour | Deleting at the next search | Without searches nothing was deleted (sec H-03) |
+| A signed copy of the food travels with the row | Looking the food up again when saving | The meal keeps what the person saw. No outside request while saving |
+| Whole pages of 50 records are kept | The first 20 rows | Further rows were impossible |
 | Limits count the last 60 minutes | A clock hour | Around a full hour, the old plan could send almost twice the limit |
 | An older tab is asked to reload when two items share a name and differ | Taking the first one with that name | The old rule gave items another product's brand |
 | Every record stays its own choice | One row that hides its records | In 61% of the rows with several records, the ingredient lists differ |
 
-## 7. A second service, as planned
+## 7. A third service, one day
 
-FatSecret adds one adapter file, one entry in the door, and the routing rules. **The database needs no new table and no new column.** Its foods have the prefix
-`fs-`. The contract only gains fields.
-
-| Its rule | How the design keeps it |
-|---|---|
-| Only logged foods may be kept | The adapter marks its foods `meals_only`. The shared cache refuses keys that do not start with `fdc-` |
-| At most 24 hours for the rest | Nothing is written down. A signed copy ends after 24 hours |
-| Credit wherever it is shown | `credits` comes with every answer that names such a food |
-| US only | The door checks where the person lives. FatSecret itself would not |
-| Everything may have to go if access ends | Each logged food keeps its source, so it can be found |
-
-A third service would be added in the same way.
+It would need one adapter file, one row in `food_providers`, its own permission and notice, its own column of rules in `keep.ts`, and **a new contract version**. Older screens would see it as
+`source: "other"` and show nothing of it.
 
 ## 8. What was tried, and what was not
 
-| Tried on 24 December 2026, outside this repository | Result |
+| Tried outside this repository, with made-up data | Result |
 |---|---|
-| The whole database design, after the app's 12 real migrations | 135 checks passed, 0 failed |
-| The door to outside services, for both | 318 of 318 (25 December) |
-| The FatSecret adapter, with made-up answers | 29 of 29 (25 December) |
-| FatSecret's rules in the same database | 10 of 10 (25 December) |
-| The signed copy, also with an end time | 17 of 17 (25 December) |
-| The rule for older tabs, 200,000 random edits | No item got another product's details |
-| The app's own analysis code on old-style and new-style meals | 56,000 results compared, 0 different |
-| The contract and 87 samples | 324 of 324 (25 December) |
+| The whole database design, after the app's 12 real migrations | 169 checks passed, 0 failed (97 and 72, 26 December) |
+| The door to outside services, against that database | 41 of 41 (26 December) |
+| Signed references | 42 of 42 (26 December) |
+| Saving, repeating, request checks, spreadsheet text | 40 of 40 (26 December) |
+| The contract and 123 samples | 613 of 613 (26 December) |
+| The FatSecret adapter, with made-up answers | 29 of 29 (again on 26 December) |
+| The rule for older tabs, 200,000 random edits | No item got another product's details (again on 26 December) |
+| The app's own analysis code on old-style and new-style meals | 56,000 results compared, 0 different (again on 26 December) |
 
-**Not tried:** many real connections at once, real speed, the hosted database, and any app code, because none exists. This computer has
+**Not tried:** many real connections at once, real speed, the hosted database, a browser, and any app code, because none exists. This computer has
 no PostgreSQL server or Docker. Those tests are in [QA-GATE.md](QA-GATE.md) and run in Phase 2.

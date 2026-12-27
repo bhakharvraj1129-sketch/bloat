@@ -1,12 +1,12 @@
 # Food data sources: what is known and what is not
 
-Updated 25 December 2026, from official pages, live tests of USDA and FatSecret ([BENCHMARK.md](BENCHMARK.md)), and FatSecret's written answer
+Updated 26 December 2026, from official pages, live tests of USDA and FatSecret ([BENCHMARK.md](BENCHMARK.md)), and FatSecret's written answer
 ([fatsecret-permission.md](fatsecret-permission.md)). Licence notes are a plain reading, not legal advice.
 "Not verified" means nobody has checked it yet.
 
 **Barcodes are not in V1** (owner, 23 Dec 2026, FL-05). Barcode facts below are kept for a future version.
 
-**Since Prompt C.1:** USDA is used live, with a cache of our own (FL-19). The design is in [CATALOGUE.md](CATALOGUE.md), and the comparison in
+**Since Prompt C.1:** USDA is used live (FL-19). **Since Prompt D** its answers are kept for the one person who searched, for 7 days at most. The design is in [CATALOGUE.md](CATALOGUE.md), and the comparison in
 [BENCHMARK.md](BENCHMARK.md), Part 2.
 
 ## Short answer
@@ -27,8 +27,8 @@ Updated 25 December 2026, from official pages, live tests of USDA and FatSecret 
 | Cost | Free | Free for small start-ups. $3,000 a month for each further country, or $1,500 for eligible start-ups | Free |
 | Barcodes | Not in V1 (FL-05) | Not in V1, although the account could | Not in V1 |
 
-**Recommended:** USDA stays the main source. FatSecret is asked for restaurants, and when USDA has no match. The rule and the evidence are
-in [CATALOGUE.md](CATALOGUE.md), section 8. FatSecret stays switched off for real people until FL-25 is decided.
+**Approved as a plan (FL-03, FL-26):** USDA is the main source. FatSecret is a limited second one for the US. It is **offered** for restaurants, and when USDA has no match. Each is asked only after a tap
+on its name and with the person's own permission for it. FatSecret stays off for real people until it is cleared (FL-25).
 
 ## How this compares with the handoff
 
@@ -70,9 +70,9 @@ do not show what share of supermarket products is covered. Several requests fail
 | Restaurants | FNDDS has generic fast-food and restaurant dishes. SR Legacy names 213 items from 17 chains, and FNDDS has 14 from McDonald's and Burger King. Our app's own list leaves these out, because brand names in brackets were removed |
 | Access | Free data.gov key, kept on the server |
 | Limits | 1,000 requests an hour per IP address, then a one-hour block, says the guide. Its gateway's manual says per key. Replies to our key stated 3,600 an hour. Plan for 1,000. Vercel's outgoing addresses change and are shared, so counting by address is a risk (FL-23) |
-| Updates | Packaged foods monthly in the API. A record gets a new number whenever its data changes, so a cached record stays true to its number |
+| Updates | Packaged foods monthly in the API. A record gets a new number whenever its data changes, so a kept record stays true to its number |
 | Better questions | Marking each word as required (`+word`) finds store brands that the normal search buries. Described on USDA's help page for its website, not in the API guide |
-| Keeping copies | Nothing on its pages forbids storing or caching. The data is CC0, and "no permission is needed" |
+| Keeping copies | Nothing on its pages forbids storing. The data is CC0, and "no permission is needed" |
 | Request logs | Not known. USDA's privacy policy page refused our request (403) |
 | Licence | Public domain (CC0). Commercial use and storage are allowed. USDA asks for credit |
 | Size | Branded download: 187 MB zipped, 3 GB unpacked (JSON). Far too big for the file method used for today's 5,212 names |
@@ -144,25 +144,24 @@ Checked on 25 December 2026 with the founder's own credentials, from one compute
 ## What may be kept, field by field
 
 "Written" means the answer of 24 December 2026. "General rule" means FatSecret's published terms. USDA's data is public domain (CC0), so nothing
-there has a limit set by USDA. Limits in its column are our own choice.
+there has a limit set by USDA. Limits in its column are our own choice. **Every length of time and every destination** is in [SECURITY-DESIGN.md](SECURITY-DESIGN.md), sections 4 and 5.
 
 | Data | USDA | FatSecret |
 |---|---|---|
-| **Public catalogue facts** (name, brand, serving, package) | Kept: small list and cache. 90 days after last use | **Not kept.** General rule: 24 hours at most |
-| **Search results** | Kept 7 days, without the words | **Not kept.** Asked again each time |
-| **Food ID** | Kept | Kept with a logged food. General rule: without limit |
-| **Serving ID** | None exists | May be kept without limit. V1 does not need it |
+| **Our small list for everybody** | Kept. Loaded by us, never from a search | **Never** |
+| **Search results** | For the one person who searched, 7 days at most, never extended | **Not kept.** Asked again each time |
+| **Food number, serving number** | Kept with a logged meal | Kept with a logged meal. Written |
 | **Logged meal: name, brand, restaurant, serving, amount** | Kept until the person deletes it | **Kept until the person deletes it. Written** |
-| **Ingredient lists** | Kept in the cache, for suggestions (FL-22, off) | Allowed in writing, but **none exist** |
+| **Ingredient lists** | Not kept. Only which groups a label suggests asking about (FL-22, off) | **None exist.** Unknown stays unknown |
 | **Raw nutrition values** | Dropped at once (FL-08) | Dropped at once. At most 24 hours would be allowed |
 | **Daily or meal totals** | None (FL-08) | None (FL-08), although allowed |
-| **Favorites** | Kept until deleted | **Not yet.** Not named in the answer (question Q2) |
-| **Saved meals** | Kept until deleted | **Not yet.** Same question |
-| **Recents** | Read from logged meals | Read from logged meals. No second copy |
-| **Signed copy in the browser** | No end | Ends after 24 hours |
-| **List of restaurant brands** | None | In the server's memory for at most 24 hours |
-| **The person's own foods** | Not from a provider | Not from a provider |
-| **Sign-in token** | None | In the server's memory for at most 24 hours |
+| **Favorites, saved meals, recipes** | Kept until deleted | **No** (question 2) |
+| **Own foods** | Not from a service | **Never made from one** |
+| **Recents** | Read from logged meals | Read from logged meals, with the mark. No second copy |
+| **Data download** | All of it | The person's own part. FatSecret's fields are withheld (question 3) |
+| **Signed copy in the browser** | Ends after 24 hours | Ends after 24 hours |
+| **List of restaurant brands** | None | Not used in V1. Otherwise at most 24 hours in memory |
+| **Sign-in token** | None | In memory only, until its own end |
 
 ### Deleting, devices and the end of access
 
@@ -170,13 +169,12 @@ there has a limit set by USDA. Limits in its column are our own choice.
 |---|---|---|
 | The person deletes a meal or the account | Their copy goes at once | Same |
 | Same person, several devices | No limit | Allowed in writing |
-| The cache is emptied | No meal changes | Nothing is in the cache |
-| Data download | All of it | The person's logged foods. The credit has to be there (question Q3) |
-| **Access ends** | Nothing changes | **Open (question Q1).** The general terms say everything must go. Every such food is marked with `fs-`, so it can be found |
+| Search lists are deleted | No meal changes | There are none |
+| **Access ends** | Nothing changes | **Open (question 1, FL-32).** Every such food is marked. "Retain" and "remove" are ready. Withdrawing, an outage or a move are **not** the end of the licence, and change no meal |
 | Another country | No limit | Its own licence. Until then only people who live in the US |
 
-**The permission is for logged meals, not for the catalogue.** Tried on 25 December: our database refuses a FatSecret food in the shared cache and in the small
-list, whatever the code does.
+**The permission is for logged meals, not for the catalogue.** Tried on 26 December: our database refuses a FatSecret food in the small list, in search lists, as a favorite and in a saved meal,
+whatever the code does.
 
 ## Credit and notice
 
@@ -207,11 +205,11 @@ Its rules ask for the text below, **unchanged**, or one of its badges.
 ### The medical notice
 
 FatSecret's condition: the app must say clearly that the information does not replace professional medical advice, evaluation or treatment. The app
-already says it is a wellness tracker and gives no medical advice. **It does not yet say this in these terms.** Proposed for the founder's approval (FL-29):
+already says it is a wellness tracker and gives no medical advice. **It does not yet say this in these terms.** Approved in principle (FL-29). These words still need a qualified review:
 
 > Food information is general information. It is not a substitute for professional medical advice, evaluation or treatment.
 
-Fixed wording like this belongs into `src/lib/wording.ts` in Phase 2, and only after the founder agrees.
+Fixed wording like this belongs into `src/lib/wording.ts` in Phase 2, and only after that review and the founder's yes.
 
 ## Open Food Facts
 
@@ -243,7 +241,7 @@ should confirm. The owner excluded this source on 10 Dec 2026 (D56).
 |---|---|---|
 | 1 | Branded food count, Chobani, and share of entries with ingredients | **Done** 23 Dec: [BENCHMARK.md](BENCHMARK.md) |
 | 2 | FatSecret coverage of the four examples and of the largest US chains | **Done** 25 Dec: [BENCHMARK.md](BENCHMARK.md), Part 4 |
-| 3 | FatSecret's written answer on storage and purpose | **Received** 24 Dec: [fatsecret-permission.md](fatsecret-permission.md). Seven smaller questions are open |
+| 3 | FatSecret's written answer on storage and purpose | **Received** 24 Dec: [fatsecret-permission.md](fatsecret-permission.md). Nine questions are open |
 | 4 | Whether SR Legacy names restaurant chains | **Done** 23 Dec: yes, 17 found so far |
 | 5 | Reuse terms of chain nutrition pages | Reading each chain's terms |
 | 6 | Barcode scanning in iPhone and Android browsers | **Not needed for V1.** Future version |

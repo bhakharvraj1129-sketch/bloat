@@ -1,5 +1,5 @@
 {
- "contract": "food-1",
+ "contract": "food-2",
  "about": "Sample data. Made-up people and ids, public USDA records. Never real use.",
  "scenarios": [
   {
@@ -9,6 +9,7 @@
     "method": "POST",
     "path": "/v1/foods/saved-meals",
     "headers": {
+     "Food-Contract": "food-2",
      "Idempotency-Key": "sample-key-000001"
     },
     "body": {
@@ -19,7 +20,7 @@
        "food": {
         "from": "catalogue",
         "key": "fdc-2757738",
-        "copy": "fc1.SAMPLE_fdc-2757738.NOT_A_REAL_SIGNATURE"
+        "copy": "fc2.s1.SAMPLE_fdc-2757738.NOT_A_REAL_SIGNATURE"
        },
        "amount": {
         "count": 1,
@@ -49,7 +50,7 @@
          "food": {
           "from": "catalogue",
           "key": "fdc-2757738",
-          "copy": "fc1.SAMPLE_fdc-2757738.NOT_A_REAL_SIGNATURE"
+          "copy": "fc2.s1.SAMPLE_fdc-2757738.NOT_A_REAL_SIGNATURE"
          },
          "amount": {
           "count": 1,
@@ -60,12 +61,16 @@
         "place": null,
         "package": null,
         "serving": {
+         "id": null,
          "text": null,
          "amount": 150,
          "unit": "g"
         },
         "food_state": "held",
-        "source": "usda"
+        "source": "usda",
+        "keep": "anywhere",
+        "keep_reason": null,
+        "record_state": "kept"
        },
        {
         "input": {
@@ -77,6 +82,9 @@
         "package": null,
         "serving": null,
         "source": null,
+        "keep": null,
+        "keep_reason": null,
+        "record_state": null,
         "food_state": "typed"
        }
       ]
@@ -102,6 +110,7 @@
     "method": "POST",
     "path": "/v1/foods/saved-meals",
     "headers": {
+     "Food-Contract": "food-2",
      "Idempotency-Key": "sample-key-000001"
     },
     "body": {
@@ -125,7 +134,7 @@
          "food": {
           "from": "catalogue",
           "key": "fdc-2757738",
-          "copy": "fc1.SAMPLE_fdc-2757738.NOT_A_REAL_SIGNATURE"
+          "copy": "fc2.s1.SAMPLE_fdc-2757738.NOT_A_REAL_SIGNATURE"
          },
          "amount": {
           "count": 1,
@@ -136,12 +145,16 @@
         "place": null,
         "package": null,
         "serving": {
+         "id": null,
          "text": null,
          "amount": 150,
          "unit": "g"
         },
         "food_state": "held",
-        "source": "usda"
+        "source": "usda",
+        "keep": "anywhere",
+        "keep_reason": null,
+        "record_state": "kept"
        },
        {
         "input": {
@@ -153,6 +166,9 @@
         "package": null,
         "serving": null,
         "source": null,
+        "keep": null,
+        "keep_reason": null,
+        "record_state": null,
         "food_state": "typed"
        }
       ]
@@ -177,7 +193,9 @@
    "request": {
     "method": "GET",
     "path": "/v1/foods/saved-meals/00000000-0000-4000-8000-000000000702",
-    "headers": {},
+    "headers": {
+     "Food-Contract": "food-2"
+    },
     "body": null
    },
    "response": {
@@ -204,6 +222,9 @@
         "package": null,
         "serving": null,
         "source": null,
+        "keep": null,
+        "keep_reason": null,
+        "record_state": null,
         "food_state": "typed"
        },
        {
@@ -221,6 +242,9 @@
         "package": null,
         "serving": null,
         "source": null,
+        "keep": null,
+        "keep_reason": null,
+        "record_state": null,
         "food_state": "typed"
        },
        {
@@ -237,6 +261,9 @@
         "package": null,
         "serving": null,
         "source": null,
+        "keep": null,
+        "keep_reason": null,
+        "record_state": null,
         "food_state": "typed"
        },
        {
@@ -245,7 +272,7 @@
          "food": {
           "from": "catalogue",
           "key": "fdc-2676443",
-          "copy": "fc1.SAMPLE_fdc-2676443.NOT_A_REAL_SIGNATURE"
+          "copy": "fc2.s1.SAMPLE_fdc-2676443.NOT_A_REAL_SIGNATURE"
          },
          "amount": {
           "count": 1,
@@ -256,12 +283,16 @@
         "place": null,
         "package": "1 GAL/3.78 L",
         "serving": {
+         "id": null,
          "text": "1 cup",
          "amount": 240,
          "unit": "ml"
         },
         "food_state": "copy_only",
-        "source": "usda"
+        "source": "usda",
+        "keep": "anywhere",
+        "keep_reason": null,
+        "record_state": "kept"
        },
        {
         "input": {
@@ -271,11 +302,15 @@
         "place": null,
         "package": null,
         "serving": {
+         "id": null,
          "text": "1 bowl",
          "amount": null,
          "unit": null
         },
         "source": null,
+        "keep": null,
+        "keep_reason": null,
+        "record_state": null,
         "food_state": "own_food_deleted"
        }
       ]
@@ -300,6 +335,7 @@
     "method": "PATCH",
     "path": "/v1/foods/saved-meals/00000000-0000-4000-8000-000000000701",
     "headers": {
+     "Food-Contract": "food-2",
      "Idempotency-Key": "sample-key-1-0001",
      "If-Match": "1"
     },
@@ -323,7 +359,7 @@
          "food": {
           "from": "catalogue",
           "key": "fdc-2757738",
-          "copy": "fc1.SAMPLE_fdc-2757738.NOT_A_REAL_SIGNATURE"
+          "copy": "fc2.s1.SAMPLE_fdc-2757738.NOT_A_REAL_SIGNATURE"
          },
          "amount": {
           "count": 1,
@@ -334,12 +370,16 @@
         "place": null,
         "package": null,
         "serving": {
+         "id": null,
          "text": null,
          "amount": 150,
          "unit": "g"
         },
         "food_state": "held",
-        "source": "usda"
+        "source": "usda",
+        "keep": "anywhere",
+        "keep_reason": null,
+        "record_state": "kept"
        },
        {
         "input": {
@@ -351,6 +391,9 @@
         "package": null,
         "serving": null,
         "source": null,
+        "keep": null,
+        "keep_reason": null,
+        "record_state": null,
         "food_state": "typed"
        }
       ]
@@ -376,6 +419,7 @@
     "method": "POST",
     "path": "/v1/foods/saved-meals",
     "headers": {
+     "Food-Contract": "food-2",
      "Idempotency-Key": "sample-key-000001"
     },
     "body": {
@@ -415,7 +459,9 @@
    "request": {
     "method": "GET",
     "path": "/v1/foods/saved-meals/00000000-0000-4000-8000-000000000999",
-    "headers": {},
+    "headers": {
+     "Food-Contract": "food-2"
+    },
     "body": null
    },
    "response": {
@@ -441,6 +487,7 @@
     "method": "DELETE",
     "path": "/v1/foods/saved-meals/00000000-0000-4000-8000-000000000701",
     "headers": {
+     "Food-Contract": "food-2",
      "Idempotency-Key": "sample-key-delete-1"
     },
     "body": null
@@ -459,6 +506,7 @@
     "method": "POST",
     "path": "/v1/foods/saved-meals",
     "headers": {
+     "Food-Contract": "food-2",
      "Idempotency-Key": "sample-key-000004"
     },
     "body": {
@@ -474,6 +522,7 @@
       "code": "NOT_KEEPABLE",
       "message": "One food in this meal can't be saved for later. You can log the meal again from your history.",
       "details": {
+       "reason": "provider_licence",
        "positions": [
         1
        ]
@@ -484,7 +533,47 @@
    },
    "schema": {
     "request": "savedMealBody",
-    "response": "errorAnswer"
+    "response": "errorAnswer",
+    "details": "NOT_KEEPABLE"
+   }
+  },
+  {
+   "id": "saved-mixed-restricted",
+   "title": "A meal of four foods, two of them from FatSecret. The refusal names their places, and nothing is saved. Offer to save the other foods as a new choice, never by itself",
+   "request": {
+    "method": "POST",
+    "path": "/v1/foods/saved-meals",
+    "headers": {
+     "Food-Contract": "food-2",
+     "Idempotency-Key": "sample-key-000005"
+    },
+    "body": {
+     "name": "Mixed dinner",
+     "from_meal": "00000000-0000-4000-8000-000000000808"
+    }
+   },
+   "response": {
+    "status": 422,
+    "headers": {},
+    "body": {
+     "error": {
+      "code": "NOT_KEEPABLE",
+      "message": "Two foods in this meal can't be saved for later. You can log the meal again from your history.",
+      "details": {
+       "reason": "provider_licence",
+       "positions": [
+        2,
+        4
+       ]
+      }
+     },
+     "request_id": "7a1c0e1e-5b7a-4f0e-8f0a-2b1d9c3e4f5a"
+    }
+   },
+   "schema": {
+    "request": "savedMealBody",
+    "response": "errorAnswer",
+    "details": "NOT_KEEPABLE"
    }
   }
  ]

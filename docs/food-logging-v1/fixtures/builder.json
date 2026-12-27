@@ -1,5 +1,5 @@
 {
- "contract": "food-1",
+ "contract": "food-2",
  "about": "Sample data. Made-up people and ids, public USDA records. Never real use.",
  "scenarios": [
   {
@@ -8,7 +8,9 @@
    "request": {
     "method": "GET",
     "path": "/v1/foods/builder",
-    "headers": {},
+    "headers": {
+     "Food-Contract": "food-2"
+    },
     "body": null
    },
    "response": {

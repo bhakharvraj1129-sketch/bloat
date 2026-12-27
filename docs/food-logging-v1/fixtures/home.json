@@ -1,5 +1,5 @@
 {
- "contract": "food-1",
+ "contract": "food-2",
  "about": "Sample data. Made-up people and ids, public USDA records. Never real use.",
  "scenarios": [
   {
@@ -8,7 +8,9 @@
    "request": {
     "method": "GET",
     "path": "/v1/foods/home",
-    "headers": {},
+    "headers": {
+     "Food-Contract": "food-2"
+    },
     "body": null
    },
    "response": {
@@ -37,7 +39,9 @@
    "request": {
     "method": "GET",
     "path": "/v1/foods/home",
-    "headers": {},
+    "headers": {
+     "Food-Contract": "food-2"
+    },
     "body": null
    },
    "response": {
@@ -53,6 +57,7 @@
        "place": null,
        "package": null,
        "serving": {
+        "id": null,
         "text": null,
         "amount": 150,
         "unit": "g"
@@ -60,12 +65,14 @@
        "food": {
         "from": "catalogue",
         "key": "fdc-2757738",
-        "copy": "fc1.SAMPLE_fdc-2757738.NOT_A_REAL_SIGNATURE"
+        "copy": "fc2.s1.SAMPLE_fdc-2757738.NOT_A_REAL_SIGNATURE"
        },
        "amount": null,
        "item_count": null,
        "revision": null,
-       "source": "usda"
+       "source": "usda",
+       "keep": "anywhere",
+       "keep_reason": null
       },
       {
        "type": "favorite",
@@ -75,6 +82,7 @@
        "place": null,
        "package": null,
        "serving": {
+        "id": null,
         "text": "1 bowl",
         "amount": null,
         "unit": null
@@ -86,7 +94,9 @@
        "amount": null,
        "item_count": null,
        "revision": null,
-       "source": null
+       "source": null,
+       "keep": null,
+       "keep_reason": null
       }
      ],
      "recent": [
@@ -98,14 +108,15 @@
        "place": "Sample Grill",
        "package": null,
        "serving": {
+        "id": null,
         "text": "1 serving",
         "amount": null,
         "unit": null
        },
        "food": {
-        "from": "catalogue",
-        "key": "fs-sample-1",
-        "copy": "fc1.SAMPLE_fs-sample-1.NOT_A_REAL_SIGNATURE"
+        "from": "logged",
+        "id": "00000000-0000-4000-8000-000000008061",
+        "key": "fs-sample-1"
        },
        "amount": {
         "count": 1,
@@ -113,7 +124,9 @@
        },
        "item_count": null,
        "revision": null,
-       "source": "fatsecret"
+       "source": "fatsecret",
+       "keep": "meals_only",
+       "keep_reason": "provider_licence"
       },
       {
        "type": "recent",
@@ -124,9 +137,9 @@
        "package": null,
        "serving": null,
        "food": {
-        "from": "catalogue",
-        "key": "fdc-2706916",
-        "copy": "fc1.SAMPLE_fdc-2706916.NOT_A_REAL_SIGNATURE"
+        "from": "logged",
+        "id": "00000000-0000-4000-8000-000000008031",
+        "key": "fdc-2706916"
        },
        "amount": {
         "count": 1,
@@ -134,7 +147,9 @@
        },
        "item_count": null,
        "revision": null,
-       "source": "usda"
+       "source": "usda",
+       "keep": "anywhere",
+       "keep_reason": null
       },
       {
        "type": "recent",
@@ -144,14 +159,15 @@
        "place": null,
        "package": "1 GAL/3.78 L",
        "serving": {
+        "id": null,
         "text": "1 cup",
         "amount": 240,
         "unit": "ml"
        },
        "food": {
-        "from": "catalogue",
-        "key": "fdc-2676443",
-        "copy": "fc1.SAMPLE_fdc-2676443.NOT_A_REAL_SIGNATURE"
+        "from": "logged",
+        "id": "00000000-0000-4000-8000-000000008101",
+        "key": "fdc-2676443"
        },
        "amount": {
         "count": 1,
@@ -159,7 +175,9 @@
        },
        "item_count": null,
        "revision": null,
-       "source": "usda"
+       "source": "usda",
+       "keep": "anywhere",
+       "keep_reason": null
       },
       {
        "type": "recent",
@@ -173,7 +191,9 @@
        "amount": null,
        "item_count": null,
        "revision": null,
-       "source": null
+       "source": null,
+       "keep": null,
+       "keep_reason": null
       }
      ],
      "custom": [
@@ -185,6 +205,7 @@
        "place": null,
        "package": null,
        "serving": {
+        "id": null,
         "text": "1 bowl",
         "amount": null,
         "unit": null
@@ -196,7 +217,9 @@
        "amount": null,
        "item_count": null,
        "revision": 1,
-       "source": null
+       "source": null,
+       "keep": null,
+       "keep_reason": null
       },
       {
        "type": "custom",
@@ -206,6 +229,7 @@
        "place": "Chipotle",
        "package": null,
        "serving": {
+        "id": null,
         "text": "1 bowl",
         "amount": null,
         "unit": null
@@ -217,7 +241,9 @@
        "amount": null,
        "item_count": null,
        "revision": 3,
-       "source": null
+       "source": null,
+       "keep": null,
+       "keep_reason": null
       }
      ],
      "saved_meals": [
@@ -233,7 +259,9 @@
        "amount": null,
        "item_count": 2,
        "revision": 1,
-       "source": null
+       "source": null,
+       "keep": null,
+       "keep_reason": null
       },
       {
        "type": "saved_meal",
@@ -247,7 +275,9 @@
        "amount": null,
        "item_count": 5,
        "revision": 2,
-       "source": null
+       "source": null,
+       "keep": null,
+       "keep_reason": null
       }
      ],
      "totals": {
@@ -279,7 +309,9 @@
    "request": {
     "method": "GET",
     "path": "/v1/foods/custom",
-    "headers": {},
+    "headers": {
+     "Food-Contract": "food-2"
+    },
     "body": null
    },
    "response": {
@@ -295,6 +327,7 @@
        "place": null,
        "package": null,
        "serving": {
+        "id": null,
         "text": "1 bowl",
         "amount": null,
         "unit": null
@@ -306,7 +339,9 @@
        "amount": null,
        "item_count": null,
        "revision": 1,
-       "source": null
+       "source": null,
+       "keep": null,
+       "keep_reason": null
       },
       {
        "type": "custom",
@@ -316,6 +351,7 @@
        "place": "Chipotle",
        "package": null,
        "serving": {
+        "id": null,
         "text": "1 bowl",
         "amount": null,
         "unit": null
@@ -327,11 +363,13 @@
        "amount": null,
        "item_count": null,
        "revision": 3,
-       "source": null
+       "source": null,
+       "keep": null,
+       "keep_reason": null
       }
      ],
      "total": 27,
-     "next_cursor": "fl1.SAMPLE_custom_2.NOT_A_REAL_SIGNATURE",
+     "next_cursor": "cu2.s1.SAMPLE_custom_2.NOT_A_REAL_SIGNATURE",
      "credits": []
     }
    },
@@ -344,8 +382,10 @@
    "title": "The last page",
    "request": {
     "method": "GET",
-    "path": "/v1/foods/custom?cursor=fl1.SAMPLE_custom_2.NOT_A_REAL_SIGNATURE",
-    "headers": {},
+    "path": "/v1/foods/custom?cursor=cu2.s1.SAMPLE_custom_2.NOT_A_REAL_SIGNATURE",
+    "headers": {
+     "Food-Contract": "food-2"
+    },
     "body": null
    },
    "response": {
@@ -361,6 +401,7 @@
        "place": "Chipotle",
        "package": null,
        "serving": {
+        "id": null,
         "text": "1 bowl",
         "amount": null,
         "unit": null
@@ -372,7 +413,9 @@
        "amount": null,
        "item_count": null,
        "revision": 3,
-       "source": null
+       "source": null,
+       "keep": null,
+       "keep_reason": null
       }
      ],
      "total": 27,

@@ -1,5 +1,5 @@
 {
- "contract": "food-1",
+ "contract": "food-2",
  "about": "Sample data. Made-up people and ids, public USDA records. Never real use.",
  "scenarios": [
   {
@@ -8,7 +8,9 @@
    "request": {
     "method": "POST",
     "path": "/v1/foods/search",
-    "headers": {},
+    "headers": {
+     "Food-Contract": "food-2"
+    },
     "body": {
      "q": "milk",
      "kind": "all"
@@ -37,6 +39,7 @@
     "method": "POST",
     "path": "/v1/meals",
     "headers": {
+     "Food-Contract": "food-2",
      "Idempotency-Key": "sample-key-000001"
     },
     "body": {
@@ -70,7 +73,9 @@
    "request": {
     "method": "POST",
     "path": "/v1/foods/search",
-    "headers": {},
+    "headers": {
+     "Food-Contract": "food-2"
+    },
     "body": {
      "q": "milk",
      "kind": "all"
@@ -99,6 +104,7 @@
     "method": "POST",
     "path": "/v1/meals",
     "headers": {
+     "Food-Contract": "food-2",
      "Idempotency-Key": "sample-key-000001"
     },
     "body": {
@@ -133,6 +139,7 @@
     "method": "POST",
     "path": "/v1/meals",
     "headers": {
+     "Food-Contract": "food-2",
      "Idempotency-Key": "sample-key-000001"
     },
     "body": {
@@ -161,12 +168,123 @@
    }
   },
   {
+   "id": "saved-then-deleted",
+   "title": "The first try was saved, and the meal was deleted since. A repeat does not bring it back",
+   "request": {
+    "method": "POST",
+    "path": "/v1/meals",
+    "headers": {
+     "Food-Contract": "food-2",
+     "Idempotency-Key": "sample-key-000001"
+    },
+    "body": {
+     "save_key": "sample-meal-0001",
+     "dish_text": "Toast with jam",
+     "eaten": {
+      "mode": "now",
+      "zone": "America/Chicago"
+     }
+    }
+   },
+   "response": {
+    "status": 410,
+    "headers": {},
+    "body": {
+     "error": {
+      "code": "SAVED_THEN_DELETED",
+      "message": "This was saved, and deleted afterwards.",
+      "details": null
+     },
+     "request_id": "7a1c0e1e-5b7a-4f0e-8f0a-2b1d9c3e4f5a"
+    }
+   },
+   "schema": {
+    "response": "errorAnswer"
+   }
+  },
+  {
+   "id": "too-large",
+   "title": "A request of more than 64 KB",
+   "request": {
+    "method": "POST",
+    "path": "/v1/meals",
+    "headers": {
+     "Food-Contract": "food-2",
+     "Idempotency-Key": "sample-key-000001"
+    },
+    "body": {
+     "save_key": "sample-meal-0001",
+     "dish_text": "Toast with jam",
+     "eaten": {
+      "mode": "now",
+      "zone": "America/Chicago"
+     }
+    }
+   },
+   "response": {
+    "status": 413,
+    "headers": {},
+    "body": {
+     "error": {
+      "code": "TOO_LARGE",
+      "message": "This is too much for one save.",
+      "details": null
+     },
+     "request_id": "7a1c0e1e-5b7a-4f0e-8f0a-2b1d9c3e4f5a"
+    }
+   },
+   "schema": {
+    "response": "errorAnswer"
+   }
+  },
+  {
+   "id": "wrong-contract",
+   "title": "The screen and the server speak different versions. Reload the app",
+   "request": {
+    "method": "POST",
+    "path": "/v1/meals",
+    "headers": {
+     "Food-Contract": "food-2",
+     "Idempotency-Key": "sample-key-000001"
+    },
+    "body": {
+     "save_key": "sample-meal-0001",
+     "dish_text": "Toast with jam",
+     "eaten": {
+      "mode": "now",
+      "zone": "America/Chicago"
+     }
+    }
+   },
+   "response": {
+    "status": 409,
+    "headers": {},
+    "body": {
+     "error": {
+      "code": "CONTRACT_MISMATCH",
+      "message": "Please reload the app.",
+      "details": {
+       "supported": [
+        "food-2"
+       ]
+      }
+     },
+     "request_id": "7a1c0e1e-5b7a-4f0e-8f0a-2b1d9c3e4f5a"
+    }
+   },
+   "schema": {
+    "response": "errorAnswer",
+    "details": "CONTRACT_MISMATCH"
+   }
+  },
+  {
    "id": "server-error",
    "title": "Something failed. Nothing was saved",
    "request": {
     "method": "POST",
     "path": "/v1/meals",
     "headers": {
+     "Food-Contract": "food-2",
      "Idempotency-Key": "sample-key-000001"
     },
     "body": {
@@ -200,7 +318,9 @@
    "request": {
     "method": "POST",
     "path": "/v1/foods/search",
-    "headers": {},
+    "headers": {
+     "Food-Contract": "food-2"
+    },
     "body": {
      "q": "milk",
      "kind": "all"
@@ -228,7 +348,9 @@
    "request": {
     "method": "POST",
     "path": "/v1/foods/search",
-    "headers": {},
+    "headers": {
+     "Food-Contract": "food-2"
+    },
     "body": {
      "q": "milk",
      "kind": "all"

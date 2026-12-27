@@ -1,67 +1,74 @@
 # Food logging V1: proposed database
 
-Revised on 24 December 2026 after the technical review. **No database was changed, and this is not a migration.** It waits for
+Third version, 26 December 2026, after the independent security review. **No database was changed, and this is not a migration.** It waits for
 technical acceptance, the security audit and separate Phase 2 authorization. How it would be applied and undone is in
-[MIGRATION-PLAN.md](MIGRATION-PLAN.md). Barcodes are not in V1 (FL-05): no barcode number is stored below.
+[MIGRATION-PLAN.md](MIGRATION-PLAN.md). Why it looks like this is in [SECURITY-DESIGN.md](SECURITY-DESIGN.md). No barcode number is stored (FL-05).
 
 ## 1. In short
 
 - **One meal system.** Meals stay in `meals`, `meal_items` and `meal_ingredients`, with new optional columns.
-- **A closed area named `catalogue`** holds public food facts: our small list and the cache. Nothing in it names a person.
-- **Three private tables** hold a person's own foods, favorites and saved meals.
-- **Three small counters** in the existing `private` area keep outside requests within limits.
-- **A meal keeps its own copy** of what was eaten, also the package size. The cache can be emptied without touching a meal.
-- **Space:** about 50 MB with a full cache, against 500 MB on the Free plan.
+- **One small list for everybody,** in a closed area named `catalogue`. Only our own loading job writes it. No search changes it.
+- **Search lists belong to one person,** end after 7 days at most, and hold USDA foods only.
+- **A permission for each service,** with a revision and a history.
+- **One function decides on every outside request,** immediately before it is sent.
+- **A FatSecret food is always marked,** and the database refuses it in every place where it may not be.
+- **The database cleans itself every hour,** whether or not anybody uses the app.
+- **A meal keeps its own copy** of what was eaten.
 
-### What changed since 23 December
+### What changed since 25 December
 
-| Finding of the review | Change here |
-|---|---|
-| Only the first 20 results were kept | Whole pages of USDA's answer are kept, up to four, in a fixed order (`cached_pages`) |
-| Sizes, flavors and labels could be hidden | Every record stays on its own. `label_hash` tells two labels apart. A meal also keeps `package_text` |
-| Meals and removed or refreshed foods | Tested both ways: a saved meal does not change |
-| The cache could pass its limits between tidy-ups | Savers take turns, and the limits hold after every save |
-| Limits counted per clock hour | The last 60 minutes count, also across a full hour |
-| Switches on every path | The database itself refuses while `usda_live` is off |
+| Before | Now | Finding |
+|---|---|---|
+| `cached_foods`, `cached_searches`, `cached_pages`, shared by everybody | `food_search_lists`, `food_search_pages`, for one person | sec H-01 |
+| No record of a permission | `food_permissions`, `food_permission_log` | sec H-02 |
+| Use renewed a record. Nothing was deleted without a new search | A fixed end, checked in every read. An hourly job | sec H-03 |
+| `fs-` in the key was the only mark | `source`, `keep`, `record_state`, `serving_key`, and checks that tie them together | sec H-06 |
+| The whole meal in `command_log`, without an end | A receipt of at most 512 bytes, for 24 hours | sec H-07 |
+| One counter for each person and clock hour, under a service's lock | Times of the last 60 minutes, both services together, under the person's own lock | sec M-02 |
+| Limits of own foods could be passed by one | Counted inside the save, under a lock | sec M-07 |
+| Switches in the public `feature_flags` | In `private.food_providers` | sec L-01 |
 
 ## 2. What was tested
 
-Run on 24 December 2026 in throwaway in-memory databases, outside this repository, after this project's 12 real migrations.
-**135 checks passed, 0 failed** (49 on people and meals, 80 on foods, cache and limits, 6 on a full cache).
+Run on 26 December 2026 in throwaway in-memory databases, outside this repository, after this project's 12 real migrations.
+**169 checks passed, 0 failed** (97 on meals, licence and access, 72 on permission, limits, lists and clean-up).
 
 | Area | Result |
 |---|---|
 | Existing records | Identical after the change |
-| Old-style and new-style saves through `srv_tx` | Work |
-| Changing and reordering items | Each keeps its id and details |
-| One bad row in a save | Nothing of that save is kept |
-| Another person's rows | Cannot be read. Another person's own food cannot be used in a meal or as a favorite |
-| Direct writes from a signed-in browser | Refused on every new table |
-| Signed-out visitors | No permission on any new table |
-| All 9 new functions | Need the server secret. Closed to signed-in browsers. Fixed search path |
-| Reading page by page | First pages stay as they were. No food appears twice. A replaced list says so |
-| Two people saving the same search | Both read the first one's list |
-| A finished search with no result | Remembered as finished, not as "not asked" |
-| Sizes and labels of one product | Each listed on its own. Another flavor is never among them |
-| Refreshing or removing a food | A saved meal does not change |
-| **150 saves of 50 new foods into a full cache** | Never above 50,000 foods or 3,000 searches. No stored list lost a food |
-| Limits | Hold per person, for everyone together, and across a full hour. A refusal is not counted |
-| Switch off | The next request is refused at once |
-| Deleting an account | All rows go, including the search count. Other people's stay |
-| Undo script | Refuses while new records exist. Otherwise runs, and old records are identical |
+| Old-style saves | Work before, after, and after the undo script |
+| A FatSecret food without its mark, with a wrong mark, or marked as free | Refused |
+| A FatSecret food as a favorite, in a saved meal, in a search list or in the small list | Refused, however it is written |
+| Another person's rows | Cannot be read. Another person's list cannot be found, even with its number |
+| Direct reading, writing or emptying from a browser | Refused on every new table |
+| The 11 functions | Exactly these can be called. Each needs the server secret |
+| After 6 searches of one person, quick search of another | The same answer, byte for byte. The small list and its words are unchanged |
+| Neither, one, or both services allowed, for 5 reasons to send | Nothing is sent without the right permission |
+| Withdrawn, allowed again, old tab, old notice, a year later, moved, no profile | Refused, each with its reason |
+| 31 searches in an hour, split between the two services | The 31st is refused. 59 minutes later still. 61 minutes later not |
+| A tight loop for more than 2 seconds | Never more than 5 requests inside any one second |
+| A clock moved past the end of a list, without any clean-up | The list is not found |
+| The clean-up | Removes everything that has ended. One failing part is reported and does not stop the others |
+| No good clean-up for two days | Outside requests stop by themselves |
+| End of a licence, both rules | "retain": nothing changes. "remove": only FatSecret's facts go. Amounts and answers stay |
+| A refused row | The error holds the rule's name, not the food's |
+| Two edits of answers from the same revision | The second is refused and changes nothing |
+| Deleting an account | All its rows go |
+| Undo script | Refuses while new records exist. Otherwise runs, and nothing of the feature is left |
 
 **Limits of this test.** PGlite (PostgreSQL 19 in memory) with stand-ins for Supabase's own parts. The hosted database is PostgreSQL 17.
-PGlite has one connection, so **many people at the same moment were not tested**. Section 6 explains why the limits should hold then. A
-test with many real connections belongs to Phase 2. Real speed was not tested either.
+PGlite has one connection, so **many people at the same moment were not tested**. The locks are designed for it (section 6), but only a test with real
+connections can show it. That test is a must in Phase 2 (SEC-07, SEC-08, SEC-11). The hourly schedule could not be tried. Real speed was not tested.
 
-## 3. The catalogue: small list and cache
+## 3. The small list for everybody
 
 ```sql
 create extension if not exists pg_trgm with schema extensions;
 create schema catalogue;
 revoke all on schema catalogue from public;
 
--- A. The small list we load ourselves: everyday foods and older chain items (about 6,000 rows).
+-- The small list that we load ourselves: everyday foods and older chain items (about 5,400 rows). It is the same for everybody,
+-- and no search by any person ever adds, removes or changes a row here.
 create table catalogue.releases (
   id smallint primary key,
   label text not null unique,                 -- for example 'usda-everyday-2026-10'
@@ -87,100 +94,24 @@ create table catalogue.foods (
 create index foods_words_idx on catalogue.foods using gin (words);
 create index foods_typo_idx on catalogue.foods using gin (search_text extensions.gin_trgm_ops);
 
--- Words used in food and brand names, for "Did you mean…". No text typed by a person is ever added.
+-- Words of the names in that list, for "Did you mean…". Filled by the same loading job. No word that a person typed is ever added.
 create table catalogue.name_words (
   word text primary key check (word ~ '^[a-z]{3,40}$'),
   uses integer not null default 1
 );
 create index name_words_typo_idx on catalogue.name_words using gin (word extensions.gin_trgm_ops);
 
--- B. The cache: packaged-food records that USDA returned for an earlier search. Every record is kept on its own.
-create table catalogue.cached_foods (
-  food_key text primary key check (food_key ~ '^fdc-[0-9]{1,12}$'),
-  name text not null check (char_length(name) between 1 and 120),
-  source_name text not null check (char_length(source_name) <= 500),
-  brand text check (char_length(brand) between 1 and 120),
-  market text not null check (market ~ '^[A-Z]{2}$'),
-  package_text text check (char_length(package_text) between 1 and 80),
-  serving_amount numeric check (serving_amount > 0),
-  serving_unit text check (serving_unit in ('g','ml')),
-  serving_text text check (char_length(serving_text) between 1 and 60),
-  ingredients text check (char_length(ingredients) <= 4000),
-  label_hash text generated always as (md5(lower(coalesce(ingredients, '')))) stored,   -- tells two labels apart
-  published_on date not null,                 -- USDA's date for this record
-  supplier_date date,                         -- when the company last changed it
-  product_group text not null check (char_length(product_group) <= 300),  -- same brand and name, sizes ignored
-  search_text text not null check (char_length(search_text) <= 300),
-  fetched_at timestamptz not null default now(),
-  last_used_on date not null default current_date,
-  words tsvector generated always as (to_tsvector('pg_catalog.english'::regconfig, search_text)) stored,
-  constraint cached_foods_serving_pair check ((serving_amount is null) = (serving_unit is null))
-);
-create index cached_foods_words_idx on catalogue.cached_foods using gin (words);
-create index cached_foods_age_idx on catalogue.cached_foods (last_used_on, fetched_at, food_key);
-create index cached_foods_group_idx on catalogue.cached_foods (product_group);
-
--- The answer to an earlier search. The typed words are never stored, only a keyed fingerprint of them.
-create table catalogue.cached_searches (
-  fingerprint bytea primary key check (octet_length(fingerprint) = 32),
-  list_id uuid not null default gen_random_uuid(),   -- a new one each time the list is asked for again
-  total integer not null check (total >= 0),         -- how many records USDA says match
-  fetched_at timestamptz not null default now(),
-  last_used_on date not null default current_date
-);
-create index cached_searches_age_idx on catalogue.cached_searches (last_used_on, fetched_at, fingerprint);
-
--- Its pages, in the order shown. Page 1 is written with the search. Later pages are added when someone asks for more.
-create table catalogue.cached_pages (
-  fingerprint bytea not null references catalogue.cached_searches (fingerprint) on delete cascade,
-  page_no smallint not null check (page_no between 1 and 4),
-  food_keys text[] not null check (cardinality(food_keys) <= 100),
-  primary key (fingerprint, page_no)
-);
-```
-
-| Topic | How it works |
-|---|---|
-| `foods` | About 5,200 everyday names, as today, plus weights, plus 227 older chain items. Loaded by us, one release at a time |
-| `cached_foods` | Packaged foods from USDA. Filled only by searches. One row for each USDA record |
-| `cached_searches`, `cached_pages` | Which foods answered a search, in order, under a fingerprint |
-| `name_words` | For spelling help. Built from published names, never from what people type |
-| `product_group` | Same brand and same name with sizes ignored. It only groups rows on the screen. It never merges records |
-| Dates | `published_on` is USDA's date for the record. `supplier_date` is the company's |
-| Region | `market` keeps the country. V1 asks for and shows US products only |
-| Left out | Nutrients (FL-08), barcode numbers (FL-05), and anything about a person |
-
-The fingerprint is HMAC-SHA256 of the cleaned words, the kind and the method's version, with its own server secret
-(`BLOAT_FOOD_CACHE_SECRET`). Without the secret it cannot be guessed back from a list of common foods. Changing the secret empties
-the search cache safely.
-
-## 4. Reading our own copy
-
-```sql
--- Candidates from our own copy: the small list and the cache. The server ranks and groups them.
-create function public.srv_food_local(p_secret text, p_text text, p_words text, p_kinds text[], p_limit integer, p_food_days integer)
+create function public.srv_food_local(p_secret text, p_text text, p_words text, p_kinds text[], p_limit integer)
 returns jsonb language plpgsql stable security definer set search_path = '' as $$
 declare rel catalogue.releases; res jsonb;
 begin
   perform private.assert_secret(p_secret);
   select * into rel from catalogue.releases where status = 'current';
-  with hits as (
-    select f.food_key, f.kind, f.name, null::text as brand, f.place, null::text as package_text,
-      null::numeric as serving_amount, null::text as serving_unit, null::text as serving_text,
-      f.published_on, null::text as product_group, null::text as label_hash, f.search_text
+  select coalesce(jsonb_agg(to_jsonb(b)), '[]'::jsonb) into res from (
+    select f.food_key, f.kind, f.dataset, f.name, f.place, f.portions, f.published_on, f.search_text
     from catalogue.foods f
-    where f.release_id = rel.id and f.kind = any (p_kinds)
-      and f.words @@ to_tsquery('pg_catalog.english'::regconfig, p_words)
-    union all
-    select c.food_key, 'branded', c.name, c.brand, null, c.package_text, c.serving_amount, c.serving_unit,
-      c.serving_text, c.published_on, c.product_group, c.label_hash, c.search_text
-    from catalogue.cached_foods c
-    where 'branded' = any (p_kinds) and c.last_used_on >= current_date - p_food_days
-      and c.words @@ to_tsquery('pg_catalog.english'::regconfig, p_words)
-  ), best as (
-    select * from hits order by extensions.similarity(search_text, p_text) desc, char_length(name), food_key limit least(p_limit, 200)
-  )
-  select coalesce(jsonb_agg(to_jsonb(best)), '[]'::jsonb) into res from best;
+    where f.release_id = rel.id and f.kind = any (p_kinds) and f.words @@ to_tsquery('pg_catalog.english'::regconfig, p_words)
+    order by extensions.similarity(f.search_text, p_text) desc, char_length(f.name), f.food_key limit least(p_limit, 200)) b;
   return jsonb_build_object('release', rel.label, 'foods', res);
 end $$;
 
@@ -193,246 +124,370 @@ begin
       and extensions.similarity(w.word, p_word) >= 0.35
     order by extensions.similarity(w.word, p_word) desc, w.uses desc, w.word limit 1);
 end $$;
-
--- One or more records by key, for the copy kept with a meal. Never causes an outside request.
-create function public.srv_food_get(p_secret text, p_keys text[])
-returns jsonb language plpgsql stable security definer set search_path = '' as $$
-begin
-  perform private.assert_secret(p_secret);
-  return (select coalesce(jsonb_agg(x), '[]'::jsonb) from (
-    select to_jsonb(f) - 'words' - 'search_text' - 'release_id' as x from catalogue.foods f
-      join catalogue.releases r on r.id = f.release_id and r.status = 'current' where f.food_key = any (p_keys[1:50])
-    union all
-    select to_jsonb(c) - 'words' - 'search_text' - 'fetched_at' - 'last_used_on' from catalogue.cached_foods c where c.food_key = any (p_keys[1:50])) t);
-end $$;
-
--- One packaged food and every other record of the same product that we hold: each pack size, serving and label stays separate.
-create function public.srv_food_detail(p_secret text, p_key text)
-returns jsonb language plpgsql security definer set search_path = '' as $$
-declare f catalogue.cached_foods; res jsonb;
-begin
-  perform private.assert_secret(p_secret);
-  select * into f from catalogue.cached_foods where food_key = p_key;
-  if f.food_key is null then return null; end if;
-  select coalesce(jsonb_agg(to_jsonb(s) order by s.published_on desc, s.food_key), '[]'::jsonb) into res from (
-    select c.food_key, c.name, c.package_text, c.serving_amount, c.serving_unit, c.serving_text, c.published_on, c.label_hash
-    from catalogue.cached_foods c where c.product_group = f.product_group order by c.published_on desc, c.food_key limit 50) s;
-  -- A food that people choose stays in the cache. Rows that are busy are skipped, so nobody waits.
-  if f.last_used_on < current_date then
-    update catalogue.cached_foods set last_used_on = current_date where food_key in (
-      select food_key from catalogue.cached_foods where food_key = p_key for update skip locked);
-  end if;
-  return jsonb_build_object('food', to_jsonb(f) - 'words' - 'search_text' - 'fetched_at' - 'last_used_on', 'options', res);
-end $$;
 ```
 
-The server ranks and groups the result, so the same rules apply to our copy and to USDA's answer. USDA's weights for plain
-foods include lines such as "Quantity not specified". The loader leaves those out.
+- `foods`: 5,212 everyday names, as today, with weights, and 227 older chain items. One release at a time, loaded by hand with the founder's yes.
+- `published_on` is USDA's date for the record. USDA's weights such as "Quantity not specified" are left out by the loader.
+- Left out: nutrients (FL-08), barcode numbers (FL-05), and anything about a person or a search.
 
-## 5. Limits for outside services
+## 4. The services, and a person's permission
 
 ```sql
-create table private.food_provider_state (
+-- Everything about the outside services is private. Nothing of it appears in public.feature_flags.
+create table private.food_providers (
   provider text primary key check (provider in ('usda','fatsecret')),
+  enabled boolean not null default false,
+  licence text not null default 'active' check (licence in ('active','terminated')),
+  termination_policy text check (termination_policy in ('retain','remove')),   -- what happens to logged facts if the licence ends
+  audience text not null default 'test' check (audience in ('test','people')),
+  countries text[] not null default '{US}',
+  notice_version text not null,
+  hour_limit integer not null check (hour_limit > 0),
+  second_limit integer not null check (second_limit between 1 and 20),
+  person_hour_limit integer not null default 30 check (person_hour_limit > 0),
+  health_check boolean not null default false,
+  next_free timestamptz not null default '-infinity',
   blocked_until timestamptz not null default '-infinity',
-  failures smallint not null default 0
+  failures smallint not null default 0,
+  config_revision integer not null default 1,
+  constraint food_providers_fatsecret_us check (provider <> 'fatsecret' or countries <@ '{US}'),
+  constraint food_providers_people_need_policy check (provider <> 'fatsecret' or audience <> 'people' or termination_policy is not null)
 );
-insert into private.food_provider_state (provider) values ('usda'), ('fatsecret');
--- Counted in steps of five minutes, so the limit holds for any 60 minutes, not only for a clock hour.
-create table private.food_provider_usage (
-  provider text not null references private.food_provider_state (provider),
-  slot timestamptz not null,
-  calls integer not null default 0,
-  primary key (provider, slot)
-);
--- One row per person: how many wider searches in the current hour. Never what they searched for.
-create table private.food_live_counts (
-  user_id uuid primary key references auth.users (id) on delete cascade,
-  hour timestamptz not null,
-  calls integer not null default 0
-);
--- The switch for each service. Off until someone turns it on.
-insert into public.feature_flags (key, enabled, note) values
-  ('usda_live', false, 'Food logging: requests to USDA. Off stops every one of them at once.'),
-  ('fatsecret_live', false, 'Food logging: requests to FatSecret. Stays off until its five checks pass.')
-on conflict (key) do nothing;
+insert into private.food_providers (provider, notice_version, hour_limit, second_limit) values
+  ('usda', 'usda-food-1', 900, 5), ('fatsecret', 'fatsecret-food-1', 3000, 5);
 
--- Ask before EVERY outside call: a first search, a second try, a repeat after an error, a further page, one food, a daily check.
--- It reads the switch, the pause and both limits in one step, one caller at a time, and counts only when the answer is 'ok'.
--- p_searches is 1 for a new search or a further page, and 0 for a second try or a repeat. p_user is null only for the daily check.
-create function public.srv_food_live_take(p_secret text, p_provider text, p_user uuid, p_searches integer,
-  p_calls integer, p_hour_limit integer, p_user_limit integer)
-returns text language plpgsql security definer set search_path = '' as $$
-declare st private.food_provider_state; h timestamptz := date_trunc('hour', now()); mine integer := 0;
-  s timestamptz := to_timestamp(floor(extract(epoch from now()) / 300) * 300);
+-- One row for each person and service: may their food words go there? A second table keeps every change.
+-- The app writes with srv_tx, as everywhere. The rules below hold whatever the app sends.
+create table public.food_permissions (
+  user_id uuid not null references auth.users (id) on delete cascade,
+  provider text not null check (provider in ('usda','fatsecret')),
+  purpose text not null default 'food_lookup' check (purpose = 'food_lookup'),
+  country text not null,                                     -- where the person lived when they agreed
+  notice_version text not null,                              -- which text they agreed to
+  granted_at timestamptz not null,
+  expires_at timestamptz not null,
+  withdrawn_at timestamptz,
+  revision integer not null,                                 -- one higher after every change
+  primary key (user_id, provider),
+  constraint food_permissions_term check (expires_at > granted_at and expires_at <= granted_at + interval '366 days')
+);
+create table public.food_permission_log (
+  id bigint generated always as identity primary key,
+  user_id uuid not null references auth.users (id) on delete cascade,
+  provider text not null,
+  purpose text not null,
+  action text not null check (action in ('granted','withdrawn')),
+  notice_version text not null,
+  revision integer not null,
+  at timestamptz not null default clock_timestamp(),
+  unique (user_id, provider, revision)
+);
+alter table public.food_permissions enable row level security;
+alter table public.food_permission_log enable row level security;
+create policy food_permissions_owner on public.food_permissions for select to authenticated using ((select auth.uid()) = user_id);
+create policy food_permission_log_owner on public.food_permission_log for select to authenticated using ((select auth.uid()) = user_id);
+revoke all on public.food_permissions, public.food_permission_log from public, anon, authenticated;
+grant select on public.food_permissions, public.food_permission_log to authenticated;
+
+-- Sets the times, the country and the revision itself, so that nobody can send them. Agreeing needs the present notice and an allowed country.
+-- Withdrawing always works: from an old tab, from another country, and while the feature is off.
+create function private.food_permission_before() returns trigger language plpgsql security definer set search_path = '' as $$
+declare p private.food_providers; home text; t timestamptz;
+begin
+  perform pg_advisory_xact_lock(hashtextextended('food-person:' || new.user_id::text, 0));      -- waits for a send that is being allowed
+  t := clock_timestamp();
+  select * into p from private.food_providers where provider = new.provider;
+  if tg_op = 'UPDATE' then new.revision := old.revision + 1; else new.revision := 1; end if;
+  if new.withdrawn_at is not null then
+    if tg_op = 'INSERT' then raise exception 'PERMISSION_NEVER_GIVEN' using errcode = 'P0006'; end if;
+    if old.withdrawn_at is not null then return old; end if;                                    -- already withdrawn: nothing changes
+    new := old; new.withdrawn_at := t; new.revision := old.revision + 1;
+    return new;
+  end if;
+  select residence_country into home from public.profiles where user_id = new.user_id;
+  if home is null or not (home = any (p.countries)) then raise exception 'NOT_IN_COUNTRY' using errcode = 'P0006'; end if;
+  if new.notice_version is distinct from p.notice_version then raise exception 'NOTICE_CHANGED' using errcode = 'P0006'; end if;
+  new.country := home; new.granted_at := t; new.expires_at := t + interval '365 days';
+  return new;
+end $$;
+create function private.food_permission_after() returns trigger language plpgsql security definer set search_path = '' as $$
+begin
+  if tg_op = 'UPDATE' and new.revision = old.revision then return null; end if;
+  insert into public.food_permission_log (user_id, provider, purpose, action, notice_version, revision)
+  values (new.user_id, new.provider, new.purpose, case when new.withdrawn_at is null then 'granted' else 'withdrawn' end, new.notice_version, new.revision);
+  delete from private.food_search_lists where user_id = new.user_id and provider = new.provider;   -- lists belong to the earlier permission
+  return null;
+end $$;
+create trigger food_permissions_before before insert or update on public.food_permissions for each row execute function private.food_permission_before();
+create trigger food_permissions_after after insert or update on public.food_permissions for each row execute function private.food_permission_after();
+```
+
+The app writes a permission with `srv_food_tx`, in one step with its save receipt. **Whatever the app sends, the database sets the times, the country and the revision itself.**
+
+| The server writes | For |
+|---|---|
+| `insert` with service and notice | The first yes |
+| `update` with `match: { provider, revision }` and `require: true` | A later yes. An old tab does not match |
+| `update` with `match: { provider }` and any `withdrawn_at` | Withdrawing. It always matches |
+
+## 5. The yes or no before every request
+
+```sql
+create table private.food_provider_minutes (provider text not null references private.food_providers (provider), minute timestamptz not null, calls integer not null, primary key (provider, minute));
+-- Times of a person's wider searches in the last 60 minutes, for both services together. No provider, no words.
+create table private.food_person_calls (id bigint generated always as identity primary key, user_id uuid not null references auth.users (id) on delete cascade, at timestamptz not null);
+create index food_person_calls_idx on private.food_person_calls (user_id, at);
+create table private.food_denials (hour timestamptz not null, provider text not null, category text not null
+  check (category in ('off','permission','stale','country','paused','person_limit','provider_limit','words','origin','retention')), n integer not null, primary key (hour, provider, category));
+
+-- Is this person's permission good at this moment, for this service? The only place that decides it.
+create function private.food_permission_state(p_user uuid, p_provider text) returns text language sql stable set search_path = '' as $$
+  select coalesce((select case
+      when f.withdrawn_at is not null then 'withdrawn'
+      when f.expires_at <= clock_timestamp() then 'expired'
+      when f.country is distinct from (select residence_country from public.profiles where user_id = p_user) then 'country_changed'
+      when f.notice_version <> p.notice_version then 'notice_changed'
+      else 'granted' end
+    from public.food_permissions f join private.food_providers p on p.provider = f.provider
+    where f.user_id = p_user and f.provider = p_provider), 'not_asked')
+$$;
+
+-- What the settings screen and a late answer need to know, for both services. Reads only.
+create function public.srv_food_state(p_secret text, p_user uuid, p_tester boolean) returns jsonb language plpgsql stable security definer set search_path = '' as $$
 begin
   perform private.assert_secret(p_secret);
-  if p_calls < 1 or p_searches < 0 then raise exception 'BAD_COUNT'; end if;
-  if not coalesce((select enabled from public.feature_flags where key = p_provider || '_live'), false) then return 'off'; end if;
-  select * into st from private.food_provider_state where provider = p_provider for update;
-  if st.provider is null then return 'off'; end if;
-  if st.blocked_until > now() then return 'provider_paused'; end if;
-  if p_user is not null then
-    select calls into mine from private.food_live_counts where user_id = p_user and hour = h;
-    mine := coalesce(mine, 0);
-    if mine + p_searches > p_user_limit then return 'person_limit'; end if;
-  end if;
-  if (select coalesce(sum(calls), 0) from private.food_provider_usage where provider = p_provider and slot > now() - interval '65 minutes')
-    + p_calls > p_hour_limit then return 'provider_limit'; end if;
-  insert into private.food_provider_usage as u (provider, slot, calls) values (p_provider, s, p_calls)
-    on conflict (provider, slot) do update set calls = u.calls + p_calls;
-  if p_user is not null then
-    insert into private.food_live_counts as c (user_id, hour, calls) values (p_user, h, p_searches)
-      on conflict (user_id) do update set calls = mine + p_searches, hour = h;
-  end if;
-  delete from private.food_provider_usage where slot < now() - interval '2 hours';
-  delete from private.food_live_counts where hour < now() - interval '1 day';
-  return 'ok';
+  return (select jsonb_agg(jsonb_build_object('provider', p.provider, 'notice', p.notice_version, 'permission', private.food_permission_state(p_user, p.provider),
+      'revision', coalesce(f.revision, 0), 'granted_at', f.granted_at, 'expires_at', f.expires_at,
+      'service', case when not p.enabled or p.licence <> 'active' or (p.audience = 'test' and p_tester is not true) then 'off'
+        when u.residence_country is null or not (u.residence_country = any (p.countries)) then 'not_in_country'
+        when p.blocked_until > clock_timestamp() then 'unavailable' else 'ready' end) order by p.provider desc)
+    from private.food_providers p left join public.food_permissions f on f.provider = p.provider and f.user_id = p_user
+      left join public.profiles u on u.user_id = p_user);
 end $$;
 
--- After every outside call. Three failures in a row pause the service; a refusal for too many calls pauses it for an hour.
-create function public.srv_food_live_report(p_secret text, p_provider text, p_result text)
+-- Asked immediately before EVERY transmission. One transaction reads the switch, licence, permission, revision, country, pause and all limits.
+-- Lock order is always the person first, then the service, so two services can never count the same person twice from one old number.
+create function public.srv_food_send_take(p_secret text, p_provider text, p_user uuid, p_revision integer, p_purpose text, p_tester boolean)
+returns jsonb language plpgsql security definer set search_path = '' as $$
+declare p private.food_providers; country text; st text; t timestamptz; mine integer; person boolean := p_purpose in ('search','page','food'); wait interval; why text;
+begin
+  perform private.assert_secret(p_secret);
+  if p_purpose not in ('search','second_try','repeat','page','food','token','brand_list','health_check') then raise exception 'BAD_PURPOSE'; end if;
+  if (p_user is null) <> (p_purpose in ('token','brand_list','health_check')) then raise exception 'BAD_PURPOSE'; end if;
+  if p_user is not null then perform pg_advisory_xact_lock(hashtextextended('food-person:' || p_user::text, 0)); end if;
+  select * into p from private.food_providers where provider = p_provider for update;
+  t := clock_timestamp();
+  if p.provider is null or not p.enabled or p.licence <> 'active' then why := 'off';
+  elsif p_purpose = 'health_check' and not p.health_check then why := 'off';
+  elsif p.audience = 'test' and p_user is not null and p_tester is not true then why := 'off';
+  elsif not exists (select 1 from private.food_retention_runs r where r.ok and r.at > t - interval '48 hours') then why := 'retention';
+  end if;
+  if why is null and p_user is not null then
+    st := private.food_permission_state(p_user, p_provider);
+    select residence_country into country from public.profiles where user_id = p_user;
+    if country is null or not (country = any (p.countries)) then why := 'country';
+    elsif st <> 'granted' then why := 'permission';
+    elsif p_revision is distinct from (select revision from public.food_permissions where user_id = p_user and provider = p_provider) then why := 'stale';
+    end if;
+  end if;
+  if why is null and p.blocked_until > t then why := 'paused'; end if;
+  if why is null and person then
+    select count(*) into mine from private.food_person_calls where user_id = p_user and at > t - interval '60 minutes';
+    if mine >= p.person_hour_limit then why := 'person_limit'; end if;
+  end if;
+  if why is null and (select coalesce(sum(calls), 0) from private.food_provider_minutes where provider = p_provider and minute > t - interval '61 minutes') >= p.hour_limit then
+    why := 'provider_limit';
+  end if;
+  if why is not null then
+    insert into private.food_denials as d (hour, provider, category, n) values (date_trunc('hour', t), p_provider, why, 1)
+      on conflict (hour, provider, category) do update set n = d.n + 1;
+    return jsonb_build_object('state', why);
+  end if;
+  wait := p.next_free - t;
+  if wait > interval '0' then return jsonb_build_object('state', 'wait', 'ms', ceil(extract(epoch from wait) * 1000)); end if;
+  -- One call every 1/(limit - 1) seconds at most, which keeps any single second at or under the limit.
+  update private.food_providers set next_free = t + make_interval(secs => 1.0 / greatest(p.second_limit - 1, 1)) where provider = p_provider;
+  insert into private.food_provider_minutes as m (provider, minute, calls) values (p_provider, date_trunc('minute', t), 1)
+    on conflict (provider, minute) do update set calls = m.calls + 1;
+  if person then insert into private.food_person_calls (user_id, at) values (p_user, t); end if;
+  return jsonb_build_object('state', 'ok');
+end $$;
+
+create function public.srv_food_send_report(p_secret text, p_provider text, p_result text)
 returns void language plpgsql security definer set search_path = '' as $$
 begin
   perform private.assert_secret(p_secret);
-  if p_result = 'ok' then
-    update private.food_provider_state set failures = 0 where provider = p_provider and failures > 0;
-  elsif p_result = 'too_many' then
-    update private.food_provider_state set blocked_until = now() + interval '1 hour', failures = 0 where provider = p_provider;
-  else
-    update private.food_provider_state set blocked_until = case when failures >= 2 then now() + interval '2 minutes' else blocked_until end,
+  if p_result = 'ok' then update private.food_providers set failures = 0 where provider = p_provider and failures > 0;
+  elsif p_result = 'too_many' then update private.food_providers set blocked_until = clock_timestamp() + interval '1 hour', failures = 0 where provider = p_provider;
+  elsif p_result = 'failed' then
+    update private.food_providers set blocked_until = case when failures >= 2 then clock_timestamp() + interval '2 minutes' else blocked_until end,
       failures = case when failures >= 2 then 0 else failures + 1 end where provider = p_provider;
-  end if;
+  else raise exception 'BAD_RESULT'; end if;
 end $$;
 ```
 
-Suggested numbers: in 60 minutes 900 requests to USDA and 3,000 to FatSecret for everyone, and 30 searches an hour for each person. They are passed in, so they can change
-without a migration.
-
-## 6. Saving, reading on, and staying within limits
+## 6. One person's search lists
 
 ```sql
--- Pages 1 to p_pages of an earlier search, in the order shown. null: not held, too old, or partly gone, so it must be asked again.
--- With p_list, the caller is reading on in a list it already has. If that list was replaced, the answer is 'changed'.
-create function public.srv_food_cache_get(p_secret text, p_fingerprint bytea, p_list uuid, p_pages integer, p_search_age interval)
-returns jsonb language plpgsql security definer set search_path = '' as $$
-declare s catalogue.cached_searches; keys text[]; have integer; res jsonb;
+-- A person's own USDA result lists. They serve this account only, end after at most 7 days, and reading never extends them.
+-- There is no table for FatSecret results, and this one refuses them.
+create table private.food_search_lists (
+  id uuid primary key default gen_random_uuid(),
+  user_id uuid not null references auth.users (id) on delete cascade,
+  provider text not null check (provider = 'usda'),
+  fingerprint bytea not null check (octet_length(fingerprint) = 32),   -- keyed with the account, so equal searches of two people look different
+  auth_revision integer not null,
+  total integer not null check (total >= 0),
+  created_at timestamptz not null default clock_timestamp(),
+  expires_at timestamptz not null,
+  unique (user_id, fingerprint),
+  constraint food_search_lists_term check (expires_at > created_at and expires_at <= created_at + interval '7 days')
+);
+create index food_search_lists_expiry_idx on private.food_search_lists (expires_at);
+create table private.food_search_pages (
+  list_id uuid not null references private.food_search_lists (id) on delete cascade,
+  page_no smallint not null check (page_no between 1 and 4),
+  foods jsonb not null check (jsonb_typeof(foods) = 'array' and jsonb_array_length(foods) <= 100 and pg_column_size(foods) <= 65536),
+  primary key (list_id, page_no),
+  constraint food_search_pages_no_restricted check (not (foods @? '$[*] ? (@.key starts with "fs-" || @.source == "fatsecret")'))
+);
+-- The end of a list can never be moved.
+create function private.food_list_fixed() returns trigger language plpgsql set search_path = '' as $$ begin raise exception 'LIST_IS_FIXED'; end $$;
+create trigger food_search_lists_fixed before update on private.food_search_lists for each row execute function private.food_list_fixed();
+
+create function public.srv_food_list_get(p_secret text, p_user uuid, p_fingerprint bytea, p_list uuid, p_revision integer, p_pages integer)
+returns jsonb language plpgsql stable security definer set search_path = '' as $$
+declare l private.food_search_lists; res jsonb; n integer;
 begin
   perform private.assert_secret(p_secret);
-  select * into s from catalogue.cached_searches where fingerprint = p_fingerprint and fetched_at > now() - p_search_age;
-  if s.fingerprint is null or (p_list is not null and p_list <> s.list_id) then
-    return case when p_list is null then null else jsonb_build_object('state', 'changed') end;
-  end if;
-  select array_agg(k.key order by p.page_no, k.ord), count(distinct p.page_no) into keys, have
-  from catalogue.cached_pages p left join lateral unnest(p.food_keys) with ordinality k (key, ord) on true
-  where p.fingerprint = p_fingerprint and p.page_no <= p_pages;
-  keys := array_remove(coalesce(keys, '{}'), null);
-  select coalesce(jsonb_agg(f.x order by f.ord), '[]'::jsonb) into res from (
-    select k.ord, coalesce(
-      (select to_jsonb(c) - 'words' - 'ingredients' - 'fetched_at' - 'last_used_on' || '{"kind":"branded"}' from catalogue.cached_foods c where c.food_key = k.key),
-      (select to_jsonb(o) - 'words' - 'release_id' from catalogue.foods o join catalogue.releases r on r.id = o.release_id and r.status = 'current' where o.food_key = k.key)) as x
-    from unnest(keys) with ordinality k (key, ord)) f where f.x is not null;
-  if jsonb_array_length(res) <> cardinality(keys) or have = 0 then
-    return case when p_list is null then null else jsonb_build_object('state', 'changed') end;
-  end if;
-  -- Mark as used today. Busy rows are skipped, so a reader never waits and never blocks a writer.
-  if s.last_used_on < current_date then
-    update catalogue.cached_searches set last_used_on = current_date where fingerprint in (
-      select fingerprint from catalogue.cached_searches where fingerprint = p_fingerprint for update skip locked);
-    update catalogue.cached_foods set last_used_on = current_date where food_key in (
-      select food_key from catalogue.cached_foods where food_key = any (keys) and last_used_on < current_date order by food_key for update skip locked);
-  end if;
-  return jsonb_build_object('state', 'held', 'list', s.list_id, 'total', s.total, 'pages', have, 'foods', res);
+  if private.food_permission_state(p_user, 'usda') <> 'granted' then return null; end if;
+  select * into l from private.food_search_lists where user_id = p_user and fingerprint = p_fingerprint and (p_list is null or id = p_list)
+    and expires_at > clock_timestamp() and auth_revision = p_revision
+    and auth_revision = (select revision from public.food_permissions where user_id = p_user and provider = 'usda');
+  if l.id is null then return null; end if;
+  select coalesce(jsonb_agg(e.f order by g.page_no, e.o), '[]'::jsonb), count(distinct g.page_no) into res, n
+  from private.food_search_pages g left join lateral jsonb_array_elements(g.foods) with ordinality e (f, o) on true where g.list_id = l.id and g.page_no <= p_pages and e.f is not null;
+  return jsonb_build_object('list', l.id, 'total', l.total, 'pages', (select count(*) from private.food_search_pages where list_id = l.id and page_no <= p_pages), 'expires_at', l.expires_at, 'foods', res);
 end $$;
 
--- Removes what is too old, then what is over the limits, oldest use first. Only ever called while the cache lock is held.
-create function private.food_cache_trim(p_max_foods integer, p_max_searches integer, p_search_age interval, p_food_days integer, p_keep bytea, p_batch integer)
-returns integer language plpgsql set search_path = '' as $$
-declare over integer; gone text[]; safe text[]; n integer;
-begin
-  delete from catalogue.cached_searches where fingerprint in (
-    select fingerprint from catalogue.cached_searches where fetched_at < now() - p_search_age and fingerprint is distinct from p_keep limit p_batch);
-  select count(*) - p_max_searches into over from catalogue.cached_searches;
-  if over > 0 then
-    delete from catalogue.cached_searches where fingerprint in (
-      select fingerprint from catalogue.cached_searches where fingerprint is distinct from p_keep order by last_used_on, fetched_at, fingerprint limit over);
-  end if;
-  select coalesce(array_agg(k), '{}') into safe from catalogue.cached_pages p, unnest(p.food_keys) k where p.fingerprint = p_keep;
-  select greatest(count(*) - p_max_foods, 0) into over from catalogue.cached_foods;
-  with old as (
-    (select food_key from catalogue.cached_foods where last_used_on < current_date - p_food_days and food_key <> all (safe) order by last_used_on, fetched_at, food_key limit p_batch)
-    union
-    (select food_key from catalogue.cached_foods where food_key <> all (safe) order by last_used_on, fetched_at, food_key limit over)
-  ), del as (delete from catalogue.cached_foods c using old where c.food_key = old.food_key returning c.food_key)
-  select coalesce(array_agg(food_key), '{}') into gone from del;
-  n := cardinality(gone);
-  -- A list that has lost a food is no use any more.
-  if n > 0 then
-    delete from catalogue.cached_searches s where exists (select 1 from catalogue.cached_pages p where p.fingerprint = s.fingerprint and p.food_keys && gone);
-  end if;
-  return n;
-end $$;
-
--- Saves one page of a search. Savers take turns, so the limits hold after every save, however many people search at once.
--- Page 1: if someone else saved the same search a moment ago, theirs is kept, so everybody reads one and the same list.
-create function public.srv_food_cache_put(p_secret text, p_fingerprint bytea, p_list uuid, p_page integer, p_total integer, p_keys text[],
-  p_foods jsonb, p_max_foods integer, p_max_searches integer, p_search_age interval, p_food_days integer)
+-- Saves a page only while the same permission is still good. A late answer after a withdrawal is thrown away here.
+create function public.srv_food_list_put(p_secret text, p_user uuid, p_fingerprint bytea, p_list uuid, p_revision integer, p_page integer, p_total integer, p_foods jsonb, p_days integer)
 returns jsonb language plpgsql security definer set search_path = '' as $$
-declare s catalogue.cached_searches; earlier text[]; known integer; removed integer;
+declare l private.food_search_lists;
 begin
   perform private.assert_secret(p_secret);
-  if jsonb_array_length(p_foods) > 50 or cardinality(p_keys) > 100 then raise exception 'TOO_MANY'; end if;
-  perform set_config('lock_timeout', '2s', true);
-  perform pg_advisory_xact_lock(4207131);
-  select * into s from catalogue.cached_searches where fingerprint = p_fingerprint and fetched_at > now() - p_search_age;
+  perform pg_advisory_xact_lock(hashtextextended('food-person:' || p_user::text, 0));
+  if private.food_permission_state(p_user, 'usda') <> 'granted'
+    or p_revision is distinct from (select revision from public.food_permissions where user_id = p_user and provider = 'usda') then return jsonb_build_object('state', 'dropped'); end if;
   if p_page = 1 then
-    if s.fingerprint is not null and public.srv_food_cache_get(p_secret, p_fingerprint, null, 1, p_search_age) is not null then
-      return jsonb_build_object('state', 'kept', 'list', s.list_id);
-    end if;
+    delete from private.food_search_lists where user_id = p_user and fingerprint = p_fingerprint;
+    insert into private.food_search_lists (user_id, provider, fingerprint, auth_revision, total, expires_at)
+    values (p_user, 'usda', p_fingerprint, p_revision, p_total, clock_timestamp() + make_interval(days => p_days)) returning * into l;
+    delete from private.food_search_lists where id in (select id from private.food_search_lists where user_id = p_user order by created_at desc, id offset 20);
   else
-    if s.fingerprint is null or s.list_id is distinct from p_list then return jsonb_build_object('state', 'changed'); end if;
-    if exists (select 1 from catalogue.cached_pages where fingerprint = p_fingerprint and page_no = p_page) then
-      return jsonb_build_object('state', 'kept', 'list', s.list_id);
-    end if;
-    if not exists (select 1 from catalogue.cached_pages where fingerprint = p_fingerprint and page_no = p_page - 1) then
-      return jsonb_build_object('state', 'changed');
-    end if;
+    select * into l from private.food_search_lists where id = p_list and user_id = p_user and fingerprint = p_fingerprint and auth_revision = p_revision and expires_at > clock_timestamp();
+    if l.id is null or not exists (select 1 from private.food_search_pages where list_id = l.id and page_no = p_page - 1) then return jsonb_build_object('state', 'changed'); end if;
   end if;
-  insert into catalogue.cached_foods as c (food_key, name, source_name, brand, market, package_text, serving_amount,
-    serving_unit, serving_text, ingredients, published_on, supplier_date, product_group, search_text)
-  select r.food_key, r.name, r.source_name, r.brand, r.market, r.package_text, r.serving_amount,
-    r.serving_unit, r.serving_text, r.ingredients, r.published_on, r.supplier_date, r.product_group, r.search_text
-  from jsonb_populate_recordset(null::catalogue.cached_foods, p_foods) r
-  order by r.food_key
-  on conflict (food_key) do update set name = excluded.name, source_name = excluded.source_name, brand = excluded.brand,
-    market = excluded.market, package_text = excluded.package_text, serving_amount = excluded.serving_amount,
-    serving_unit = excluded.serving_unit, serving_text = excluded.serving_text, ingredients = excluded.ingredients,
-    published_on = excluded.published_on, supplier_date = excluded.supplier_date, product_group = excluded.product_group,
-    search_text = excluded.search_text, fetched_at = now(), last_used_on = current_date;
-  if p_page = 1 then
-    delete from catalogue.cached_searches where fingerprint = p_fingerprint;
-    insert into catalogue.cached_searches (fingerprint, total) values (p_fingerprint, p_total) returning * into s;
-  end if;
-  select coalesce(array_agg(k), '{}') into earlier from catalogue.cached_pages p, unnest(p.food_keys) k where p.fingerprint = p_fingerprint;
-  insert into catalogue.cached_pages (fingerprint, page_no, food_keys)
-  values (p_fingerprint, p_page, array(select k.key from unnest(p_keys) with ordinality k (key, ord) where k.key <> all (earlier) order by k.ord));
-  removed := private.food_cache_trim(p_max_foods, p_max_searches, p_search_age, p_food_days, p_fingerprint, 200);
-  return jsonb_build_object('state', 'stored', 'list', s.list_id, 'removed', removed);
+  insert into private.food_search_pages (list_id, page_no, foods) values (l.id, p_page, p_foods) on conflict (list_id, page_no) do nothing;
+  return jsonb_build_object('state', 'stored', 'list', l.id, 'expires_at', l.expires_at);
 end $$;
+```
 
--- By hand: empty the cache, or bring it back inside smaller limits. Saved meals are never touched.
-create function public.srv_food_cache_tidy(p_secret text, p_max_foods integer, p_max_searches integer, p_search_age interval, p_food_days integer)
-returns jsonb language plpgsql security definer set search_path = '' as $$
-declare n integer;
+| Topic | Rule |
+|---|---|
+| Fingerprint | HMAC-SHA256 of the cleaned words, the kind and the method's version, with a key made from the server secret **and the account** |
+| What a list row holds | Number, name, brand, package, serving, dates, and which groups the label suggests asking about. **Not the label's text** |
+| Why the locks are right | Every function takes the person's lock first, then the service's row. The order is always the same, so two calls cannot block each other for good |
+| A person's withdrawal and a list being saved | Both take the person's lock. Whichever comes second sees the other, so no list survives a withdrawal |
+
+## 7. Care, records, and the end of a licence
+
+```sql
+-- Who changed a service, and when. No column can hold words, foods or a person's activity.
+create table private.food_audit (
+  id bigint generated always as identity primary key,
+  at timestamptz not null default clock_timestamp(),
+  event text not null check (event in ('provider_enabled','provider_disabled','provider_config','licence_ended','credential_rotated','retention_failed')),
+  provider text check (provider in ('usda','fatsecret')),
+  actor uuid,
+  config_revision integer,
+  credential_id text check (credential_id ~ '^[a-z0-9-]{1,40}$')
+);
+create table private.food_retention_runs (id bigint generated always as identity primary key, at timestamptz not null default clock_timestamp(), ok boolean not null, ms integer not null, removed integer not null);
+
+-- Runs every hour from the database's own schedule, whether or not anybody uses the app.
+create function private.food_retention_run() returns jsonb language plpgsql security definer set search_path = '' as $$
+declare t0 timestamptz := clock_timestamp(); n integer; total integer := 0; good boolean := true; job text;
+begin
+  foreach job in array array[
+    'delete from private.food_search_lists where expires_at <= clock_timestamp()',
+    'delete from private.food_person_calls where at <= clock_timestamp() - interval ''60 minutes''',
+    'delete from private.food_provider_minutes where minute <= clock_timestamp() - interval ''2 hours''',
+    'delete from public.command_log where expires_at <= clock_timestamp()',
+    'delete from private.food_denials where hour <= clock_timestamp() - interval ''30 days''',
+    'delete from private.food_audit where at <= clock_timestamp() - interval ''400 days''',
+    'delete from private.food_retention_runs where at <= clock_timestamp() - interval ''90 days'''] loop
+    begin execute job; get diagnostics n = row_count; total := total + n;
+    exception when others then good := false; end;                                     -- one failing step never stops the others
+  end loop;
+  insert into private.food_retention_runs (ok, ms, removed) values (good, extract(milliseconds from clock_timestamp() - t0)::integer, total);
+  if not good then insert into private.food_audit (event) values ('retention_failed'); end if;
+  return jsonb_build_object('ok', good, 'removed', total);
+end $$;
+create function public.srv_food_retention(p_secret text, p_run boolean) returns jsonb language plpgsql security definer set search_path = '' as $$
 begin
   perform private.assert_secret(p_secret);
-  perform pg_advisory_xact_lock(4207131);
-  n := private.food_cache_trim(p_max_foods, p_max_searches, p_search_age, p_food_days, null, 100000);
-  return jsonb_build_object('removed', n, 'foods', (select count(*) from catalogue.cached_foods), 'searches', (select count(*) from catalogue.cached_searches));
+  if p_run then perform private.food_retention_run(); end if;
+  return (select jsonb_build_object('last_ok', (select max(at) from private.food_retention_runs where ok), 'overdue', not exists (select 1 from private.food_retention_runs where ok and at > clock_timestamp() - interval '3 hours'),
+    'expired_left', (select count(*) from private.food_search_lists where expires_at <= clock_timestamp()) + (select count(*) from public.command_log where expires_at <= clock_timestamp())));
 end $$;
 
-revoke all on private.food_provider_state, private.food_provider_usage, private.food_live_counts from public, anon, authenticated;
-revoke all on function private.food_cache_trim(integer, integer, interval, integer, bytea, integer) from public, anon, authenticated;
+create function public.srv_food_provider_set(p_secret text, p_provider text, p_enabled boolean, p_actor uuid) returns integer language plpgsql security definer set search_path = '' as $$
+declare r integer;
+begin
+  perform private.assert_secret(p_secret);
+  update private.food_providers set enabled = p_enabled, config_revision = config_revision + 1 where provider = p_provider and (licence = 'active' or not p_enabled) returning config_revision into r;
+  if r is null then raise exception 'NOT_ALLOWED'; end if;
+  insert into private.food_audit (event, provider, actor, config_revision) values (case when p_enabled then 'provider_enabled' else 'provider_disabled' end, p_provider, p_actor, r);
+  return r;
+end $$;
+
+-- The same as srv_tx, for food logging. If the database refuses a row, only the name of the broken rule comes out.
+-- PostgreSQL would otherwise write the whole refused row, with the food names in it, into its own error log.
+create function public.srv_food_tx(p_secret text, p_user uuid, p_ops jsonb) returns jsonb language plpgsql security definer set search_path = '' as $$
+declare rule text; code text;
+begin
+  return public.srv_tx(p_secret, p_user, p_ops);
+exception when integrity_constraint_violation or data_exception then
+  get stacked diagnostics rule = constraint_name, code = returned_sqlstate;
+  raise exception 'REFUSED %', coalesce(nullif(rule, ''), 'value') using errcode = code;
+end $$;
+
+-- The licence of a service has ended. Not for an outage, a withdrawal or a move to another country: those never touch a logged meal.
+create function public.srv_food_licence_end(p_secret text, p_provider text, p_actor uuid) returns jsonb language plpgsql security definer set search_path = '' as $$
+declare p private.food_providers; items integer := 0; names integer := 0; people uuid[];
+begin
+  perform private.assert_secret(p_secret);
+  select * into p from private.food_providers where provider = p_provider for update;
+  if p.termination_policy is null then raise exception 'NO_POLICY'; end if;
+  update private.food_providers set enabled = false, licence = 'terminated', config_revision = config_revision + 1 where provider = p_provider;
+  delete from private.food_search_lists where provider = p_provider;
+  if p.termination_policy = 'remove' then
+    select coalesce(array_agg(distinct user_id), '{}') into people from public.meal_items where source = p_provider and record_state = 'kept';
+    update public.meal_items set name = 'Food from a closed source', brand = null, place = null, package_text = null, serving_text = null, serving_amount = null,
+      serving_unit = null, serving_key = null, record_state = 'removed' where source = p_provider and record_state = 'kept';
+    get diagnostics items = row_count;
+    update public.meals set dish_text = 'Meal from a closed source', dish_text_source = null where dish_text_source = p_provider;
+    get diagnostics names = row_count;
+    update public.reports set stale = true where user_id = any (people) and not stale;
+    update public.report_shares set revoked_at = clock_timestamp() where user_id = any (people) and revoked_at is null;
+  end if;
+  insert into private.food_audit (event, provider, actor, config_revision) values ('licence_ended', p_provider, p_actor, p.config_revision + 1);
+  return jsonb_build_object('policy', p.termination_policy, 'items', items, 'meals', names);
+end $$;
+
+revoke all on all tables in schema private from public, anon, authenticated;
+revoke all on all functions in schema private from public, anon, authenticated;
 do $$ declare f record; begin
   for f in select p.oid::regprocedure as name from pg_proc p join pg_namespace n on n.oid = p.pronamespace
     where n.nspname = 'public' and p.proname like 'srv\_food\_%' loop
@@ -442,34 +497,19 @@ do $$ declare f record; begin
 end $$;
 ```
 
-### Why the limits hold with many people at once
+## 8. The clock
 
-| Question | Answer |
-|---|---|
-| Who can add foods? | Only `srv_food_cache_put` |
-| Can two savers run together? | No. Each first takes the same lock and keeps it until its save is finished. The next one then sees the finished result |
-| What does each save do before it ends? | Counts, and removes whatever is over the limit, least recently used first |
-| Can a reader raise the count? | No. Readers only mark foods as used today |
-| Can a reader and a saver block each other for good? | No. Readers skip rows that are busy, so they never wait while holding something |
-| What if a saver waits longer than 2 seconds? | It gives up. The person still sees the first rows. Reading on may need a new search |
-| How often is that likely? | At most 900 saves an hour, each about 50 ms in memory. On average one every four seconds |
-| And the request limits? | Every request locks one row, reads the switch, the pause and both counts, then adds. So two callers cannot both take the last place |
+```sql
+-- Needs the pg_cron extension. Not part of the local trial, because the trial database does not have it.
+create extension if not exists pg_cron;
+select cron.schedule('bloat-food-retention', '7 * * * *', $$select private.food_retention_run()$$);
+select private.food_retention_run();   -- the first run, so that the services are not blocked for want of one
+```
 
-### How long things are kept
+`pg_cron` is an extension that Supabase offers. Using it is a change to the hosted project, so it needs its own yes (FL-34). If it is refused, a scheduled call from outside to
+`srv_food_retention` could do the same. **Without any clock the services stay closed.**
 
-| What | How long | When it is removed |
-|---|---|---|
-| A search and its pages | 7 days | Never used after that. Deleted at the next save |
-| A food | 90 days after it was last found or chosen | Never shown after that. Deleted at the next save |
-| Over 50,000 foods or 3,000 searches | At once | In the same save |
-| Request counts | 2 hours | At the next request |
-| A person's search count | One row for each person, for the current hour only | After a day, at the next request by anyone |
-
-**A plain limit of this design:** nothing runs on a timer. If nobody searches for months, old rows stay in the closed area, unused, until
-the next search or until someone empties the cache by hand. They hold no personal data, except the search counts. If the security
-agent wants a fixed time, a daily job in the database can do it. That would be a settings change for the founder to approve.
-
-## 7. People's own foods, favorites and saved meals
+## 9. People's own foods, favorites and saved meals
 
 ```sql
 create table public.custom_foods (
@@ -488,12 +528,13 @@ create table public.custom_foods (
 );
 create index custom_foods_user_idx on public.custom_foods (user_id, created_at desc, id);
 
--- A favorite keeps its own copy of the food, so it does not depend on the cache.
+-- Favorites and saved meals can never hold a FatSecret food. The database refuses it, whatever the code does.
 create table public.favorite_foods (
   id uuid primary key default gen_random_uuid(),
   user_id uuid not null references auth.users (id) on delete cascade,
-  catalogue_key text,
+  catalogue_key text check (catalogue_key !~ '^fs-'),
   catalogue_version text,
+  source text check (source in ('bloat','usda')),
   custom_food_id uuid,
   name text not null check (char_length(name) between 1 and 120),
   brand text check (char_length(brand) between 1 and 120),
@@ -505,6 +546,7 @@ create table public.favorite_foods (
   created_at timestamptz not null default now(),
   constraint favorite_foods_one_food check ((catalogue_key is null) <> (custom_food_id is null)),
   constraint favorite_foods_catalogue_pair check ((catalogue_key is null) = (catalogue_version is null)),
+  constraint favorite_foods_source_pair check ((catalogue_key is null) = (source is null)),
   constraint favorite_foods_serving_pair check ((serving_amount is null) = (serving_unit is null)),
   unique (user_id, catalogue_key),
   unique (user_id, custom_food_id),
@@ -515,12 +557,26 @@ create table public.saved_meals (
   id uuid primary key default gen_random_uuid(),
   user_id uuid not null references auth.users (id) on delete cascade,
   name text not null check (char_length(name) between 1 and 120),
-  items jsonb not null check (jsonb_typeof(items) = 'array' and jsonb_array_length(items) between 1 and 12
-    and pg_column_size(items) <= 32768),
+  items jsonb not null,
   revision integer not null default 1,
-  created_at timestamptz not null default now()
+  created_at timestamptz not null default now(),
+  constraint saved_meals_items_shape check (jsonb_typeof(items) = 'array' and jsonb_array_length(items) between 1 and 12 and pg_column_size(items) <= 32768),
+  constraint saved_meals_no_restricted check (not (items @? '$[*] ? (@.source == "fatsecret" || @.keep == "meals_only" || @.food.key starts with "fs-")'))
 );
 create index saved_meals_user_idx on public.saved_meals (user_id, created_at desc, id);
+
+-- The number of own foods, favorites and saved meals is checked in the same transaction, one save at a time for each person.
+create function private.food_quota() returns trigger language plpgsql security definer set search_path = '' as $$
+declare n integer;
+begin
+  perform pg_advisory_xact_lock(hashtextextended('food-quota:' || new.user_id::text, 0));
+  execute format('select count(*) from public.%I where user_id = $1', tg_table_name) into n using new.user_id;
+  if n >= tg_argv[0]::integer then raise exception 'LIMIT_REACHED %', tg_table_name using errcode = 'P0005'; end if;
+  return new;
+end $$;
+create trigger custom_foods_quota before insert on public.custom_foods for each row execute function private.food_quota('500');
+create trigger favorite_foods_quota before insert on public.favorite_foods for each row execute function private.food_quota('200');
+create trigger saved_meals_quota before insert on public.saved_meals for each row execute function private.food_quota('100');
 
 alter table public.custom_foods enable row level security;
 alter table public.favorite_foods enable row level security;
@@ -534,25 +590,28 @@ grant select on public.custom_foods, public.favorite_foods, public.saved_meals t
 
 - Free (FL-10, FL-20). A saved meal's `items` are checked by the server on every save, and hold no ingredient answers.
 - Each saved item keeps its own copy of the food, so a saved meal can always be read and used in full.
-- **Pro's saved recipes** (`saved_dishes`) are not changed in any way.
-- Limits checked by the server: 500 own foods, 200 favorites, 100 saved meals per person. Two saves at the same moment could pass
-  a limit by one. That does no harm.
+- **Pro's saved recipes** (`saved_dishes`) are not changed. A meal named after a FatSecret food cannot become one (`meals.dish_text_source`).
 
-## 8. The existing meal tables
+## 10. The existing meal tables
 
 ```sql
 set local lock_timeout = '5s';               -- give up rather than hold the meal tables if something else is using them
 
 alter table public.meals
-  add column meal_label text check (meal_label in ('breakfast','lunch','dinner','snack'));
+  add column meal_label text check (meal_label in ('breakfast','lunch','dinner','snack')),
+  add column dish_text_source text check (dish_text_source in ('usda','fatsecret'));   -- set only when the meal's name was filled in from a provider
 
 alter table public.meal_items
+  add column source text check (source in ('bloat','usda','fatsecret')),               -- null: the person's own words, or a meal from before
+  add column keep text check (keep in ('anywhere','meals_only')),
+  add column record_state text check (record_state in ('kept','removed')),             -- removed: the provider's facts were taken out after its licence ended
   add column brand text check (char_length(brand) between 1 and 120),
   add column place text check (char_length(place) between 1 and 80),
   add column package_text text check (char_length(package_text) between 1 and 80),
   add column amount_count numeric check (amount_count > 0 and amount_count <= 10000),
   add column amount_unit text check (amount_unit in
     ('servings','g','oz','cups','pieces','slices','bowls','plates','cans_or_bottles','packages','fl_oz','ml')),
+  add column serving_key text check (char_length(serving_key) between 1 and 40),       -- the provider's number for the chosen serving
   add column serving_text text check (char_length(serving_text) between 1 and 60),
   add column serving_amount numeric check (serving_amount > 0),
   add column serving_unit text check (serving_unit in ('g','ml')),
@@ -564,27 +623,42 @@ alter table public.meal_items
   add constraint meal_items_amount_pair check ((amount_count is null) = (amount_unit is null)),
   add constraint meal_items_serving_pair check ((serving_amount is null) = (serving_unit is null)),
   add constraint meal_items_group_pair check ((group_no is null) = (group_name is null)),
+  add constraint meal_items_source_facts check ((source is null) = (keep is null) and (source is null) = (record_state is null)),
+  -- A FatSecret food always says so, and is always limited to logged meals.
+  add constraint meal_items_fatsecret_marked check (coalesce(source = 'fatsecret', false) = coalesce(catalogue_key ~ '^fs-', false)),
+  add constraint meal_items_fatsecret_keep check (source is distinct from 'fatsecret' or keep = 'meals_only'),
   add constraint meal_items_custom_food_fk foreign key (custom_food_id, user_id)
     references public.custom_foods (id, user_id) on delete set null (custom_food_id);
 create index meal_items_custom_food_idx on public.meal_items (custom_food_id) where custom_food_id is not null;
+create index meal_items_restricted_idx on public.meal_items (source) where source = 'fatsecret';
 
 alter table public.meal_ingredients
   drop constraint meal_ingredients_source_label_check,
   add constraint meal_ingredients_source_label_check
     check (source_label in ('seen_in_photo','usually_in_recipe','on_label'));
+
+-- Save records of enhanced meals hold a short receipt, never the meal, and end by themselves. Records of today keep null and are untouched.
+alter table public.command_log
+  add column expires_at timestamptz,
+  add column resource_id uuid,
+  add constraint command_log_receipt_small check (expires_at is null or pg_column_size(response) <= 512);
+create index command_log_expiry_idx on public.command_log (expires_at) where expires_at is not null;
 ```
 
 | Column | Meaning |
 |---|---|
 | `meals.meal_label` | Breakfast, lunch, dinner, snack, or empty |
-| `catalogue_key`, `catalogue_version` | Already there. For USDA foods the version is `usda:` and the record's date, for example `usda:2026-04-23` |
+| `meals.dish_text_source` | Set when the meal's name was filled in from a service. Then the name has the same limits as the food |
+| `source`, `keep`, `record_state` | Where an item comes from, where it may go, and whether its facts are still there. All empty for the person's own words |
+| `catalogue_key`, `catalogue_version` | Already there. For example `fdc-…` with `usda:2026-04-23`, or `fs-…` with `fatsecret:` and the day it was logged |
+| `serving_key` | The service's own number of the chosen serving. FatSecret allows keeping it |
 | `brand`, `place`, `package_text`, `serving_*` | The meal's own copy, taken by the server. Never trusted from the browser |
 | `amount_count`, `amount_unit` | What the person entered. Nothing is converted before saving |
 | `group_no`, `group_name` | Parts of one restaurant meal. There is no row for the bowl itself, so nothing is counted twice |
-| `part_amount` | Light, regular, extra, half, double or not sure |
-| `left_out` | Notes such as "pickles". Never read as "Didn't have" |
+| `part_amount`, `left_out` | Light to double. Notes such as "pickles", never read as "Didn't have" |
 | `custom_food_id` | Link to an own food, emptied if that food is deleted |
 | `source_label = 'on_label'` | The question came from a label. The answer is still the person's (FL-22) |
+| `command_log.expires_at`, `resource_id` | Set for the new receipts only |
 
 ### Rules that must not change
 
@@ -592,114 +666,93 @@ alter table public.meal_ingredients
 - These meals keep `ai_check_status = 'manual'`, never "checked". "Checked" would make unlisted groups count as "not had".
 - **An amount never sets `portion`** (FL-07). Only the person's Small, Medium or Large feeds the large-meal comparison.
 - Old rows are not rewritten or matched to foods afterwards.
+- The day and today answers read every column of `meals`. While the switch is off, the server must leave the new ones out, so that existing answers stay exactly the same (test C-03).
 
-**Checked on 24 December 2026:** the app's own analysis code, unchanged, was given 4,000 made-up days twice: once with old-style
-meals, once with every new column filled in. All 56,000 results were the same.
+**Checked again on 26 December 2026:** the app's own analysis code, unchanged, was given 4,000 made-up days twice: once with old-style
+meals, once with new details filled in. All 56,000 results were the same.
 
-### One thing the code must take care of
+## 11. Export and deletion
 
-The day and today answers read every column of `meals`. The new `meal_label` would therefore appear in them, empty, as soon as
-the column exists. While the switch is off, the server must leave it out, so that existing answers stay exactly the same (test C-03).
-
-### FatSecret needs no change here
-
-Tried on 25 December 2026 with the same design: 10 of 10 checks passed.
-
-| Question | Result |
+| Topic | Rule |
 |---|---|
-| Can a logged FatSecret food be kept with its number, name, chain, serving and amount? | Yes, in the columns above. `catalogue_key` is `fs-…`, and `catalogue_version` is `fatsecret:` and the day it was logged |
-| Can all of them be found again? | Yes, by `fs-` |
-| Can one get into the shared cache or the small list by mistake? | **No.** The database refuses the key |
-| Is there any place for nutrition values? | No |
-| Are its switch, limit and pause separate from USDA's? | Yes, all three |
+| Export | Add `custom_foods`, `favorite_foods`, `saved_meals`, `food_permissions` and `food_permission_log` to `EXPORT_TABLES` and `EXPORT_KEYS`. The version becomes `bloat-export-3` |
+| FatSecret foods in the export | Until question 3 is answered: the item with the person's amount and answers. Name, brand, place and serving are empty, with `"withheld": "provider_licence"` |
+| Search lists, times of searches, receipts | Not in the export: short-lived working data. **For the security agent to confirm** |
+| The export is the one answer that changes with the switch off | It gains empty tables and columns. Leaving a person's data out would be worse |
+| Account deletion | `srv_delete_account` removes everything through the user link, also lists, times and permissions. Tested |
 
-## 9. Who owns what
+## 12. Who owns what
 
 | Data | Where | Who can read it | Who can write it |
 |---|---|---|---|
-| Meals, items, answers | `public` | The person | Server, through `srv_tx` |
-| Own foods, favorites, saved meals | `public` | The person | Server, through `srv_tx` |
-| Food facts and cache | `catalogue` | Server only | Server only, through `srv_food_…` |
-| Counters | `private` | Server only | Server only |
-| The two switches | `feature_flags` | Everyone, as today: only on or off | Staff, as today |
+| Meals, items, answers, own foods, favorites, saved meals, permissions | `public` | The person | Server, through `srv_food_tx` |
+| The small list | `catalogue` | Server only | Loading job only |
+| Search lists | `private` | Server only, for that person | Server only |
+| Services, limits, counters, audit, clean-up | `private` | Server only | Server only |
 
-## 10. Loading and updating
-
-| Data | How it changes |
-|---|---|
-| Small everyday list | A new release each April and October, by hand, with the owner's yes. The old one is kept for two weeks. Going back is one switch |
-| Cache | Fills and empties by itself. "Going back" is emptying it |
-| Favorites and saved meals | Keep their own copy. If USDA's number is gone, they still work. Nothing is swapped silently |
-
-## 11. Size
+## 13. Size
 
 | Part | Size |
 |---|---:|
 | Small list, 5,212 foods | 1.9 MB (measured on 23 December) |
-| 50,000 cached foods, every record with its label text | 42.6 MB (measured) |
-| 3,000 searches with their pages | 3.8 MB (measured) |
-| 150,000 cached foods | About 130 MB (estimate) |
+| One search list with one page of about 48 foods | 4.6 KB (measured on 26 December) |
+| 1,000 people with all 20 lists full | About 90 MB (calculated) |
+| 3,000 people with 5 lists each | About 70 MB (calculated) |
 
-The founder's rule of no spending holds: this stays on the Free plan. That plan has no backups, and pauses a project after a week
-without use. Both matter more once real people depend on it.
+The Free plan holds 500 MB. If space gets short, lists can end after 1 day instead of 7, or 10 can be kept instead of 20, for everybody alike. **Never by pushing out
+another person's list.** That plan has no backups, and pauses a project after a week without use. Both matter more once real people depend on it.
 
-**Kept from the earlier design:** all 434,125 packaged foods would need about 360 MB, and 720 MB during a safe update.
+## 14. Undoing it
 
-## 12. Export and deletion
-
-| Topic | Rule |
-|---|---|
-| Export | Add `custom_foods`, `favorite_foods` and `saved_meals` to `EXPORT_TABLES` and `EXPORT_KEYS`. New columns are included by themselves. The version becomes `bloat-export-3` |
-| The export is the one answer that changes with the switch off | It gains three empty tables and some empty columns. Leaving a person's data out would be worse |
-| Account deletion | `srv_delete_account` removes everything through the user link. Tested |
-| Cache after deletion | Food facts stay. They were never linked to the person |
-| Search counts | One number for the current hour, never what was searched. Not in the export, because it is a limit counter. The security review should confirm that |
-
-## 13. Undoing it
-
-First choice: switch the feature off. [MIGRATION-PLAN.md](MIGRATION-PLAN.md) has five levels, from one switch to this script.
+First choice: switch the feature off. [MIGRATION-PLAN.md](MIGRATION-PLAN.md) has the levels, from one switch to this script.
 
 ```sql
 -- Only while no new-style record has been saved: this removes the new columns and their contents.
 do $$ begin
   if current_setting('bloat.allow_data_loss', true) is distinct from 'on' and (
     exists (select 1 from public.custom_foods) or exists (select 1 from public.favorite_foods) or exists (select 1 from public.saved_meals)
-    or exists (select 1 from public.meals where meal_label is not null)
+    or exists (select 1 from public.food_permissions) or exists (select 1 from public.food_permission_log)
+    or exists (select 1 from public.meals where meal_label is not null or dish_text_source is not null)
     or exists (select 1 from public.meal_ingredients where source_label = 'on_label')
-    or exists (select 1 from public.meal_items where num_nonnulls(brand, place, package_text, amount_count, serving_text, serving_amount, group_no, part_amount, custom_food_id) > 0 or left_out <> '{}')
+    or exists (select 1 from public.meal_items where num_nonnulls(source, brand, place, package_text, amount_count, serving_text, serving_amount, group_no, part_amount, custom_food_id) > 0 or left_out <> '{}')
   ) then raise exception 'NEW_RECORDS_EXIST'; end if;
 end $$;
 do $$ declare f record; begin
+  if exists (select 1 from pg_extension where extname = 'pg_cron') then perform cron.unschedule('bloat-food-retention'); end if;
   for f in select p.oid::regprocedure as name from pg_proc p join pg_namespace n on n.oid = p.pronamespace
     where n.nspname = 'public' and p.proname like 'srv\_food\_%' loop execute format('drop function %s', f.name); end loop;
 end $$;
-drop function private.food_cache_trim(integer, integer, interval, integer, bytea, integer);
-drop table private.food_live_counts, private.food_provider_usage, private.food_provider_state;
-delete from public.feature_flags where key in ('usda_live', 'fatsecret_live');
+drop table private.food_search_pages, private.food_search_lists, private.food_audit, private.food_retention_runs, private.food_denials,
+  private.food_person_calls, private.food_provider_minutes, private.food_providers;
+drop table public.food_permissions, public.food_permission_log, public.saved_meals, public.favorite_foods;
+drop function private.food_retention_run(), private.food_list_fixed(), private.food_permission_state(uuid, text), private.food_permission_before(), private.food_permission_after();
 drop schema catalogue cascade;
+delete from public.command_log where expires_at is not null;
+alter table public.command_log drop constraint command_log_receipt_small, drop column expires_at, drop column resource_id;
 update public.meal_ingredients set source_label = null where source_label = 'on_label';
 alter table public.meal_ingredients
   drop constraint meal_ingredients_source_label_check,
   add constraint meal_ingredients_source_label_check check (source_label in ('seen_in_photo','usually_in_recipe'));
 alter table public.meal_items
-  drop constraint meal_items_custom_food_fk, drop column custom_food_id, drop column left_out, drop column part_amount,
-  drop column group_no, drop column group_name, drop column serving_text, drop column serving_amount, drop column serving_unit,
-  drop column amount_count, drop column amount_unit, drop column brand, drop column place, drop column package_text;
-alter table public.meals drop column meal_label;
-drop table public.saved_meals, public.favorite_foods, public.custom_foods;
+  drop constraint meal_items_custom_food_fk, drop constraint meal_items_source_facts, drop constraint meal_items_fatsecret_marked, drop constraint meal_items_fatsecret_keep,
+  drop column custom_food_id, drop column left_out, drop column part_amount, drop column group_no, drop column group_name,
+  drop column serving_key, drop column serving_text, drop column serving_amount, drop column serving_unit, drop column amount_count, drop column amount_unit,
+  drop column brand, drop column place, drop column package_text, drop column record_state, drop column keep, drop column source;
+alter table public.meals drop column meal_label, drop column dish_text_source;
+drop table public.custom_foods;
+drop function private.food_quota();
 ```
 
-## 14. Still open
+## 15. Still open
 
 - Acceptance by the technical coordinator, and the independent security audit.
-- Whether `pg_trgm` is available on the hosted project.
-- Whether the hosted database writes function inputs to its logs when a request is slow or fails (SECURITY-HANDOFF.md, R5).
+- Whether `pg_trgm` and `pg_cron` are available on the hosted project, and what it writes to its logs.
 - Many real connections at once, and real speed, on the local Supabase stack.
-- What must happen to logged FatSecret foods if access ends (question Q1 in [fatsecret-permission.md](fatsecret-permission.md)).
+- Which rule applies if FatSecret's licence ends (FL-32).
 
 ## Sources
 
 [Database size](https://supabase.com/docs/guides/platform/database-size) ·
 [Pricing](https://supabase.com/pricing) ·
-[USDA API guide](https://fdc.nal.usda.gov/api-guide/) ·
-[USDA help](https://fdc.nal.usda.gov/help/)
+[Supabase Cron](https://supabase.com/docs/guides/cron) ·
+[USDA API guide](https://fdc.nal.usda.gov/api-guide/)

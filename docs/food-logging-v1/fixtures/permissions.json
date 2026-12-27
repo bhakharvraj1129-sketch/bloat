@@ -1,0 +1,248 @@
+{
+ "contract": "food-2",
+ "about": "Sample data. Made-up people and ids, public USDA records. Never real use.",
+ "scenarios": [
+  {
+   "id": "permissions-read",
+   "title": "Both services, for the settings screen",
+   "request": {
+    "method": "GET",
+    "path": "/v1/foods/permissions",
+    "headers": {
+     "Food-Contract": "food-2"
+    },
+    "body": null
+   },
+   "response": {
+    "status": 200,
+    "headers": {},
+    "body": {
+     "providers": [
+      {
+       "source": "usda",
+       "permission": "granted",
+       "revision": 1,
+       "notice": "usda-food-1",
+       "granted_at": "2026-12-20T15:00:00Z",
+       "expires_at": "2027-12-20T15:00:00Z",
+       "service": "ready",
+       "blocked": null
+      },
+      {
+       "source": "fatsecret",
+       "permission": "not_asked",
+       "revision": 0,
+       "notice": "fatsecret-food-1",
+       "granted_at": null,
+       "expires_at": null,
+       "service": "ready",
+       "blocked": "not_allowed"
+      }
+     ]
+    }
+   },
+   "schema": {
+    "response": "permissionsAnswer"
+   }
+  },
+  {
+   "id": "permission-allow",
+   "title": "Allow USDA. The text and the revision the person saw go along. This never starts a search",
+   "request": {
+    "method": "PUT",
+    "path": "/v1/foods/permissions/usda",
+    "headers": {
+     "Food-Contract": "food-2",
+     "Idempotency-Key": "sample-permission-1"
+    },
+    "body": {
+     "allow": true,
+     "notice": "usda-food-1",
+     "revision": 0
+    }
+   },
+   "response": {
+    "status": 200,
+    "headers": {},
+    "body": {
+     "provider": {
+      "source": "usda",
+      "permission": "granted",
+      "revision": 1,
+      "notice": "usda-food-1",
+      "granted_at": "2026-12-20T15:00:00Z",
+      "expires_at": "2027-12-20T15:00:00Z",
+      "service": "ready",
+      "blocked": null
+     }
+    }
+   },
+   "schema": {
+    "request": "permissionBody",
+    "response": "permissionAnswer"
+   }
+  },
+  {
+   "id": "permission-withdraw",
+   "title": "Withdraw. It always works, also from an old tab. Stop every open request and forget its answers",
+   "request": {
+    "method": "PUT",
+    "path": "/v1/foods/permissions/usda",
+    "headers": {
+     "Food-Contract": "food-2",
+     "Idempotency-Key": "sample-permission-1"
+    },
+    "body": {
+     "allow": false
+    }
+   },
+   "response": {
+    "status": 200,
+    "headers": {},
+    "body": {
+     "provider": {
+      "source": "usda",
+      "permission": "withdrawn",
+      "revision": 2,
+      "notice": "usda-food-1",
+      "granted_at": "2026-12-20T15:00:00Z",
+      "expires_at": "2027-12-20T15:00:00Z",
+      "service": "ready",
+      "blocked": "withdrawn"
+     }
+    }
+   },
+   "schema": {
+    "request": "permissionBody",
+    "response": "permissionAnswer"
+   }
+  },
+  {
+   "id": "permission-allow-old-tab",
+   "title": "Allow from a tab that shows an old state. Nothing changes. Show the new state",
+   "request": {
+    "method": "PUT",
+    "path": "/v1/foods/permissions/usda",
+    "headers": {
+     "Food-Contract": "food-2",
+     "Idempotency-Key": "sample-permission-1"
+    },
+    "body": {
+     "allow": true,
+     "notice": "usda-food-1",
+     "revision": 0
+    }
+   },
+   "response": {
+    "status": 409,
+    "headers": {},
+    "body": {
+     "error": {
+      "code": "PERMISSION_CHANGED",
+      "message": "Your choice for this search has changed. Check it, then try again.",
+      "details": {
+       "provider": {
+        "source": "usda",
+        "permission": "withdrawn",
+        "revision": 2,
+        "notice": "usda-food-1",
+        "granted_at": "2026-12-20T15:00:00Z",
+        "expires_at": "2027-12-20T15:00:00Z",
+        "service": "ready",
+        "blocked": "withdrawn"
+       }
+      }
+     },
+     "request_id": "7a1c0e1e-5b7a-4f0e-8f0a-2b1d9c3e4f5a"
+    }
+   },
+   "schema": {
+    "request": "permissionBody",
+    "response": "errorAnswer",
+    "details": "PERMISSION_CHANGED"
+   }
+  },
+  {
+   "id": "permission-allow-old-text",
+   "title": "The text has changed since. Show the new one first",
+   "request": {
+    "method": "PUT",
+    "path": "/v1/foods/permissions/fatsecret",
+    "headers": {
+     "Food-Contract": "food-2",
+     "Idempotency-Key": "sample-permission-1"
+    },
+    "body": {
+     "allow": true,
+     "notice": "fatsecret-food-0",
+     "revision": 1
+    }
+   },
+   "response": {
+    "status": 409,
+    "headers": {},
+    "body": {
+     "error": {
+      "code": "PERMISSION_CHANGED",
+      "message": "Your choice for this search has changed. Check it, then try again.",
+      "details": {
+       "provider": {
+        "source": "fatsecret",
+        "permission": "notice_changed",
+        "revision": 1,
+        "notice": "fatsecret-food-1",
+        "granted_at": "2026-12-20T15:00:00Z",
+        "expires_at": "2027-12-20T15:00:00Z",
+        "service": "ready",
+        "blocked": "ended"
+       }
+      }
+     },
+     "request_id": "7a1c0e1e-5b7a-4f0e-8f0a-2b1d9c3e4f5a"
+    }
+   },
+   "schema": {
+    "request": "permissionBody",
+    "response": "errorAnswer",
+    "details": "PERMISSION_CHANGED"
+   }
+  },
+  {
+   "id": "permission-other-country",
+   "title": "FatSecret for a person outside the US",
+   "request": {
+    "method": "PUT",
+    "path": "/v1/foods/permissions/fatsecret",
+    "headers": {
+     "Food-Contract": "food-2",
+     "Idempotency-Key": "sample-permission-1"
+    },
+    "body": {
+     "allow": true,
+     "notice": "fatsecret-food-1",
+     "revision": 0
+    }
+   },
+   "response": {
+    "status": 403,
+    "headers": {},
+    "body": {
+     "error": {
+      "code": "LOOKUP_NOT_ALLOWED",
+      "message": "This search isn't available where you live.",
+      "details": {
+       "source": "fatsecret",
+       "blocked": "not_in_country"
+      }
+     },
+     "request_id": "7a1c0e1e-5b7a-4f0e-8f0a-2b1d9c3e4f5a"
+    }
+   },
+   "schema": {
+    "request": "permissionBody",
+    "response": "errorAnswer",
+    "details": "LOOKUP_NOT_ALLOWED"
+   }
+  }
+ ]
+}

@@ -1,5 +1,5 @@
 {
- "contract": "food-1",
+ "contract": "food-2",
  "about": "Sample data. Made-up people and ids, public USDA records. Never real use.",
  "scenarios": [
   {
@@ -8,10 +8,12 @@
    "request": {
     "method": "POST",
     "path": "/v1/foods/detail",
-    "headers": {},
+    "headers": {
+     "Food-Contract": "food-2"
+    },
     "body": {
      "key": "fdc-2672074",
-     "copy": "fc1.SAMPLE_fdc-2672074.NOT_A_REAL_SIGNATURE"
+     "copy": "fc2.s1.SAMPLE_fdc-2672074.NOT_A_REAL_SIGNATURE"
     }
    },
    "response": {
@@ -24,7 +26,7 @@
       "food": {
        "from": "catalogue",
        "key": "fdc-2672074",
-       "copy": "fc1.SAMPLE_fdc-2672074.NOT_A_REAL_SIGNATURE"
+       "copy": "fc2.s1.SAMPLE_fdc-2672074.NOT_A_REAL_SIGNATURE"
       },
       "kind": "branded",
       "name": "Cheddar & Sour Cream Potato Chips",
@@ -32,6 +34,7 @@
       "place": null,
       "package": "12 1/2 oz/354.3 g",
       "serving": {
+       "id": null,
        "text": null,
        "amount": 28,
        "unit": "g"
@@ -41,7 +44,8 @@
       "record_date": "2023-11-16",
       "menu_year": null,
       "source": "usda",
-      "keep": "anywhere"
+      "keep": "anywhere",
+      "keep_reason": null
      },
      "sizes": [
       {
@@ -49,11 +53,12 @@
        "food": {
         "from": "catalogue",
         "key": "fdc-2672074",
-        "copy": "fc1.SAMPLE_fdc-2672074.NOT_A_REAL_SIGNATURE"
+        "copy": "fc2.s1.SAMPLE_fdc-2672074.NOT_A_REAL_SIGNATURE"
        },
        "name": "Cheddar & Sour Cream Potato Chips",
        "package": "12 1/2 oz/354.3 g",
        "serving": {
+        "id": null,
         "text": null,
         "amount": 28,
         "unit": "g"
@@ -66,11 +71,12 @@
        "food": {
         "from": "catalogue",
         "key": "fdc-2672098",
-        "copy": "fc1.SAMPLE_fdc-2672098.NOT_A_REAL_SIGNATURE"
+        "copy": "fc2.s1.SAMPLE_fdc-2672098.NOT_A_REAL_SIGNATURE"
        },
        "name": "Cheddar & Sour Cream Potato Chips",
        "package": "8 OZ/226.8 g",
        "serving": {
+        "id": null,
         "text": "11 chips",
         "amount": 28,
         "unit": "g"
@@ -83,11 +89,12 @@
        "food": {
         "from": "catalogue",
         "key": "fdc-2672532",
-        "copy": "fc1.SAMPLE_fdc-2672532.NOT_A_REAL_SIGNATURE"
+        "copy": "fc2.s1.SAMPLE_fdc-2672532.NOT_A_REAL_SIGNATURE"
        },
        "name": "Cheddar & Sour Cream Potato Chips",
        "package": "2 1/2 oz/70.8 g",
        "serving": {
+        "id": null,
         "text": null,
         "amount": 28,
         "unit": "g"
@@ -100,11 +107,12 @@
        "food": {
         "from": "catalogue",
         "key": "fdc-2573728",
-        "copy": "fc1.SAMPLE_fdc-2573728.NOT_A_REAL_SIGNATURE"
+        "copy": "fc2.s1.SAMPLE_fdc-2573728.NOT_A_REAL_SIGNATURE"
        },
        "name": "Cheddar & Sour Cream Potato Chips",
        "package": "27 oz/765.4 g",
        "serving": {
+        "id": null,
         "text": null,
         "amount": 28,
         "unit": "g"
@@ -117,11 +125,12 @@
        "food": {
         "from": "catalogue",
         "key": "fdc-1727012",
-        "copy": "fc1.SAMPLE_fdc-1727012.NOT_A_REAL_SIGNATURE"
+        "copy": "fc2.s1.SAMPLE_fdc-1727012.NOT_A_REAL_SIGNATURE"
        },
        "name": "Cheddar & Sour Cream Potato Chips",
        "package": null,
        "serving": {
+        "id": null,
         "text": "11 CHIPS | ABOUT",
         "amount": 28,
         "unit": "g"
@@ -134,11 +143,12 @@
        "food": {
         "from": "catalogue",
         "key": "fdc-1633696",
-        "copy": "fc1.SAMPLE_fdc-1633696.NOT_A_REAL_SIGNATURE"
+        "copy": "fc2.s1.SAMPLE_fdc-1633696.NOT_A_REAL_SIGNATURE"
        },
        "name": "Ruffles, Potato Chips, Cheddar & Sour Cream",
        "package": null,
        "serving": {
+        "id": null,
         "text": "1 oz",
         "amount": 28,
         "unit": "g"
@@ -151,11 +161,12 @@
        "food": {
         "from": "catalogue",
         "key": "fdc-1459850",
-        "copy": "fc1.SAMPLE_fdc-1459850.NOT_A_REAL_SIGNATURE"
+        "copy": "fc2.s1.SAMPLE_fdc-1459850.NOT_A_REAL_SIGNATURE"
        },
        "name": "Ruffles Cheddar & Sour Cream Potato Chips 1.00 Ounce Plastic Bag",
        "package": null,
        "serving": {
+        "id": null,
         "text": null,
         "amount": 28.3,
         "unit": "g"
@@ -170,6 +181,7 @@
      "label_groups": null,
      "label_vague": null,
      "favorite_id": null,
+     "look_up": null,
      "credits": [
       {
        "source": "usda",
@@ -190,10 +202,12 @@
    "request": {
     "method": "POST",
     "path": "/v1/foods/detail",
-    "headers": {},
+    "headers": {
+     "Food-Contract": "food-2"
+    },
     "body": {
      "key": "fdc-2708408",
-     "copy": "fc1.SAMPLE_fdc-2708408.NOT_A_REAL_SIGNATURE"
+     "copy": "fc2.s1.SAMPLE_fdc-2708408.NOT_A_REAL_SIGNATURE"
     }
    },
    "response": {
@@ -206,7 +220,7 @@
       "food": {
        "from": "catalogue",
        "key": "fdc-2708408",
-       "copy": "fc1.SAMPLE_fdc-2708408.NOT_A_REAL_SIGNATURE"
+       "copy": "fc2.s1.SAMPLE_fdc-2708408.NOT_A_REAL_SIGNATURE"
       },
       "kind": "everyday",
       "name": "Rice, white, cooked, no added fat",
@@ -219,7 +233,8 @@
       "record_date": "2024-10-31",
       "menu_year": null,
       "source": "usda",
-      "keep": "anywhere"
+      "keep": "anywhere",
+      "keep_reason": null
      },
      "sizes": [],
      "portions": [
@@ -233,6 +248,7 @@
      "label_groups": null,
      "label_vague": null,
      "favorite_id": null,
+     "look_up": null,
      "credits": [
       {
        "source": "usda",
@@ -253,10 +269,12 @@
    "request": {
     "method": "POST",
     "path": "/v1/foods/detail",
-    "headers": {},
+    "headers": {
+     "Food-Contract": "food-2"
+    },
     "body": {
      "key": "fdc-2676443",
-     "copy": "fc1.SAMPLE_fdc-2676443.NOT_A_REAL_SIGNATURE"
+     "copy": "fc2.s1.SAMPLE_fdc-2676443.NOT_A_REAL_SIGNATURE"
     }
    },
    "response": {
@@ -269,7 +287,7 @@
       "food": {
        "from": "catalogue",
        "key": "fdc-2676443",
-       "copy": "fc1.SAMPLE_fdc-2676443.NOT_A_REAL_SIGNATURE"
+       "copy": "fc2.s1.SAMPLE_fdc-2676443.NOT_A_REAL_SIGNATURE"
       },
       "kind": "branded",
       "name": "Whole Milk",
@@ -277,6 +295,7 @@
       "place": null,
       "package": "1 GAL/3.78 L",
       "serving": {
+       "id": null,
        "text": "1 cup",
        "amount": 240,
        "unit": "ml"
@@ -286,7 +305,8 @@
       "record_date": "2023-11-16",
       "menu_year": null,
       "source": "usda",
-      "keep": "anywhere"
+      "keep": "anywhere",
+      "keep_reason": null
      },
      "sizes": [],
      "portions": [],
@@ -295,6 +315,7 @@
      "label_groups": null,
      "label_vague": null,
      "favorite_id": null,
+     "look_up": null,
      "credits": [
       {
        "source": "usda",
@@ -315,10 +336,12 @@
    "request": {
     "method": "POST",
     "path": "/v1/foods/detail",
-    "headers": {},
+    "headers": {
+     "Food-Contract": "food-2"
+    },
     "body": {
      "key": "fdc-2757738",
-     "copy": "fc1.SAMPLE_fdc-2757738.NOT_A_REAL_SIGNATURE"
+     "copy": "fc2.s1.SAMPLE_fdc-2757738.NOT_A_REAL_SIGNATURE"
     }
    },
    "response": {
@@ -331,7 +354,7 @@
       "food": {
        "from": "catalogue",
        "key": "fdc-2757738",
-       "copy": "fc1.SAMPLE_fdc-2757738.NOT_A_REAL_SIGNATURE"
+       "copy": "fc2.s1.SAMPLE_fdc-2757738.NOT_A_REAL_SIGNATURE"
       },
       "kind": "branded",
       "name": "Chobani Vanilla Blended Non- Fat Greek Yogurt",
@@ -339,6 +362,7 @@
       "place": null,
       "package": null,
       "serving": {
+       "id": null,
        "text": null,
        "amount": 150,
        "unit": "g"
@@ -348,7 +372,8 @@
       "record_date": "2026-04-23",
       "menu_year": null,
       "source": "usda",
-      "keep": "anywhere"
+      "keep": "anywhere",
+      "keep_reason": null
      },
      "sizes": [],
      "portions": [],
@@ -359,6 +384,7 @@
      ],
      "label_vague": true,
      "favorite_id": "00000000-0000-4000-8000-000000000601",
+     "look_up": null,
      "credits": [
       {
        "source": "usda",
@@ -379,10 +405,12 @@
    "request": {
     "method": "POST",
     "path": "/v1/foods/detail",
-    "headers": {},
+    "headers": {
+     "Food-Contract": "food-2"
+    },
     "body": {
      "key": "fdc-2757738",
-     "copy": "fc1.SAMPLE_fdc-2757738.NOT_A_REAL_SIGNATURE"
+     "copy": "fc2.s1.SAMPLE_fdc-2757738.NOT_A_REAL_SIGNATURE"
     }
    },
    "response": {
@@ -395,7 +423,7 @@
       "food": {
        "from": "catalogue",
        "key": "fdc-2757738",
-       "copy": "fc1.SAMPLE_fdc-2757738.NOT_A_REAL_SIGNATURE"
+       "copy": "fc2.s1.SAMPLE_fdc-2757738.NOT_A_REAL_SIGNATURE"
       },
       "kind": "branded",
       "name": "Chobani Vanilla Blended Non- Fat Greek Yogurt",
@@ -403,6 +431,7 @@
       "place": null,
       "package": null,
       "serving": {
+       "id": null,
        "text": null,
        "amount": 150,
        "unit": "g"
@@ -412,7 +441,8 @@
       "record_date": "2026-04-23",
       "menu_year": null,
       "source": "usda",
-      "keep": "anywhere"
+      "keep": "anywhere",
+      "keep_reason": null
      },
      "sizes": [],
      "portions": [],
@@ -421,6 +451,7 @@
      "label_groups": null,
      "label_vague": null,
      "favorite_id": "00000000-0000-4000-8000-000000000601",
+     "look_up": null,
      "credits": [
       {
        "source": "usda",
@@ -437,14 +468,16 @@
   },
   {
    "id": "detail-basic",
-   "title": "The full record is not at hand. The facts of the row are enough to choose an amount and save",
+   "title": "The full record is not at hand, and nothing was sent. USDA has more, if the person taps for it. The facts of the row are enough to save",
    "request": {
     "method": "POST",
     "path": "/v1/foods/detail",
-    "headers": {},
+    "headers": {
+     "Food-Contract": "food-2"
+    },
     "body": {
      "key": "fdc-2676443",
-     "copy": "fc1.SAMPLE_fdc-2676443.NOT_A_REAL_SIGNATURE"
+     "copy": "fc2.s1.SAMPLE_fdc-2676443.NOT_A_REAL_SIGNATURE"
     }
    },
    "response": {
@@ -457,7 +490,7 @@
       "food": {
        "from": "catalogue",
        "key": "fdc-2676443",
-       "copy": "fc1.SAMPLE_fdc-2676443.NOT_A_REAL_SIGNATURE"
+       "copy": "fc2.s1.SAMPLE_fdc-2676443.NOT_A_REAL_SIGNATURE"
       },
       "kind": "branded",
       "name": "Whole Milk",
@@ -465,6 +498,7 @@
       "place": null,
       "package": "1 GAL/3.78 L",
       "serving": {
+       "id": null,
        "text": "1 cup",
        "amount": 240,
        "unit": "ml"
@@ -474,7 +508,8 @@
       "record_date": "2023-11-16",
       "menu_year": null,
       "source": "usda",
-      "keep": "anywhere"
+      "keep": "anywhere",
+      "keep_reason": null
      },
      "sizes": [],
      "portions": [],
@@ -483,6 +518,10 @@
      "label_groups": null,
      "label_vague": null,
      "favorite_id": null,
+     "look_up": {
+      "source": "usda",
+      "blocked": null
+     },
      "credits": [
       {
        "source": "usda",
@@ -498,12 +537,124 @@
    }
   },
   {
+   "id": "detail-look-up",
+   "title": "The person tapped \"Get more from USDA\". Only the food number goes there",
+   "request": {
+    "method": "POST",
+    "path": "/v1/foods/detail",
+    "headers": {
+     "Food-Contract": "food-2"
+    },
+    "body": {
+     "key": "fdc-2676443",
+     "copy": "fc2.s1.SAMPLE_fdc-2676443.NOT_A_REAL_SIGNATURE",
+     "look_up": {
+      "provider": "usda",
+      "permission_revision": 1
+     }
+    }
+   },
+   "response": {
+    "status": 200,
+    "headers": {},
+    "body": {
+     "detail": "full",
+     "food": {
+      "key": "fdc-2676443",
+      "food": {
+       "from": "catalogue",
+       "key": "fdc-2676443",
+       "copy": "fc2.s1.SAMPLE_fdc-2676443.NOT_A_REAL_SIGNATURE"
+      },
+      "kind": "branded",
+      "name": "Whole Milk",
+      "brand": "Great Value",
+      "place": null,
+      "package": "1 GAL/3.78 L",
+      "serving": {
+       "id": null,
+       "text": "1 cup",
+       "amount": 240,
+       "unit": "ml"
+      },
+      "sizes": 1,
+      "match": "full",
+      "record_date": "2023-11-16",
+      "menu_year": null,
+      "source": "usda",
+      "keep": "anywhere",
+      "keep_reason": null
+     },
+     "sizes": [],
+     "portions": [],
+     "supplier_date": "2023-10-30",
+     "servings": [],
+     "label_groups": null,
+     "label_vague": null,
+     "favorite_id": null,
+     "look_up": null,
+     "credits": [
+      {
+       "source": "usda",
+       "text": "Food names and labels from USDA FoodData Central, public domain (CC0 1.0).",
+       "url": "https://fdc.nal.usda.gov/"
+      }
+     ]
+    }
+   },
+   "schema": {
+    "request": "detailBody",
+    "response": "detailAnswer"
+   }
+  },
+  {
+   "id": "detail-look-up-not-allowed",
+   "title": "The same tap without permission. Nothing is sent. Stay with the facts of the row",
+   "request": {
+    "method": "POST",
+    "path": "/v1/foods/detail",
+    "headers": {
+     "Food-Contract": "food-2"
+    },
+    "body": {
+     "key": "fdc-2676443",
+     "copy": "fc2.s1.SAMPLE_fdc-2676443.NOT_A_REAL_SIGNATURE",
+     "look_up": {
+      "provider": "usda",
+      "permission_revision": 2
+     }
+    }
+   },
+   "response": {
+    "status": 403,
+    "headers": {},
+    "body": {
+     "error": {
+      "code": "LOOKUP_NOT_ALLOWED",
+      "message": "Allow this search first.",
+      "details": {
+       "source": "usda",
+       "blocked": "withdrawn"
+      }
+     },
+     "request_id": "7a1c0e1e-5b7a-4f0e-8f0a-2b1d9c3e4f5a"
+    }
+   },
+   "schema": {
+    "request": "detailBody",
+    "response": "errorAnswer",
+    "details": "LOOKUP_NOT_ALLOWED"
+   }
+  },
+  {
    "id": "detail-gone",
    "title": "USDA no longer lists it, and no copy was sent",
    "request": {
     "method": "POST",
     "path": "/v1/foods/detail",
-    "headers": {},
+    "headers": {
+     "Food-Contract": "food-2"
+    },
     "body": {
      "key": "fdc-1"
     }
@@ -531,10 +682,12 @@
    "request": {
     "method": "POST",
     "path": "/v1/foods/detail",
-    "headers": {},
+    "headers": {
+     "Food-Contract": "food-2"
+    },
     "body": {
      "key": "fs-sample-1",
-     "copy": "fc1.SAMPLE_fs-sample-1.NOT_A_REAL_SIGNATURE"
+     "copy": "fc2.s1.SAMPLE_fs-sample-1.NOT_A_REAL_SIGNATURE"
     }
    },
    "response": {
@@ -547,7 +700,7 @@
       "food": {
        "from": "catalogue",
        "key": "fs-sample-1",
-       "copy": "fc1.SAMPLE_fs-sample-1.NOT_A_REAL_SIGNATURE"
+       "copy": "fc2.s1.SAMPLE_fs-sample-1.NOT_A_REAL_SIGNATURE"
       },
       "kind": "chain",
       "name": "Smoky Chicken Bowl",
@@ -555,6 +708,7 @@
       "place": "Sample Grill",
       "package": null,
       "serving": {
+       "id": null,
        "text": "1 serving",
        "amount": null,
        "unit": null
@@ -564,7 +718,8 @@
       "record_date": null,
       "menu_year": null,
       "source": "fatsecret",
-      "keep": "meals_only"
+      "keep": "meals_only",
+      "keep_reason": "provider_licence"
      },
      "sizes": [],
      "portions": [],
@@ -579,13 +734,14 @@
        "food": {
         "from": "catalogue",
         "key": "fs-sample-1",
-        "copy": "fc1.SAMPLE_fs-sample-1_s1.NOT_A_REAL_SIGNATURE"
+        "copy": "fc2.s1.SAMPLE_fs-sample-1_s1.NOT_A_REAL_SIGNATURE"
        }
       }
      ],
      "label_groups": null,
      "label_vague": null,
      "favorite_id": null,
+     "look_up": null,
      "credits": [
       {
        "source": "fatsecret",
@@ -606,10 +762,12 @@
    "request": {
     "method": "POST",
     "path": "/v1/foods/detail",
-    "headers": {},
+    "headers": {
+     "Food-Contract": "food-2"
+    },
     "body": {
      "key": "fs-sample-9",
-     "copy": "fc1.SAMPLE_fs-sample-9.NOT_A_REAL_SIGNATURE"
+     "copy": "fc2.s1.SAMPLE_fs-sample-9.NOT_A_REAL_SIGNATURE"
     }
    },
    "response": {
@@ -622,7 +780,7 @@
       "food": {
        "from": "catalogue",
        "key": "fs-sample-9",
-       "copy": "fc1.SAMPLE_fs-sample-9.NOT_A_REAL_SIGNATURE"
+       "copy": "fc2.s1.SAMPLE_fs-sample-9.NOT_A_REAL_SIGNATURE"
       },
       "kind": "everyday",
       "name": "Plain Soup",
@@ -630,6 +788,7 @@
       "place": null,
       "package": null,
       "serving": {
+       "id": null,
        "text": "1 cup",
        "amount": 240,
        "unit": "ml"
@@ -639,7 +798,8 @@
       "record_date": null,
       "menu_year": null,
       "source": "fatsecret",
-      "keep": "meals_only"
+      "keep": "meals_only",
+      "keep_reason": "provider_licence"
      },
      "sizes": [],
      "portions": [],
@@ -654,7 +814,7 @@
        "food": {
         "from": "catalogue",
         "key": "fs-sample-9",
-        "copy": "fc1.SAMPLE_fs-sample-9_s1.NOT_A_REAL_SIGNATURE"
+        "copy": "fc2.s1.SAMPLE_fs-sample-9_s1.NOT_A_REAL_SIGNATURE"
        }
       },
       {
@@ -666,13 +826,14 @@
        "food": {
         "from": "catalogue",
         "key": "fs-sample-9",
-        "copy": "fc1.SAMPLE_fs-sample-9_s2.NOT_A_REAL_SIGNATURE"
+        "copy": "fc2.s1.SAMPLE_fs-sample-9_s2.NOT_A_REAL_SIGNATURE"
        }
       }
      ],
      "label_groups": null,
      "label_vague": null,
      "favorite_id": null,
+     "look_up": null,
      "credits": [
       {
        "source": "fatsecret",

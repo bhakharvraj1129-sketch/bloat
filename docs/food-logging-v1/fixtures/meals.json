@@ -1,5 +1,5 @@
 {
- "contract": "food-1",
+ "contract": "food-2",
  "about": "Sample data. Made-up people and ids, public USDA records. Never real use.",
  "scenarios": [
   {
@@ -9,6 +9,7 @@
     "method": "POST",
     "path": "/v1/meals",
     "headers": {
+     "Food-Contract": "food-2",
      "Idempotency-Key": "sample-key-000001"
     },
     "body": {
@@ -33,7 +34,8 @@
      },
      "ingredients": [],
      "items": [],
-     "saved_dish_id": null
+     "saved_dish_id": null,
+     "credits": []
     }
    },
    "schema": {
@@ -48,6 +50,7 @@
     "method": "POST",
     "path": "/v1/meals",
     "headers": {
+     "Food-Contract": "food-2",
      "Idempotency-Key": "sample-key-000001"
     },
     "body": {
@@ -64,7 +67,7 @@
        "food": {
         "from": "catalogue",
         "key": "fdc-2757738",
-        "copy": "fc1.SAMPLE_fdc-2757738.NOT_A_REAL_SIGNATURE"
+        "copy": "fc2.s1.SAMPLE_fdc-2757738.NOT_A_REAL_SIGNATURE"
        },
        "amount": {
         "count": 1,
@@ -100,10 +103,21 @@
        "name": "Chobani Vanilla Blended Non- Fat Greek Yogurt",
        "portion": null,
        "preparation": [],
-       "food_details": "saved"
+       "food_details": "saved",
+       "source": "usda",
+       "keep": "anywhere",
+       "keep_reason": null,
+       "record_state": "kept"
       }
      ],
-     "saved_dish_id": null
+     "saved_dish_id": null,
+     "credits": [
+      {
+       "source": "usda",
+       "text": "Food names and labels from USDA FoodData Central, public domain (CC0 1.0).",
+       "url": "https://fdc.nal.usda.gov/"
+      }
+     ]
     }
    },
    "schema": {
@@ -118,6 +132,7 @@
     "method": "POST",
     "path": "/v1/meals",
     "headers": {
+     "Food-Contract": "food-2",
      "Idempotency-Key": "sample-key-000001"
     },
     "body": {
@@ -136,7 +151,7 @@
        "food": {
         "from": "catalogue",
         "key": "fdc-2706916",
-        "copy": "fc1.SAMPLE_fdc-2706916.NOT_A_REAL_SIGNATURE"
+        "copy": "fc2.s1.SAMPLE_fdc-2706916.NOT_A_REAL_SIGNATURE"
        },
        "amount": {
         "count": 1,
@@ -168,10 +183,21 @@
        "name": "Big Mac (McDonalds)",
        "portion": null,
        "preparation": [],
-       "food_details": "saved"
+       "food_details": "saved",
+       "source": "usda",
+       "keep": "anywhere",
+       "keep_reason": null,
+       "record_state": "kept"
       }
      ],
-     "saved_dish_id": null
+     "saved_dish_id": null,
+     "credits": [
+      {
+       "source": "usda",
+       "text": "Food names and labels from USDA FoodData Central, public domain (CC0 1.0).",
+       "url": "https://fdc.nal.usda.gov/"
+      }
+     ]
     }
    },
    "schema": {
@@ -186,6 +212,7 @@
     "method": "POST",
     "path": "/v1/meals",
     "headers": {
+     "Food-Contract": "food-2",
      "Idempotency-Key": "sample-key-000001"
     },
     "body": {
@@ -281,38 +308,59 @@
        "position": 1,
        "name": "White rice",
        "portion": null,
-       "preparation": []
+       "preparation": [],
+       "source": null,
+       "keep": null,
+       "keep_reason": null,
+       "record_state": null
       },
       {
        "id": "00000000-0000-4000-8000-000000008042",
        "position": 2,
        "name": "Black beans",
        "portion": null,
-       "preparation": []
+       "preparation": [],
+       "source": null,
+       "keep": null,
+       "keep_reason": null,
+       "record_state": null
       },
       {
        "id": "00000000-0000-4000-8000-000000008043",
        "position": 3,
        "name": "Chicken",
        "portion": null,
-       "preparation": []
+       "preparation": [],
+       "source": null,
+       "keep": null,
+       "keep_reason": null,
+       "record_state": null
       },
       {
        "id": "00000000-0000-4000-8000-000000008044",
        "position": 4,
        "name": "Cheese",
        "portion": null,
-       "preparation": []
+       "preparation": [],
+       "source": null,
+       "keep": null,
+       "keep_reason": null,
+       "record_state": null
       },
       {
        "id": "00000000-0000-4000-8000-000000008045",
        "position": 5,
        "name": "Tomato salsa",
        "portion": null,
-       "preparation": []
+       "preparation": [],
+       "source": null,
+       "keep": null,
+       "keep_reason": null,
+       "record_state": null
       }
      ],
-     "saved_dish_id": null
+     "saved_dish_id": null,
+     "credits": []
     }
    },
    "schema": {
@@ -327,6 +375,7 @@
     "method": "POST",
     "path": "/v1/meals",
     "headers": {
+     "Food-Contract": "food-2",
      "Idempotency-Key": "sample-key-000001"
     },
     "body": {
@@ -344,7 +393,7 @@
        "food": {
         "from": "catalogue",
         "key": "fs-sample-1",
-        "copy": "fc1.SAMPLE_fs-sample-1.NOT_A_REAL_SIGNATURE"
+        "copy": "fc2.s1.SAMPLE_fs-sample-1.NOT_A_REAL_SIGNATURE"
        },
        "amount": {
         "count": 1,
@@ -373,10 +422,21 @@
        "name": "Smoky Chicken Bowl",
        "portion": null,
        "preparation": [],
-       "food_details": "saved"
+       "food_details": "saved",
+       "source": "fatsecret",
+       "keep": "meals_only",
+       "keep_reason": "provider_licence",
+       "record_state": "kept"
       }
      ],
-     "saved_dish_id": null
+     "saved_dish_id": null,
+     "credits": [
+      {
+       "source": "fatsecret",
+       "text": "Powered by fatsecret Platform API",
+       "url": "https://platform.fatsecret.com"
+      }
+     ]
     }
    },
    "schema": {
@@ -390,7 +450,9 @@
    "request": {
     "method": "GET",
     "path": "/v1/meals/00000000-0000-4000-8000-000000000806",
-    "headers": {},
+    "headers": {
+     "Food-Contract": "food-2"
+    },
     "body": null
    },
    "response": {
@@ -420,9 +482,9 @@
         "id": "00000000-0000-4000-8000-000000008061",
         "name": "Smoky Chicken Bowl",
         "food": {
-         "from": "catalogue",
-         "key": "fs-sample-1",
-         "copy": "fc1.SAMPLE_fs-sample-1.NOT_A_REAL_SIGNATURE"
+         "from": "logged",
+         "id": "00000000-0000-4000-8000-000000008061",
+         "key": "fs-sample-1"
         },
         "amount": {
          "count": 1,
@@ -433,12 +495,16 @@
        "place": "Sample Grill",
        "package": null,
        "serving": {
+        "id": null,
         "text": "1 serving",
         "amount": null,
         "unit": null
        },
        "food_state": "copy_only",
-       "source": "fatsecret"
+       "source": "fatsecret",
+       "keep": "meals_only",
+       "keep_reason": "provider_licence",
+       "record_state": "kept"
       }
      ],
      "credits": [
@@ -456,12 +522,428 @@
    }
   },
   {
+   "id": "meal-restaurant-expired",
+   "title": "The food was picked more than 24 hours ago. The meal is saved with its name. The mark of FatSecret and its limit stay, the chain and serving do not",
+   "request": {
+    "method": "POST",
+    "path": "/v1/meals",
+    "headers": {
+     "Food-Contract": "food-2",
+     "Idempotency-Key": "sample-key-000007"
+    },
+    "body": {
+     "save_key": "sample-meal-0007",
+     "dish_text": "Smoky Chicken Bowl",
+     "eaten": {
+      "mode": "now",
+      "zone": "America/Chicago"
+     },
+     "origin": "restaurant_or_takeaway",
+     "label": "lunch",
+     "items": [
+      {
+       "name": "Smoky Chicken Bowl",
+       "food": {
+        "from": "catalogue",
+        "key": "fs-sample-1",
+        "copy": "fc2.s1.SAMPLE_fs-sample-1.NOT_A_REAL_SIGNATURE"
+       },
+       "amount": {
+        "count": 1,
+        "unit": "servings"
+       }
+      }
+     ]
+    }
+   },
+   "response": {
+    "status": 201,
+    "headers": {},
+    "body": {
+     "meal": {
+      "id": "00000000-0000-4000-8000-000000000807",
+      "eaten_at": "2026-12-24T18:30:00.000Z",
+      "dish_text": "Smoky Chicken Bowl",
+      "ai_check_status": "free_plan",
+      "revision": 1
+     },
+     "ingredients": [],
+     "items": [
+      {
+       "id": "00000000-0000-4000-8000-000000008071",
+       "position": 1,
+       "name": "Smoky Chicken Bowl",
+       "portion": null,
+       "preparation": [],
+       "food_details": "expired",
+       "source": "fatsecret",
+       "keep": "meals_only",
+       "keep_reason": "provider_licence",
+       "record_state": "kept"
+      }
+     ],
+     "saved_dish_id": null,
+     "credits": [
+      {
+       "source": "fatsecret",
+       "text": "Powered by fatsecret Platform API",
+       "url": "https://platform.fatsecret.com"
+      }
+     ]
+    }
+   },
+   "schema": {
+    "request": "createMealBody",
+    "response": "createMealAnswer"
+   }
+  },
+  {
+   "id": "meal-history-outage",
+   "title": "FatSecret is down, or the person has withdrawn or moved. A meal of the past looks exactly as before. Reading it asks nobody",
+   "request": {
+    "method": "GET",
+    "path": "/v1/meals/00000000-0000-4000-8000-000000000806",
+    "headers": {
+     "Food-Contract": "food-2"
+    },
+    "body": null
+   },
+   "response": {
+    "status": 200,
+    "headers": {},
+    "body": {
+     "meal": {
+      "id": "00000000-0000-4000-8000-000000000806",
+      "revision": 1,
+      "dish_text": "Smoky Chicken Bowl",
+      "eaten_at": "2026-12-24T18:30:00Z",
+      "zone": "America/Chicago",
+      "offset_min": -360,
+      "time_precision": "exact",
+      "label": "lunch",
+      "portion": null,
+      "origin": "restaurant_or_takeaway",
+      "pace": null,
+      "source": "typed",
+      "ai_check_status": "free_plan"
+     },
+     "items": [
+      {
+       "id": "00000000-0000-4000-8000-000000008061",
+       "position": 1,
+       "input": {
+        "id": "00000000-0000-4000-8000-000000008061",
+        "name": "Smoky Chicken Bowl",
+        "food": {
+         "from": "logged",
+         "id": "00000000-0000-4000-8000-000000008061",
+         "key": "fs-sample-1"
+        },
+        "amount": {
+         "count": 1,
+         "unit": "servings"
+        }
+       },
+       "brand": null,
+       "place": "Sample Grill",
+       "package": null,
+       "serving": {
+        "id": null,
+        "text": "1 serving",
+        "amount": null,
+        "unit": null
+       },
+       "food_state": "copy_only",
+       "source": "fatsecret",
+       "keep": "meals_only",
+       "keep_reason": "provider_licence",
+       "record_state": "kept"
+      }
+     ],
+     "credits": [
+      {
+       "source": "fatsecret",
+       "text": "Powered by fatsecret Platform API",
+       "url": "https://platform.fatsecret.com"
+      }
+     ],
+     "whole_meal_answers": []
+    }
+   },
+   "schema": {
+    "response": "mealAnswer"
+   }
+  },
+  {
+   "id": "meal-licence-ended-kept",
+   "title": "FatSecret's licence has ended, and FatSecret allows keeping what was logged (rule \"retain\"). The meal and its credit stay",
+   "request": {
+    "method": "GET",
+    "path": "/v1/meals/00000000-0000-4000-8000-000000000806",
+    "headers": {
+     "Food-Contract": "food-2"
+    },
+    "body": null
+   },
+   "response": {
+    "status": 200,
+    "headers": {},
+    "body": {
+     "meal": {
+      "id": "00000000-0000-4000-8000-000000000806",
+      "revision": 1,
+      "dish_text": "Smoky Chicken Bowl",
+      "eaten_at": "2026-12-24T18:30:00Z",
+      "zone": "America/Chicago",
+      "offset_min": -360,
+      "time_precision": "exact",
+      "label": "lunch",
+      "portion": null,
+      "origin": "restaurant_or_takeaway",
+      "pace": null,
+      "source": "typed",
+      "ai_check_status": "free_plan"
+     },
+     "items": [
+      {
+       "id": "00000000-0000-4000-8000-000000008061",
+       "position": 1,
+       "input": {
+        "id": "00000000-0000-4000-8000-000000008061",
+        "name": "Smoky Chicken Bowl",
+        "food": {
+         "from": "logged",
+         "id": "00000000-0000-4000-8000-000000008061",
+         "key": "fs-sample-1"
+        },
+        "amount": {
+         "count": 1,
+         "unit": "servings"
+        }
+       },
+       "brand": null,
+       "place": "Sample Grill",
+       "package": null,
+       "serving": {
+        "id": null,
+        "text": "1 serving",
+        "amount": null,
+        "unit": null
+       },
+       "food_state": "copy_only",
+       "source": "fatsecret",
+       "keep": "meals_only",
+       "keep_reason": "provider_licence",
+       "record_state": "kept"
+      }
+     ],
+     "credits": [
+      {
+       "source": "fatsecret",
+       "text": "Powered by fatsecret Platform API",
+       "url": "https://platform.fatsecret.com"
+      }
+     ],
+     "whole_meal_answers": []
+    }
+   },
+   "schema": {
+    "response": "mealAnswer"
+   }
+  },
+  {
+   "id": "meal-licence-ended-removed",
+   "title": "The same, but the facts had to go (rule \"remove\"). The person's amount, time and answers stay. Offer to type a name",
+   "request": {
+    "method": "GET",
+    "path": "/v1/meals/00000000-0000-4000-8000-000000000806",
+    "headers": {
+     "Food-Contract": "food-2"
+    },
+    "body": null
+   },
+   "response": {
+    "status": 200,
+    "headers": {},
+    "body": {
+     "meal": {
+      "id": "00000000-0000-4000-8000-000000000806",
+      "revision": 2,
+      "dish_text": "Meal from a closed source",
+      "eaten_at": "2026-12-24T18:30:00Z",
+      "zone": "America/Chicago",
+      "offset_min": -360,
+      "time_precision": "exact",
+      "label": "lunch",
+      "portion": null,
+      "origin": "restaurant_or_takeaway",
+      "pace": null,
+      "source": "typed",
+      "ai_check_status": "free_plan"
+     },
+     "items": [
+      {
+       "id": "00000000-0000-4000-8000-000000008061",
+       "position": 1,
+       "input": {
+        "id": "00000000-0000-4000-8000-000000008061",
+        "name": "Food from a closed source",
+        "amount": {
+         "count": 1,
+         "unit": "servings"
+        }
+       },
+       "brand": null,
+       "place": null,
+       "package": null,
+       "serving": null,
+       "food_state": "copy_only",
+       "source": "fatsecret",
+       "keep": "meals_only",
+       "keep_reason": "provider_licence",
+       "record_state": "removed"
+      }
+     ],
+     "credits": [],
+     "whole_meal_answers": []
+    }
+   },
+   "schema": {
+    "response": "mealAnswer"
+   }
+  },
+  {
+   "id": "meal-log-again",
+   "title": "Log a FatSecret food again from the history. The server copies the person's own record, with its source. Nobody is asked",
+   "request": {
+    "method": "POST",
+    "path": "/v1/meals",
+    "headers": {
+     "Food-Contract": "food-2",
+     "Idempotency-Key": "sample-key-000009"
+    },
+    "body": {
+     "save_key": "sample-meal-0009",
+     "dish_text": "Smoky Chicken Bowl",
+     "eaten": {
+      "mode": "now",
+      "zone": "America/Chicago"
+     },
+     "origin": "restaurant_or_takeaway",
+     "label": "lunch",
+     "items": [
+      {
+       "name": "Smoky Chicken Bowl",
+       "food": {
+        "from": "logged",
+        "id": "00000000-0000-4000-8000-000000008061",
+        "key": "fs-sample-1"
+       },
+       "amount": {
+        "count": 1,
+        "unit": "servings"
+       }
+      }
+     ]
+    }
+   },
+   "response": {
+    "status": 201,
+    "headers": {},
+    "body": {
+     "meal": {
+      "id": "00000000-0000-4000-8000-000000000809",
+      "eaten_at": "2026-12-24T18:30:00.000Z",
+      "dish_text": "Smoky Chicken Bowl",
+      "ai_check_status": "free_plan",
+      "revision": 1
+     },
+     "ingredients": [],
+     "items": [
+      {
+       "id": "00000000-0000-4000-8000-000000008091",
+       "position": 1,
+       "name": "Smoky Chicken Bowl",
+       "portion": null,
+       "preparation": [],
+       "food_details": "saved",
+       "source": "fatsecret",
+       "keep": "meals_only",
+       "keep_reason": "provider_licence",
+       "record_state": "kept"
+      }
+     ],
+     "saved_dish_id": null,
+     "credits": [
+      {
+       "source": "fatsecret",
+       "text": "Powered by fatsecret Platform API",
+       "url": "https://platform.fatsecret.com"
+      }
+     ]
+    }
+   },
+   "schema": {
+    "request": "createMealBody",
+    "response": "createMealAnswer"
+   }
+  },
+  {
+   "id": "meal-did-it-save",
+   "title": "The answer was lost. Ask with the route and the key. Only the number of the meal comes back",
+   "request": {
+    "method": "GET",
+    "path": "/v1/commands/sample-key-000001?route=POST%20/v1/meals",
+    "headers": {
+     "Food-Contract": "food-2"
+    },
+    "body": null
+   },
+   "response": {
+    "status": 200,
+    "headers": {},
+    "body": {
+     "saved": true,
+     "type": "meal",
+     "id": "00000000-0000-4000-8000-000000000806"
+    }
+   },
+   "schema": {
+    "response": "commandAnswer"
+   }
+  },
+  {
+   "id": "meal-did-not-save",
+   "title": "It did not save, or more than 24 hours have passed",
+   "request": {
+    "method": "GET",
+    "path": "/v1/commands/sample-key-000099?route=POST%20/v1/meals",
+    "headers": {
+     "Food-Contract": "food-2"
+    },
+    "body": null
+   },
+   "response": {
+    "status": 200,
+    "headers": {},
+    "body": {
+     "saved": false,
+     "type": null,
+     "id": null
+    }
+   },
+   "schema": {
+    "response": "commandAnswer"
+   }
+  },
+  {
    "id": "meal-food-not-at-hand",
    "title": "The food could not be found any more. The meal is saved, with the name",
    "request": {
     "method": "POST",
     "path": "/v1/meals",
     "headers": {
+     "Food-Contract": "food-2",
      "Idempotency-Key": "sample-key-000001"
     },
     "body": {
@@ -500,10 +982,15 @@
        "name": "Old favorite",
        "portion": null,
        "preparation": [],
-       "food_details": "not_available"
+       "food_details": "not_available",
+       "source": null,
+       "keep": null,
+       "keep_reason": null,
+       "record_state": null
       }
      ],
-     "saved_dish_id": null
+     "saved_dish_id": null,
+     "credits": []
     }
    },
    "schema": {
@@ -518,6 +1005,7 @@
     "method": "POST",
     "path": "/v1/meals",
     "headers": {
+     "Food-Contract": "food-2",
      "Idempotency-Key": "sample-key-000001"
     },
     "body": {
@@ -534,7 +1022,7 @@
        "food": {
         "from": "catalogue",
         "key": "fdc-2757738",
-        "copy": "fc1.SAMPLE_fdc-2757738.NOT_A_REAL_SIGNATURE"
+        "copy": "fc2.s1.SAMPLE_fdc-2757738.NOT_A_REAL_SIGNATURE"
        },
        "amount": {
         "count": 1,
@@ -574,7 +1062,9 @@
    "request": {
     "method": "GET",
     "path": "/v1/meals/00000000-0000-4000-8000-000000000804",
-    "headers": {},
+    "headers": {
+     "Food-Contract": "food-2"
+    },
     "body": null
    },
    "response": {
@@ -615,6 +1105,9 @@
        "package": null,
        "serving": null,
        "source": null,
+       "keep": null,
+       "keep_reason": null,
+       "record_state": null,
        "food_state": "typed"
       },
       {
@@ -641,6 +1134,9 @@
        "package": null,
        "serving": null,
        "source": null,
+       "keep": null,
+       "keep_reason": null,
+       "record_state": null,
        "food_state": "typed"
       },
       {
@@ -660,6 +1156,9 @@
        "package": null,
        "serving": null,
        "source": null,
+       "keep": null,
+       "keep_reason": null,
+       "record_state": null,
        "food_state": "typed"
       },
       {
@@ -685,6 +1184,9 @@
        "package": null,
        "serving": null,
        "source": null,
+       "keep": null,
+       "keep_reason": null,
+       "record_state": null,
        "food_state": "typed"
       },
       {
@@ -711,6 +1213,9 @@
        "package": null,
        "serving": null,
        "source": null,
+       "keep": null,
+       "keep_reason": null,
+       "record_state": null,
        "food_state": "typed"
       }
      ],
@@ -729,6 +1234,7 @@
     "method": "PATCH",
     "path": "/v1/meals/00000000-0000-4000-8000-000000000804",
     "headers": {
+     "Food-Contract": "food-2",
      "Idempotency-Key": "sample-key-1-0001",
      "If-Match": "1"
     },
@@ -773,37 +1279,58 @@
        "position": 1,
        "name": "White rice",
        "portion": null,
-       "preparation": []
+       "preparation": [],
+       "source": null,
+       "keep": null,
+       "keep_reason": null,
+       "record_state": null
       },
       {
        "id": "00000000-0000-4000-8000-000000008042",
        "position": 2,
        "name": "Black beans",
        "portion": null,
-       "preparation": []
+       "preparation": [],
+       "source": null,
+       "keep": null,
+       "keep_reason": null,
+       "record_state": null
       },
       {
        "id": "00000000-0000-4000-8000-000000008043",
        "position": 3,
        "name": "Chicken",
        "portion": null,
-       "preparation": []
+       "preparation": [],
+       "source": null,
+       "keep": null,
+       "keep_reason": null,
+       "record_state": null
       },
       {
        "id": "00000000-0000-4000-8000-000000008044",
        "position": 4,
        "name": "Cheese",
        "portion": null,
-       "preparation": []
+       "preparation": [],
+       "source": null,
+       "keep": null,
+       "keep_reason": null,
+       "record_state": null
       },
       {
        "id": "00000000-0000-4000-8000-000000008045",
        "position": 5,
        "name": "Tomato salsa",
        "portion": null,
-       "preparation": []
+       "preparation": [],
+       "source": null,
+       "keep": null,
+       "keep_reason": null,
+       "record_state": null
       }
-     ]
+     ],
+     "credits": []
     }
    },
    "schema": {
@@ -818,6 +1345,7 @@
     "method": "PATCH",
     "path": "/v1/meals/00000000-0000-4000-8000-000000000802",
     "headers": {
+     "Food-Contract": "food-2",
      "Idempotency-Key": "sample-key-1-0001",
      "If-Match": "1"
     },
@@ -847,7 +1375,18 @@
        "position": 1,
        "name": "Chobani Vanilla Blended Non- Fat Greek Yogurt",
        "portion": null,
-       "preparation": []
+       "preparation": [],
+       "source": "usda",
+       "keep": "anywhere",
+       "keep_reason": null,
+       "record_state": "kept"
+      }
+     ],
+     "credits": [
+      {
+       "source": "usda",
+       "text": "Food names and labels from USDA FoodData Central, public domain (CC0 1.0).",
+       "url": "https://fdc.nal.usda.gov/"
       }
      ]
     }
@@ -864,6 +1403,7 @@
     "method": "PATCH",
     "path": "/v1/meals/00000000-0000-4000-8000-000000000804",
     "headers": {
+     "Food-Contract": "food-2",
      "Idempotency-Key": "sample-key-1-0001",
      "If-Match": "1"
     },
@@ -897,6 +1437,7 @@
     "method": "DELETE",
     "path": "/v1/meals/00000000-0000-4000-8000-000000000804",
     "headers": {
+     "Food-Contract": "food-2",
      "Idempotency-Key": "sample-key-delete-1"
     },
     "body": null

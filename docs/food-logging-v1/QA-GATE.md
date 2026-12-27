@@ -1,9 +1,12 @@
 # Food logging V1: tests and release gate
 
-Written on 23 December 2026 (Prompt C), revised for the hybrid (Prompt C.1), on 24 December after the technical review, and on 25 December for
-FatSecret (section 18). **None of these tests has been run, because nothing is built.** Trials were run on the plans themselves: the database SQL (135 checks passed), the
-contract and samples (324), the door to outside services (318), the signed copy (17), the FatSecret adapter (29), older tabs (200,000 random edits), and the search
+Written on 23 December 2026, revised on 24, 25 and **26 December, after the independent security review** (section 19).
+**None of these tests has been run, because nothing is built.** Trials were run on the plans themselves, with made-up data: the database (169 checks passed), the
+door to outside services against it (41), signed references (42), saving and repeating (40), the contract and samples (613), the FatSecret adapter (29), older tabs (200,000 random edits), and the search
 methods on 472 new searches ([BENCHMARK.md](BENCHMARK.md), Parts 2 to 4). **A trial of a plan is not a passed test.**
+
+**Names.** `HY-01` to `HY-20` are the hybrid tests. They were called H-01 to H-20 until 25 December, and the security review uses the old names. `SEC-01` to `SEC-20` are the
+review's own tests. Its findings are written "sec H-01", and are in [SECURITY-HANDOFF.md](SECURITY-HANDOFF.md), section 15.
 
 Barcode tests are not part of V1 (FL-05). All tests use made-up accounts and made-up meals.
 
@@ -12,7 +15,7 @@ Barcode tests are not part of V1 (FL-05). All tests use made-up accounts and mad
 | Sections | Owner |
 |---|---|
 | 2 to 5, 7, 9, 10 and 15 (search, amounts, saving, export, failures, speed, hybrid) | Claude Code |
-| 6 (security and privacy) | Claude Code writes the tests. **The security agent judges the result** |
+| 6 and 19 (security and privacy) | Claude Code writes the tests. **The security agent judges the result** |
 | 11, 12 and 13 (look, access, phones) | GPT Astra |
 | 8 (the rest of the app) | Both |
 
@@ -20,6 +23,7 @@ Barcode tests are not part of V1 (FL-05). All tests use made-up accounts and mad
 
 - **Every test marked "Must" has to pass** before a preview is even considered. A preview still needs the owner's yes.
 - A test that did not run counts as not passed. Nothing is marked done from a plan or a guess.
+- **A test with real parallel connections needs a real PostgreSQL.** The in-memory database of the trials does not count for it.
 - Results go in the root `TEST_RESULTS.md` in Phase 2, with the date, the commit and the numbers.
 - The target most likely to be missed is restaurants. If a target is missed, the choices are: improve the search, add an
   approved source, or promise less. The target is not lowered quietly.
@@ -40,7 +44,7 @@ been seen: 100 new ones, then 500 before launch. Pass rules are written before t
 | S-07 | Same name, several records | One row. Every package, serving and label behind it can be chosen on its own. Only exact repeats are missing | Yes |
 | S-08 | One typing mistake in a brand or food, 30 searches | The right spelling is offered in 80%. The words are never changed without asking | Yes |
 | S-09 | Nonsense, and products USDA lacks, 20 searches | No exact match shown. Close ones are marked. "Add it yourself" is always there | Yes |
-| S-10 | A chain we have no items for, and every chain while FatSecret is off | The "We don't have…" message. Never a shop product under Restaurants | Yes |
+| S-10 | A chain we have no items for, and every chain while FatSecret is off or not allowed | The "We don't have…" message. Never a shop product under Restaurants | Yes |
 | S-11 | Chains with items, top five | At least 80% for chains the app claims to have. Every 2018 item shows its year | Yes |
 | S-12 | A UK-only product | No false match | Yes |
 | S-13 | Searches with symbols, quotes, emoji, other scripts and 120 letters | No error | Yes |
@@ -93,12 +97,12 @@ been seen: 100 new ones, then 500 before launch. Pass rules are written before t
 | D-06 | An older tab edits an item with a "Fruit sugars" answer | It is still Fruit sugars, for all 12 groups | Yes |
 | D-07 | The same favorite added twice | One favorite | Yes |
 | D-08 | Have again | A new meal. The old one is unchanged. No ingredient answer copied without the tap | Yes |
-| D-09 | A new catalogue release, a refreshed food, and an emptied cache, then the old meals | Every name, brand, package, amount and serving is identical | Yes |
+| D-09 | A new release of the small list, all search lists deleted, a changed key, and a closed service, then the old meals | Every name, brand, package, amount and serving is identical | Yes |
 | D-10 | Delete a private food used in old meals | Meals keep its name | Yes |
 | D-11 | Edit or delete a meal that a report used | The report is marked out of date and its links stop | Yes |
 | D-12 | An older tab changes a meal with two "Milk" items of different brands: remove one, rename one, add one, change one | Never the other's brand. 409 and "Reload this day" where it cannot be told. Nothing is changed then | Yes |
 | D-13 | 10,000 random edits from an older tab, through the real API | No item holds another product's details | Yes |
-| D-14 | A food is chosen. Then the cache is emptied, refreshed, or its secret changed. Then the meal is saved | The meal saves in all three cases. With a valid copy it holds exactly what was shown | Yes |
+| D-14 | A food is chosen. Then the lists are deleted, the permission withdrawn, or the key changed. Then the meal is saved | The meal saves in all three cases. With a valid copy it holds exactly what was shown. A FatSecret food keeps its mark in all three | Yes |
 | D-15 | Read a saved meal with a held food, a food that is gone, a deleted own food and a typed one | Everything comes back. All items can be logged as they are | Yes |
 | D-16 | Log a saved meal, then change the saved meal, then change the logged one | Neither changes the other | Yes |
 | D-17 | Change, reorder and remove items with ids | Each remaining item keeps its id, details and answers | Yes |
@@ -119,19 +123,19 @@ been seen: 100 new ones, then 500 before launch. Pass rules are written before t
 | P-09 | What USDA receives, recorded for 200 made-up searches | Cleaned food words, page and kind. No identity, session, country or symptom | Yes |
 | P-10 | 100 made-up personal texts | All those with addresses, long numbers or listed words stay on our server | Yes |
 | P-11 | The wider search with `BLOAT_USDA_LIVE` off, and set to `test` | Off: no request at all. Test: only the named synthetic accounts | Yes |
-| P-12 | The cache tables after 200 searches | No typed words and no person, in any column | Yes |
+| P-12 | The search lists after 200 searches of 10 people | No typed words in any column. Every list belongs to exactly one account. Nothing links two accounts, also not equal searches | Yes |
 | P-13 | Security agent's audit | No open finding that they mark as blocking | Yes |
-| P-14 | Both services, each of the six kinds of outside request, against each switch, approval and limit, with made-up services | No request goes out when any of them says no (trial: 132 of 132 combinations) | Yes |
+| P-14 | Both services, each of the 17 paths, against each switch, clearance, permission and limit, with pretend services | No request goes out when any of them says no, also no sign-in | Yes |
 | P-15 | Saving, changing, reading and deleting 200 meals with foods | No outside request at all | Yes |
 | P-16 | A changed, foreign or outdated signed copy | Never accepted. The meal still saves | Yes |
 | P-17 | A search of the code | Only the one door contacts an outside food service. The files that save meals do not use it | Yes |
-| P-18 | `BLOAT_USDA_LIVE=1` or `BLOAT_FATSECRET=1` without its own approval setting, or with the other one's | No request for anyone | Yes |
+| P-18 | `BLOAT_USDA_LIVE=1` or `BLOAT_FATSECRET=1` without its own clearance setting, or with the other one's | No request for anyone | Yes |
 
 ## 7. Export and account deletion
 
 | ID | Test | Pass | Must |
 |---|---|---|---|
-| E-01 | Export, JSON and CSV | Every new table and column is there, with the right row counts | Yes |
+| E-01 | Export, JSON and CSV | Every new table and column is there, with the right row counts. FatSecret's fields are empty and say why, until question 3 is answered | Yes |
 | E-02 | `export-complete.test.ts` | Passes. It fails if a table with a person's data is missing | Yes |
 | E-03 | Delete the account | No row left in any table. Other accounts unchanged | Yes |
 | E-04 | Delete the account when it has own foods used in meals and saved meals | Works in one go | Yes |
@@ -166,27 +170,27 @@ Last full baseline, on the published build `2241b00` and the days before it, is 
 | O-02 | USDA takes 10 seconds | The wider search gives up at 4 seconds. Quick results stay usable. Typing never freezes | Yes |
 | O-03 | Connection lost while searching or saving | What was typed stays. "Check save status" works | Yes |
 | O-04 | Over 60 searches in a minute | 429 and the "wait a moment" message. Saving still works | Yes |
-| O-05 | Small list missing or cache empty | Search still answers. No error page | Yes |
-| O-06 | Going back to the previous small list, and emptying the cache | Under 5 minutes, with no meal changed | Yes |
-| O-08 | USDA down, for real or blocked in the test | Quick search, own foods, Build a meal and saving all work. `complete` is false | Yes |
+| O-05 | Small list missing or no search lists | Search still answers. No error page | Yes |
+| O-06 | Going back to the previous small list, and deleting all search lists | Under 5 minutes, with no meal changed | Yes |
+| O-08 | USDA down, for real or blocked in the test | Quick search, own foods, Build a meal and saving all work. `searched` is `interrupted` | Yes |
 | O-09 | USDA answers 429, 503, broken text, or a changed shape | Paused or retried as designed. Nothing wrong is stored or shown | Yes |
 | O-07 | FatSecret slow, down, or refusing | Gives up after 1.5 seconds. Older chain items stand in with their year. Nothing else is delayed | If on |
 
 ## 10. Speed
 
-Measured on the test setup with a full cache of 50,000 foods, 500 different searches.
+Measured on the test setup with the small list and 1,000 made-up people with 20 lists each, 500 different searches.
 
 | ID | Measure | Pass | Must |
 |---|---|---|---|
-| F-01 | Database time for a quick search with a full cache, 95th percentile | 150 ms or less (4.3 ms in memory) | Yes |
+| F-01 | Database time for a quick search, 95th percentile | 150 ms or less | Yes |
 | F-02 | Whole quick answer from the server, 95th percentile | 500 ms or less | Yes |
 | F-03 | From last key to quick results on a mid-range phone, 95th percentile | 1 second or less | Yes |
-| F-08 | Whole wider answer from the server, not in the cache | Middle 900 ms, 95th percentile 2 seconds (USDA alone in the trial: 573 and 938 ms) | Yes |
-| F-09 | Whole wider answer from the server, in the cache, 95th percentile | 500 ms or less | Yes |
+| F-08 | Whole wider answer from the server, a new search | Middle 900 ms, 95th percentile 2 seconds (USDA alone in the trial: 573 and 938 ms) | Yes |
+| F-09 | The same person repeats a search, 95th percentile | 500 ms or less | Yes |
 | F-04 | 20 people searching at once | F-02 still holds | Yes |
 | F-05 | Add meal opens | No slower than today by more than 50 ms | Yes |
 | F-06 | Extra download for Today | 0 KB before Add meal is opened, 25 KB or less (compressed) after | Yes |
-| F-07 | Database size with a full cache | Food data under 60 MB. The whole database under 70% of the plan's limit | Yes |
+| F-07 | Database size with these 20,000 lists | Food data under 120 MB. The whole database under 70% of the plan's limit | Yes |
 
 ## 11. Look and layout
 
@@ -227,15 +231,15 @@ connection, and dark mode. **No camera test.**
 
 | Step | Needs |
 |---|---|
-| 1. Start Phase 2 | Technical acceptance, the security agent's design review, and the founder's separate yes. FL-06 and FL-13 are approved. The order of work is in [BUILD-SEQUENCE.md](BUILD-SEQUENCE.md) |
+| 1. Start Phase 2 | Acceptance by the coordinator, by Astra (`food-2`) and by the security agent (six designs). Then the founder's separate yes. The milestones and gates are in [BUILD-SEQUENCE.md](BUILD-SEQUENCE.md) |
 | 2. Build with the switch off | Nothing published |
 | 3. Local tests | Every "Must" above |
 | 4. Database change on `bloat-test` | A separate owner's yes, with the checks in [MIGRATION-PLAN.md](MIGRATION-PLAN.md) |
 | 5. Load the small everyday list there | A separate owner's yes |
 | 6. Preview with the switch on, wider search on `test` only | A separate owner's yes. The Preview workflow and its settings check updated first |
 | 6b. Label suggestions | The check by people on at least 200 real labels, written down (FL-22) |
-| 6c. Real people's words to USDA | FL-16 settled, and P-13 passed |
-| 6d. Real people's words to FatSecret, in the US | FL-25, FL-27 and FL-29 settled, questions Q1 and Q3 answered or the risk accepted, section 18 and P-13 passed |
+| 6c. Real people's words to USDA | USDA's clearance recorded in [DECISIONS.md](DECISIONS.md), section 19 and P-13 passed |
+| 6d. Real people's words to FatSecret, in the US | FatSecret's clearance recorded, written answers to questions 1, 3, 7, 8 and 9, FL-27, FL-29 and FL-32 settled, sections 18 and 19 and P-13 passed. **Accepting a risk does not replace any of these** |
 | 7. Real people | Legal and privacy review, as already required for launch |
 
 **Stop at once** if a person's data shows to someone else, a saved meal changes by itself, an unknown answer becomes "Didn't
@@ -245,37 +249,37 @@ have", or a meal cannot be saved. Switch the feature off first, then look for th
 
 | ID | Test | Pass | Must |
 |---|---|---|---|
-| H-01 | Quick answer before USDA was asked | `searched` is `own_copy` and `not_listed` is false, every time | Yes |
-| H-02 | Our list holds something similar to a brand: "Oreo cookies", "Ruffles chips" and 50 more | The wider search is suggested in at least 98% (trial: 169 of 170), and reachable in all | Yes |
-| H-03 | Typing a food | 0 USDA requests | Yes |
-| H-04 | One wider search | 1 or 2 USDA requests. Average at most 1.4 (trial: 1.21) | Yes |
-| H-05 | The same words again within 7 days | 0 USDA requests, same foods, same order | Yes |
-| H-06 | 20 people ask the same thing at once on one server | 1 USDA search | Yes |
-| H-07 | Two servers and 1,000 searches at once against a made-up USDA, also around a full hour | The shared limit is never passed in any 60 minutes | Yes |
-| H-08 | One person asks 31 times in an hour | The 31st is `limited`. Others are not affected | Yes |
-| H-09 | Flavors, fat levels, "zero sugar" and "organic", 50 pairs | Never merged | Yes |
-| H-10 | **50 real connections save new searches into a full cache at once** | Never above 50,000 foods or 3,000 searches, at any moment. No deadlock. No stored list lacks a food. No meal changed | Yes |
-| H-11 | People read lists while others save into a full cache | Readers never wait more than 100 ms for it, and never get half a list | Yes |
-| H-12 | A made-up second provider added behind the same interface | No change to any answer shape | Yes |
-| H-13 | A provider marked "never store" | Nothing of its is written to the cache or a meal | Yes |
-| H-14 | USDA stops supporting required words | A daily check with one fixed search notices within a day | Yes |
-| H-15 | Load at 100, 1,000 and 10,000 made-up daily users, against a made-up USDA | Matches the estimate within a factor of two, or the plan is revised | Yes |
-| H-16 | Read four pages of 10 broad searches, while other people search for the same | No food twice, no row moves, and every record USDA gave is reachable as a row or a size | Yes |
-| H-17 | A list is renewed or removed between two pages | 409 `LIST_CHANGED`, never a mixed list | Yes |
-| H-18 | Nothing found: before USDA was asked, after it failed, after a limit, after words were kept back, and after it answered with nothing | `not_listed` is true in the last case only | Yes |
-| H-19 | Two people make the same new search at the same moment | Both read one and the same list | Yes |
-| H-20 | A further page is wanted while USDA is off, paused or over budget | The earlier rows stay. `more` is `later` for a pause or a limit. The same cursor works afterwards | Yes |
+| HY-01 | Quick answer before USDA was asked | `searched` is `own_copy` and `not_listed` is false, every time | Yes |
+| HY-02 | Our list holds something similar to a brand: "Oreo cookies", "Ruffles chips" and 50 more | An offer comes first in at least 98% (trial: 169 of 170), and is reachable in all | Yes |
+| HY-03 | Typing a food | 0 USDA requests | Yes |
+| HY-04 | One wider search | 1 or 2 USDA requests. Average at most 1.4 (trial: 1.21) | Yes |
+| HY-05 | **The same account** repeats its words within 7 days, with the same permission | 0 USDA requests, same foods, same order. **Another account gets a request of its own** | Yes |
+| HY-06 | One account asks the same thing 20 times at once. Then 20 accounts at once | 1 USDA search. Then 20. No account's answer, state or list shows anything of another | Yes |
+| HY-07 | Two servers and 1,000 searches at once against a made-up USDA, also around a full hour | The shared limit is never passed in any 60 minutes | Yes |
+| HY-08 | One person asks 31 times in any 60 minutes, in any mix of the two services | The 31st is `limited`. Others are not affected | Yes |
+| HY-09 | Flavors, fat levels, "zero sugar" and "organic", 50 pairs | Never merged | Yes |
+| HY-10 | **50 real connections save and withdraw at once, for 10 accounts** | Never above 20 lists for an account. No list after a withdrawal. No deadlock. No meal changed | Yes |
+| HY-11 | People read their lists while the clean-up runs | Readers never wait more than 100 ms for it, and never get half a list | Yes |
+| HY-12 | A made-up third service, seen by a `food-2` screen | It arrives as `other`. The row is not shown, logged or reused | Yes |
+| HY-13 | FatSecret's answers after 200 searches | Nothing of them is in a list, a log or a table | Yes |
+| HY-14 | USDA stops supporting required words | A daily check with one fixed search notices within a day | Yes |
+| HY-15 | Load at 100, 1,000 and 10,000 made-up daily users, against a made-up USDA | Matches the estimate within a factor of two, or the plan is revised | Yes |
+| HY-16 | Read four pages of 10 broad searches, while other people search for the same | No food twice, no row moves, and every record USDA gave is reachable as a row or a size | Yes |
+| HY-17 | A list is renewed or removed between two pages | 409 `LIST_CHANGED`, never a mixed list | Yes |
+| HY-18 | Nothing found: before USDA was asked, after it failed, after a limit, after words were kept back, and after it answered with nothing | `not_listed` is true in the last case only | Yes |
+| HY-19 | Two people make the same new search at the same moment | Each has a list of their own, with its own number. Neither changes the other's rows, order, state or limit | Yes |
+| HY-20 | A further page is wanted while USDA is off, paused or over budget | The earlier rows stay. `more` is `later` for a pause or a limit. The same cursor works afterwards | Yes |
 
 ## 16. Requirement check
 
 | Asked for | Tests |
 |---|---|
 | Search accuracy and relevance, missing products | S-01 to S-17 |
-| Hybrid search, cache, limits and providers | H-01 to H-20, O-08, O-09 |
+| Hybrid search, cache, limits and providers | HY-01 to HY-20, O-08, O-09 |
 | Branded variants | S-02 to S-07 |
 | Portion conversions | A-01 to A-09 |
 | Restaurant customization, ingredient confirmation | R-01 to R-13 |
-| Database security, user isolation and what leaves our server | P-01 to P-18 |
+| Database security, user isolation and what leaves our server | P-01 to P-18, SEC-01 to SEC-20 |
 | Duplicate entry prevention | D-01, D-02, D-07, S-07 |
 | Existing meal logging, Today, History, Patterns, Reports | C-01 to C-15, D-05, D-06 |
 | One contract for today's screens and the new design | C-13, C-14 |
@@ -291,14 +295,14 @@ have", or a meal cannot be saved. Switch the feature off first, then look for th
 
 | # | Finding | Tests |
 |---:|---|---|
-| 1 | Reading on past the first 20 results | H-16, H-17, H-20 |
-| 2 | Variants, flavors and package sizes stay apart | S-06, S-07, H-09 |
+| 1 | Reading on past the first 20 results | HY-16, HY-17, HY-20 |
+| 2 | Variants, flavors and package sizes stay apart | S-06, S-07, HY-09 |
 | 3 | Complete contents of a saved meal | D-15, D-16 |
-| 4 | Meals stay valid when cached foods go or change | D-09, D-10, D-14, H-11 |
+| 4 | Meals stay valid when cached foods go or change | D-09, D-10, D-14, HY-11 |
 | 5 | Older tabs and same-named items | D-05, D-06, D-12, D-13 |
-| 6 | Cache size and lifetime with many people at once | H-07, H-10, H-11, H-19 |
+| 6 | Lists and limits with many people at once | HY-07, HY-10, HY-11, HY-19, SEC-07, SEC-08 |
 | 7 | Everyday or packaged food first | S-15, S-16, S-17 |
-| 8 | Not looked everywhere, finished, or not listed | H-01, H-02, H-18 |
+| 8 | Not looked everywhere, finished, or not listed | HY-01, HY-02, HY-18 |
 | 9 | Switches and privacy rules on every outside path | P-08 to P-11, P-14, P-15, P-17, P-18 |
 | 10 | Existing meal logging and analysis unchanged | C-01 to C-15 |
 
@@ -310,21 +314,58 @@ food logging can pass the gate without this section.
 | ID | Test | Pass | Must |
 |---|---|---|---|
 | K-01 | People in Canada, India, without a country, and someone who changes it | No request to FatSecret unless the person lives in the US. Older logged foods stay | Yes |
-| K-02 | A chain is typed, for all 75 names on our list | FatSecret is asked, USDA is not | Yes |
-| K-03 | 100 searches without a chain | FatSecret is asked only when USDA has no full match | Yes |
+| K-02 | A chain is typed, for all 75 names on our list | FatSecret is **offered** first. Nobody is asked before a tap | Yes |
+| K-03 | 100 searches at USDA, half without a full match | FatSecret is offered first in that half. **It is asked 0 times** | Yes |
 | K-04 | "Chili", "church picnic salad" and 50 more words that look like chains, and 30 names typed almost right | No chain is recognized wrongly. A near spelling is only suggested | Yes |
 | K-05 | 50 menu items and 50 shop products with chain names | None is shown as the other kind | Yes |
 | K-06 | Small, medium, large, 4 and 10 pieces, 30 items | Always separate rows. The asked size is in the top three | Yes |
-| K-07 | Searches where both services answer | No row mixes facts of the two. Each has its source and credit | Yes |
+| K-07 | The same words, first at one service, then at the other | No row mixes facts of the two. Each has its source and credit | Yes |
 | K-08 | Every error number of its guide, sent with status 200 | Never shown as "nothing found". Paused as designed | Yes |
 | K-09 | Reading on past the last page | Stops at the first page's total. No looser matches, no food twice | Yes |
 | K-10 | Nutrition values, after 200 searches and saves | None in the database, answers, logs, errors or the export | Yes |
-| K-11 | The database and the server after 200 searches without saving | No FatSecret food anywhere. Lists in memory are gone after 24 hours | Yes |
-| K-12 | A chosen food is saved after 23 and after 25 hours | With its facts, then with the name only. Both meals save | Yes |
+| K-11 | The database and the server after 200 searches without saving | No FatSecret food anywhere | Yes |
+| K-12 | A chosen food is saved after 23 and after 25 hours | With its facts, then with the name only. Both meals save. **Both keep the mark and the limit** | Yes |
 | K-13 | Favorite and saved meal with a FatSecret food | Refused with `NOT_KEEPABLE`, also when sent directly. Recents and logging the same meal again work | Yes |
 | K-14 | Every screen, report and download that names such a food | The credit is there, unchanged, as a link. Nothing is loaded from FatSecret's server | Yes |
 | K-15 | The public site, signed out | The credit and the medical notice can be read | Yes |
 | K-16 | Tokens and secrets | Only the `premier` permission is asked for. Neither appears in logs, errors or the browser | Yes |
 | K-17 | What leaves, recorded for 200 made-up searches | Cleaned words in the body only. No identity, country or symptom, and no words in an address | Yes |
-| K-18 | Access ends, as an exercise | All logged FatSecret foods can be found and treated as decided. Nothing else changes | Yes |
+| K-18 | Access ends, as an exercise, with "retain" and with "remove" | All logged FatSecret foods are treated as decided. Time, amounts and answers stay. Nothing else changes | Yes |
 | K-19 | Patterns, reports and "didn't have" answers with FatSecret foods | The same as with typed foods. A menu item answers no food group | Yes |
+
+## 19. The twenty tests of the security review
+
+Written by the independent security agent on 25 December 2026. **The pass conditions are theirs. The steps were added by Claude Code.** All run first with made-up accounts and pretend services, in an
+isolated environment. **Every one is a "Must". Not one has been run:** the last column names a trial of the plan, which is no evidence for the code.
+
+| ID | Test | Exact pass condition | Steps | Findings | Milestone | Trial |
+|---|---|---|---|---|---:|---|
+| SEC-01 | Individual permission matrix | **Zero unauthorized transmissions** | Neither, USDA only, FatSecret only, both. For each of the 17 paths. The pretend services count every byte, also sign-ins | sec H-02, M-08 | 6 | Yes |
+| SEC-02 | Withdrawal during active search | **No subsequent external calls** | Withdraw before the request, during the sign-in, while waiting, before a repeat, before a page. The late answer is not shown or kept | sec H-02 | 6 | Yes |
+| SEC-03 | Cross-provider fallback | **Only authorized recipients contacted** | 100 searches without a match at USDA, with and without FatSecret's permission, before and after the tap | sec H-02 | 6 | Yes |
+| SEC-04 | Cold detail lookup | **Explicit permission enforced** | Detail of a food we do not hold, without `look_up`, with it, without permission, with an old revision | sec H-02 | 6 | Part |
+| SEC-05 | Cross-account cache inference | **Independent observable results** | A searches for an uncommon made-up product. B's rows, order, spelling idea, offers, state, limit and number of requests are compared with a B whose A did nothing. New and warm servers. 1,000 timed pairs: the difference is not larger than between two runs without A | sec H-01 | 6 | Part. No timing |
+| SEC-06 | Expired cache without traffic | **Scheduled removal verified** | The clock is moved past every length of time in [SECURITY-DESIGN.md](SECURITY-DESIGN.md), section 4. No request is made. The database's own schedule removes all of it. Before that, reading gives nothing | sec H-03 | 8 | Part. No schedule |
+| SEC-07 | Cross-provider personal limits | **No lost counter increments** | 50 real connections, one person, both services at once, two servers, around a full hour. Allowed requests: exactly 30. Counted: exactly 30 | sec M-02 | 1, 6 | One connection only |
+| SEC-08 | Per-second provider limits | **Configured limits always respected** | 50 real connections for 60 seconds. In no span of one second more than 5 requests for a service | sec M-02 | 1, 6 | One connection only |
+| SEC-09 | Authorization change across tabs | **Stale requests rejected** | Two tabs. Withdraw and allow again in one. The other sends a search, a page and a look-up with the old revision | sec H-02 | 6 | Yes |
+| SEC-10 | Replay following deletion | **Deleted content unavailable** | Save, delete, repeat with the same key, "did it save?", also after Pro has ended and with the feature off. Then the table is searched for the meal's words | sec H-07 | 4, 8 | Yes |
+| SEC-11 | Concurrent ingredient editing | **No lost or misplaced answers** | 1,000 pairs of edits of one meal over real connections: one accepted, one conflict. Whole-meal and item answers stay apart | sec H-04, M-07 | 1, 4 | One connection only |
+| SEC-12 | Provider provenance preservation | **Every restricted record remains identifiable** | Save, change, reorder, log again, save with an ended copy, edit in an old tab, 10,000 random steps. Every item that began at FatSecret still has its mark | sec H-06 | 6 | Part |
+| SEC-13 | Restricted storage destinations | **No unauthorized persistent copies** | Try each forbidden place of the table in [SECURITY-DESIGN.md](SECURITY-DESIGN.md), section 5, through the screen, the API and the database | sec H-06 | 6, 8 | Part |
+| SEC-14 | Nutrition leakage | **Zero retained nutritional values** | Marker numbers in 200 pretend answers. Database, logs, errors, answers and export are searched for them | sec H-06, H-07 | 8 | Part |
+| SEC-15 | Attribution and outbound browser traffic | **Correct attribution with no automatic provider contact** | Every place that names such a food. The browser's network record holds no request to USDA or FatSecret. The link sends no referrer | sec H-06 | 7 | No |
+| SEC-16 | OAuth and credential isolation | **No credential exposure** | Browser, addresses, logs, errors, the build and the repository are searched for the credentials and tokens. Each goes to its own service only | sec M-08 | 6 | Part |
+| SEC-17 | Provider termination exercise | **Approved treatment of all affected records** | Both rules on a copy with 1,000 meals. Counted before and after. Reports and shared links as well | sec H-06 | 8 | Yes |
+| SEC-18 | Audit-log privacy | **No unnecessary sensitive content** | A marker word in every field. App, database, hosting, analytics and error records are searched, also after refused rows and slow calls | sec H-07 | 8 | Part. Not hosted |
+| SEC-19 | Old and revised contract compatibility | **No silent data loss or unsafe rendering** | A tab of today, a `food-1` reader and a `food-2` reader against the server, with the switch off and on. Unknown service, missing credit, missing limit | sec L-02, L-03 | 7 | Part |
+| SEC-20 | Feature shutdown | **Local meal logging and historical access remain functional** | Switch off the feature, each service, the clean-up, and the permission table, one by one, during use | sec H-06, M-08 | 9 | Part |
+
+### Four different things
+
+| Question | Where it is written | Who writes it |
+|---|---|---|
+| Is the design accepted? | The register in [SECURITY-HANDOFF.md](SECURITY-HANDOFF.md), "Design accepted" | Security agent and coordinator |
+| Is it built? | The register, "Built", with the commit | Claude Code or Astra |
+| Has the test passed? | `TEST_RESULTS.md`, with date, commit and numbers | Whoever ran it |
+| Is the finding closed? | The register, "State" and "Checked independently" | **Security agent only** |

@@ -1,8 +1,8 @@
 # Questions for FatSecret
 
 > **Updated on 25 December 2026.** FatSecret answered the main questions in writing on 24 December 2026. The answer is recorded in
-> [fatsecret-permission.md](fatsecret-permission.md). **Seven smaller questions are open.** The message for them is below. It has not been sent. The founder
-> decides (FL-15).
+> [fatsecret-permission.md](fatsecret-permission.md). **Nine questions are open.** The message for them is below. **It has not been sent. Only the founder sends it** (FL-15, approved on
+> 26 December 2026).
 
 This is a plain reading, not legal advice. The sections after the message describe the general terms as read on 23 December 2026.
 
@@ -12,20 +12,39 @@ This is a plain reading, not legal advice. The sections after the message descri
 >
 > Hello,
 >
-> Thank you for the upgrade to Premier Free and for your written confirmation of 24 December 2026. Seven short questions remain:
+> Thank you for the upgrade to Premier Free and for your written confirmation of 24 December 2026. Nine short questions remain:
 >
 > 1. If our access ends one day, may people keep the foods they already logged (name, brand, restaurant item, serving, amount and IDs)?
-> 2. May a person save a logged food as a favorite, or in a meal they reuse, and may we keep its name, brand and serving for that?
+> 2. May a person save a logged food as a favorite, or in a meal or recipe they reuse, and may we keep its name, brand and serving for that?
 > 3. May logged food names appear in a person's own data download, in PDF reports they create, and behind a link they share with a doctor? How
 >    should the credit look in those places?
-> 4. Our server runs on Vercel, where outgoing addresses change. What do you recommend for the list of allowed addresses?
+> 4. Our server runs on Vercel, where outgoing addresses change. We want to keep the list of allowed addresses restricted. Which ways do you support, for example fixed outgoing
+>    addresses or a small relay of our own?
 > 5. Your confirmation mentions ingredient declarations "where available". We found none in foods.search v6 and food.get v6. Is there a way to read them?
 > 6. How many requests per second does Premier Free allow?
 > 7. If a US user moves abroad, may they keep the foods they already logged?
+> 8. How long does FatSecret retain application API search words, request metadata and food identifiers? Are those records used for analytics, profiling, model training, advertising
+>    or independent purposes? What contractual privacy protections are available?
+> 9. Can FatSecret verify attribution and licensing compliance through publicly accessible material or a dedicated synthetic demonstration without receiving access to private accounts or
+>    health records?
 >
 > Thank you.
 
 Send it as a reply to their message. Do not include any key or any person's data.
+
+### What waits for each answer
+
+| # | Until it is answered | Blocks |
+|---:|---|---|
+| 1 | "Remove" is prepared. A qualified review is needed as well | FatSecret for real people |
+| 2 | Favorites, saved meals and recipes stay closed for these foods | Only those functions |
+| 3 | Names stay out of downloads, reports and links | FatSecret for real people |
+| 4 | Only tests from a registered address | FatSecret on a hosted server |
+| 5 | Ingredients stay unknown | |
+| 6 | At most 5 a second | Switching it on |
+| 7 | Old records stay, new searches stop | FatSecret for real people |
+| 8 | No real person's words go there | FatSecret for real people |
+| 9 | It gets no account and no access | FatSecret for real people |
 
 ## What its pages say about keeping data
 
@@ -58,8 +77,7 @@ Send it as a reply to their message. Do not include any key or any person's data
 
 ## If there is no answer
 
-The plan works without it, on the safer side: FatSecret foods can be logged, but not made favorites or put in saved meals, and real people get no
-FatSecret search before questions 1 and 3 are answered, or the founder accepts that risk in writing.
+The plan works without it: **FatSecret stays off for real people.** Food logging goes on with USDA, our own list, Build a meal and typing. Accepting the risk instead of an answer is not possible any more.
 
 ## Sources
 

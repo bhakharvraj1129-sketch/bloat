@@ -1,5 +1,8 @@
 # Food logging V1: screens and flows
 
+> **Replaced for the layout on 26 December 2026:** GPT Astra's UI-3 is the approved design. The data and states are in [FRONTEND-HANDOFF.md](FRONTEND-HANDOFF.md). Where this file speaks of a cache, of a
+> second service asked by itself, or of one permission for all, the newer files count.
+
 > **Input for GPT Astra, not a final design.** Since Prompt C.1, Astra owns all UI and UX design and frontend work. The layouts,
 > steps and wording below are an earlier draft by Claude Code, kept as reference. **The rules about data and safety are binding.** They are
 > listed in [FRONTEND-HANDOFF.md](FRONTEND-HANDOFF.md), section 10. If the two files differ, the handoff wins.
@@ -404,4 +407,4 @@ garlic stays unknown. No other group is ruled out.
 ## 16. What is decided, and what is not
 
 Approved: FL-06, FL-07, FL-08, FL-10 and FL-20, as this file assumed. FL-21 is approved in principle, and its wording comes from Astra's design
-phase. FL-22 may be switched on only after the 200-label check. Still open, and assumed here: FL-09, FL-16, FL-17 and FL-18.
+phase. FL-22 may be switched on only after the 200-label check. FL-09, FL-16, FL-17 and FL-18 were approved on 26 December, with the conditions in [DECISIONS.md](DECISIONS.md).

@@ -6,7 +6,8 @@
 > test. The affected lines below are marked "Owner, 23 Dec 2026". Prompt B is already done, so its text is unchanged.
 >
 > **Founder change, 23 December 2026 (Prompt C.1).** Nine decisions were approved, and the food data plan became a **hybrid**: USDA live, plus
-> a small list and a cache of our own. See [DECISIONS.md](DECISIONS.md) and [CATALOGUE.md](CATALOGUE.md). Where the text below says to load USDA's
+> a small list and a cache of our own. See [DECISIONS.md](DECISIONS.md) and [CATALOGUE.md](CATALOGUE.md). (26 December: each person has their own
+> lists, there is no shared cache, and each service needs the person's own permission.) Where the text below says to load USDA's
 > branded release, the hybrid replaces it. Work is now split:
 >
 > | Who | Owns |

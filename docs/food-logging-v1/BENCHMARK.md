@@ -705,7 +705,7 @@ Each cell: right one first / right one in the top five.
 **This is why every record now stays its own choice.** The first plan counted the sizes, but said nothing about labels.
 
 The new comparison was also tried on 16 made-up pairs: 12 that must stay apart, such as peanut butter cup ice cream and peanut butter ice cream,
-and 4 that belong together. All 16 were right. A full test with 50 pairs is in [QA-GATE.md](QA-GATE.md) (H-09).
+and 4 that belong together. All 16 were right. A full test with 50 pairs is in [QA-GATE.md](QA-GATE.md) (HY-09).
 
 ## Reading on past the first rows
 
@@ -731,6 +731,9 @@ Pages of 50 are kept: the first answer is faster, and most people never read on.
 A second try was needed for 20 of 190 searches, 11 in 100. In Part 2 it was 21 in 100.
 
 ## Users and requests (estimate, updated)
+
+> **Changed on 26 December 2026.** The shared cache was dropped for privacy. The estimate is now about 2,700 daily users, or 1,300 in a busy case: [CATALOGUE.md](CATALOGUE.md), section 5. The
+> text below shows the state of 24 December.
 
 Whole pages are kept now, so the cache fills faster: 43.7 new foods for each search (measured), instead of about 16. The same assumptions as in
 Part 2.

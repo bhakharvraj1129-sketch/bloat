@@ -1,7 +1,7 @@
 # Samples for building screens
 
-For **GPT Astra**. 87 made-up requests and answers for the contract `food-1`, so screens can be built before the server exists.
-All were checked against [API-CONTRACT.md](../API-CONTRACT.md) on 25 December 2026: 324 checks, all passed.
+For **GPT Astra**. 123 made-up requests and answers for the contract `food-2`, so screens can be built before the server exists.
+All were checked against [API-CONTRACT.md](../API-CONTRACT.md) on 26 December 2026: 613 checks, all passed.
 
 **These are samples, not real use.** The people, ids, meals and signed copies are made up. The foods are public USDA records, in the public domain
 (CC0). Brand and chain names appear only as plain text, and nobody named here works with us. Nothing in these files is a statement about a
@@ -14,15 +14,16 @@ product today.
 
 | File | Samples | Shows |
 |---|---:|---|
-| [state.json](state.json) | 5 | Is food logging on, and for whom |
-| [search.json](search.json) | 29 | Quick and wider search, further rows, and every state |
-| [detail.json](detail.json) | 9 | One food: sizes, weights, label prompts |
+| [state.json](state.json) | 10 | Is food logging on, what may be asked, and what the person allows |
+| [permissions.json](permissions.json) | 6 | Allowing and withdrawing one service |
+| [search.json](search.json) | 41 | Quick and wider search, further rows, and every state |
+| [detail.json](detail.json) | 11 | One food: sizes, weights, label prompts |
 | [home.json](home.json) | 4 | The start of food search, and the complete lists |
 | [own-foods.json](own-foods.json) | 10 | Own foods and favorites |
-| [saved-meals.json](saved-meals.json) | 8 | Saving, reading and changing a saved meal |
+| [saved-meals.json](saved-meals.json) | 9 | Saving, reading and changing a saved meal |
 | [builder.json](builder.json) | 1 | Parts for Build a meal |
-| [meals.json](meals.json) | 13 | Saving, reading, changing and deleting a meal |
-| [errors.json](errors.json) | 8 | Errors that any call can give |
+| [meals.json](meals.json) | 20 | Saving, reading, changing and deleting a meal |
+| [errors.json](errors.json) | 11 | Errors that any call can give |
 | [contract.schema.json](contract.schema.json) | | The contract as JSON Schema, for tools |
 
 ## The form of a sample
@@ -33,20 +34,23 @@ product today.
 | `title` | What it shows, and what the screen must take care of |
 | `request` | `method`, `path`, `headers` and `body`. The sign-in part is left out |
 | `response` | `status`, `headers` and `body`. **null** means no answer came at all |
-| `schema` | The names of the shapes in [contract.schema.json](contract.schema.json) that fit the request and the answer |
+| `schema` | The names of the shapes in [contract.schema.json](contract.schema.json) that fit the request and the answer. `details` names the shape of an error's details. `invalid` marks an answer that is **wrong on purpose** |
 
 ## How to use them
 
 1. Read a file and pick samples by `id`. They are plain JSON, so any tool or framework can use them.
-2. Answer a call with the sample's `status` and `body`. Match on `method`, `path` and, for searches, on `body.q` and `body.cursor`.
+2. Answer a call with the sample's `status` and `body`. Match on `method`, `path` and, for searches, on `body.q`, `body.provider`, `body.permission_revision` and `body.cursor`.
 3. To try waiting, delay the answer: quick search about 0.2 seconds, wider search 0.6 seconds, and once 4 seconds.
 4. **Copy what you need into your own test folder in Phase 2.** The app must not read files from this planning folder.
 
-Two sets that belong together:
+Sets that belong together:
 
 | Story | Samples, in order |
 |---|---|
 | Reading on | `wider-page-1`, `wider-page-2`, `wider-page-later`, `wider-page-too-many`, and `page-list-changed` |
+| Allowing, searching, withdrawing | `state-free`, `neither-allowed`, `permission-allow`, `wider-page-1`, `permission-withdraw`, `withdrawn-while-paging` |
+| From one service to the other | `fallback-offered`, `fallback-offered-not-allowed`, `fallback-found` |
+| The end of a licence | `meal-restaurant-read`, `state-licence-ended`, `meal-licence-ended-kept`, `meal-licence-ended-removed` |
 | A restaurant meal, start to end | `chain-live`, `detail-restaurant`, `meal-restaurant`, `meal-restaurant-read`, `home-used`, `saved-not-allowed` |
 | Building, reading and changing a bowl | `builder`, `meal-built`, `meal-read`, `meal-edit`, `meal-edit-conflict`, `meal-delete` |
 
@@ -54,8 +58,10 @@ Two sets that belong together:
 
 | Sample | Why |
 |---|---|
-| `quick-nothing`, `wider-not-listed` | Both are empty. Only the second may say that nothing was found |
-| `wider-off` | What real people get until FL-16 is settled |
+| `quick-nothing`, `wider-not-listed` | Both are empty. Only the second may say "USDA does not list this food" |
+| `wider-off`, `state-free-no-wider` | What real people get until the services are cleared |
+| `state-free` | Both services work, neither is allowed. The most important difference in `food-2` |
+| `unknown-service`, `credit-missing` | Rows that must not be shown |
 | `wider-near-only` | Near matches that must not look like hits |
 | `longest-names` | 120 letters for the name and for the brand, then a row with almost nothing |
 | `detail-sizes` | Seven records of one product. Three have another ingredient label |

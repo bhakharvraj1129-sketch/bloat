@@ -1,6 +1,6 @@
 # FatSecret: what was allowed in writing
 
-**Recorded on 25 December 2026.** This file keeps the answer of FatSecret's support as evidence, and keeps three things apart: what they
+**Recorded on 25 December 2026, revised on 26 December.** This file keeps the answer of FatSecret's support as evidence, and keeps three things apart: what they
 said, how we read it, and what is still open. It is a plain reading, not legal advice.
 
 ## The evidence
@@ -49,13 +49,15 @@ These are our conclusions. FatSecret did not say them.
 
 | # | Question | Planned until then |
 |---:|---|---|
-| Q1 | If our access ends, may people keep the foods they already logged? The general terms say all content must be removed | Every such food is marked with its source, so it can be found. **The biggest open risk for people's diaries.** It has to be settled before real people |
+| Q1 | If our access ends, may people keep the foods they already logged? The general terms say all content must be removed | Every such food is marked with its source. Two rules are ready, "retain" and "remove" ([SECURITY-DESIGN.md](SECURITY-DESIGN.md), section 5). **It has to be settled before real people** (FL-32) |
 | Q2 | May a logged food become a **favorite**, or part of a **saved meal**? | No. The app can still repeat a logged meal from the history |
-| Q3 | May logged names appear in a person's data download, in PDF reports, and behind a link shared with a doctor? How does the credit look there? | Tests with made-up accounts only. **Real people get FatSecret after this answer, or after the founder accepts the risk** |
-| Q4 | Our hosting uses changing internet addresses. May the list of allowed addresses be open to all, or is there a better way? | Only tests from known addresses (FL-27) |
+| Q3 | May logged names appear in a person's data download, in PDF reports, and behind a link shared with a doctor? How does the credit look there? | Tests with made-up accounts only. **Real people get FatSecret only after this answer and a qualified review.** Accepting the risk is not enough. In the download, FatSecret's fields are left out and say so |
+| Q4 | Our hosting uses changing internet addresses. May the list of allowed addresses be open to all, or is there a better way? | Only tests from known addresses (FL-27). **An open list is rejected** |
 | Q5 | Where can ingredient lists be read? The message mentions them "where available", but no answer of the API holds one, and staff wrote on 3 September 2026 that none are published | None are expected. USDA is the only source for labels |
 | Q6 | How many requests per second are allowed? | At most five at the same moment |
 | Q7 | May the app keep a person's logged foods if they later move out of the US? | Yes for what is logged. No new FatSecret searches |
+| Q8 | How long does FatSecret keep search words, request data and food numbers, and what does it use them for? What privacy protection does the contract give? | No real person's words go there |
+| Q9 | Can FatSecret check the credit and the licence with public pages or a made-up demonstration, without access to private accounts or health records? | It gets no account and no access |
 
 A short message with these questions is in [fatsecret-questions.md](fatsecret-questions.md). **It has not been sent.**
 

@@ -1,10 +1,10 @@
 # Frontend handoff: food logging V1
 
 For **GPT Astra**, who owns UI and UX design, prototypes, frontend code, accessibility and visual regression tests. Written by
-Claude Code, who owns the backend. Third version, 25 December 2026.
+Claude Code, who owns the backend. Fourth version, 26 December 2026.
 
-**Status: ready to design and prototype against. Nothing is built, and there is no server to call yet.** You can work with
-[87 samples](fixtures/README.md) that cover every state below.
+**Status: your UI-3 design and its flow are approved by the founder. The contract is now `food-2` and waits for your yes.** Start with [CONTRACT-DELTA.md](CONTRACT-DELTA.md): it says on
+one page what changes in your code. Nothing is built, and there is no server to call yet. You can work with [123 samples](fixtures/README.md) that cover every state below.
 
 ## 1. What is yours, and what this file is
 
@@ -15,7 +15,7 @@ Claude Code, who owns the backend. Third version, 25 December 2026.
 | Final security and privacy audit | The independent security agent |
 
 This file gives the data, the states and the rules the data carries. It does not design screens. [UX.md](UX.md) is an earlier
-draft of screens. Treat it as input: its **rules** (section 10 here) are binding, its **layouts are not**.
+draft of screens. **UI-3 replaces its layouts.** Its rules (section 10 here) still count.
 
 ### Today's screens and the new design
 
@@ -24,19 +24,19 @@ draft of screens. Treat it as input: its **rules** (section 10 here) are binding
 - Keep the calls and the saving rules in one place of your code, apart from the components. Then only the components change later.
 - If the new design needs something the contract cannot give, tell Claude Code and the technical coordinator **before** building around it.
 
-### New on 25 December: restaurant menus from FatSecret
+### What FatSecret means for screens
 
-The founder's FatSecret account works, and it knows the menus of all 30 US chains we tested. **It is not switched on, and may never be for some people.**
-Everything below is an addition. What matters for screens:
+It is switched off, and may never be on for some people.
 
-1. **A credit is part of the licence.** Show every entry of `credits` wherever such a food is shown: results, detail, home, a meal, the day, the history and
-   reports. Text unchanged, as a link. No badge picture from their server.
-2. **Also in one place that is open without sign-in.** Where is your choice.
-3. **A medical notice** has to be clearly visible. The founder decides the wording (FL-29).
-4. **Only for people who live in the US.** For others `sources` says `not_in_country`. Do not mention FatSecret to them.
-5. **Sizes are separate rows:** small, medium and large fries are three foods.
-6. **`keep: "meals_only"`:** hide "favorite" and "save for later" for this food.
-7. **No date, often no weight.** Do not write that a menu is current. Do not guess a weight.
+1. **It is asked only after a tap on a button that names it, and only if the person has allowed it.** Allowing USDA does not allow FatSecret.
+2. **Its credit is part of the licence.** Show every entry of `credits` wherever such a food is shown: results, detail, home, a meal, the day, the history and
+   reports. Text unchanged, as a link. No badge picture from their server. No credit in the answer: do not show the food.
+3. **Also in one place that is open without sign-in.** Your UI-3 proposes the start page. That place needs its own yes.
+4. **A medical notice** has to be clearly visible. The founder approved it in principle (FL-29). The final words need a qualified review.
+5. **Only for people who live in the US.** For others `blocked` says `not_in_country`. Do not mention FatSecret to them.
+6. **Sizes are separate rows:** small, medium and large fries are three foods.
+7. **`keep: "meals_only"`:** hide "favorite", "save for later" and "save as recipe". Never offer to make an own food out of it.
+8. **No date, often no weight, no ingredients.** Do not write that a menu is current. Do not guess.
 
 ## 2. Founder requirements for the frontend
 
@@ -53,23 +53,26 @@ Full shapes: [API-CONTRACT.md](API-CONTRACT.md), section 3, as Zod. The same as 
 
 | When | Call | Notes |
 |---|---|---|
-| Starting | `GET /v1/me/state` | No `food_logging` field: show today's screens |
+| Starting, and when a tab comes back to the front | `GET /v1/me/state` | No `food_logging` field: show today's screens |
+| The choices for the two services | `GET /v1/foods/permissions`, `PUT …/{provider}` | One at a time. Allowing never starts a search |
 | Opening food search | `GET /v1/foods/home` | The newest 20 of each |
 | "See all" | `GET /v1/foods/custom`, `/favorites`, `/saved-meals` | 50 at a time |
 | Typing | `POST /v1/foods/search` | 250 ms after the last key. Cancel the earlier one |
-| The person asks for more foods | `POST /v1/foods/search/live` | **Only on a tap or Enter** (FL-16) |
-| More rows | The same call, with `cursor` | Same `q` and `kind` |
-| Choosing a food | `POST /v1/foods/detail` | Sizes, weights, label prompts |
+| The person taps "Search USDA" or "Search FatSecret" | `POST /v1/foods/search/live` | **Only on a tap or Enter.** With `provider` and the `permission_revision` this screen shows |
+| More rows | The same call, with `cursor` | Same `q`, `kind` and `provider`. Checked again each time |
+| Choosing a food | `POST /v1/foods/detail` | Sizes, weights, label prompts. Never leaves our server |
+| The person taps "Get more from USDA" | The same call, with `look_up` | Now the food's number leaves |
 | Building a meal | `GET /v1/foods/builder` | Parts and choices |
-| Saving | `POST /v1/meals` | The existing call, with new optional fields |
+| Saving | `POST /v1/meals` | The existing call, with new optional fields. The answer has `credits` |
+| The answer was lost | `GET /v1/commands/{key}?route=…` | Saved or not, and the number |
 | Opening a saved meal | `GET /v1/foods/saved-meals/{id}` | Everything in it |
 | Changing a meal | `GET /v1/meals/{id}`, then `PATCH` | Send each item's `id` back |
 | Own foods, favorites, saved meals | `POST`, `PATCH`, `DELETE` under `/v1/foods/` | |
 
-Every save needs an `Idempotency-Key`, and changes need `If-Match`. The app's existing `api()` and `useSave()` already do both.
+Every save needs an `Idempotency-Key`, and changes need `If-Match`. The app's existing `api()` and `useSave()` already do both. **New: every call names the contract,** `Food-Contract: food-2`.
 
 **One rule for foods:** every row gives you a ready `food`. Keep it with the chosen food and send it back **unchanged**. It holds a signed copy, so
-the meal keeps exactly what the person saw, even if our data changed in the meantime.
+the meal keeps exactly what the person saw. The copy ends after 24 hours, and counts only for this person. Keep it in memory only. Foods from recents say `from: "logged"` and never end.
 
 ## 4. Quick search and wider search
 
@@ -77,46 +80,52 @@ There are two answers with the same shape.
 
 | | Quick | Wider |
 |---|---|---|
-| Looks in | The person's foods, our small list, our cache | All of that, plus USDA's 434,125 packaged foods, or FatSecret's menus |
+| Looks in | The person's foods and our small list | The same, plus **one** service: USDA's 434,125 packaged foods, or FatSecret's menus |
 | Usual time | Very fast | About 0.2 to 0.6 seconds. Up to 4 |
 | Starts | While typing | Only when the person asks |
-| Food words leave our server | No | Yes, without any identity |
+| Food words leave our server | No | Yes, to the service on the button, without any identity |
+| Needs a permission | No | Yes, for that service |
 
 ```mermaid
 stateDiagram-v2
   [*] --> Home: search opened
   Home --> Quick: two or more letters
   Quick --> Quick: typing goes on
-  Quick --> Wider: button or Enter
-  Wider --> Wider: more rows
-  Wider --> Quick: words changed
+  Quick --> Choice: service not allowed yet
+  Choice --> Quick: allowed or not now
+  Quick --> USDA: tap on USDA
+  Quick --> FatSecret: tap on FatSecret
+  USDA --> FatSecret: tap on FatSecret
+  FatSecret --> USDA: tap on USDA
+  USDA --> Quick: words changed
+  FatSecret --> Quick: words changed
   Quick --> Chosen: food picked
-  Wider --> Chosen: food picked
+  USDA --> Chosen: food picked
+  FatSecret --> Chosen: food picked
   Home --> Chosen: recent or favorite
   Quick --> Typed: use the words as they are
-  Wider --> Typed: use the words as they are
 ```
 
-**Until FL-16 is settled, real people get quick search only** (`wider.state: "off"`). So the screens must be complete and friendly without
-the wider search. It may come later, or never.
+**Until the services are cleared, real people get quick search only** (`blocked: "off"` for both). So the screens must be complete and friendly without
+them. They may come later, or never.
 
 ### Three things that must never look the same
 
 | What is true | How you know | What the person may read |
 |---|---|---|
-| We have not looked everywhere | `searched` is `own_copy` or `interrupted` | More foods may exist. Offer the wider search if `wider.state` is `ready` |
-| We looked everywhere and found it | `everywhere` and `found` | The foods |
-| **It is not in the lists we may ask** | `not_listed: true` | Now it may say so. Offer adding an own food |
+| We have not looked there | `searched` is `own_copy` or `interrupted` | More foods may exist. Show the `offers` |
+| One service has answered and has it | `provider` and `found` | The foods |
+| **That service does not list it** | `not_listed: true` | "USDA does not list this food", with the name in `lookup.source`. Then the other offer, or an own food |
 
 ### Rules the data needs
 
 1. The wider answer **replaces** the quick one. It already contains our own matches, ranked together.
 2. Do not move a row the person is about to tap. How to avoid that is your choice.
-3. When `wider.suggested` is true, the wider search should be easy to see. When it is false but the state is `ready`, it must still be
-   reachable.
+3. An offer with `first: true` should be easy to see. The others must still be reachable. An offer with `blocked` opens the choice, **never a search**.
 4. When `best` is set, that row must be visible without scrolling.
-5. Ignore an answer that belongs to older words.
-6. Do not tell the person that an answer came from a cache. The API does not say, for privacy.
+5. Ignore an answer that belongs to older words, another service, an older revision or another account.
+6. After a withdrawal, sign-out or change of account: cancel what is open, and forget its answers.
+7. A 409 `PERMISSION_CHANGED` never leads to a second try by itself. Show the new state, and wait for a tap.
 
 ## 5. States
 
@@ -129,33 +138,46 @@ Every state has a sample. The names are in the last column.
 | Quick results | `foods` or `mine` not empty | Pick. Ask for more | `quick-everyday`, `quick-mine` |
 | Quick, only near matches | `close_only`, `own_copy` | Mark them. Ask for more | `quick-near-only` |
 | Quick, nothing | `none`, `own_copy` | **Not "not found".** Ask for more, add an own food, save as typed | `quick-nothing` |
+| The choice for a service | `blocked: "not_allowed"` | Read the notice. Allow, or go on without | `neither-allowed`, `permission-allow` |
+| Allowed one, not the other | `providers` | Use the one. The other keeps its own choice | `state-usda-only`, `state-fatsecret-only` |
+| Withdrawn | `withdrawn` | Allow again if wanted. Do not ask by yourself | `permission-withdraw` |
+| Has to be asked again | `ended` | A year passed, the notice changed, or the person moved | `state-permission-ended`, `state-moved-country` |
+| Changed in another tab | 409 `PERMISSION_CHANGED` | Keep the rows. Show the new state | `old-tab`, `withdrawn-while-paging`, `withdrawn-while-retrying` |
+| Not allowed after all | 403 `LOOKUP_NOT_ALLOWED` | Nothing left our server. Show the choice | `neither-allowed-refused`, `usda-allowed-only`, `moved-country` |
 | Wider search running | Waiting, up to 4 seconds | Keep using the quick results. Cancel | |
-| Wider results | `everywhere` | Pick. More rows | `wider-page-1`, `wider-store-brand` |
+| Wider results | `provider` | Pick. More rows | `wider-page-1`, `wider-store-brand` |
 | More rows | `more: "yes"` | Add them below | `wider-page-2` |
 | Too many | `more: "refine"` | Ask for one more word | `wider-page-too-many` |
 | More rows, not now | `more: "later"` | Keep the rows. Allow trying again | `wider-page-later` |
-| List was renewed | 409 `LIST_CHANGED` | Search again from the start | `page-list-changed` |
-| Not in the list, near matches | `not_listed`, `close_only` | Say it is not listed. Show near matches as such | `wider-near-only` |
-| Not in the list, nothing | `not_listed`, `none` | Add an own food, save as typed | `wider-not-listed` |
-| Spelling idea | `did_you_mean` | Offer it. Never change the words by itself | `spelling-idea` |
+| List has ended | 409 `LIST_CHANGED` | Offer to search again | `page-list-changed` |
+| USDA does not list it, near matches | `not_listed`, `close_only` | Say so. Show near matches as such. FatSecret is offered | `wider-near-only`, `fallback-offered`, `fallback-offered-not-allowed` |
+| USDA does not list it, nothing | `not_listed`, `none` | The other offer, an own food, save as typed | `wider-not-listed` |
+| The other service, after its own tap | `lookup.source` | Its foods replace the list, with its credit | `fallback-found` |
+| Spelling idea | `did_you_mean` | Offer it. Never change the words by itself | `spelling-idea`, `chain-spelling` |
 | Chain without items | `chain_without_menu` | Say we do not have its menu. Offer Build a meal and an own food | `chain-without-menu`, `chain-other-country` |
 | Menu items of a chain | `kind: "chain"`, `source: "fatsecret"` | Pick. Show the credit | `chain-live`, `chain-sizes` |
-| FatSecret helped out | Both services `answered` | The same as any result, with both credits | `fallback-found` |
 | FatSecret is silent | `interrupted`, older items with `menu_year` | Show the year. Allow trying again | `chain-fatsecret-silent` |
-| Chain almost typed right | `did_you_mean` | Offer it | `chain-spelling` |
-| Food that may only be logged | `keep: "meals_only"` | Log it. No favorite, no saved meal | `favorite-not-allowed`, `saved-not-allowed` |
-| Wider search off | `wider.state: "off"` | Do not show the button | `wider-off` |
-| Limit reached | `"limited"` | Say to try again later. All else works | `wider-limited` |
-| USDA trouble | `"unavailable"` | Same | `wider-unavailable` |
+| Food that may only be logged | `keep: "meals_only"` | Log it. No favorite, no saved meal, no recipe | `favorite-not-allowed`, `saved-not-allowed` |
+| A meal with limited and other foods | 422 with `positions` | Name the limited foods. Offer to save the others as a new choice | `saved-mixed-restricted` |
+| Unknown service, or no credit | `allowed()` says no | Do not show the row | `unknown-service`, `credit-missing` |
+| Both services off | `offers` is empty | Show no button | `wider-off`, `state-free-no-wider` |
+| Limit reached | `lookup.state: "limited"` | Say to try again later. All else works | `wider-limited` |
+| Trouble at a service | `"unavailable"` | Same | `wider-unavailable` |
 | Words not sent | `"text_not_sent"` | Say the words look personal and were not sent. Suggest just the food's name | `wider-words-not-sent` |
 | Too many quick searches | 429 with `Retry-After` | Wait, then allow again | `too-many-quick` |
-| Only basic facts of a food | `detail: "basic"` | Choose an amount and save | `detail-basic` |
+| Only basic facts of a food | `detail: "basic"`, `look_up` | Choose an amount and save. Or tap for more | `detail-basic`, `detail-look-up` |
 | Food gone | 404 `FOOD_CHANGED` | Ask the person to pick again | `detail-gone` |
+| Picked more than a day ago | `food_details: "expired"` | The meal is saved with the name. A quiet hint | `meal-restaurant-expired` |
+| Old meal, service down, withdrawn or moved | As always | Exactly as before, with its credit | `meal-history-outage` |
+| Licence ended | `record_state: "removed"` | "Food from a closed source". Amount and answers stay. Offer to type a name | `meal-licence-ended-removed` |
+| The answer of a save was lost | | Ask "did it save?" | `meal-did-it-save`, `meal-did-not-save` |
+| Saved, then deleted elsewhere | 410 | Say so. Do not save again by itself | `saved-then-deleted` |
+| Old version of the app | 409 `CONTRACT_MISMATCH` | Keep the draft. Offer to reload | `wrong-contract` |
 | No connection | `ApiFailure` code `NETWORK` | Keep what was typed | `no-connection` |
 | Our database down | 503 | Search is off. Saving shows the existing retry | `database-down` |
 | Switched off while open | 404 `NOT_AVAILABLE` | Go back to today's screens | `feature-off` |
 
-USDA trouble arrives as a normal 200 answer, so it never needs an error screen. `wider.retry_after` gives the seconds until it is worth
+Trouble at a service arrives as a normal 200 answer, so it never needs an error screen. `lookup.retry_after` gives the seconds until it is worth
 trying again.
 
 ## 6. A result row
@@ -166,7 +188,7 @@ trying again.
   "food": {
     "from": "catalogue",
     "key": "fdc-1609657",
-    "copy": "fc1.SAMPLE_fdc-1609657.NOT_A_REAL_SIGNATURE"
+    "copy": "fc2.s1.SAMPLE_fdc-1609657.NOT_A_REAL_SIGNATURE"
   },
   "kind": "branded",
   "name": "Large White Eggs",
@@ -174,6 +196,7 @@ trying again.
   "place": null,
   "package": null,
   "serving": {
+    "id": null,
     "text": "1 EGG",
     "amount": 50,
     "unit": "g"
@@ -183,7 +206,8 @@ trying again.
   "record_date": "2021-03-19",
   "menu_year": null,
   "source": "usda",
-  "keep": "anywhere"
+  "keep": "anywhere",
+  "keep_reason": null
 }
 ```
 
@@ -198,13 +222,14 @@ trying again.
 | `match` | `close` must not look like an exact hit |
 | `record_date` | USDA's date. Useful for old labels. null for a dish |
 | `menu_year` | Set for older chain items. **Must be shown** (FL-18) |
-| `source` | Where the food comes from. Accept values you do not know |
-| `keep` | `meals_only`: no favorite, no saved meal |
+| `source` | Where the food comes from. `other` or anything unknown: do not show the row |
+| `keep`, `keep_reason` | `meals_only`: no favorite, no saved meal, no recipe, no own food. The reason is for the refusal text |
+| `serving.id` | The service's number for the serving. Not for display |
 
 **Variants.** Vanilla and strawberry, 0% and 5%, regular and zero sugar are always separate rows. The API never merges
 them. Never merge rows in the browser.
 
-**Credit.** Every entry of `credits` must be readable wherever these foods are shown. `credit` is the same in one line, but FatSecret's text has to be a link.
+**Credit.** Every entry of `credits` must be readable wherever these foods are shown. With a `url` it is a link: `rel="noopener noreferrer"`, `referrerpolicy="no-referrer"`.
 
 ## 7. Sizes and amounts
 
@@ -241,7 +266,7 @@ Samples: `builder` for the parts, `meal-built` for what a finished bowl sends.
 - `409 REVISION_CONFLICT`: the meal changed elsewhere. Offer to reload, as today.
 - `GET /v1/foods/saved-meals/{id}` gives an `input` for each item as well. Put these into `POST /v1/meals` as they are. An item works whatever its
   `food_state` says.
-- After saving, `food_details` may say `not_available`. The meal is saved, with the name only. A quiet hint is enough.
+- After saving, `food_details` may say `not_available` or `expired`. The meal is saved, with the name only. A quiet hint is enough.
 
 ## 10. Rules that are not a design choice
 
@@ -252,7 +277,9 @@ Samples: `builder` for the parts, `meal-built` for what a finished bowl sends.
 5. No health judgement about a food, and none of `BANNED_PHRASES` in `src/lib/wording.ts`.
 6. No logos, and no hint that a brand, a chain or FatSecret works with us or recommends us. The prescribed credit is the only exception.
 7. Food names come from outside. Show them as plain text only.
-8. Search words and foods must not go into page addresses, analytics or error reports.
+8. Search words, foods and copies must not go into page addresses, analytics, error reports or the browser's lasting storage.
+9. Never turn a limited food into an own food or a typed name, also not to get around a refusal.
+10. Never ask a second service without a second tap.
 
 ## 11. Switches, Free and Pro
 
@@ -261,11 +288,31 @@ Samples: `builder` for the parts, `meal-built` for what a finished bowl sends.
 ```json
 {
   "food_logging": {
-    "contract": "food-1",
-    "wider_search": false,
+    "contract": "food-2",
     "label_suggestions": false,
     "food_group_answers": false,
-    "sources": [],
+    "providers": [
+      {
+        "source": "usda",
+        "permission": "not_asked",
+        "revision": 0,
+        "notice": "usda-food-1",
+        "granted_at": null,
+        "expires_at": null,
+        "service": "off",
+        "blocked": "off"
+      },
+      {
+        "source": "fatsecret",
+        "permission": "not_asked",
+        "revision": 0,
+        "notice": "fatsecret-food-1",
+        "granted_at": null,
+        "expires_at": null,
+        "service": "off",
+        "blocked": "off"
+      }
+    ],
     "limits": {
       "items_in_meal": 12,
       "custom_foods": 500,
@@ -278,9 +325,8 @@ Samples: `builder` for the parts, `meal-built` for what a finished bowl sends.
 
 | Field | When false |
 |---|---|
-| `wider_search` | Hide the wider search. Quick search still works |
 | `label_suggestions` | `label_groups` is null. People can still answer groups by hand |
-| `sources` (a list) | The outside services this person may use. Empty: none |
+| `providers` (always both) | `blocked` says why a service cannot be asked. null: it can |
 | `food_group_answers` | The person is on Free. Do not send `food_groups`: the server answers 403 |
 
 | Feature | Free | Pro |
@@ -310,33 +356,24 @@ Facts that may save you time. How to handle them is yours to decide.
 | You can now | You need to wait for |
 |---|---|
 | Design every state above | Phase 2 authorization, before any app code changes |
-| Prototype with the [samples](fixtures/README.md) | A server to call |
+| Prototype with the [samples](fixtures/README.md) | A server to call (milestone 3 of [BUILD-SEQUENCE.md](BUILD-SEQUENCE.md)) |
 | Write wording for FL-21 | The founder's approval of that wording |
 | Plan accessibility and visual tests | Real speed on phones |
 
 The order of the backend work, and when you can connect to it: [BUILD-SEQUENCE.md](BUILD-SEQUENCE.md).
 
-## 14. Questions for you
+## 14. Your UI-3 review
 
-1. Is one replaced list good for the wider results, or would two groups help you? The API can support either.
-2. Do you need anything else in a row to tell two products apart?
-3. Is 20 rows at a time right on a phone?
-4. Are the samples enough? Which state is missing?
+Read in full on 26 December 2026. Every finding is answered in [CONTRACT-DELTA.md](CONTRACT-DELTA.md), sections 3 and 4. You accepted `dish`, an empty `record_date` and the newest 20 at home for the
+design, so these two questions of the last version are closed. **What we need from you now** is in section 6 of that file.
 
-5. Where would you show the credit and the medical notice, so that they are clear but quiet?
+Your list of files is taken over in [BUILD-SEQUENCE.md](BUILD-SEQUENCE.md), section 5.
 
-## 15. Changes to this file, and two that need your yes
-
-**Nothing was removed or renamed.** Two changes could touch work you have already started. They count only when you and the technical
-coordinator agree.
-
-| # | Change | Why | If you say no |
-|---:|---|---|---|
-| 1 | `kind` can also be `dish`, and `record_date` can be null | Our own 30 dish names, such as Dal tadka, would otherwise be missing from the new search | They can come in a separate field |
-| 2 | `home` gives the newest 20 of each, with `totals`. The complete lists have their own calls | 800 rows in one answer were too many for a phone | `home` can give more |
+## 15. Changes to this file
 
 | Date | Change |
 |---|---|
 | 23 Dec 2026 | First version |
 | 24 Dec 2026 | Samples added. Three separate signs for "not looked everywhere", "found" and "not listed". Further pages. Complete saved meals and meals. The signed `food`. Sizes with their labels. One contract for today's screens and the new design. The full list is in [API-CONTRACT.md](API-CONTRACT.md), section 13 |
-| 25 Dec 2026 | FatSecret: `source`, `credits`, `sources`, `servings`, `keep` and 13 samples. Additions only. Section 1 lists what they mean for screens |
+| 25 Dec 2026 | FatSecret: `source`, `credits`, `sources`, `servings`, `keep` and 13 samples. It was called "additions only". **That was wrong** |
+| 26 Dec 2026 | `food-2`: a permission for each service, one named service for each search, offers instead of a silent second search, source and limits everywhere, copies that end. 123 samples |

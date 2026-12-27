@@ -1,99 +1,147 @@
-# Food logging V1: the order of the backend work
+# Food logging V1: milestones and files of Phase 2
 
-Written on 24 December 2026, updated on 25 December for FatSecret. **A proposal for Phase 2. It has not started.** Each step ends with something that can be tested. The
-feature stays switched off until step 11.
+Third version, 26 December 2026. **A proposal. Phase 2 has not started, and the implementation branch does not exist.** The feature stays switched off through all ten milestones.
 
-## Before the first line of code
+## 1. Before the first line of code
 
 | Needed | From | State |
 |---|---|---|
-| The yes for Phase 2 | Founder | Open |
 | Acceptance of the architecture, database and contract | Technical coordinator | Open |
-| Review of the design, before the code | Security agent | Open |
-| Agreement to the contract, with the two changes named in [FRONTEND-HANDOFF.md](FRONTEND-HANDOFF.md) section 15 | GPT Astra and the coordinator | Open |
-| Where the work happens: a new branch from the latest approved app, not this planning branch | Founder and coordinator | Open |
+| Acceptance of `food-2` ([CONTRACT-DELTA.md](CONTRACT-DELTA.md)) | GPT Astra and the coordinator | Open |
+| Acceptance of the six security designs ([SECURITY-DESIGN.md](SECURITY-DESIGN.md)) | Security agent | Open |
+| The end of the planning freeze (FL-01), and the yes for Phase 2 | Founder | Open |
 
-FL-16 and FL-25 (real people's words to USDA and to FatSecret) are **not** needed to start. They are needed before real people use the wider search.
-FL-26 (FatSecret as a source) is needed before step 9b.
+## 2. The branch (a proposal)
 
-## Steps
+| Topic | Proposal |
+|---|---|
+| Name | `feature/food-logging-v1-implementation` |
+| Starts from | `6a06657be5e1ae3be35084a671b4e89b11853f19`, the last approved app version, on `claude/bloat-software-build-uxzoru` and `claude/bloat-redesign-silver`. **Check again on the day.** If the app has moved, start from the newest approved version and repeat the checks of [current-state.md](current-state.md) |
+| How the plans come along | The accepted state of `docs/food-logging-v1/` is copied from this planning branch by its commit number, as the first commit, and nothing else. The commit message names that number. A comparison must show the folder identical and no other file changed |
+| Why not go on here | This branch holds plans only. Its history proves that. Keeping code out keeps the proof |
+| Pushing | It must not start the publishing workflow. [deploy-safety.md](deploy-safety.md) explains why this branch cannot. **The same check has to be repeated for the new name before the first push** |
+| Merging | Not planned here. It needs its own yes |
 
-| # | Step | Needs | Done when |
-|---:|---|---|---|
-| 1 | Copy FL-06, FL-07 and FL-13 into the root `DECISIONS.md`, and the plan into `PROGRESS.md` | Phase 2 | Founder agrees with the wording |
-| 2 | The two migrations, locally | 1 | All existing tests pass unchanged. [MIGRATION-PLAN.md](MIGRATION-PLAN.md) section 2, steps 1 to 5 |
-| 3 | `contract.ts`, `units.ts`, `words.ts`, `rank.ts`, `switches.ts` | 1 | The samples pass against the real code. The benchmark gives the same order as [BENCHMARK.md](BENCHMARK.md), Part 3 |
-| 4 | The small list: a build script, weights, chain items with their year | 2, 3 | About 5,400 foods loaded locally. No "Quantity not specified" lines |
-| 5 | Quick search, one food, home | 3, 4 | Search tests for plain foods. No outside request in any test |
-| 6 | Own foods, favorites, saved meals | 2, 3 | Two accounts cannot reach each other's. Complete reading of a saved meal |
-| 7 | Meals: saving, reading, changing, older tabs | 2, 3 | Every existing meal test passes in both positions of the switch. The older-tab tests |
-| 8 | Build a meal | 7 | The Chipotle example. A part not picked stays unknown |
-| 9 | The door, the USDA adapter, the cache and further pages, against a **made-up USDA** | 5 | Every switch stops every path. The limits hold with many callers |
-| 9b | The FatSecret adapter, routing and credits, against a **made-up FatSecret** first. Then a few searches with the real one, from a known address | 9, FL-26 | The tests K-01 to K-19. Nothing of FatSecret is found in the cache, the logs or the small list |
-| 10 | Label suggestions, switched off | 5 | The word list exists. It stays off until people have checked 200 labels (FL-22) |
-| 11 | Export, account deletion, the settings check, then the whole of [QA-GATE.md](QA-GATE.md) with the switch off and on | 6 to 10, 9b | Every "Must" test passes |
-| 12 | The security agent's audit of the code | 11 | No finding they call blocking |
+**It is not created in Phase 1.**
+
+## 3. The ten milestones
+
+Each ends with something that can be shown. The next one starts when the one before is accepted.
+
+| # | Milestone | Main work | Findings of the review it answers | Done when |
+|---:|---|---|---|---|
+| 1 | Local database foundation, migrations and access controls | FL-06, FL-07 and FL-13 copied into the root `DECISIONS.md`. The three migrations, locally. Real parallel connections | sec H-01, H-02, H-03, M-02, M-04, M-07 (database part) | All existing tests pass unchanged. The 169 trial checks pass on PostgreSQL 17. Parallel tests SEC-07, SEC-08, SEC-11. Undo works |
+| 2 | Shared contract types and pure rules | `src/lib/food/`: contract, words, rank, units. Drafts and serializing with Astra | sec L-02 | 123 samples pass against the real shapes. The order of results is the same as in [BENCHMARK.md](BENCHMARK.md), Part 3 |
+| 3 | Local catalogue, own foods and saved meals | The small list, quick search, home, own foods, favorites, saved meals | sec H-01 (search part), M-07 | Two accounts cannot reach or influence each other. No outside request in any test |
+| 4 | Existing meal calls, revisions and ingredients | Saving, reading, changing, older tabs, receipts, "Did it save?". The two faults in today's code | sec H-04, H-05, H-07, M-03, M-06, M-07 | Every existing meal test passes in both positions of the switch. SEC-10, SEC-11 |
+| 5 | Restaurant meal builder | Parts, groups, amounts, left out | | The Chipotle example. A part not picked stays unknown. No double counting (FL-09) |
+| 6 | Permission, **pretend USDA and pretend FatSecret** | Permissions, the door, both adapters, lists, paging, offers | sec H-02, H-06, M-01, M-02, M-08, L-01 | SEC-01 to SEC-09, SEC-12, SEC-13, SEC-16. Not one real request |
+| 7 | Reusable screens by GPT Astra | Section 5. Works in today's app and in the later design | sec H-02, H-06 (screen part), L-02 | The states of [FRONTEND-HANDOFF.md](FRONTEND-HANDOFF.md). SEC-15, SEC-19 |
+| 8 | How long, what is logged, and safe saving | Clean-up with a moved clock, marker search through all logs, export, spreadsheet text, account deletion | sec H-03, H-07, M-05, M-03 | SEC-06, SEC-10, SEC-14, SEC-17, SEC-18 |
+| 9 | The whole regression and accessibility test | Everything in [QA-GATE.md](QA-GATE.md), with the switch off and on | sec L-03 | Every "Must" that needs no real service passes. SEC-20 |
+| 10 | Independent security audit of the code | The security agent, not Claude Code | All 18 | They close findings one by one, with evidence. Nobody else can |
 
 ```mermaid
 flowchart LR
-  S1[1 Decisions] --> S2[2 Migrations] & S3[3 Pure rules]
-  S2 & S3 --> S4[4 Small list] --> S5[5 Quick search]
-  S2 & S3 --> S6[6 Own foods] & S7[7 Meals]
-  S7 --> S8[8 Build a meal]
-  S5 --> S9[9 Door, USDA, cache] & S10[10 Labels, off]
-  S9 --> S9b[9b FatSecret, off]
-  S6 & S8 & S9b & S10 --> S11[11 Whole gate] --> S12[12 Audit]
+  M1[1 Database] --> M2[2 Contract and rules] --> M3[3 List and own foods] --> M4[4 Meals] --> M5[5 Builder] --> M6[6 Permission, pretend services] --> M7[7 Screens] --> M8[8 Privacy checks] --> M9[9 Whole test] --> M10[10 Audit]
 ```
 
-Steps 4 and 5 can go on beside 6 and 7. They touch different files.
+Astra can build against the [samples](fixtures/README.md) from milestone 2 on, and connect to 3, 4, 5 and 6 as each is accepted.
 
-## Working beside GPT Astra
+### Gates after that. Each needs its own yes from the founder
 
-| When | Astra can |
+| Gate | Also needs |
 |---|---|
-| Now | Build against the [samples](fixtures/README.md). They cover every state |
-| After step 5 | Connect quick search |
-| After step 7 | Connect saving and changing meals |
-| After step 9 | Connect the wider search, with the made-up accounts |
-| After step 9b | Connect restaurants, credits and the notice |
+| A. The migrations on `bloat-test`, with the hourly job | FL-34, the log settings read |
+| B. The small list there | |
+| C. A preview with the switch on, made-up accounts only | The settings check of the Preview workflow |
+| D. Real requests to USDA, made-up accounts | |
+| E. Real requests to FatSecret, made-up accounts, from a registered address | FL-27 |
+| F. Label suggestions | 200 labels checked by people (FL-22) |
+| G. Real people's words to USDA | USDA's clearance (FL-16), findings closed that block it, FL-23 |
+| H. Real people's words to FatSecret, in the US | FatSecret's clearance (FL-25), answers to questions 1, 3, 7, 8 and 9, FL-32, FL-27, FL-29 |
+| I. Release | FL-12, legal and privacy review |
 
-- Backend work touches no file in `src/components/` and no style file.
-- The contract has a version, `food-1`. Fields may be added. Removing, renaming or changing the meaning of one needs Astra's and the
-  coordinator's yes first.
+**H can be left out.** Food logging works without FatSecret, with weaker restaurants. **G can be left out too.** Then only our own list is searched.
 
-## After step 12, each with its own yes from the founder
+## 4. Backend files (Claude Code)
 
-1. The migrations on `bloat-test`.
-2. The small list there.
-3. The preview, switched on, with the wider search for made-up accounts only.
-4. Label suggestions, after the check of 200 labels.
-5. USDA for real people, after FL-16 and the audit.
-6. FatSecret for real people in the US, after FL-25, the open questions Q1 and Q3, a solution for the addresses (FL-27), the credit, the notice (FL-29) and
-   the audit.
+### New
 
-**Step 6 can be left out.** Food logging works without FatSecret, with weaker restaurants.
+| Files | Milestone |
+|---|---:|
+| `supabase/migrations/<time>_food_people_and_meals.sql`, `<time>_food_lookup.sql`, `<time>_food_clock.sql` | 1 |
+| `src/lib/food/contract.ts`, `words.ts`, `rank.ts`, `units.ts` | 2 |
+| `src/server/food/own-copy.ts`, `search.ts`, `detail.ts`, `personal.ts`, `builder.ts`, `offers.ts` | 3, 5 |
+| `src/server/food/meal-details.ts`, `receipts.ts`, `keep.ts` | 4 |
+| `src/server/food/switches.ts`, `privacy.ts`, `permissions.ts`, `gateway.ts`, `lists.ts`, `signed.ts`, `label-groups.ts` | 6 |
+| `src/server/food/providers/usda.ts`, `providers/fatsecret.ts` | 6 |
+| `src/app/v1/foods/search/route.ts`, `detail/route.ts`, `home/route.ts`, `custom/route.ts`, `custom/[id]/route.ts`, `favorites/route.ts`, `favorites/[id]/route.ts`, `saved-meals/route.ts`, `saved-meals/[id]/route.ts`, `builder/route.ts` | 3, 5 |
+| `src/app/v1/foods/search/live/route.ts`, `permissions/route.ts`, `permissions/[provider]/route.ts` | 6 |
+| `content/food-names/chain-names.json`, `content/food-names/chain-items.json`, `content/food-builder.json` | 3, 5 |
+| `scripts/build-food-list.mjs`, `scripts/food-parallel.mjs` (tests with many connections) | 1, 3 |
+| `tests/unit/food-rules.test.ts`, `food-contract.test.ts`, `food-signed.test.ts` | 2, 6 |
+| `tests/api/food-people.test.ts`, `food-meals.test.ts`, `food-permission.test.ts`, `food-gateway.test.ts`, `food-retention.test.ts`, `food-privacy.test.ts` | 3 to 8 |
 
-## Is the backend ready to be built?
+### Existing files, with the smallest change
 
-| Part | Ready to build? | Why |
-|---|---|---|
-| Meals, own foods, saved meals, Build a meal | **Yes, once accepted** | Designed and tried. No outside service |
-| Quick search | **Yes, once accepted** | Same |
-| USDA search and cache | **Yes, for made-up accounts** | Tried. Many people at once is not |
-| FatSecret search | **Yes, for made-up accounts,** after FL-26 | Account, coverage, rules and adapter are checked |
-| Either service for real people | **No** | FL-16, FL-25, the privacy audit |
-| Label suggestions | Build yes, switch on no | 200 labels must be checked first (FL-22) |
-| Screens | Astra can start with the samples | The contract still needs Astra's yes |
+| File | Change | Why | Milestone | With the switch off |
+|---|---|---|---:|---|
+| `src/server/http.ts` | New options for a route: size, origin and kind of a request; receipt instead of a full answer; the receipt is read **after** plan, feature and country | sec H-07, M-03, M-06 | 4 | Only routes that ask for it change. **The other routes need FL-31** |
+| `src/app/v1/commands/[key]/route.ts` | Reads `route` | sec H-07 | 4 | Without `route`, as today |
+| `src/server/meals.ts` | `mealItemInput` gets the optional fields. `mealItemRows` asks `meal-details` what to keep | The feature | 4 | The fields are refused, as today |
+| `src/app/v1/meals/route.ts` | The fields. **The ingredient state is decided before the write** | sec H-05 | 4 | **Changes:** the stored state becomes right |
+| `src/app/v1/meals/[id]/route.ts` | The fields. New `GET` | The feature | 4 | `GET` answers 404 |
+| `src/app/v1/meals/[id]/food-groups/route.ts` | Revision inside the save. Whole-meal answers by their own number. Reports marked | sec H-04 | 4 | **Changes:** no answer is lost any more |
+| `src/app/v1/meals/[id]/ingredients/route.ts` | No saved recipe from a meal named by FatSecret | sec H-06 | 6 | Same |
+| `src/app/v1/meals/recalled-check/route.ts` | Leaves out meals named by FatSecret | sec H-06 | 6 | Same |
+| `src/server/userdata.ts`, `src/app/v1/days/[date]/route.ts` | The new facts and credits | The feature | 4 | Same answer as today |
+| `src/app/v1/me/state/route.ts` | `food_logging` | The feature | 6 | Field missing |
+| `src/server/export.ts` | Five more tables, withheld fields, safe spreadsheet text | sec H-06, M-05 | 8 | **Changes:** empty tables, safe text |
+| `src/server/env.ts`, `scripts/check-preview-settings.mjs` | The new settings | The feature | 6 | |
+| `tests/api/privacy.test.ts`, `tests/api/export-complete.test.ts` | The new tables are added to the lists they check | Both tests must cover them | 1, 8 | |
+| `DECISIONS.md`, `PROGRESS.md`, `TEST_RESULTS.md` | Records | The project's rules | 1 on | |
 
-**What blocks the start is approval, not missing knowledge:** the founder's yes for Phase 2, the coordinator's acceptance, and the security agent's
-review of the design.
+**Three files behave a little differently with the switch off:** the stored ingredient state becomes right, no ingredient answer is lost any more, and the export has safe spreadsheet text and some empty tables.
+The first two correct faults of today. All three should be accepted by name before their milestone.
 
-## What could stop the work
+## 5. Frontend files (GPT Astra)
+
+Taken from Astra's UI-3 review. Astra decides on the details.
+
+| New | Existing |
+|---|---|
+| `src/lib/domain/food-logging/draft.ts`, `serialize.ts`, `retention.ts` | `src/components/today/types.ts` |
+| `src/lib/client/food-logging/api.ts`, `availability.ts`, `use-food-search.ts`, `use-food-library.ts`, `use-meal-draft.ts`, `use-provider-permissions.ts` | `src/components/today/meal.tsx` |
+| `src/components/food-logging/food-flow.tsx`, `find-food.tsx`, `food-detail.tsx`, `meal-builder.tsx`, `food-library.tsx`, `meal-summary.tsx`, `provider-permissions.tsx`, `source-credit.tsx`, `food.module.css` | `src/components/today/meal-items.tsx` |
+| `tests/unit/food-logging.test.ts`, `tests/api/food-logging.test.ts`, `tests/e2e/food-logging.spec.ts`, `food-logging-visual.spec.ts` | `src/app/(app)/day/[date]/day.tsx` |
+| | `src/lib/wording.ts` (fixed texts, with the founder's yes) |
+| | Only if needed: `src/components/today/log-surface.tsx`, `src/lib/client/api.ts` |
+| | With its own public approval: `src/components/silver/home/silver-home.tsx` (the credit that is open without sign-in) |
+
+`src/lib/food/contract.ts` and `units.ts` belong to Claude Code. Both sides use the same file. The two lists of files do not overlap.
+
+## 6. What stays as it is
+
+One diary, and today's quick typed meal. No change to sign-in, onboarding, bloating, symptoms, reports, navigation, billing, reminders, global styles or the design. The screens are
+built as modules that work in today's app and in a later design. With the switch off, every workflow of today is the same, apart from these three.
+
+## 7. What could stop the work
 
 | Risk | Then |
 |---|---|
 | An existing test needs a change | Stop. Show it to the founder. Do not change the test quietly |
-| `pg_trgm` is not available on the hosted project | "Did you mean…" and one index need another way. The rest still works |
-| FatSecret changes its terms, or ends the access | Switch it off. Restaurants fall back to Build a meal and older items. Question Q1 decides about logged foods |
-| USDA stops supporting required words | The looser second try still works, with worse results for store brands |
+| `pg_trgm` or `pg_cron` is not available on the hosted project | Another way for "Did you mean…", or for the clock. Without a clock, no outside requests |
+| A parallel test shows a lost count or a deadlock | Milestone 1 is not done. The design comes back first |
+| FatSecret does not answer, or says no | It stays off. Restaurants use Build a meal and older items |
 | The new design changes a screen's needs | The contract is discussed first, then the code |
+
+## 8. Is it ready to be built?
+
+| Part | Ready? | Why |
+|---|---|---|
+| Milestones 1 to 6, with pretend services | **Once accepted and authorized** | Designed, and tried with made-up data |
+| Milestone 7 | Once `food-2` is accepted by Astra | UI-3 is approved by the founder |
+| Either service for real people | **No** | Clearances, audit, FatSecret's answers |
+
+**What blocks the start is acceptance and authorization, not missing knowledge.**
