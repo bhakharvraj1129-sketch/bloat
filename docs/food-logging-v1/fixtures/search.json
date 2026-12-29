@@ -4306,7 +4306,8 @@
         "expires_at": "2027-12-20T15:00:00Z",
         "service": "ready",
         "blocked": "withdrawn",
-        "may_withdraw": false
+        "may_withdraw": false,
+        "settled": true
        }
       }
      },
@@ -4352,7 +4353,8 @@
         "expires_at": "2027-12-20T15:00:00Z",
         "service": "ready",
         "blocked": "withdrawn",
-        "may_withdraw": false
+        "may_withdraw": false,
+        "settled": true
        }
       }
      },
@@ -4398,7 +4400,8 @@
         "expires_at": "2027-12-20T15:00:00Z",
         "service": "ready",
         "blocked": null,
-        "may_withdraw": true
+        "may_withdraw": true,
+        "settled": true
        }
       }
      },

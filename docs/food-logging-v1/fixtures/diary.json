@@ -64,7 +64,8 @@
         "expires_at": "2027-12-20T15:00:00Z",
         "service": "ready",
         "blocked": null,
-        "may_withdraw": true
+        "may_withdraw": true,
+        "settled": true
        },
        {
         "source": "fatsecret",
@@ -75,7 +76,8 @@
         "expires_at": "2027-12-20T15:00:00Z",
         "service": "ready",
         "blocked": null,
-        "may_withdraw": true
+        "may_withdraw": true,
+        "settled": true
        }
       ],
       "limits": {

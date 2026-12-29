@@ -6,7 +6,7 @@ the data behind it. Nothing is frozen until you and the technical coordinator sa
 ## 1. Why a new version
 
 Your review of UI-3 and the security review found that samples lacked source, credits and limits, and that "a service works" was taken for "this person allowed it". Fixing that adds required fields to strict
-shapes. A `food-1` reader accepts only 14 of the 81 new sample answers that have a shape in both. So it is a new version, not an addition. No server and no app screen has used `food-1`.
+shapes. A `food-1` reader accepts only 17 of the 84 new sample answers that have a shape in both. So it is a new version, not an addition. No server and no app screen has used `food-1`.
 
 ## 2. What to change in your code
 
@@ -37,8 +37,11 @@ shapes. A `food-1` reader accepts only 14 of the 81 new sample answers that have
 |---:|---|---|
 | 19 | `GET` permissions and `{ allow: false }` work while food logging is off. `feature`, `may_withdraw` | A place in "Privacy & data" that needs nothing else |
 | 20 | Real names only for calls that name the contract. Two neutral names otherwise | A screen that names it must show the credits |
-| 21 | `title_source`, `title_state`, and `title_from` when saving | A meal's name can come from a service too |
+| 21 | `title_source`, `title_state`, and `title_foods` when saving | A meal's name can come from a service too. **Remember where it came from while it is edited** |
+| 21b | `own_name` of a food | Only when the person emptied the name and wrote anew |
 | 22 | Shapes for Today and the day: `todayFoodFields`, `dayFoodFields` | The credit belongs there |
+| 22b | `settled`, and an answer to a withdrawal that comes when nothing more can leave | "Stopping…", then "Withdrawn" |
+| 22c | `from_food` for the check by AI | Refused if true |
 | 23 | `replayed` in the answer of a save and of a permission | Take over the revision |
 | 24 | `credits` in favorites. Every shape refuses a name without its credit | |
 | 25 | `diaryName()` beside `allowed()` | The diary never hides a meal |
@@ -92,7 +95,7 @@ shapes. A `food-1` reader accepts only 14 of the 81 new sample answers that have
 
 1. Send a wider search only after a tap or Enter, to the service named on that button.
 2. Send the `permission_revision` that this screen shows. Never fetch a newer one and retry by yourself.
-3. On withdrawal, sign-out or a change of account: cancel open searches, and forget their answers and all copies.
+3. On withdrawal show "Stopping…" until the answer is here. On withdrawal, sign-out or a change of account: cancel open searches, and forget their answers and all copies.
 4. Drop an answer whose words, service, revision or account is not the present one.
 5. Show a row only if `allowed(row, credits).show`. In the diary use `diaryName()`: a meal is never left out. Offer favorite, saved meal and recipe only if `.reuse`.
 6. Never turn a limited food into an own food, also not as a "helpful" way around a refusal.

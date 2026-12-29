@@ -30,12 +30,12 @@ Each ends with something that can be shown. The next one starts when the one bef
 
 | # | Milestone | Main work | Findings of the review it answers | Done when |
 |---:|---|---|---|---|
-| 1 | Local database foundation, migrations and access controls | FL-06, FL-07 and FL-13 copied into the root `DECISIONS.md`. The three migrations, locally. Real parallel connections | sec H-01, H-02, H-03, M-02, M-04, M-07 (database part) | All existing tests pass unchanged. The 192 trial checks pass on the local Supabase stack, as they did on a plain PostgreSQL 17 ([LOCAL-REHEARSAL.md](LOCAL-REHEARSAL.md)). Parallel tests SEC-07, SEC-08, SEC-11. Undo works |
-| 2 | Shared contract types and pure rules | `src/lib/food/`: contract, words, rank, units. Drafts and serializing with Astra | sec L-02 | 149 samples pass against the real shapes. The order of results is the same as in [BENCHMARK.md](BENCHMARK.md), Part 3 |
+| 1 | Local database foundation, migrations and access controls | FL-06, FL-07 and FL-13 copied into the root `DECISIONS.md`. The three migrations, locally. Real parallel connections | sec H-01, H-02, H-03, M-02, M-04, M-07 (database part) | All existing tests pass unchanged. The 235 trial checks pass on the local Supabase stack, as they did on a plain PostgreSQL 17 ([LOCAL-REHEARSAL.md](LOCAL-REHEARSAL.md)). Parallel tests SEC-07, SEC-08, SEC-11. Undo works |
+| 2 | Shared contract types and pure rules | `src/lib/food/`: contract, words, rank, units. Drafts and serializing with Astra | sec L-02 | 157 samples pass against the real shapes. The order of results is the same as in [BENCHMARK.md](BENCHMARK.md), Part 3 |
 | 3 | Local catalogue, own foods and saved meals | The small list, quick search, home, own foods, favorites, saved meals | sec H-01 (search part), M-07 | Two accounts cannot reach or influence each other. No outside request in any test |
 | 4 | Existing meal calls, revisions and ingredients | Saving, reading, changing, older tabs, receipts, "Did it save?", names and credits on old and new screens. The two faults in today's code | sec H-04, H-05, H-07, M-03, M-06, M-07 | Every existing meal test passes in both positions of the switch. SEC-10, SEC-11 |
 | 5 | Restaurant meal builder | Parts, groups, amounts, left out | | The Chipotle example. A part not picked stays unknown. No double counting (FL-09) |
-| 6 | Permission, **pretend USDA and pretend FatSecret** | Permissions, also withdrawing while switched off, the door, both adapters, lists, paging, offers | sec H-02, H-06, M-01, M-02, M-08, L-01 | SEC-01 to SEC-09, SEC-12, SEC-13, SEC-16. Not one real request |
+| 6 | Permission, **pretend USDA and pretend FatSecret** | Permissions, also withdrawing while switched off, the door, both adapters, lists, paging, offers | sec H-02, H-06, M-01, M-02, M-08, L-01 | SEC-01 to SEC-09, SEC-12, SEC-13, SEC-16, and P-19 with two servers. Not one real request |
 | 7 | Reusable screens by GPT Astra | Section 5. Works in today's app and in the later design | sec H-02, H-06 (screen part), L-02 | The states of [FRONTEND-HANDOFF.md](FRONTEND-HANDOFF.md). SEC-15, SEC-19 |
 | 8 | How long, what is logged, and safe saving | Clean-up with a moved clock, marker search through all logs, export, spreadsheet text, account deletion | sec H-03, H-07, M-05, M-03 | SEC-06, SEC-10, SEC-14, SEC-17, SEC-18 |
 | 9 | The whole regression and accessibility test | Everything in [QA-GATE.md](QA-GATE.md), with the switch off and on | sec L-03 | Every "Must" that needs no real service passes. SEC-20 |
@@ -52,7 +52,7 @@ Astra can build against the [samples](fixtures/README.md) from milestone 2 on, a
 
 | Gate | Also needs |
 |---|---|
-| A. The migrations on `bloat-test`, with the hourly job | FL-34, the log settings read |
+| A. The migrations on `bloat-test`, with the hourly job | FL-34, the log settings read, and the steps for logs in [SECURITY-DESIGN.md](SECURITY-DESIGN.md), section 6 |
 | B. The small list there | |
 | C. A preview with the switch on, made-up accounts only | The settings check of the Preview workflow |
 | D. Real requests to USDA, made-up accounts | |
@@ -102,6 +102,7 @@ Astra can build against the [samples](fixtures/README.md) from milestone 2 on, a
 | 11 | `src/server/export.ts` | Six more tables, withheld facts, safe spreadsheet text | sec H-06, M-05 | 8 | **Changes:** empty tables, safe text |
 | 12 | `src/server/env.ts` | The new settings | | 6 | |
 | 13 | `scripts/check-preview-settings.mjs` | The new settings must be off | | 6 | |
+| 14 | `src/app/v1/food-suggestions/route.ts` | Refuses a name that comes from a food service, before anything goes to the AI service | sec H-06. Until 29 December only the screen saw to it (RV-13) | 6 | Same |
 
 ### Existing files: optional
 
@@ -147,7 +148,7 @@ From Astra's UI-3 review and the points of integration in the review of `food-2`
 | 4 | `src/app/(app)/day/[date]/day.tsx` | Shows amounts and `source-credit.tsx`. Loads with `use-food-load.ts` | It draws the day for the day page, Today and History |
 | 5 | `src/app/(app)/today/today.tsx` | Two loads changed to `use-food-load.ts`. The credit beside "Today so far" | Without it, such a meal has its neutral name there |
 | 6 | `src/app/(app)/history/history.tsx` | One load changed: the day that opens inside History | The same. The list of days itself holds no names |
-| 7 | `src/app/(app)/me/me.tsx` | **One line in "Privacy & data":** `provider-permissions.tsx` | B1. Withdrawing needs a place that exists while food logging is off. **This file was not on Astra's list** |
+| 7 | `src/app/(app)/me/me.tsx` | **One line in "Privacy & data":** `provider-permissions.tsx`, with "Stopping…" and "Withdrawn" | B1. Withdrawing needs a place that exists while food logging is off. **This file was not on Astra's list** |
 | 8 | `src/lib/wording.ts` | The fixed texts, with the founder's yes | The project keeps fixed wording there |
 
 ### Existing files: optional
@@ -163,7 +164,7 @@ From Astra's UI-3 review and the points of integration in the review of `food-2`
 
 `src/lib/food/contract.ts` and `units.ts` belong to Claude Code. Both sides use the same file. The two lists of files do not overlap.
 
-**In total: 13 required and 1 optional file in the backend, 8 required and 7 optional files in the frontend, and 1 with its own approval.** Nothing of this was changed in the app.
+**In total: 14 required and 1 optional file in the backend, 8 required and 7 optional files in the frontend, and 1 with its own approval.** Nothing of this was changed in the app.
 
 ## 6. What stays as it is
 

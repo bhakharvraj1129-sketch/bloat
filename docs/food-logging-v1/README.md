@@ -22,9 +22,9 @@ Read `PLAN.md`, `TRACKER.md`, `DECISIONS.md` and the root `CLAUDE.md` at the sta
 | [PROVIDERS.md](PROVIDERS.md) | USDA FoodData Central, FatSecret and Open Food Facts: what is known and what is not |
 | [FRONTEND-HANDOFF.md](FRONTEND-HANDOFF.md) | **For GPT Astra:** data, states and rules for the screens |
 | [CONTRACT-DELTA.md](CONTRACT-DELTA.md) | **For GPT Astra:** what changes from `food-1` to `food-2`, on one page |
-| [fixtures/](fixtures/README.md) | **For GPT Astra:** 149 made-up requests and answers, and the contract as JSON Schema |
+| [fixtures/](fixtures/README.md) | **For GPT Astra:** 157 made-up requests and answers, and the contract as JSON Schema |
 | [SECURITY-DESIGN.md](SECURITY-DESIGN.md) | **For the security agent:** the six mandatory designs, how long data stays, where it may go, every outside path |
-| [SECURITY-DELTA.md](SECURITY-DELTA.md) | **For the security agent:** what changed since 26 December, on one page |
+| [SECURITY-DELTA.md](SECURITY-DELTA.md) | **For the security agent:** what changed since 26 December, and the 16 faults the author found |
 | [LOCAL-REHEARSAL.md](LOCAL-REHEARSAL.md) | The database plan tried on a real PostgreSQL 17, with 50 connections at once, and what that found |
 | [SECURITY-HANDOFF.md](SECURITY-HANDOFF.md) | **For the security agent:** data flows, tables, keys, switches, risks, and the register of the 18 findings |
 | [UX.md](UX.md) | An earlier draft of screens. Replaced by Astra's UI-3 for the layout |

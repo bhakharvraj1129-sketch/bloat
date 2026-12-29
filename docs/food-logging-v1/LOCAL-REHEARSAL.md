@@ -6,10 +6,11 @@
 
 | Question | Answer |
 |---|---|
-| Does the database plan work on PostgreSQL 17? | Yes. All 192 database checks pass there too |
-| Do limits and locks hold with many connections at once? | Yes, with 50 real connections: 16 of 16 checks, no deadlock |
+| Does the database plan work on PostgreSQL 17? | Yes. All 235 database checks pass there too |
+| Do limits and locks hold with many connections at once? | Yes, with 50 real connections: 17 of 17 checks, no deadlock |
+| Does anything leave after "withdrawn"? | No, in 320 tries with real connections and delays |
 | Can it be applied and undone? | Yes. After the undo script the schema is the same as before, line by line. Only the free extension `pg_trgm` stays installed |
-| Did the rehearsal find mistakes in the plan? | **Yes, four.** All are corrected (section 4) |
+| Did the rehearsal find mistakes in the plan? | **Yes, four.** All are corrected (section 4). The author's own security review the same day found 16 more ([SECURITY-DELTA.md](SECURITY-DELTA.md), section 6) |
 | What is still open? | The hosted project, its logs, `pg_cron` itself, real speed over the internet, and the app's own code |
 
 ## 2. The server
@@ -29,11 +30,12 @@
 
 | Set | Result | What it shows |
 |---|---:|---|
-| Meals, licence, access, undo | 120 of 120 | The same on the in-memory database and on PostgreSQL 17 |
-| Permission, limits, lists, clean-up | 72 of 72 | The same |
-| The door to outside services, with pretend services | 41 of 41 | The same |
-| Names, credits, withdrawing while switched off | 33 of 33 | B1 and B2, with the app's own function for quick picks |
-| **50 connections at once** | 16 of 16 | Below |
+| Meals, licence, access, undo | 149 of 149 | The same on the in-memory database and on PostgreSQL 17 |
+| Permission, limits, lists, clean-up | 86 of 86 | The same |
+| The door to outside services, with pretend services | 42 of 42 | The same |
+| Names, their origin, credits, withdrawing while switched off | 44 of 44 | B1 and B2, with the app's own function for quick picks |
+| **50 connections at once** | 17 of 17 | Below |
+| **Withdrawing while a request is on its way** | 5 of 5 | Below |
 | Counter-check | 2 of 2 | With the person's lock taken out on purpose, the limit was passed in 20 of 20 tries. So the test does notice |
 | Applying, giving up, undoing, logs | 11 of 11 | Below |
 | The hourly clean-up | 5 of 5 | Below |
@@ -53,6 +55,20 @@
 | sec M-07 | 50 saves at once with room for 10 | Exactly 10 |
 | sec M-07 | One save sent 50 times at once | One meal, one receipt |
 | SEC-17, part | The licence ends while 30 connections save such foods | No fact is left behind |
+| FL-30 | 40 people move away and back while they agree | No permission from before the move is good afterwards |
+
+### Withdrawing while a request is on its way
+
+The earlier tests showed only that no new permission to send is given. They did not show what a request does that already has one. This test does: 40 people, 320 withdrawals, two services, real connections, and a pretend service in its own thread that notes when the
+words arrive. Delays were put in before the question, on the way back, before connecting, and before a repeat.
+
+| | Count |
+|---|---:|
+| Withdrawals | 320 |
+| Runs in which words left at all | 134 and 146, in two runs of the test |
+| Words arrived after the withdrawal was stored, before "withdrawn" was shown | 47, both times |
+| **Words arrived after "withdrawn" was shown** | **0** |
+| Waiting | In the middle case 1 ms, at most 2 seconds with the short time limit of this test. With the real limits at most four |
 
 ### Applying and undoing
 
@@ -85,5 +101,6 @@ Also seen in the log: when a row is refused, the app's present `srv_tx` writes t
 ## 5. What this does not show
 
 - Nothing about the hosted project. It was not opened.
+- The author wrote both the plan and its tests.
 - Nothing about the app's code, the browser, or real speed over a network.
 - Nothing that closes a finding. SEC-07, SEC-08 and SEC-11 have to be run again on the built code.

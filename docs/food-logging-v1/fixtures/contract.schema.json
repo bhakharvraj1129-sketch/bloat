@@ -194,6 +194,9 @@
       }
      ]
     },
+    "settled": {
+     "type": "boolean"
+    },
     "may_withdraw": {
      "type": "boolean"
     }
@@ -207,6 +210,7 @@
     "expires_at",
     "service",
     "blocked",
+    "settled",
     "may_withdraw"
    ],
    "additionalProperties": false
@@ -292,6 +296,59 @@
     "replayed"
    ],
    "additionalProperties": false
+  },
+  "withdrawAnswer": {
+   "type": "object",
+   "properties": {
+    "withdrawn": {
+     "type": "boolean",
+     "const": true
+    },
+    "provider": {
+     "type": "string",
+     "maxLength": 20
+    },
+    "revision": {
+     "type": "integer",
+     "minimum": 0,
+     "maximum": 9007199254740991
+    },
+    "settled": {
+     "type": "boolean",
+     "const": true
+    }
+   },
+   "required": [
+    "withdrawn",
+    "provider",
+    "revision",
+    "settled"
+   ],
+   "additionalProperties": false
+  },
+  "checkFields": {
+   "type": "object",
+   "properties": {
+    "save_key": {
+     "type": "string",
+     "minLength": 8,
+     "maxLength": 128
+    },
+    "dish_text": {
+     "type": "string",
+     "minLength": 1,
+     "maxLength": 300
+    },
+    "from_food": {
+     "type": "boolean"
+    }
+   },
+   "required": [
+    "save_key",
+    "dish_text",
+    "from_food"
+   ],
+   "additionalProperties": {}
   },
   "itemGroup": {
    "type": "object",
@@ -485,6 +542,9 @@
       }
      ]
     },
+    "own_name": {
+     "type": "boolean"
+    },
     "amount": {
      "anyOf": [
       {
@@ -657,12 +717,14 @@
       }
      ]
     },
-    "title_from": {
-     "type": "string",
-     "enum": [
-      "typed",
-      "foods"
-     ]
+    "title_foods": {
+     "maxItems": 12,
+     "type": "array",
+     "items": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 12
+     }
     },
     "portion": {
      "type": "string",
@@ -708,12 +770,14 @@
      "minLength": 1,
      "maxLength": 300
     },
-    "title_from": {
-     "type": "string",
-     "enum": [
-      "typed",
-      "foods"
-     ]
+    "title_foods": {
+     "maxItems": 12,
+     "type": "array",
+     "items": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 12
+     }
     },
     "eaten": {
      "anyOf": [

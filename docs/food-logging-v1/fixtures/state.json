@@ -54,7 +54,8 @@
         "expires_at": null,
         "service": "off",
         "blocked": "off",
-        "may_withdraw": false
+        "may_withdraw": false,
+        "settled": true
        },
        {
         "source": "fatsecret",
@@ -65,7 +66,8 @@
         "expires_at": null,
         "service": "off",
         "blocked": "off",
-        "may_withdraw": false
+        "may_withdraw": false,
+        "settled": true
        }
       ],
       "limits": {
@@ -112,7 +114,8 @@
         "expires_at": null,
         "service": "ready",
         "blocked": "not_allowed",
-        "may_withdraw": false
+        "may_withdraw": false,
+        "settled": true
        },
        {
         "source": "fatsecret",
@@ -123,7 +126,8 @@
         "expires_at": null,
         "service": "ready",
         "blocked": "not_allowed",
-        "may_withdraw": false
+        "may_withdraw": false,
+        "settled": true
        }
       ],
       "limits": {
@@ -170,7 +174,8 @@
         "expires_at": null,
         "service": "not_in_country",
         "blocked": "not_in_country",
-        "may_withdraw": false
+        "may_withdraw": false,
+        "settled": true
        },
        {
         "source": "fatsecret",
@@ -181,7 +186,8 @@
         "expires_at": null,
         "service": "not_in_country",
         "blocked": "not_in_country",
-        "may_withdraw": false
+        "may_withdraw": false,
+        "settled": true
        }
       ],
       "limits": {
@@ -228,7 +234,8 @@
         "expires_at": "2027-12-20T15:00:00Z",
         "service": "ready",
         "blocked": null,
-        "may_withdraw": true
+        "may_withdraw": true,
+        "settled": true
        },
        {
         "source": "fatsecret",
@@ -239,7 +246,8 @@
         "expires_at": "2027-12-20T15:00:00Z",
         "service": "ready",
         "blocked": null,
-        "may_withdraw": true
+        "may_withdraw": true,
+        "settled": true
        }
       ],
       "limits": {
@@ -286,7 +294,8 @@
         "expires_at": "2027-12-20T15:00:00Z",
         "service": "ready",
         "blocked": null,
-        "may_withdraw": true
+        "may_withdraw": true,
+        "settled": true
        },
        {
         "source": "fatsecret",
@@ -297,7 +306,8 @@
         "expires_at": null,
         "service": "ready",
         "blocked": "not_allowed",
-        "may_withdraw": false
+        "may_withdraw": false,
+        "settled": true
        }
       ],
       "limits": {
@@ -344,7 +354,8 @@
         "expires_at": "2027-12-20T15:00:00Z",
         "service": "ready",
         "blocked": "withdrawn",
-        "may_withdraw": false
+        "may_withdraw": false,
+        "settled": true
        },
        {
         "source": "fatsecret",
@@ -355,7 +366,8 @@
         "expires_at": "2027-12-20T15:00:00Z",
         "service": "ready",
         "blocked": null,
-        "may_withdraw": true
+        "may_withdraw": true,
+        "settled": true
        }
       ],
       "limits": {
@@ -402,7 +414,8 @@
         "expires_at": "2027-12-20T15:00:00Z",
         "service": "not_in_country",
         "blocked": "not_in_country",
-        "may_withdraw": true
+        "may_withdraw": true,
+        "settled": true
        },
        {
         "source": "fatsecret",
@@ -413,7 +426,8 @@
         "expires_at": "2027-12-20T15:00:00Z",
         "service": "not_in_country",
         "blocked": "not_in_country",
-        "may_withdraw": true
+        "may_withdraw": true,
+        "settled": true
        }
       ],
       "limits": {
@@ -460,7 +474,8 @@
         "expires_at": "2027-12-20T15:00:00Z",
         "service": "ready",
         "blocked": "ended",
-        "may_withdraw": true
+        "may_withdraw": true,
+        "settled": true
        },
        {
         "source": "fatsecret",
@@ -471,7 +486,8 @@
         "expires_at": "2027-12-20T15:00:00Z",
         "service": "ready",
         "blocked": "ended",
-        "may_withdraw": true
+        "may_withdraw": true,
+        "settled": true
        }
       ],
       "limits": {
@@ -518,7 +534,8 @@
         "expires_at": "2027-12-20T15:00:00Z",
         "service": "ready",
         "blocked": null,
-        "may_withdraw": true
+        "may_withdraw": true,
+        "settled": true
        },
        {
         "source": "fatsecret",
@@ -529,7 +546,8 @@
         "expires_at": "2027-12-20T15:00:00Z",
         "service": "off",
         "blocked": "off",
-        "may_withdraw": true
+        "may_withdraw": true,
+        "settled": true
        }
       ],
       "limits": {

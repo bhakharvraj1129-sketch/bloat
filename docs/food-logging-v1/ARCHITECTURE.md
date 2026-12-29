@@ -15,7 +15,7 @@ Other files hold the details: [SECURITY-DESIGN.md](SECURITY-DESIGN.md) (permissi
 - **One door to the outside.** Only one file may contact a food service. Every switch and privacy rule sits in that door.
 - **Saving a meal never contacts anyone outside.**
 - **FatSecret's text is in one table only.** Whatever reads meals as the app does today finds neutral names.
-- **Withdrawing a permission always works,** also while food logging is off. Nothing else does.
+- **Withdrawing a permission always works,** also while food logging is off. Nothing else does. **When the app says "withdrawn", nothing more leaves.**
 - **Searches of one account never help or reveal another.** Only our own small list is shared.
 - **Nobody is asked without a tap and a permission** for that one service.
 
@@ -112,11 +112,12 @@ All requests go through `gateway.ts`. The 17 paths, with what leaves and what is
 | 3 | Its key is set | off |
 | 4 | The words pass the privacy filter, or the food number has the right form | words not sent |
 | 5 | For FatSecret: a valid sign-in token, fetched now if needed | unavailable |
-| 6 | **In the database, in one step:** switch, licence, clean-up, country, permission, revision, pause, the person's limit, the service's limits | the reason |
-| 7 | Immediately after: one fixed address, no redirects, 2.5 or 1.5 seconds | |
-| 8 | After the answer: is the permission still the same? | The answer is dropped |
+| 6 | **In the database, in one step:** switch, licence, clean-up, country, permission, revision, pause, the person's limit, the service's limits. A yes is written down with its last moment | the reason |
+| 7 | Is the yes younger than one second? | Asked again |
+| 8 | Immediately after: one fixed address, no redirects, 2.5 or 1.5 seconds | |
+| 9 | After the answer: the note of the open request goes. Is the permission still the same? | The answer is dropped |
 
-A repeat, a second try, a further page and a look-up start again at step 4 or 5. **Tried on 26 December 2026** against the trial database with pretend services: 41 of 41 checks passed.
+A repeat, a second try, a further page and a look-up start again at step 4 or 5. **Tried on 26 December 2026** against the trial database with pretend services: 42 of 42 checks passed.
 
 `BLOAT_USDA_LIVE=1` is not enough by itself on purpose. The app already uses this pattern for AI: a second setting names the
 clearance. **Until the clearances are recorded, real people's words cannot leave, even by mistake.**
@@ -164,14 +165,15 @@ It would need one adapter file, one row in `food_providers`, its own permission 
 
 | Tried outside this repository, with made-up data | Result |
 |---|---|
-| The whole database design, after the app's 12 real migrations, on PostgreSQL 17 | 192 checks passed, 0 failed (29 December) |
-| 50 real connections at once | 16 of 16 (29 December) |
+| The whole database design, after the app's 12 real migrations, on PostgreSQL 17 | 235 checks passed, 0 failed (29 December) |
+| 50 real connections at once | 17 of 17 (29 December) |
+| 320 withdrawals with a request on its way | No word after "withdrawn" (29 December) |
 | Applying, undoing, logs, hourly clean-up | 16 of 16 (29 December) |
-| Names, credits, withdrawing while switched off | 33 of 33 (29 December) |
-| The door to outside services, against that database | 41 of 41 (29 December) |
+| Names, their origin, credits, withdrawing while switched off | 44 of 44 (29 December) |
+| The door to outside services, against that database | 42 of 42 (29 December) |
 | Signed references | 42 of 42 (26 December) |
 | Saving, repeating, request checks, spreadsheet text | 40 of 40 (26 December) |
-| The contract and 149 samples | 800 of 800 (29 December) |
+| The contract and 157 samples | 849 of 849 (29 December) |
 | The FatSecret adapter, with made-up answers | 29 of 29 (again on 26 December) |
 | The rule for older tabs, 200,000 random edits | No item got another product's details (again on 26 December) |
 | The app's own analysis code on old-style and new-style meals | 56,000 results compared, 0 different (again on 26 December) |

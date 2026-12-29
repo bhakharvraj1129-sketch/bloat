@@ -2,6 +2,8 @@
 
 For the **independent security agent**, who owns the final audit. Written by Claude Code on 23 December 2026, revised on 24, 25, 26 and **29 December 2026**.
 
+**The author of the design has reviewed it as well, on 29 December, and found 16 faults** ([SECURITY-DELTA.md](SECURITY-DELTA.md), section 6). They are corrected in the plan. That review is no acceptance.
+
 **If you know the version of 26 December, read only [SECURITY-DELTA.md](SECURITY-DELTA.md).** What is asked of you is in [ACCEPTANCE.md](ACCEPTANCE.md), section 3.
 
 **The security review of 25 December 2026 is answered here.** Its 18 findings are in section 15, each with its state. The designs are in [SECURITY-DESIGN.md](SECURITY-DESIGN.md). Its 20 tests are in
@@ -119,13 +121,14 @@ The browser never talks to USDA or FatSecret. A FatSecret food is written down o
 |---|---|---|---|---|
 | `meals`, `meal_items`, `meal_ingredients` (existing, new columns) | `public` | **Yes, health-related** | The person | `srv_tx` |
 | `custom_foods`, `favorite_foods`, `saved_meals` | `public` | **Yes** | The person | `srv_food_tx` |
-| `meal_source_facts` | `public` | **Yes.** The one place for FatSecret's facts of logged meals | The person | `srv_food_tx` |
+| `meal_source_facts` | `public` | **Yes.** The one place for FatSecret's facts of logged meals | **Server only.** No browser, not even the person's own | `srv_food_tx` |
 | `food_permissions`, `food_permission_log` | `public` | **Yes:** what the person allowed, and when | The person | `srv_food_tx`. The database sets times and revision |
 | `catalogue.foods`, `releases`, `name_words` | `catalogue` | No | Server | By hand, with the owner's yes |
 | `private.food_search_lists`, `food_search_pages` | `private` | **Yes.** Foods that this person searched, under a keyed fingerprint. At most 7 days | Server, for that person only | `srv_food_list_put` |
+| `private.food_open_sends` | `private` | **Yes.** That a request may be on its way to a service, for four seconds at most. No words | Server | `srv_food_send_take` |
 | `private.food_person_calls` | `private` | **Yes.** Times of the last 60 minutes. No words, no service | Server | `srv_food_send_take` |
 | `public.command_log` (existing) | `public` | **Yes.** New rows hold a receipt for 24 hours. Old rows hold whole answers (sec H-07) | The person | `srv_food_tx`, `srv_tx` |
-| `private.food_providers`, `food_provider_minutes`, `food_denials`, `food_audit`, `food_retention_runs` | `private` | No. `food_audit` names the staff member | Server | `srv_food_…` |
+| `private.food_providers`, `food_notices`, `food_provider_minutes`, `food_denials`, `food_audit`, `food_retention_runs` | `private` | No. `food_audit` names the staff member | Server | `srv_food_…` |
 
 **The line between them:** `catalogue` has no `user_id` anywhere, and no search writes to it. Everything that a person's search causes has a `user_id`, belongs to that person, and goes with the account.
 The full SQL is in [DATABASE.md](DATABASE.md).
@@ -140,7 +143,7 @@ The full SQL is in [DATABASE.md](DATABASE.md).
 | Attaching another person's own food to a meal | Impossible. The link uses the food's number and the owner together |
 | `catalogue` and `private` | No use permission on the area for browser roles |
 
-Tested on a throwaway PostgreSQL 17 on 29 December 2026: 192 checks passed, including these. That is not a substitute for the audit.
+Tested on a throwaway PostgreSQL 17 on 29 December 2026: 235 checks passed, including these. The plan was also applied by an owner without superuser rights, and called as `anon`. That is not a substitute for the audit.
 
 ## 5. Routes and sign-in
 
@@ -159,8 +162,8 @@ fail to Free.
 | `POST`, `PATCH /v1/meals` (existing) | Yes | Food groups Pro | Yes | **No** |
 | `GET /v1/commands/{key}?route=…` (existing) | Yes | Free | No | No |
 
-The 11 new database functions follow today's pattern: they can be called by the `anon` role, but each checks the server secret first.
-All have a fixed search path. A test compares the real grants with this list of 11.
+The 13 new database functions follow today's pattern: they can be called by the `anon` role, but each checks the server secret first.
+All have a fixed search path. A test compares the real grants with this list of 13.
 
 ## 6. Keys
 
@@ -222,7 +225,7 @@ The complete table, with every length of time, is in [SECURITY-DESIGN.md](SECURI
 
 One file, `gateway.ts`, is the only door. The 17 paths are listed in [SECURITY-DESIGN.md](SECURITY-DESIGN.md), section 8.
 
-**Tried on 26 December 2026** with a small copy of that door, the trial database and pretend services: 41 of 41 checks passed. Neither service allowed, only USDA, only FatSecret, both; seven wrong or missing
+**Tried on 29 December 2026** with a small copy of that door, the trial database and pretend services: 42 of 42 checks passed, and 320 withdrawals with a request on its way. Neither service allowed, only USDA, only FatSecret, both; seven wrong or missing
 settings; personal words; withdrawal at five different moments; an old tab; a refused and an ending token; two accounts with the same words. This was a trial of the design, not of app code, because none exists.
 
 If a switch cannot be read, it counts as off.

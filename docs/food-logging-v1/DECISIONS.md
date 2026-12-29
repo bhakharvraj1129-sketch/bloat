@@ -142,7 +142,7 @@ A clearance is a dated record in this file, with who gave it and for which notic
 |---|---|
 | FatSecret | **Answered 24 December:** account, storage of logged foods, symptom diary. **Sent:** nine questions. **No answer yet** (29 December) |
 | USDA | A higher request limit. How it treats API request logs |
-| Security agent | Acceptance of the six designs in [SECURITY-DESIGN.md](SECURITY-DESIGN.md) and of [SECURITY-DELTA.md](SECURITY-DELTA.md). Not available at the moment. **Nobody else can give it.** Later the audit of the code |
+| Security agent, or another reviewer who did not write the design | Acceptance of the six designs in [SECURITY-DESIGN.md](SECURITY-DESIGN.md) and of [SECURITY-DELTA.md](SECURITY-DELTA.md). Not available at the moment. **Nobody else can give it.** Later the audit of the code |
 | Technical coordinator | Acceptance of the architecture, the database and the contract |
 | GPT Astra | The final yes to `food-2`. The wording for FL-21, the notices and the two neutral names |
 | Legal advice | Sending food words outside. Brand names as plain text. Any European launch |
@@ -155,6 +155,7 @@ A clearance is a dated record in this file, with who gave it and for which notic
 | 23 Dec, Prompt C | FL-19 proposed up to 100,000 stored foods on the Free plan |
 | 23 Dec, Prompt C.1 | The founder chose the hybrid. FL-16 is now a real question again. FL-23 and FL-24 were added |
 | 25 Dec, FatSecret test | FL-04 and FL-15 have new recommendations, because access, coverage and the main permission are settled. FL-25 to FL-29 are new |
+| 29 Dec, later | **No decision changed.** The author's own security review found that the plan did not carry out FL-30 in full: a permission came back after moving away and back. Corrected |
 | 29 Dec | FL-30 approved. The nine questions are sent |
 | 26 Dec, Prompt D | Seventeen decisions and UI-3 approved. FL-16 and FL-25 became stricter: each person's own permission. FL-30 to FL-34 are new |
 | 24 Dec, technical review | No decision changed. FL-16 became smaller: saving a meal no longer contacts USDA at all. Only the wider search and an unknown food's details do |

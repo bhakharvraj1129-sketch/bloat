@@ -28,7 +28,8 @@
        "expires_at": "2027-12-20T15:00:00Z",
        "service": "ready",
        "blocked": null,
-       "may_withdraw": true
+       "may_withdraw": true,
+       "settled": true
       },
       {
        "source": "fatsecret",
@@ -39,7 +40,8 @@
        "expires_at": null,
        "service": "ready",
        "blocked": "not_allowed",
-       "may_withdraw": false
+       "may_withdraw": false,
+       "settled": true
       }
      ]
     }
@@ -77,7 +79,8 @@
       "expires_at": "2027-12-20T15:00:00Z",
       "service": "ready",
       "blocked": null,
-      "may_withdraw": true
+      "may_withdraw": true,
+      "settled": true
      },
      "replayed": false
     }
@@ -89,7 +92,7 @@
   },
   {
    "id": "permission-withdraw",
-   "title": "Withdraw. It always works, also from an old tab. Stop every open request and forget its answers",
+   "title": "Withdraw. It always works, also from an old tab. Stop every open request, forget its answers, and show \"Stopping…\" until this answer is here. Then nothing more leaves",
    "request": {
     "method": "PUT",
     "path": "/v1/foods/permissions/usda",
@@ -105,23 +108,15 @@
     "status": 200,
     "headers": {},
     "body": {
-     "provider": {
-      "source": "usda",
-      "permission": "withdrawn",
-      "revision": 2,
-      "notice": "usda-food-1",
-      "granted_at": "2026-12-20T15:00:00Z",
-      "expires_at": "2027-12-20T15:00:00Z",
-      "service": "ready",
-      "blocked": "withdrawn",
-      "may_withdraw": false
-     },
-     "replayed": false
+     "withdrawn": true,
+     "provider": "usda",
+     "revision": 2,
+     "settled": true
     }
    },
    "schema": {
     "request": "permissionBody",
-    "response": "permissionAnswer"
+    "response": "withdrawAnswer"
    }
   },
   {
@@ -157,7 +152,8 @@
         "expires_at": "2027-12-20T15:00:00Z",
         "service": "ready",
         "blocked": "withdrawn",
-        "may_withdraw": false
+        "may_withdraw": false,
+        "settled": true
        }
       }
      },
@@ -203,7 +199,8 @@
         "expires_at": "2027-12-20T15:00:00Z",
         "service": "ready",
         "blocked": "ended",
-        "may_withdraw": true
+        "may_withdraw": true,
+        "settled": true
        }
       }
      },
@@ -282,7 +279,8 @@
       "expires_at": "2027-12-20T15:00:00Z",
       "service": "ready",
       "blocked": "withdrawn",
-      "may_withdraw": false
+      "may_withdraw": false,
+      "settled": true
      },
      "replayed": true
     }
@@ -318,7 +316,8 @@
        "expires_at": "2027-12-20T15:00:00Z",
        "service": "off",
        "blocked": "off",
-       "may_withdraw": true
+       "may_withdraw": true,
+       "settled": true
       },
       {
        "source": "fatsecret",
@@ -329,7 +328,8 @@
        "expires_at": "2027-12-20T15:00:00Z",
        "service": "off",
        "blocked": "off",
-       "may_withdraw": true
+       "may_withdraw": true,
+       "settled": true
       }
      ]
     }
@@ -364,7 +364,8 @@
        "expires_at": null,
        "service": "off",
        "blocked": "off",
-       "may_withdraw": false
+       "may_withdraw": false,
+       "settled": true
       },
       {
        "source": "fatsecret",
@@ -375,7 +376,8 @@
        "expires_at": null,
        "service": "off",
        "blocked": "off",
-       "may_withdraw": false
+       "may_withdraw": false,
+       "settled": true
       }
      ]
     }
@@ -402,23 +404,15 @@
     "status": 200,
     "headers": {},
     "body": {
-     "provider": {
-      "source": "fatsecret",
-      "permission": "withdrawn",
-      "revision": 4,
-      "notice": "fatsecret-food-1",
-      "granted_at": "2026-12-20T15:00:00Z",
-      "expires_at": "2027-12-20T15:00:00Z",
-      "service": "off",
-      "blocked": "off",
-      "may_withdraw": false
-     },
-     "replayed": false
+     "withdrawn": true,
+     "provider": "fatsecret",
+     "revision": 4,
+     "settled": true
     }
    },
    "schema": {
     "request": "permissionBody",
-    "response": "permissionAnswer"
+    "response": "withdrawAnswer"
    }
   },
   {
@@ -439,23 +433,175 @@
     "status": 200,
     "headers": {},
     "body": {
-     "provider": {
-      "source": "fatsecret",
-      "permission": "not_asked",
-      "revision": 0,
-      "notice": "fatsecret-food-1",
-      "granted_at": null,
-      "expires_at": null,
-      "service": "off",
-      "blocked": "off",
-      "may_withdraw": false
-     },
-     "replayed": false
+     "withdrawn": true,
+     "provider": "fatsecret",
+     "revision": 0,
+     "settled": true
     }
    },
    "schema": {
     "request": "permissionBody",
-    "response": "permissionAnswer"
+    "response": "withdrawAnswer"
+   }
+  },
+  {
+   "id": "permission-withdraw-old-version",
+   "title": "A tab with an old version, and without a save key. Withdrawing does not look at either. The answer has the same form in every version",
+   "request": {
+    "method": "PUT",
+    "path": "/v1/foods/permissions/usda",
+    "headers": {
+     "Food-Contract": "food-1"
+    },
+    "body": {
+     "allow": false
+    }
+   },
+   "response": {
+    "status": 200,
+    "headers": {},
+    "body": {
+     "withdrawn": true,
+     "provider": "usda",
+     "revision": 2,
+     "settled": true
+    }
+   },
+   "schema": {
+    "request": "permissionBody",
+    "response": "withdrawAnswer",
+    "free": true
+   }
+  },
+  {
+   "id": "permissions-read-stopping",
+   "title": "Asked while a withdrawal is being carried out: a request may still be on its way. Do not say \"withdrawn\" yet",
+   "request": {
+    "method": "GET",
+    "path": "/v1/foods/permissions",
+    "headers": {
+     "Food-Contract": "food-2"
+    },
+    "body": null
+   },
+   "response": {
+    "status": 200,
+    "headers": {},
+    "body": {
+     "feature": "on",
+     "providers": [
+      {
+       "source": "usda",
+       "permission": "withdrawn",
+       "revision": 2,
+       "notice": "usda-food-1",
+       "granted_at": "2026-12-20T15:00:00Z",
+       "expires_at": "2027-12-20T15:00:00Z",
+       "service": "ready",
+       "blocked": "withdrawn",
+       "may_withdraw": false,
+       "settled": false
+      },
+      {
+       "source": "fatsecret",
+       "permission": "not_asked",
+       "revision": 0,
+       "notice": "fatsecret-food-1",
+       "granted_at": null,
+       "expires_at": null,
+       "service": "ready",
+       "blocked": "not_allowed",
+       "may_withdraw": false,
+       "settled": true
+      }
+     ]
+    }
+   },
+   "schema": {
+    "response": "permissionsAnswer"
+   }
+  },
+  {
+   "id": "permission-too-many",
+   "title": "The eleventh time to allow the same service within 24 hours. Withdrawing still works",
+   "request": {
+    "method": "PUT",
+    "path": "/v1/foods/permissions/usda",
+    "headers": {
+     "Food-Contract": "food-2",
+     "Idempotency-Key": "sample-usda-allow-0004"
+    },
+    "body": {
+     "allow": true,
+     "notice": "usda-food-1",
+     "revision": 20
+    }
+   },
+   "response": {
+    "status": 429,
+    "headers": {
+     "Retry-After": "3600"
+    },
+    "body": {
+     "error": {
+      "code": "TOO_MANY_CHANGES",
+      "message": "You changed this often today. You can allow it again tomorrow.",
+      "details": null
+     },
+     "request_id": "7a1c0e1e-5b7a-4f0e-8f0a-2b1d9c3e4f5a"
+    }
+   },
+   "schema": {
+    "request": "permissionBody",
+    "response": "errorAnswer"
+   }
+  },
+  {
+   "id": "permissions-moved-and-back",
+   "title": "The person moved to Canada and back to the US. Both permissions have ended for good. Ask again, once each",
+   "request": {
+    "method": "GET",
+    "path": "/v1/foods/permissions",
+    "headers": {
+     "Food-Contract": "food-2"
+    },
+    "body": null
+   },
+   "response": {
+    "status": 200,
+    "headers": {},
+    "body": {
+     "feature": "on",
+     "providers": [
+      {
+       "source": "usda",
+       "permission": "country_changed",
+       "revision": 2,
+       "notice": "usda-food-1",
+       "granted_at": "2026-12-20T15:00:00Z",
+       "expires_at": "2027-12-20T15:00:00Z",
+       "service": "ready",
+       "blocked": "ended",
+       "may_withdraw": true,
+       "settled": true
+      },
+      {
+       "source": "fatsecret",
+       "permission": "country_changed",
+       "revision": 2,
+       "notice": "fatsecret-food-1",
+       "granted_at": "2026-12-20T15:00:00Z",
+       "expires_at": "2027-12-20T15:00:00Z",
+       "service": "ready",
+       "blocked": "ended",
+       "may_withdraw": true,
+       "settled": true
+      }
+     ]
+    }
+   },
+   "schema": {
+    "response": "permissionsAnswer"
    }
   },
   {

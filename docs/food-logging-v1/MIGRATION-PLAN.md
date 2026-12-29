@@ -8,8 +8,8 @@ Written on 24 December 2026, revised on 26 December after the security review an
 | | First: people and meals | Second: foods, permissions and limits | Third: the clock |
 |---|---|---|---|
 | Parts of [DATABASE.md](DATABASE.md) | 1 and 2 | 3 to 7 | 8 |
-| Adds | Own foods, favorites, saved meals, and one table for FatSecret's facts. Optional columns on `meals`, `meal_items` and `command_log`. One more allowed value on `meal_ingredients`. The rule "one food for each place" is checked at the end of a save. A guard against older versions | The closed area `catalogue`, permissions and their history, eight private tables, eleven functions, a guard for the end of a licence. Both services off | The hourly clean-up, started by the database itself (`pg_cron`) |
-| Touches existing tables | Yes, only by adding | No | No |
+| Adds | Own foods, favorites, saved meals, and one table for FatSecret's facts. Optional columns on `meals`, `meal_items` and `command_log`. One more allowed value on `meal_ingredients`. The rule "one food for each place" is checked at the end of a save. A guard against older versions | The closed area `catalogue`, permissions and their history, ten private tables, thirteen functions, a guard for the end of a licence, one trigger on `profiles` for a change of the country. Both services off | The hourly clean-up, started by the database itself (`pg_cron`) |
+| Touches existing tables | Yes, only by adding | Only the trigger on `profiles`. It changes nothing there | No |
 | Holds personal data | Yes | Yes: permissions, one person's own lists, times of searches | No |
 | Needs | | `pg_trgm` | `pg_cron`, and its own yes (FL-34) |
 
@@ -68,10 +68,23 @@ Use the smallest step that solves the problem.
 **The undo script protects itself.** It stops with `NEW_RECORDS_EXIST` if any own food, favorite, saved meal, permission or new detail exists. The
 founder would have to allow the loss on purpose, after an export. This follows the project's earlier migrations.
 
+### After restoring a backup
+
+A backup is older than the last withdrawals. So nothing may be sent until this is done:
+
+1. Keep both services switched off.
+2. End every permission: all people are asked again.
+3. Run the clean-up, and check that nothing ended is left.
+4. If a licence has ended since: run `srv_food_licence_end` again.
+5. Change the server secret and the signing keys.
+6. Write down who did it and when. Only then switch the services on.
+
+The Free plan has no backups. This has to be tried once before a plan with backups is used.
+
 ### Do not go back by publishing an old build
 
 An older build does not know the new columns. If a person then changes the items of a new-style meal, that build deletes the
-items and writes them again without the new details. **Since 29 December the database stops that:** for foods with a source, nothing is saved and nothing is lost, and the person sees "Something went wrong". Other changes work,
+items and writes them again without the new details. **Since 29 December the database stops that:** for foods with a source, an amount, a group or a note, nothing is saved and nothing is lost, and the person sees "Something went wrong". Other changes work,
 and FatSecret's names are neutral there. **Use the switch instead:** the current build with the switch off keeps and shows everything.
 
 ## 5. Tested so far

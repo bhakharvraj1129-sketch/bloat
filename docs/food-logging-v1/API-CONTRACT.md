@@ -1,11 +1,11 @@
 # Food logging V1: the API contract `food-2`
 
-Third version, 26 December 2026, **corrected on 29 December after GPT Astra's conditional acceptance** (B1 to B4, [ACCEPTANCE.md](ACCEPTANCE.md)). **Nothing is built.** It waits for the final yes of GPT Astra and the technical
+Third version, 26 December 2026, **corrected on 29 December** after GPT Astra's conditional acceptance (B1 to B4) and after the author's own security review (RV-01 to RV-16, [SECURITY-DELTA.md](SECURITY-DELTA.md)). **Nothing is built.** It waits for the final yes of GPT Astra and the technical
 coordinator, and is frozen only then. It follows the app's existing API: the `route()` wrapper, `ctx.commit()`, `srv_tx`, and the same error shape. There is no barcode
 endpoint or field (FL-05).
 
 - **What changed since `food-1`, on one page:** [CONTRACT-DELTA.md](CONTRACT-DELTA.md).
-- **Screen builders start with** [FRONTEND-HANDOFF.md](FRONTEND-HANDOFF.md) and the [149 samples](fixtures/README.md).
+- **Screen builders start with** [FRONTEND-HANDOFF.md](FRONTEND-HANDOFF.md) and the [157 samples](fixtures/README.md).
 - **The contract does not depend on any design.** It names foods, amounts, permissions and states, never screens, steps or colors.
 - **`food-2` is not `food-1` with additions.** The two do not understand each other (section 13).
 
@@ -14,14 +14,14 @@ endpoint or field (FL-05).
 | Topic | Rule |
 |---|---|
 | Sign-in | Required. No public endpoint |
-| Saving | Needs `Idempotency-Key`. The same key and body answers with the record **as it is now**, for 24 hours, after all checks. If it was deleted since: 410 `SAVED_THEN_DELETED`. The same key with another body is 409 |
+| Saving | Needs `Idempotency-Key`. **Withdrawing a permission does not** (section 4). The same key and body answers with the record **as it is now**, for 24 hours, after all checks. If it was deleted since: 410 `SAVED_THEN_DELETED`. The same key with another body is 409 |
 | Changing | Needs `If-Match` with the record's revision. A stale revision is 409 `REVISION_CONFLICT` |
 | Someone else's record | 404, the same as a missing one |
 | Paused country | 403 `CAPABILITY_OFF` for saving, as today |
 | Private text | Search text and food numbers go in the request body, never in the address |
 | Logs and events | No food names, searches, amounts or food numbers |
 | Trust | The server fills in brand, package, serving, source and dates. Unknown fields are refused in requests |
-| **Version** | Every call names it: `Food-Contract: food-2`. Section 13. **Naming it is also a promise: this screen shows the credits.** Without it, names of FatSecret are neutral (section 8) |
+| **Version** | Every call names it: `Food-Contract: food-2`. Section 13. **Withdrawing a permission works without it, and with any version.** **Naming it is also a promise: this screen shows the credits.** Without it, names of FatSecret are neutral (section 8) |
 | From another site | With a cookie sign-in, a change needs our own `Origin` and JSON. Otherwise 403 `BAD_ORIGIN` or 415 `JSON_ONLY` |
 | Size | At most 64 KB. Otherwise 413 `TOO_LARGE` |
 | Did it save? | `GET /v1/commands/{key}?route=POST%20/v1/meals`. It answers with "saved" and the number, never with the record. Without `route`: 422 `ROUTE_REQUIRED`. **One exception:** a screen of today names neither the contract nor the route. It gets today's answer while exactly one save has this key, and otherwise the same 422 |
@@ -104,7 +104,7 @@ The server decides the plan on every request. Anything uncertain counts as Free.
 ## 3. Shapes
 
 The same shapes are in [contract.schema.json](fixtures/contract.schema.json), for tools that do not read Zod. If the two differ, this file is
-right. On 29 December 2026 all 149 samples, and 70 requests and answers that must be refused, were checked against these shapes: 800
+right. On 29 December 2026 all 157 samples, and 78 requests and answers that must be refused, were checked against these shapes: 849
 checks, all passed.
 
 ```ts
@@ -183,6 +183,7 @@ export const providerState = z.strictObject({
   granted_at: z.iso.datetime({ offset: true }).nullable(), expires_at: z.iso.datetime({ offset: true }).nullable(),
   service: z.enum(["ready", "off", "not_in_country", "unavailable"]),
   blocked,
+  settled: z.boolean(),                            // false: a request may still be on its way. Say "withdrawn" or "off" only when it is true
   may_withdraw: z.boolean(),                       // true while there is something to take back, also when the service or all of food logging is off
 }).superRefine((p, c) => {
   if (p.may_withdraw !== (p.permission !== "not_asked" && p.permission !== "withdrawn")) c.addIssue({ code: "custom", message: "may_withdraw must follow permission" });
@@ -195,12 +196,15 @@ const providers = z.array(providerState).length(2);
 /** GET /v1/foods/permissions. This call and withdrawing are the only two that work while food logging is off. */
 export const permissionsAnswer = z.strictObject({ feature: z.enum(["on", "off"]), providers })
   .refine((p) => p.feature === "on" || p.providers.every((x) => x.service === "off"), { message: "nothing can be asked while food logging is off" });
-/** PUT /v1/foods/permissions/{provider}. Agreeing names the text and the revision the person saw, and needs food logging. Withdrawing needs neither. */
+/** PUT /v1/foods/permissions/{provider}. Agreeing names the text and the revision the person saw, and needs food logging. Withdrawing needs neither:
+ *  no version of this contract, no save key, no switch. Its request and its answer never change, in any later version. */
 export const permissionBody = z.discriminatedUnion("allow", [
   z.strictObject({ allow: z.literal(true), notice: z.string().max(40), revision: z.number().int().min(0) }),
   z.strictObject({ allow: z.literal(false) }),
 ]);
-/** replayed: this key was used before. The state is the present one, and nothing was changed again. */
+/** The answer to { allow: false }. It comes when nothing is on its way any more, at most about four seconds later. The screen shows "Stopping…" until then. */
+export const withdrawAnswer = z.strictObject({ withdrawn: z.literal(true), provider: z.string().max(20), revision: z.number().int().min(0), settled: z.literal(true) });
+/** The answer to { allow: true }. replayed: this key was used before. The state is the present one, and nothing was changed again. */
 export const permissionAnswer = z.strictObject({ provider: providerState, replayed: z.boolean() });
 
 // ---- Meals: new optional fields on the existing requests ----
@@ -208,6 +212,7 @@ export const permissionAnswer = z.strictObject({ provider: providerState, replay
 export const itemFoodFields = {
   id: z.uuid().optional(),
   food: foodRef.nullable().optional(),
+  own_name: z.boolean().optional(),               // true: the person emptied the name of this food and wrote an own one. Left out: the name is the food's, also if a word was changed
   amount: foodAmount.nullable().optional(),
   place: text(80).nullable().optional(),
   group: itemGroup.nullable().optional(),
@@ -233,18 +238,19 @@ const eaten = z.union([
   z.strictObject({ mode: z.enum(["exact", "approximate"]), local: z.string().regex(/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/), offset_min: z.number().int().optional(), zone: z.string().max(64).optional() }),
   z.strictObject({ mode: z.literal("unknown"), zone: z.string().max(64).optional() }),
 ]);
-/** foods: the screen filled dish_text in from the chosen foods. typed, or left out: the person wrote it. The server checks it against the foods. */
-const titleFrom = z.enum(["typed", "foods"]);
+/** The places of the foods that dish_text was filled in from, also after the person changed it. []: the person emptied the field and wrote own words.
+ *  Left out: not said. Then a name that came from a food goes on counting as such. */
+const titleFoods = z.array(z.number().int().min(1).max(12)).max(12);
 /** POST /v1/meals, the part food logging uses. The endpoint keeps every other field it has today. */
 export const createMealBody = z.strictObject({
-  save_key: z.string().min(8).max(128), dish_text: text(300), eaten, label: mealLabel.nullable().optional(), title_from: titleFrom.optional(),
+  save_key: z.string().min(8).max(128), dish_text: text(300), eaten, label: mealLabel.nullable().optional(), title_foods: titleFoods.optional(),
   portion: z.enum(["small", "medium", "large", "not_sure"]).optional(),
   origin: z.enum(["home", "restaurant_or_takeaway", "someone_else_s_home", "other", "not_sure", "skip"]).optional(),
   items: mealItems.optional(),
 });
 /** PATCH /v1/meals/{id}. "items" is always the whole list. */
 export const editMealBody = z.strictObject({
-  dish_text: text(300).optional(), title_from: titleFrom.optional(), eaten: eaten.optional(), label: mealLabel.nullable().optional(),
+  dish_text: text(300).optional(), title_foods: titleFoods.optional(), eaten: eaten.optional(), label: mealLabel.nullable().optional(),
   portion: z.enum(["small", "medium", "large", "not_sure"]).nullable().optional(),
   items: mealItems.nullable().optional(),
 });
@@ -412,6 +418,9 @@ export const dayFoodFields = z.looseObject({
 export const oldCommandAnswer = z.union([z.strictObject({ saved: z.literal(false) }), z.strictObject({ saved: z.boolean(), status: z.number().int(), response: z.unknown(), at: z.string() })]);
 export const commandAnswer = z.strictObject({ saved: z.boolean(), type: z.enum(["meal", "custom_food", "favorite", "saved_meal", "permission"]).nullable(), id: z.uuid().nullable() });
 
+/** POST /v1/food-suggestions, the check by AI, from a screen that names the contract: was the text filled in from a food? If so: 422 NOT_FOR_CHECK. */
+export const checkFields = z.looseObject({ save_key: z.string().min(8).max(128), dish_text: text(300), from_food: z.boolean() });
+
 // ---- The person, and errors ----
 /** Inside GET /v1/me/state, only while food logging is on. Missing: show today's screens. */
 export const foodLoggingState = z.strictObject({
@@ -478,14 +487,19 @@ An empty list: nothing else can be asked. USDA's answer can offer FatSecret and 
 | null | It can be asked | |
 | `not_allowed` | The person has never allowed it | Show the notice and the choice |
 | `withdrawn` | The person took it back | The choice is still there. Do not ask again by yourself |
-| `ended` | A year has passed, the notice changed, or the person moved | Ask once more. `permission` says which |
+| `ended` | A year has passed, the notice changed, or the person moved, **also if they moved back** | Ask once more. `permission` says which |
 | `off` | Switched off | Do not show it |
 | `not_in_country` | Not open where the person lives | Do not offer it |
 | `unavailable` | Paused after trouble | Try later |
 
 - **Allow:** `{ allow: true, notice, revision }` with what the person saw. If something changed in between: 409 `PERMISSION_CHANGED` with the new state.
-- **Withdraw:** `{ allow: false }`. It always works: also while food logging or the service is off, for every plan and country, and from an old tab. Then stop every open request and forget its
-  answers. If there is nothing to withdraw, the answer is 200 and no record is made.
+- **Withdraw:** `{ allow: false }`. It always works: also while food logging or the service is off, for every plan and country, from an old tab, **with any version of this contract or none, and without a save key.** Its request
+  and its answer (`withdrawAnswer`) never change, in any later version. If there is nothing to withdraw, the answer is 200 and no record is made.
+- **What "withdrawn" promises.** First the withdrawal is stored. From then on no server may send. Then the call waits until the last request that was already on its way has ended, at most about four seconds. Only then it answers.
+  **When the screen says "withdrawn", nothing more leaves.** Until the answer is here, show "Stopping…", stop every open request, and forget its answers. If the answer is lost, send the same again: it waits in the same way.
+- `settled` in the state of a service says the same for reading: false means that a request may still be on its way.
+- **What has ended stays ended.** After a move to another country, or a new notice, moving back or going back to the old text does not help. Only agreeing again does.
+- Allowing the same service works 10 times in 24 hours. Then 429 `TOO_MANY_CHANGES`. **Withdrawing is never limited.**
 - **Allow while food logging is off:** 404 `NOT_AVAILABLE`. Nothing is recorded.
 - `may_withdraw` is true while there is something to take back. **Show the choice in "Privacy & data" if food logging is on, or if `may_withdraw` is true for one of the services.** `GET /v1/foods/permissions`
   says in `feature` whether food logging is on. While it is off, `me/state` has no `food_logging`, so this call is the only place to learn it.
@@ -690,16 +704,29 @@ If the answer was lost, the screen sends the same request with the same key. Aft
 
 Nothing is saved twice, however often it is sent. If the meal was deleted since: 410 `SAVED_THEN_DELETED`.
 
-### A meal's name
+### Whose name is it?
 
-`title_from` says where `dish_text` comes from: `foods` if the screen filled it in from the chosen foods, `typed` or nothing if the person wrote it.
+**What counts is where a name came from, not how it looks now.** A name that a screen filled in from a food stays that food's name while the person changes words in it. It becomes the person's own when they empty
+the field and write something new.
 
-| The title | Then `title_source` is | Limits |
+| Field | Send | Means |
+|---|---|---|
+| `title_foods` | `[1]` or `[1, 3]` | The meal's name was filled in from these foods, also if it was changed since |
+| | `[]` | The person emptied the field and wrote own words |
+| | Left out | Not said. A name that came from a food goes on counting as such |
+| `own_name` of a food | `true` | The person emptied this food's name and wrote an own one |
+| | Left out | The name is the food's, also if a word was changed |
+
+| The name | Then `title_source` is | Limits |
 |---|---|---|
 | Written by the person | null | None. It is theirs, everywhere |
-| Filled in from a FatSecret food | `fatsecret` | Those of the food: credit, neutral on old screens, no saved recipe, gone if the licence ends |
-| Said to be typed, but the very same name as a FatSecret food of this meal | `fatsecret` | The same. The server compares |
+| Filled in from a FatSecret food, changed or not | `fatsecret` | Those of the food: credit, neutral on old screens, no saved recipe, gone if the licence ends |
+| Said to be own words, but it is the name of a FatSecret food of this meal, or holds such a name of several words | `fatsecret` | The same. **The server's safety net.** The screen takes over what the answer says |
 | The name of a USDA food of this meal | `usda` | Credit |
+
+- **Nothing is compared for a meal without a FatSecret food.** There a person can write anything.
+- A changed name is shown as the person wrote it, with the credit.
+- The marks in every answer come from the database, never from what a screen sent. If the server's own check finds a name without its credit in the diary, it sends the neutral name. It never answers with an error page for that.
 
 ### Old screens, and food logging switched off
 
@@ -709,12 +736,12 @@ Nothing is saved twice, however often it is sent. If the meal was deleted since:
 |---|---|
 | A call that names `food-2`, food logging on **or off** | Real names, sources, limits and `credits` |
 | Any other call: an open old tab, a screen that shows no credit | Exactly today's fields. FatSecret's names are the neutral ones. Everything of the person is there |
-| An older version of the app, published again | The same neutral names. It cannot replace the foods of such a meal: nothing is saved then, and nothing lost |
+| An older version of the app, published again | The same neutral names. It cannot replace foods that have a source, an amount, a group or a note: nothing is saved then, and nothing lost |
 | The quick picks in "Add meal" | Without neutral and limited names, so no tap can turn one into a typed meal |
 | The check by AI, saved recipes | Never FatSecret's names |
 
 **Names that come back.** An old screen sends the neutral name back, the day's own editor the real one. Both are matched to the meal's own record and count as unchanged. If two foods of one meal cannot be told apart:
-409, and nothing is changed. A name that is none of these is the person's own.
+409, and nothing is changed. The record of the meal's name counts as well, also after its food was removed. A name that is none of these is the person's own.
 
 **Nothing of the past is deleted or changed by switching food logging off.**
 
@@ -724,6 +751,11 @@ Nothing is saved twice, however often it is sent. If the meal was deleted since:
 
 `record_state: "kept"` is a complete record. `"removed"` means that the licence of the service has ended and its facts were taken out: show "Food from a closed source", the amount and the answers,
 and let the person type a name. Withdrawing, moving, or trouble at a service never changes a meal.
+
+### The check by AI
+
+`POST /v1/food-suggestions` stays as it is for typed names. A screen that names the contract also sends `from_food`: was the text filled in from a food? If so, or if it is the name of a FatSecret food the person has logged,
+the answer is 422 `NOT_FOR_CHECK`, and nothing goes to the AI service.
 
 ### Existing answers that gain fields, only if the call names `food-2`
 
@@ -807,6 +839,8 @@ Errors have the same shape as now. Samples: [errors.json](fixtures/errors.json).
 | 422 | `NOT_KEEPABLE` | A food that may only be kept in logged meals. `details.reason` and `details.positions` | New |
 | 403 | `LOOKUP_NOT_ALLOWED` | This service may not be asked for this person. `details.source`, `details.blocked` | New |
 | 409 | `PERMISSION_CHANGED` | The permission is not the one this screen shows. `details.provider` is the new state | New |
+| 429 | `TOO_MANY_CHANGES` | The same service was allowed 10 times in 24 hours | New |
+| 422 | `NOT_FOR_CHECK` | A food service's name was sent to the check by AI | New |
 | 409 | `CONTRACT_MISMATCH` | A version this server does not speak. `details.supported`, `details.got`. Nothing was saved. Offer to reload | New |
 | 410 | `SAVED_THEN_DELETED` | A repeat of a save whose record was deleted since | New |
 | 403, 413, 415 | `BAD_ORIGIN`, `TOO_LARGE`, `JSON_ONLY` | Refused before anything is read | New |
@@ -849,7 +883,7 @@ older reader refuses what it does not know. Checked on 26 December 2026 with bot
 
 | Question | Result |
 |---|---|
-| How many `food-2` answers would a strict `food-1` reader accept? | **14 of 81.** No search answer, no state |
+| How many `food-2` answers would a strict `food-1` reader accept? | **17 of 84.** No search answer, no state |
 | How many `food-1` answers would a `food-2` reader accept? | **2 of 61** |
 
 ### The rules from now on
@@ -858,7 +892,7 @@ older reader refuses what it does not know. Checked on 26 December 2026 with bot
 |---:|---|
 | 1 | **From the day it is frozen, any change of a shape makes a new version,** also a new optional field and a new value in a list. There are no silent additions. The corrections of 29 December are still `food-2`, because nobody has frozen or built it |
 | 2 | The browser names its version in every call to `/v1/foods`, and in meal calls that use a new field or want one back. Without the name, meal calls behave exactly as today, with neutral names for FatSecret's |
-| 3 | A version the server does not speak gets 409 `CONTRACT_MISMATCH`. Nothing is saved or sent. The screen keeps what was typed and offers to reload |
+| 3 | A version the server does not speak gets 409 `CONTRACT_MISMATCH`. **The one exception is withdrawing a permission: it works with every version.** Otherwise nothing is saved or sent. The screen keeps what was typed and offers to reload |
 | 4 | `me/state` says which version the server speaks. If the screen does not know it, today's screens are shown |
 | 5 | Once people use it, the server speaks the old and the new version together for at least 30 days, or until no call has used the old one for 7 days |
 | 6 | An answer never holds a value that its version does not know. A new service is sent as `source: "other"` |
@@ -892,4 +926,5 @@ older reader refuses what it does not know. Checked on 26 December 2026 with bot
 | Older tabs with two same-named items may be asked to reload | Behavior. No shape changed |
 
 On 25 December came `source`, `keep`, `credits`, `sources`, `servings` and `NOT_KEEPABLE`, for FatSecret. On 26 December came `food-2`. On 29 December, before
-freezing: withdrawing while switched off, neutral names, `title_source`, `replayed`, credits in every shape, `ROUTE_REQUIRED` made exact.
+freezing: withdrawing while switched off, neutral names, `title_source`, `replayed`, credits in every shape, `ROUTE_REQUIRED` made exact. Later that day, after the author's own security review: `title_foods` instead of `title_from`,
+`own_name`, `settled`, the lasting answer to a withdrawal, `TOO_MANY_CHANGES`, `NOT_FOR_CHECK`.

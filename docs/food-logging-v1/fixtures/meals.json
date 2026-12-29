@@ -54,12 +54,14 @@
     "path": "/v1/meals",
     "headers": {
      "Food-Contract": "food-2",
-     "Idempotency-Key": "sample-e3a9546595e97611"
+     "Idempotency-Key": "sample-7288caa1216c189e"
     },
     "body": {
      "save_key": "sample-meal-0002",
      "dish_text": "Chobani vanilla yogurt",
-     "title_from": "foods",
+     "title_foods": [
+      1
+     ],
      "eaten": {
       "mode": "now",
       "zone": "America/Chicago"
@@ -394,7 +396,9 @@
     "body": {
      "save_key": "sample-meal-0006",
      "dish_text": "Smoky Chicken Bowl",
-     "title_from": "foods",
+     "title_foods": [
+      1
+     ],
      "eaten": {
       "mode": "now",
       "zone": "America/Chicago"
@@ -553,7 +557,9 @@
     "body": {
      "save_key": "sample-meal-0007",
      "dish_text": "Smoky Chicken Bowl",
-     "title_from": "foods",
+     "title_foods": [
+      1
+     ],
      "eaten": {
       "mode": "now",
       "zone": "America/Chicago"
@@ -854,7 +860,9 @@
     "body": {
      "save_key": "sample-meal-0009",
      "dish_text": "Smoky Chicken Bowl",
-     "title_from": "foods",
+     "title_foods": [
+      1
+     ],
      "eaten": {
       "mode": "now",
       "zone": "America/Chicago"
@@ -934,7 +942,9 @@
     "body": {
      "save_key": "sample-meal-0006",
      "dish_text": "Smoky Chicken Bowl",
-     "title_from": "foods",
+     "title_foods": [
+      1
+     ],
      "eaten": {
       "mode": "now",
       "zone": "America/Chicago"
@@ -1013,7 +1023,9 @@
     "body": {
      "save_key": "sample-meal-0006",
      "dish_text": "Smoky Chicken Bowl",
-     "title_from": "foods",
+     "title_foods": [
+      1
+     ],
      "eaten": {
       "mode": "now",
       "zone": "America/Chicago"
@@ -1080,6 +1092,282 @@
    }
   },
   {
+   "id": "meal-title-changed",
+   "title": "The title was filled in from the food, and the person added a word. It is still FatSecret's name: title_foods says where it came from",
+   "request": {
+    "method": "POST",
+    "path": "/v1/meals",
+    "headers": {
+     "Food-Contract": "food-2",
+     "Idempotency-Key": "sample-key-000012"
+    },
+    "body": {
+     "save_key": "sample-meal-0011",
+     "dish_text": "Smoky Chicken Bowl, big",
+     "title_foods": [
+      1
+     ],
+     "eaten": {
+      "mode": "now",
+      "zone": "America/Chicago"
+     },
+     "origin": "restaurant_or_takeaway",
+     "label": "lunch",
+     "items": [
+      {
+       "name": "Smoky Chicken Bowl",
+       "food": {
+        "from": "catalogue",
+        "key": "fs-sample-1",
+        "copy": "fc2.s1.SAMPLE_fs-sample-1.NOT_A_REAL_SIGNATURE"
+       },
+       "amount": {
+        "count": 1,
+        "unit": "servings"
+       }
+      }
+     ]
+    }
+   },
+   "response": {
+    "status": 201,
+    "headers": {},
+    "body": {
+     "meal": {
+      "id": "00000000-0000-4000-8000-000000000811",
+      "eaten_at": "2026-12-24T18:30:00.000Z",
+      "dish_text": "Smoky Chicken Bowl, big",
+      "title_source": "fatsecret",
+      "title_state": "kept",
+      "ai_check_status": "free_plan",
+      "revision": 1
+     },
+     "ingredients": [],
+     "items": [
+      {
+       "id": "00000000-0000-4000-8000-000000008111",
+       "position": 1,
+       "name": "Smoky Chicken Bowl",
+       "portion": null,
+       "preparation": [],
+       "food_details": "saved",
+       "source": "fatsecret",
+       "keep": "meals_only",
+       "keep_reason": "provider_licence",
+       "record_state": "kept"
+      }
+     ],
+     "saved_dish_id": null,
+     "replayed": false,
+     "credits": [
+      {
+       "source": "fatsecret",
+       "text": "Powered by fatsecret Platform API",
+       "url": "https://platform.fatsecret.com"
+      }
+     ]
+    }
+   },
+   "schema": {
+    "request": "createMealBody",
+    "response": "createMealAnswer"
+   }
+  },
+  {
+   "id": "meal-title-said-typed",
+   "title": "The screen says that the person wrote the title, but it holds the food's name. The server decides for the food",
+   "request": {
+    "method": "POST",
+    "path": "/v1/meals",
+    "headers": {
+     "Food-Contract": "food-2",
+     "Idempotency-Key": "sample-key-000013"
+    },
+    "body": {
+     "save_key": "sample-meal-0012",
+     "dish_text": "Smoky Chicken Bowl at noon",
+     "title_foods": [],
+     "eaten": {
+      "mode": "now",
+      "zone": "America/Chicago"
+     },
+     "origin": "restaurant_or_takeaway",
+     "label": "lunch",
+     "items": [
+      {
+       "name": "Smoky Chicken Bowl",
+       "food": {
+        "from": "catalogue",
+        "key": "fs-sample-1",
+        "copy": "fc2.s1.SAMPLE_fs-sample-1.NOT_A_REAL_SIGNATURE"
+       },
+       "amount": {
+        "count": 1,
+        "unit": "servings"
+       }
+      }
+     ]
+    }
+   },
+   "response": {
+    "status": 201,
+    "headers": {},
+    "body": {
+     "meal": {
+      "id": "00000000-0000-4000-8000-000000000812",
+      "eaten_at": "2026-12-24T18:30:00.000Z",
+      "dish_text": "Smoky Chicken Bowl at noon",
+      "title_source": "fatsecret",
+      "title_state": "kept",
+      "ai_check_status": "free_plan",
+      "revision": 1
+     },
+     "ingredients": [],
+     "items": [
+      {
+       "id": "00000000-0000-4000-8000-000000008121",
+       "position": 1,
+       "name": "Smoky Chicken Bowl",
+       "portion": null,
+       "preparation": [],
+       "food_details": "saved",
+       "source": "fatsecret",
+       "keep": "meals_only",
+       "keep_reason": "provider_licence",
+       "record_state": "kept"
+      }
+     ],
+     "saved_dish_id": null,
+     "replayed": false,
+     "credits": [
+      {
+       "source": "fatsecret",
+       "text": "Powered by fatsecret Platform API",
+       "url": "https://platform.fatsecret.com"
+      }
+     ]
+    }
+   },
+   "schema": {
+    "request": "createMealBody",
+    "response": "createMealAnswer"
+   }
+  },
+  {
+   "id": "meal-own-food-name",
+   "title": "The person emptied the food's name and wrote an own one. It is theirs, everywhere. The food keeps its mark, its credit and its limit",
+   "request": {
+    "method": "POST",
+    "path": "/v1/meals",
+    "headers": {
+     "Food-Contract": "food-2",
+     "Idempotency-Key": "sample-key-000014"
+    },
+    "body": {
+     "save_key": "sample-meal-0013",
+     "dish_text": "Lunch with Sam",
+     "title_foods": [],
+     "eaten": {
+      "mode": "now",
+      "zone": "America/Chicago"
+     },
+     "origin": "restaurant_or_takeaway",
+     "label": "lunch",
+     "items": [
+      {
+       "name": "My Friday lunch",
+       "food": {
+        "from": "catalogue",
+        "key": "fs-sample-1",
+        "copy": "fc2.s1.SAMPLE_fs-sample-1.NOT_A_REAL_SIGNATURE"
+       },
+       "amount": {
+        "count": 1,
+        "unit": "servings"
+       },
+       "own_name": true
+      }
+     ]
+    }
+   },
+   "response": {
+    "status": 201,
+    "headers": {},
+    "body": {
+     "meal": {
+      "id": "00000000-0000-4000-8000-000000000813",
+      "eaten_at": "2026-12-24T18:30:00.000Z",
+      "dish_text": "Lunch with Sam",
+      "title_source": null,
+      "title_state": null,
+      "ai_check_status": "free_plan",
+      "revision": 1
+     },
+     "ingredients": [],
+     "items": [
+      {
+       "id": "00000000-0000-4000-8000-000000008131",
+       "position": 1,
+       "name": "My Friday lunch",
+       "portion": null,
+       "preparation": [],
+       "food_details": "saved",
+       "source": "fatsecret",
+       "keep": "meals_only",
+       "keep_reason": "provider_licence",
+       "record_state": "kept"
+      }
+     ],
+     "saved_dish_id": null,
+     "replayed": false,
+     "credits": [
+      {
+       "source": "fatsecret",
+       "text": "Powered by fatsecret Platform API",
+       "url": "https://platform.fatsecret.com"
+      }
+     ]
+    }
+   },
+   "schema": {
+    "request": "createMealBody",
+    "response": "createMealAnswer"
+   }
+  },
+  {
+   "id": "check-not-for-food-names",
+   "title": "The check by AI is asked with a name that was filled in from a food. The server refuses. Nothing goes to the AI service",
+   "request": {
+    "method": "POST",
+    "path": "/v1/food-suggestions",
+    "headers": {
+     "Food-Contract": "food-2",
+     "Idempotency-Key": "sample-key-000015"
+    },
+    "body": {
+     "save_key": "sample-meal-0014",
+     "dish_text": "Smoky Chicken Bowl",
+     "from_food": true
+    }
+   },
+   "response": {
+    "status": 422,
+    "headers": {},
+    "body": {
+     "error": {
+      "code": "NOT_FOR_CHECK",
+      "message": "This name comes from a food service, so it can't be checked.",
+      "details": null
+     },
+     "request_id": "7a1c0e1e-5b7a-4f0e-8f0a-2b1d9c3e4f5a"
+    }
+   },
+   "schema": {
+    "request": "checkFields",
+    "response": "errorAnswer"
+   }
+  },
+  {
    "id": "meal-own-title",
    "title": "A FatSecret food in a meal with a title the person wrote. The title is theirs, everywhere. The food keeps its mark and credit",
    "request": {
@@ -1092,7 +1380,7 @@
     "body": {
      "save_key": "sample-meal-0010",
      "dish_text": "Lunch with Sam",
-     "title_from": "typed",
+     "title_foods": [],
      "eaten": {
       "mode": "now",
       "zone": "America/Chicago"
@@ -1392,12 +1680,14 @@
     "path": "/v1/meals",
     "headers": {
      "Food-Contract": "food-2",
-     "Idempotency-Key": "sample-e3a9546595e97611"
+     "Idempotency-Key": "sample-7288caa1216c189e"
     },
     "body": {
      "save_key": "sample-meal-0002",
      "dish_text": "Chobani vanilla yogurt",
-     "title_from": "foods",
+     "title_foods": [
+      1
+     ],
      "eaten": {
       "mode": "now",
       "zone": "America/Chicago"

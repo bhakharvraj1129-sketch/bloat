@@ -60,15 +60,16 @@ another. That makes FL-23, the higher limit, more important. Lists need about 90
 | Country | Where the person lived then |
 | Granted, ends | Set by the database. A permission ends after 365 days, and has to be given again after a new notice or a move (FL-30, approved) |
 | Withdrawn | Set by the database |
+| Ended | Set by the database after a move. **It never goes away by itself,** also not after moving back |
 | Revision | One higher after every change. The browser sends it with every wider search |
 
-**Its state is worked out each time, never stored:** `not_asked`, `granted`, `withdrawn`, `expired`, `notice_changed`, `country_changed`. Only `granted` allows
-anything. Both choices start off. Granting never starts a search.
+**Its states:** `not_asked`, `granted`, `withdrawn`, `expired`, `notice_changed`, `country_changed`. Only `granted` allows
+anything. **What has ended stays ended.** A move is stored. A notice's number is never used twice, so an old text can never become valid again. Only agreeing again helps (FL-30). Both choices start off. Granting never starts a search.
 
 ### Immediately before every request
 
 `srv_food_send_take` answers yes or no in one database transaction. It checks, in this order: the service is on, its licence is active, the clean-up is working, the person
-may use it, the country, the permission, **the same revision**, the pause, the person's limit, the service's limits. Nothing stands between its yes and the request.
+may use it, the country, the permission, **the same revision**, the pause, the person's limit, the service's limits. **Its yes is good for one second,** counted from before the question. An older yes is given back, and the database is asked again.
 
 | Situation | What happens |
 |---|---|
@@ -82,8 +83,23 @@ may use it, the country, the permission, **the same revision**, the pause, the p
 | Withdrawing from an old tab, another country, **or while food logging or the service is off** | Always works. It is the only change that does ([SECURITY-DELTA.md](SECURITY-DELTA.md), section 2) |
 | Allowing while food logging or the service is off | Refused. Nothing is written |
 
-**A limit that cannot be removed:** if somebody withdraws in the few thousandths of a second between the yes and the request, that one request leaves. Its answer is
-thrown away.
+### What "withdrawn" promises
+
+**When the app says "withdrawn", nothing more leaves.** That needs more than checking before each request, because a yes can be on its way when the person withdraws. The earlier text spoke of "a few thousandths of a second". That was wrong:
+words arrived up to 1.4 seconds after a confirmed withdrawal.
+
+| Step | What happens |
+|---:|---|
+| 1 | Each yes is written down with its last moment: one second to start, the time limit of the service (2.5 or 1.5 seconds), half a second for slow timers |
+| 2 | The person withdraws. It is stored. From now on no server gets a yes |
+| 3 | The withdrawing call waits until no request of this person to this service can be on its way. Usually that is at once, at most four seconds |
+| 4 | Only now it answers, and the screen says "withdrawn". Before that it says "Stopping…" |
+| 5 | An answer that still arrives is thrown away unread |
+
+Switching a service off and ending a licence use the same waiting, for everybody. **Tried 320 times** with real connections and delays before the question, on the way back, before connecting, and before a repeat: 47 times words arrived after the withdrawal was
+stored, and never after "withdrawn" was shown.
+
+**What is left:** a server that stands completely still between its last look at the clock and the first byte, for longer than the half second. It cannot be ruled out from inside a program. Then one request could leave late. Its answer is thrown away.
 
 ### No silent second service
 
@@ -102,7 +118,8 @@ names one service. The server refuses a request that names none or two. Quick se
 | Page marker | 1 hour | A new one comes with each page | Refused after its end |
 | FatSecret's list of restaurant brands | 24 hours, in memory. **V1 does not load it:** our own list of 75 chain names is enough | No | |
 | FatSecret's sign-in token | Its own end, at most 24 hours. Earlier if refused | Fetched again, not extended | In memory only |
-| Save receipt (section 6) | 24 hours | No | Never read after its end. Hourly job |
+| Save receipt (section 6) | 24 hours. **The database sets the end** | No | Never read after its end. Hourly job |
+| Note of an open request: person, service, last moment | Until its answer, at most four seconds | No | At once. Hourly job for the rest |
 | `save_key` of a meal | As long as the meal | | Goes with the meal. A random key, nothing else. It stops the same meal from being saved twice |
 | Times of a person's wider searches | 60 minutes. Only the times: no words, no service | No | Hourly job |
 | Requests per minute for each service | 2 hours. No person in it | No | Hourly job |
@@ -139,6 +156,18 @@ FatSecret allowed in writing: for foods that a person really logged, some facts 
 | Date of the menu | None is published. Never shown or invented | No |
 | Nutrition, pictures, links, categories, allergens | **Never** | Never |
 
+### Whose name is it?
+
+A name keeps its origin while it is changed. It becomes the person's own when they empty the field and write anew. The rules and fields are in [API-CONTRACT.md](API-CONTRACT.md), section 8. Three layers:
+
+| Layer | Catches |
+|---|---|
+| The screen says where a name came from (`title_foods`, `own_name`) | Changed names. **It has to be right, so it is tested** (C-18) |
+| The server looks for the names of the meal's FatSecret foods in every text | The very name, and names of several words inside a longer text, whatever the screen says |
+| The database refuses the exact name outside its table | A fault of the server |
+
+**Not caught:** a screen that says "own words" for a changed name. And a person who picks nothing and types a dish's name by hand: those are their own words.
+
 ### Where a logged FatSecret food may go
 
 | Destination | Today | How it is held |
@@ -155,7 +184,7 @@ FatSecret allowed in writing: for foods that a person really logged, some facts 
 | Own foods | **No** | No call turns a food into an own food |
 | Data download, JSON and CSV | The meal is there. **FatSecret's fields are left out and say so** (question 3) | `src/server/export.ts` |
 | Doctor's report, PDF, shared link | They hold counts and food groups, no food names. That stays so (question 3) | |
-| Our AI service | **No** | It reads the meal's own name, which is neutral. The screen never sends a name that it filled in |
+| Our AI service | **No** | It reads the meal's own name, which is neutral. The route refuses a name that was filled in from a food, or that is the name of a logged FatSecret food (`NOT_FOR_CHECK`) |
 | Logs, events, analytics, page addresses, notifications | **No** | Section 6 |
 
 A food keeps its mark for life: when a meal is changed, copied from the history, saved after the copy has ended, or edited in an old tab. If the server cannot prove the facts any more,
@@ -191,7 +220,7 @@ checked. And "Did it save?" looks for a key without its route, although one key 
 
 | Before | With this design |
 |---|---|
-| The whole meal in the answer | A receipt: kind of record, its number, its revision. At most 512 bytes, held by the database |
+| The whole meal in the answer | A receipt: kind of record, its number, its revision. **The database accepts nothing else** |
 | No end | 24 hours |
 | A plain SHA-256 of the body | A keyed one, so a short meal name cannot be guessed from it |
 
@@ -226,10 +255,16 @@ coordinator say yes to changing it (FL-31). **Until then sec H-07 cannot be clos
 | | A list of one person's requests to a service |
 
 - **PostgreSQL's own log is a risk.** When it refuses a row, it writes the whole row into its log. This was tried: the food's name was in the message. New saves therefore go through
-  `srv_food_tx`, which catches the refusal and gives only the name of the broken rule. Tried: no name came out.
+  `srv_food_tx`, which catches the refusal and gives only the name of the broken rule. Lists do the same, and search words are cleaned inside the function, so that a malformed search cannot exist. Tried: no name came out.
 - Slow calls can also be logged with their values. That is a setting of the hosted project. It must be read before real use: `log_min_duration_statement`, `log_parameter_max_length`,
   `log_statement`, `auto_explain`. **Not checked, because the hosted project was not opened.**
   Seen on PostgreSQL 17 on 29 December: with slow calls logged and the normal setting, the searched words **and the app's server secret** were in the log. With `log_parameter_max_length = 0` neither was.
+- **What has to be done before any hosted use,** in this order:
+  1. A time limit for each call that is lower than the project's limit for "slow". A stopped call was logged without its values.
+  2. `log_parameter_max_length = 0`, if the project allows it.
+  3. The server secret leaves the arguments. The clean way is a database role of its own for the server. It worked in the trial, and needs no secret in the call. It changes how today's app reaches the database, so it is a decision of its own, not part of food logging.
+  4. Until then, a written way to change the secret. The table can hold two at once.
+- **Backups.** The Free plan has none. If there are any later, a restored one brings back withdrawn permissions, ended lists and removed facts. The steps after a restore are in [MIGRATION-PLAN.md](MIGRATION-PLAN.md), section 4.
 - Test: a made-up marker word is put into every field. Then all logs, tables, events and error reports are searched for it (SEC-18).
 
 ## 7. Signed references (sec M-01)
@@ -297,8 +332,8 @@ read the same old number and lose a count. Now they cannot. **Tried on 29 Decemb
 |---|---|
 | sec H-04 Two edits of ingredients at once | The change of the revision and the answers go in one `srv_tx`, with `match: { id, revision }` and `require: true`, as `PATCH /v1/meals/{id}` does today. Whole-meal answers are deleted by their own numbers, so answers of single foods stay. `staleReportOps` joins the same step. Tried 200 times with three edits at once: one wins, and its answers are complete |
 | sec H-05 Wrong ingredient state | `checkStatus()` decides the state once, **before** any write is prepared. The row and the answer use the same value. Today the row keeps `not_requested` while the answer says `manual` |
-| sec M-03 Size and load | At most 64 KB for a request, checked while reading. At most 1 MB from a service. 12 foods, 4 pages, 1 second for a quick search. Quick search: 60 a minute for each person. Saving is never counted by these limits |
-| sec M-04 Database functions | Exactly 11 can be called from outside, each checks the server secret first, each has a fixed search path. A test compares the real grants with this list. Closed to signed-in browsers |
+| sec M-03 Size and load | At most 64 KB for a request, checked while reading. At most 1 MB from a service. 12 foods, 4 pages, 1 second for a quick search. Quick search: 60 a minute for each person. Allowing a service: 10 times a day. Withdrawing: never limited. Saving is never counted by these limits |
+| sec M-04 Database functions | Exactly 13 can be called from outside, each checks the server secret first, each has a fixed search path. A test compares the real grants with this list. Closed to signed-in browsers |
 | sec M-05 Spreadsheet formulas | `cell()` puts an apostrophe before text that starts with `=`, `+`, `-`, `@`, a tab and similar, also behind spaces or invisible characters. Control characters go. JSON stays exact |
 | sec M-06 Requests from other sites | With a cookie sign-in, a change needs our own `Origin` and `application/json`. Otherwise 403 or 415, before anything is read |
 | sec M-07 Item numbers and limits | Items keep their number. Limits of own foods, favorites and saved meals are counted inside the save, under a lock. An own food of another person cannot be linked |
@@ -332,14 +367,15 @@ Made-up data, on one computer, outside this repository, on 29 December 2026 ([LO
 
 | Trial | Result |
 |---|---|
-| Database: meals, licence, access, permission, limits, lists, undo. On PostgreSQL 17 and in memory | 192 of 192 on each |
-| 50 real connections at once, and a counter-check | 16 of 16, 2 of 2 |
+| Database: meals, licence, access, permission, limits, lists, undo. On PostgreSQL 17 and in memory | 235 of 235 on each |
+| 50 real connections at once, and a counter-check | 17 of 17, 2 of 2 |
+| 320 withdrawals with a request on its way, real connections | 5 of 5. No word after "withdrawn" |
 | Applying, giving up, undoing, logs. Hourly clean-up | 11 of 11, 5 of 5 |
-| Names, credits, and withdrawing while food logging is off | 33 of 33 |
-| The door to outside services against that database, with pretend services | 41 of 41 |
+| Names, their origin, credits, and withdrawing while food logging is off | 44 of 44 |
+| The door to outside services against that database, with pretend services | 42 of 42 |
 | Signed references, with 20,000 changed copies | 42 of 42 |
 | Saving, repeating, "Did it save?", request checks, spreadsheet text | 40 of 40 |
-| The contract with 149 samples | 800 of 800 |
+| The contract with 157 samples | 849 of 849 |
 
 **Not tried:** the hosted project and its logs, `pg_cron` itself, a browser, and any app code, because none exists. No request was sent to USDA or FatSecret for
 this work.
