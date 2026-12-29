@@ -1,6 +1,6 @@
 # Food logging V1: final report of Phase 1
 
-26 December 2026, Prompt D, **updated on 29 December** after GPT Astra's conditional acceptance and a rehearsal on PostgreSQL 17. For the technical coordinator, GPT Astra, the independent security agent and the founder.
+26 December 2026, Prompt D, **updated on 29 December** after GPT Astra's conditional acceptance, a rehearsal on PostgreSQL 17, and the author's own security review. For the technical coordinator, GPT Astra, the independent security agent and the founder.
 
 **In a hurry?** What each reviewer still has to accept is in [ACCEPTANCE.md](ACCEPTANCE.md).
 
@@ -15,6 +15,7 @@
 | Are findings of the security review closed? | **None.** 13 open, 5 partial, as the review set them |
 | Is the contract settled? | Almost. Astra accepted `food-2` with four conditions. They are answered. The final yes of Astra and the coordinator is open |
 | Was the database plan tried on the right version? | Yes, on PostgreSQL 17 with 50 connections at once. **It found four mistakes, and all are corrected** ([LOCAL-REHEARSAL.md](LOCAL-REHEARSAL.md)) |
+| Has anybody attacked the design? | Its author did, on 29 December, and found **16 faults**. Seven had to be corrected before Phase 2, and are ([SECURITY-DELTA.md](SECURITY-DELTA.md), section 6). **That is no independent review** |
 | May real people's food words go to USDA or FatSecret? | **No.** Neither clearance is given |
 | What is needed to start building? | The acceptances in section 10, then the founder's separate yes. **The security agent is not available at the moment. That does not remove its acceptance** |
 
@@ -43,13 +44,13 @@ Exact solutions: [SECURITY-DESIGN.md](SECURITY-DESIGN.md).
 | Finding | Solution | Tried |
 |---|---|---|
 | sec H-01 Shared cache | No shared cache. USDA lists belong to one account. The list that everybody shares is written only by us. No artificial delay | After six searches of one person, the other's answer was the same, byte for byte |
-| sec H-02 Permission | A record for each person and service with purpose, notice, country, times and revision. The database says yes or no immediately before every request. A second service is only offered | Withdrawal at five moments, under load, and while food logging is off. Old tabs, a year later, a move: nothing more left |
+| sec H-02 Permission | A record for each person and service with purpose, notice, country, times and revision. The database says yes or no immediately before every request. A second service is only offered | 320 withdrawals with a request on its way: nothing left after "withdrawn" was shown. Old tabs, a year later, a move there and back: nothing left |
 | sec H-03 How long | A fixed end that cannot be moved, checked in every read. An hourly job in the database. Without it, outside requests stop | Clock moved past the ends |
 | sec H-06 Licence | A table of fields and destinations. FatSecret's text is in one table only, and neutral names stand everywhere else. The mark stays for life. "Retain" or "remove" when the licence ends | All tables searched: found in one only. Old screens and an older version of the app cannot show or lose it |
 | sec H-07 Logs, repeats | A receipt instead of the meal, for 24 hours. A repeat passes every check. One identity: account, address, key. No food names in the database's error log | A deleted meal did not come back |
 | sec M-01 Signed references | Bound to person, service, food, serving, purpose and permission. 24 hours. Keys can be changed | 20,000 changed copies: none accepted |
 
-**Three honest limits.** If somebody withdraws in the few thousandths of a second between the yes and the request, that one request leaves. The counters held with 50 real connections, but on a trial computer and without app code. sec H-07 can be closed
+**Three honest limits.** If a server stands completely still for more than half a second at the worst moment, one request could still leave after "withdrawn". The counters held with 50 real connections, but on a trial computer and without app code. sec H-07 can be closed
 only if the app's other routes change too (FL-31), and if the hosted database's log settings are right.
 
 ## 4. The 18 findings
@@ -72,10 +73,10 @@ Two high findings are faults in today's app, confirmed by reading the code: `src
 
 - **`food-2` replaces `food-1`.** The changes are not "only additions": a `food-1` reader accepts 14 of the 81 new sample answers.
 - The browser names the version in every call. A version that is not spoken is refused, and nothing is lost. Any later change makes a new version.
-- All five gaps that Astra found in the samples are fixed, and the twelve scenarios of the security review are there. 149 samples, 800 checks, all passed.
+- All five gaps that Astra found in the samples are fixed, and the twelve scenarios of the security review are there. 157 samples, 849 checks, all passed.
 - **Astra's four blocking issues of the review of `food-2`** are solved: withdrawing while food logging is off, names and credits on old screens, repeated saves, and credits everywhere. Table with evidence: [ACCEPTANCE.md](ACCEPTANCE.md).
 - **The UI-3 design and its flow stay as they are.**
-- One page with everything to change: [CONTRACT-DELTA.md](CONTRACT-DELTA.md). **We need Astra's final yes.**
+- One page with everything to change: [CONTRACT-DELTA.md](CONTRACT-DELTA.md). **We need Astra's final yes,** also to three changes that came after the conditional one.
 
 ## 6. The message to FatSecret
 
@@ -91,7 +92,7 @@ Exact files and milestones: [BUILD-SEQUENCE.md](BUILD-SEQUENCE.md).
 | Branch | `feature/food-logging-v1-implementation`, from `6a06657`. **Not created** |
 | How the plans come along | This folder is copied by its commit number, as the first commit |
 | Milestones | 1 database, 2 contract and rules, 3 small list and own foods, 4 meals, 5 builder, 6 permission with pretend services, 7 Astra's screens, 8 privacy checks, 9 whole test, 10 independent audit |
-| Existing backend files that change | 13 required and 1 optional, each with its reason. Checked again on 29 December. Three of them behave a little differently with the switch off: two corrections of today's faults, and the export |
+| Existing backend files that change | 14 required and 1 optional, each with its reason. Checked again on 29 December. Three of them behave a little differently with the switch off: two corrections of today's faults, and the export |
 | Existing frontend files that change | 8 required, 7 optional, and one with its own public approval. Mostly one line or one load each |
 | Behind separate gates | Hosted database, preview, real requests to a service, real people, release |
 
@@ -111,7 +112,7 @@ Exact files and milestones: [BUILD-SEQUENCE.md](BUILD-SEQUENCE.md).
 
 | Check | Result |
 |---|---|
-| Commit with the content of this revision | `592859d9fd52bc3b38826dd26c7780348ce6f592` |
+| Commit with the content of this revision | `11477d8be8b712aaa06f0b79a9cd9fbb0af33050` |
 | This report and the tracker | The commit after it, as in the git history |
 | Base | `6a06657be5e1ae3be35084a671b4e89b11853f19` |
 | Difference to the base | **42 files, all in `docs/food-logging-v1/`. Nothing else was changed, added or removed** |
@@ -128,14 +129,15 @@ Exact files and milestones: [BUILD-SEQUENCE.md](BUILD-SEQUENCE.md).
 
 | Trial | Passed |
 |---|---:|
-| Database, after the app's 12 real migrations, on PostgreSQL 17 and in memory | 192 of 192 on each |
-| 50 connections at once, and a counter-check | 16 of 16, 2 of 2 |
+| Database, after the app's 12 real migrations, on PostgreSQL 17 and in memory | 235 of 235 on each |
+| 50 connections at once, and a counter-check | 17 of 17, 2 of 2 |
+| 320 withdrawals with a request on its way | 5 of 5 |
 | Applying, undoing, logs. Hourly clean-up | 11 of 11, 5 of 5 |
-| Names, credits, withdrawing while food logging is off | 33 of 33 |
-| The door to outside services, against that database, with pretend services | 41 of 41 |
+| Names, their origin, credits, withdrawing while food logging is off | 44 of 44 |
+| The door to outside services, against that database, with pretend services | 42 of 42 |
 | Signed references | 42 of 42 |
 | Saving, repeating, request checks, spreadsheet text | 40 of 40 |
-| Contract and samples | 800 of 800 |
+| Contract and samples | 849 of 849 |
 | FatSecret adapter | 29 of 29 |
 | Older tabs, random edits | 200,000, no mix-up |
 | Today's analysis on old and new meals | 56,000 compared, 0 different |
@@ -149,7 +151,7 @@ tests were not run, because no app code changed.
 |---|---|---|
 | Technical coordinator | Architecture, database, contract, migrations, milestones and files | Pending |
 | GPT Astra | `food-2` and the samples | **Accepted with conditions.** They are answered. Final yes pending |
-| Security agent | The six mandatory designs, and the [delta](SECURITY-DELTA.md) | Pending. Not available at the moment |
+| Security agent, or another reviewer who did not write the design | The six mandatory designs, and the [delta](SECURITY-DELTA.md) | Pending. The agent is not available at the moment. **Claude Code cannot accept its own design** |
 | Founder | After these three: Phase 2, with its own yes | Pending |
 
 **Phase 1 ends here.** Claude Code stops and waits.
