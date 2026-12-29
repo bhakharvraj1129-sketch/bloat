@@ -10,7 +10,7 @@
     "path": "/v1/meals",
     "headers": {
      "Food-Contract": "food-2",
-     "Idempotency-Key": "sample-key-000001"
+     "Idempotency-Key": "sample-5de289c973d72f47"
     },
     "body": {
      "save_key": "sample-meal-0001",
@@ -29,12 +29,15 @@
       "id": "00000000-0000-4000-8000-000000000801",
       "eaten_at": "2026-12-24T18:30:00.000Z",
       "dish_text": "Toast with jam",
+      "title_source": null,
+      "title_state": null,
       "ai_check_status": "free_plan",
       "revision": 1
      },
      "ingredients": [],
      "items": [],
      "saved_dish_id": null,
+     "replayed": false,
      "credits": []
     }
    },
@@ -51,11 +54,12 @@
     "path": "/v1/meals",
     "headers": {
      "Food-Contract": "food-2",
-     "Idempotency-Key": "sample-key-000001"
+     "Idempotency-Key": "sample-e3a9546595e97611"
     },
     "body": {
      "save_key": "sample-meal-0002",
      "dish_text": "Chobani vanilla yogurt",
+     "title_from": "foods",
      "eaten": {
       "mode": "now",
       "zone": "America/Chicago"
@@ -92,6 +96,8 @@
       "id": "00000000-0000-4000-8000-000000000802",
       "eaten_at": "2026-12-24T18:30:00.000Z",
       "dish_text": "Chobani vanilla yogurt",
+      "title_source": "usda",
+      "title_state": "kept",
       "ai_check_status": "manual",
       "revision": 1
      },
@@ -111,6 +117,7 @@
       }
      ],
      "saved_dish_id": null,
+     "replayed": false,
      "credits": [
       {
        "source": "usda",
@@ -133,7 +140,7 @@
     "path": "/v1/meals",
     "headers": {
      "Food-Contract": "food-2",
-     "Idempotency-Key": "sample-key-000001"
+     "Idempotency-Key": "sample-3936b0678ed929ca"
     },
     "body": {
      "save_key": "sample-meal-0003",
@@ -172,6 +179,8 @@
       "id": "00000000-0000-4000-8000-000000000803",
       "eaten_at": "2026-12-24T18:30:00.000Z",
       "dish_text": "Big Mac, no pickles",
+      "title_source": null,
+      "title_state": null,
       "ai_check_status": "free_plan",
       "revision": 1
      },
@@ -191,6 +200,7 @@
       }
      ],
      "saved_dish_id": null,
+     "replayed": false,
      "credits": [
       {
        "source": "usda",
@@ -213,7 +223,7 @@
     "path": "/v1/meals",
     "headers": {
      "Food-Contract": "food-2",
-     "Idempotency-Key": "sample-key-000001"
+     "Idempotency-Key": "sample-df96bff333160e5d"
     },
     "body": {
      "save_key": "sample-meal-0004",
@@ -298,6 +308,8 @@
       "id": "00000000-0000-4000-8000-000000000804",
       "eaten_at": "2026-12-24T18:30:00.000Z",
       "dish_text": "Chicken burrito bowl, Chipotle",
+      "title_source": null,
+      "title_state": null,
       "ai_check_status": "manual",
       "revision": 1
      },
@@ -360,6 +372,7 @@
       }
      ],
      "saved_dish_id": null,
+     "replayed": false,
      "credits": []
     }
    },
@@ -376,11 +389,12 @@
     "path": "/v1/meals",
     "headers": {
      "Food-Contract": "food-2",
-     "Idempotency-Key": "sample-key-000001"
+     "Idempotency-Key": "sample-key-000006"
     },
     "body": {
      "save_key": "sample-meal-0006",
      "dish_text": "Smoky Chicken Bowl",
+     "title_from": "foods",
      "eaten": {
       "mode": "now",
       "zone": "America/Chicago"
@@ -411,6 +425,8 @@
       "id": "00000000-0000-4000-8000-000000000806",
       "eaten_at": "2026-12-24T18:30:00.000Z",
       "dish_text": "Smoky Chicken Bowl",
+      "title_source": "fatsecret",
+      "title_state": "kept",
       "ai_check_status": "free_plan",
       "revision": 1
      },
@@ -430,6 +446,7 @@
       }
      ],
      "saved_dish_id": null,
+     "replayed": false,
      "credits": [
       {
        "source": "fatsecret",
@@ -463,6 +480,8 @@
       "id": "00000000-0000-4000-8000-000000000806",
       "revision": 1,
       "dish_text": "Smoky Chicken Bowl",
+      "title_source": "fatsecret",
+      "title_state": "kept",
       "eaten_at": "2026-12-24T18:30:00Z",
       "zone": "America/Chicago",
       "offset_min": -360,
@@ -534,6 +553,7 @@
     "body": {
      "save_key": "sample-meal-0007",
      "dish_text": "Smoky Chicken Bowl",
+     "title_from": "foods",
      "eaten": {
       "mode": "now",
       "zone": "America/Chicago"
@@ -564,6 +584,8 @@
       "id": "00000000-0000-4000-8000-000000000807",
       "eaten_at": "2026-12-24T18:30:00.000Z",
       "dish_text": "Smoky Chicken Bowl",
+      "title_source": "fatsecret",
+      "title_state": "kept",
       "ai_check_status": "free_plan",
       "revision": 1
      },
@@ -583,6 +605,7 @@
       }
      ],
      "saved_dish_id": null,
+     "replayed": false,
      "credits": [
       {
        "source": "fatsecret",
@@ -616,6 +639,8 @@
       "id": "00000000-0000-4000-8000-000000000806",
       "revision": 1,
       "dish_text": "Smoky Chicken Bowl",
+      "title_source": "fatsecret",
+      "title_state": "kept",
       "eaten_at": "2026-12-24T18:30:00Z",
       "zone": "America/Chicago",
       "offset_min": -360,
@@ -693,6 +718,8 @@
       "id": "00000000-0000-4000-8000-000000000806",
       "revision": 1,
       "dish_text": "Smoky Chicken Bowl",
+      "title_source": "fatsecret",
+      "title_state": "kept",
       "eaten_at": "2026-12-24T18:30:00Z",
       "zone": "America/Chicago",
       "offset_min": -360,
@@ -770,6 +797,8 @@
       "id": "00000000-0000-4000-8000-000000000806",
       "revision": 2,
       "dish_text": "Meal from a closed source",
+      "title_source": "fatsecret",
+      "title_state": "removed",
       "eaten_at": "2026-12-24T18:30:00Z",
       "zone": "America/Chicago",
       "offset_min": -360,
@@ -825,6 +854,7 @@
     "body": {
      "save_key": "sample-meal-0009",
      "dish_text": "Smoky Chicken Bowl",
+     "title_from": "foods",
      "eaten": {
       "mode": "now",
       "zone": "America/Chicago"
@@ -855,6 +885,8 @@
       "id": "00000000-0000-4000-8000-000000000809",
       "eaten_at": "2026-12-24T18:30:00.000Z",
       "dish_text": "Smoky Chicken Bowl",
+      "title_source": "fatsecret",
+      "title_state": "kept",
       "ai_check_status": "free_plan",
       "revision": 1
      },
@@ -874,6 +906,245 @@
       }
      ],
      "saved_dish_id": null,
+     "replayed": false,
+     "credits": [
+      {
+       "source": "fatsecret",
+       "text": "Powered by fatsecret Platform API",
+       "url": "https://platform.fatsecret.com"
+      }
+     ]
+    }
+   },
+   "schema": {
+    "request": "createMealBody",
+    "response": "createMealAnswer"
+   }
+  },
+  {
+   "id": "meal-repeat",
+   "title": "The answer was lost, and the screen sends the same save again with the same key. Nothing is saved twice. food_details belongs to the first answer only",
+   "request": {
+    "method": "POST",
+    "path": "/v1/meals",
+    "headers": {
+     "Food-Contract": "food-2",
+     "Idempotency-Key": "sample-key-000006"
+    },
+    "body": {
+     "save_key": "sample-meal-0006",
+     "dish_text": "Smoky Chicken Bowl",
+     "title_from": "foods",
+     "eaten": {
+      "mode": "now",
+      "zone": "America/Chicago"
+     },
+     "origin": "restaurant_or_takeaway",
+     "label": "lunch",
+     "items": [
+      {
+       "name": "Smoky Chicken Bowl",
+       "food": {
+        "from": "catalogue",
+        "key": "fs-sample-1",
+        "copy": "fc2.s1.SAMPLE_fs-sample-1.NOT_A_REAL_SIGNATURE"
+       },
+       "amount": {
+        "count": 1,
+        "unit": "servings"
+       }
+      }
+     ]
+    }
+   },
+   "response": {
+    "status": 201,
+    "headers": {},
+    "body": {
+     "meal": {
+      "id": "00000000-0000-4000-8000-000000000806",
+      "eaten_at": "2026-12-24T18:30:00.000Z",
+      "dish_text": "Smoky Chicken Bowl",
+      "title_source": "fatsecret",
+      "title_state": "kept",
+      "ai_check_status": "free_plan",
+      "revision": 1
+     },
+     "ingredients": [],
+     "items": [
+      {
+       "id": "00000000-0000-4000-8000-000000008061",
+       "position": 1,
+       "name": "Smoky Chicken Bowl",
+       "portion": null,
+       "preparation": [],
+       "source": "fatsecret",
+       "keep": "meals_only",
+       "keep_reason": "provider_licence",
+       "record_state": "kept"
+      }
+     ],
+     "saved_dish_id": null,
+     "replayed": true,
+     "credits": [
+      {
+       "source": "fatsecret",
+       "text": "Powered by fatsecret Platform API",
+       "url": "https://platform.fatsecret.com"
+      }
+     ]
+    }
+   },
+   "schema": {
+    "request": "createMealBody",
+    "response": "createMealAnswer"
+   }
+  },
+  {
+   "id": "meal-repeat-after-edit",
+   "title": "The same, but the meal was changed on another device since: a title of the person's own, twice saved. The answer is the meal as it is now, with revision 3. Take over that revision, or the next change is a conflict",
+   "request": {
+    "method": "POST",
+    "path": "/v1/meals",
+    "headers": {
+     "Food-Contract": "food-2",
+     "Idempotency-Key": "sample-key-000006"
+    },
+    "body": {
+     "save_key": "sample-meal-0006",
+     "dish_text": "Smoky Chicken Bowl",
+     "title_from": "foods",
+     "eaten": {
+      "mode": "now",
+      "zone": "America/Chicago"
+     },
+     "origin": "restaurant_or_takeaway",
+     "label": "lunch",
+     "items": [
+      {
+       "name": "Smoky Chicken Bowl",
+       "food": {
+        "from": "catalogue",
+        "key": "fs-sample-1",
+        "copy": "fc2.s1.SAMPLE_fs-sample-1.NOT_A_REAL_SIGNATURE"
+       },
+       "amount": {
+        "count": 1,
+        "unit": "servings"
+       }
+      }
+     ]
+    }
+   },
+   "response": {
+    "status": 201,
+    "headers": {},
+    "body": {
+     "meal": {
+      "id": "00000000-0000-4000-8000-000000000806",
+      "eaten_at": "2026-12-24T18:30:00.000Z",
+      "dish_text": "Lunch with Sam",
+      "title_source": null,
+      "title_state": null,
+      "ai_check_status": "free_plan",
+      "revision": 3
+     },
+     "ingredients": [],
+     "items": [
+      {
+       "id": "00000000-0000-4000-8000-000000008061",
+       "position": 1,
+       "name": "Smoky Chicken Bowl",
+       "portion": null,
+       "preparation": [],
+       "source": "fatsecret",
+       "keep": "meals_only",
+       "keep_reason": "provider_licence",
+       "record_state": "kept"
+      }
+     ],
+     "saved_dish_id": null,
+     "replayed": true,
+     "credits": [
+      {
+       "source": "fatsecret",
+       "text": "Powered by fatsecret Platform API",
+       "url": "https://platform.fatsecret.com"
+      }
+     ]
+    }
+   },
+   "schema": {
+    "request": "createMealBody",
+    "response": "createMealAnswer"
+   }
+  },
+  {
+   "id": "meal-own-title",
+   "title": "A FatSecret food in a meal with a title the person wrote. The title is theirs, everywhere. The food keeps its mark and credit",
+   "request": {
+    "method": "POST",
+    "path": "/v1/meals",
+    "headers": {
+     "Food-Contract": "food-2",
+     "Idempotency-Key": "sample-key-000011"
+    },
+    "body": {
+     "save_key": "sample-meal-0010",
+     "dish_text": "Lunch with Sam",
+     "title_from": "typed",
+     "eaten": {
+      "mode": "now",
+      "zone": "America/Chicago"
+     },
+     "origin": "restaurant_or_takeaway",
+     "label": "lunch",
+     "items": [
+      {
+       "name": "Smoky Chicken Bowl",
+       "food": {
+        "from": "catalogue",
+        "key": "fs-sample-1",
+        "copy": "fc2.s1.SAMPLE_fs-sample-1.NOT_A_REAL_SIGNATURE"
+       },
+       "amount": {
+        "count": 1,
+        "unit": "servings"
+       }
+      }
+     ]
+    }
+   },
+   "response": {
+    "status": 201,
+    "headers": {},
+    "body": {
+     "meal": {
+      "id": "00000000-0000-4000-8000-000000000810",
+      "eaten_at": "2026-12-24T18:30:00.000Z",
+      "dish_text": "Lunch with Sam",
+      "title_source": null,
+      "title_state": null,
+      "ai_check_status": "free_plan",
+      "revision": 1
+     },
+     "ingredients": [],
+     "items": [
+      {
+       "id": "00000000-0000-4000-8000-000000008101",
+       "position": 1,
+       "name": "Smoky Chicken Bowl",
+       "portion": null,
+       "preparation": [],
+       "food_details": "saved",
+       "source": "fatsecret",
+       "keep": "meals_only",
+       "keep_reason": "provider_licence",
+       "record_state": "kept"
+      }
+     ],
+     "saved_dish_id": null,
+     "replayed": false,
      "credits": [
       {
        "source": "fatsecret",
@@ -893,7 +1164,7 @@
    "title": "The answer was lost. Ask with the route and the key. Only the number of the meal comes back",
    "request": {
     "method": "GET",
-    "path": "/v1/commands/sample-key-000001?route=POST%20/v1/meals",
+    "path": "/v1/commands/sample-key-000006?route=POST%20/v1/meals",
     "headers": {
      "Food-Contract": "food-2"
     },
@@ -910,6 +1181,118 @@
    },
    "schema": {
     "response": "commandAnswer"
+   }
+  },
+  {
+   "id": "meal-did-it-save-no-route",
+   "title": "A screen of food-2 forgot the route. One key can belong to two saves, so the server does not guess",
+   "request": {
+    "method": "GET",
+    "path": "/v1/commands/sample-key-000006",
+    "headers": {
+     "Food-Contract": "food-2"
+    },
+    "body": null
+   },
+   "response": {
+    "status": 422,
+    "headers": {},
+    "body": {
+     "error": {
+      "code": "ROUTE_REQUIRED",
+      "message": "Say which save you mean.",
+      "details": null
+     },
+     "request_id": "7a1c0e1e-5b7a-4f0e-8f0a-2b1d9c3e4f5a"
+    }
+   },
+   "schema": {
+    "response": "errorAnswer"
+   }
+  },
+  {
+   "id": "meal-did-it-save-old-screen",
+   "title": "A screen of today asks as it always did, without contract and route. Exactly one save has this key, so it gets today's answer",
+   "request": {
+    "method": "GET",
+    "path": "/v1/commands/sample-5de289c973d72f47",
+    "headers": {},
+    "body": null
+   },
+   "response": {
+    "status": 200,
+    "headers": {},
+    "body": {
+     "saved": true,
+     "status": 201,
+     "response": {
+      "meal": {
+       "id": "00000000-0000-4000-8000-000000000801",
+       "eaten_at": "2026-12-24T18:30:00.000Z",
+       "dish_text": "Toast with jam",
+       "ai_check_status": "free_plan",
+       "revision": 1
+      },
+      "ingredients": [],
+      "items": [],
+      "saved_dish_id": null
+     },
+     "at": "2026-12-24T18:30:01.000Z"
+    }
+   },
+   "schema": {
+    "response": "oldCommandAnswer",
+    "old": true
+   }
+  },
+  {
+   "id": "meal-did-it-save-old-screen-receipt",
+   "title": "The same, but the save was made by a food-2 screen, so only a receipt exists. It was saved. The old screen loads the day again",
+   "request": {
+    "method": "GET",
+    "path": "/v1/commands/sample-key-000006",
+    "headers": {},
+    "body": null
+   },
+   "response": {
+    "status": 200,
+    "headers": {},
+    "body": {
+     "saved": true,
+     "status": 201,
+     "response": null,
+     "at": "2026-12-24T18:30:01.000Z"
+    }
+   },
+   "schema": {
+    "response": "oldCommandAnswer",
+    "old": true
+   }
+  },
+  {
+   "id": "meal-did-it-save-old-screen-two",
+   "title": "Two saves have this key. The old screen cannot say which, and the server does not guess",
+   "request": {
+    "method": "GET",
+    "path": "/v1/commands/sample-key-000077",
+    "headers": {},
+    "body": null
+   },
+   "response": {
+    "status": 422,
+    "headers": {},
+    "body": {
+     "error": {
+      "code": "ROUTE_REQUIRED",
+      "message": "Say which save you mean.",
+      "details": null
+     },
+     "request_id": "7a1c0e1e-5b7a-4f0e-8f0a-2b1d9c3e4f5a"
+    }
+   },
+   "schema": {
+    "response": "errorAnswer",
+    "old": true
    }
   },
   {
@@ -944,7 +1327,7 @@
     "path": "/v1/meals",
     "headers": {
      "Food-Contract": "food-2",
-     "Idempotency-Key": "sample-key-000001"
+     "Idempotency-Key": "sample-acf83fce672c103d"
     },
     "body": {
      "save_key": "sample-meal-0005",
@@ -971,6 +1354,8 @@
       "id": "00000000-0000-4000-8000-000000000805",
       "eaten_at": "2026-12-24T18:30:00.000Z",
       "dish_text": "Old favorite",
+      "title_source": null,
+      "title_state": null,
       "ai_check_status": "free_plan",
       "revision": 1
      },
@@ -990,6 +1375,7 @@
       }
      ],
      "saved_dish_id": null,
+     "replayed": false,
      "credits": []
     }
    },
@@ -1006,11 +1392,12 @@
     "path": "/v1/meals",
     "headers": {
      "Food-Contract": "food-2",
-     "Idempotency-Key": "sample-key-000001"
+     "Idempotency-Key": "sample-e3a9546595e97611"
     },
     "body": {
      "save_key": "sample-meal-0002",
      "dish_text": "Chobani vanilla yogurt",
+     "title_from": "foods",
      "eaten": {
       "mode": "now",
       "zone": "America/Chicago"
@@ -1075,6 +1462,8 @@
       "id": "00000000-0000-4000-8000-000000000804",
       "revision": 1,
       "dish_text": "Chicken burrito bowl, Chipotle",
+      "title_source": null,
+      "title_state": null,
       "eaten_at": "2026-12-24T18:30:00Z",
       "zone": "America/Chicago",
       "offset_min": -360,
@@ -1235,7 +1624,7 @@
     "path": "/v1/meals/00000000-0000-4000-8000-000000000804",
     "headers": {
      "Food-Contract": "food-2",
-     "Idempotency-Key": "sample-key-1-0001",
+     "Idempotency-Key": "sample-443c76025792d6f9",
      "If-Match": "1"
     },
     "body": {
@@ -1271,7 +1660,9 @@
      "meal": {
       "id": "00000000-0000-4000-8000-000000000804",
       "revision": 2,
-      "dish_text": "Chicken burrito bowl, Chipotle"
+      "dish_text": "Chicken burrito bowl, Chipotle",
+      "title_source": null,
+      "title_state": null
      },
      "items": [
       {
@@ -1330,7 +1721,8 @@
        "record_state": null
       }
      ],
-     "credits": []
+     "credits": [],
+     "replayed": false
     }
    },
    "schema": {
@@ -1346,7 +1738,7 @@
     "path": "/v1/meals/00000000-0000-4000-8000-000000000802",
     "headers": {
      "Food-Contract": "food-2",
-     "Idempotency-Key": "sample-key-1-0001",
+     "Idempotency-Key": "sample-0ac1bc663b3f2206",
      "If-Match": "1"
     },
     "body": {
@@ -1367,7 +1759,9 @@
      "meal": {
       "id": "00000000-0000-4000-8000-000000000802",
       "revision": 2,
-      "dish_text": "Chobani vanilla yogurt"
+      "dish_text": "Chobani vanilla yogurt",
+      "title_source": "usda",
+      "title_state": "kept"
      },
      "items": [
       {
@@ -1388,7 +1782,8 @@
        "text": "Food names and labels from USDA FoodData Central, public domain (CC0 1.0).",
        "url": "https://fdc.nal.usda.gov/"
       }
-     ]
+     ],
+     "replayed": false
     }
    },
    "schema": {
@@ -1404,7 +1799,7 @@
     "path": "/v1/meals/00000000-0000-4000-8000-000000000804",
     "headers": {
      "Food-Contract": "food-2",
-     "Idempotency-Key": "sample-key-1-0001",
+     "Idempotency-Key": "sample-04482b6e7d609470",
      "If-Match": "1"
     },
     "body": {
@@ -1438,7 +1833,7 @@
     "path": "/v1/meals/00000000-0000-4000-8000-000000000804",
     "headers": {
      "Food-Contract": "food-2",
-     "Idempotency-Key": "sample-key-delete-1"
+     "Idempotency-Key": "sample-71c982198ab3646b"
     },
     "body": null
    },

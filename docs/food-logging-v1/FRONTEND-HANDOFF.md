@@ -1,10 +1,10 @@
 # Frontend handoff: food logging V1
 
 For **GPT Astra**, who owns UI and UX design, prototypes, frontend code, accessibility and visual regression tests. Written by
-Claude Code, who owns the backend. Fourth version, 26 December 2026.
+Claude Code, who owns the backend. Fifth version, 29 December 2026.
 
-**Status: your UI-3 design and its flow are approved by the founder. The contract is now `food-2` and waits for your yes.** Start with [CONTRACT-DELTA.md](CONTRACT-DELTA.md): it says on
-one page what changes in your code. Nothing is built, and there is no server to call yet. You can work with [123 samples](fixtures/README.md) that cover every state below.
+**Status: your UI-3 design and its flow are approved by the founder. The contract `food-2` is corrected after your conditional yes** ([ACCEPTANCE.md](ACCEPTANCE.md)). Start with [CONTRACT-DELTA.md](CONTRACT-DELTA.md): it says on
+one page what changes in your code. Nothing is built, and there is no server to call yet. You can work with [149 samples](fixtures/README.md) that cover every state below.
 
 ## 1. What is yours, and what this file is
 
@@ -69,7 +69,7 @@ Full shapes: [API-CONTRACT.md](API-CONTRACT.md), section 3, as Zod. The same as 
 | Changing a meal | `GET /v1/meals/{id}`, then `PATCH` | Send each item's `id` back |
 | Own foods, favorites, saved meals | `POST`, `PATCH`, `DELETE` under `/v1/foods/` | |
 
-Every save needs an `Idempotency-Key`, and changes need `If-Match`. The app's existing `api()` and `useSave()` already do both. **New: every call names the contract,** `Food-Contract: food-2`.
+Every save needs an `Idempotency-Key`, and changes need `If-Match`. The app's existing `api()` and `useSave()` already do both. **New: every call names the contract,** `Food-Contract: food-2`. By naming it, a screen promises to show the credits.
 
 **One rule for foods:** every row gives you a ready `food`. Keep it with the chosen food and send it back **unchanged**. It holds a signed copy, so
 the meal keeps exactly what the person saw. The copy ends after 24 hours, and counts only for this person. Keep it in memory only. Foods from recents say `from: "logged"` and never end.
@@ -169,6 +169,10 @@ Every state has a sample. The names are in the last column.
 | Food gone | 404 `FOOD_CHANGED` | Ask the person to pick again | `detail-gone` |
 | Picked more than a day ago | `food_details: "expired"` | The meal is saved with the name. A quiet hint | `meal-restaurant-expired` |
 | Old meal, service down, withdrawn or moved | As always | Exactly as before, with its credit | `meal-history-outage` |
+| **Food logging switched off** | No `food_logging`. Records still have `title_source`, `source` and `credits` | Names and credits stay. No search, no new foods | `today-feature-off`, `day-feature-off`, `day-editor-feature-off` |
+| Something to withdraw while it is off | `GET /v1/foods/permissions`: `feature: "off"`, `may_withdraw` | "Withdraw" in "Privacy & data". No "Allow" | `permissions-read-feature-off`, `permission-withdraw-feature-off` |
+| A credit is missing in the diary | `diaryName()` gives the neutral name | The meal stays, with time, amount and answers | `day-credit-missing` |
+| A save was repeated | `replayed: true` | Take over the revision and what the meal is now | `meal-repeat`, `meal-repeat-after-edit` |
 | Licence ended | `record_state: "removed"` | "Food from a closed source". Amount and answers stay. Offer to type a name | `meal-licence-ended-removed` |
 | The answer of a save was lost | | Ask "did it save?" | `meal-did-it-save`, `meal-did-not-save` |
 | Saved, then deleted elsewhere | 410 | Say so. Do not save again by itself | `saved-then-deleted` |
@@ -223,6 +227,7 @@ trying again.
 | `record_date` | USDA's date. Useful for old labels. null for a dish |
 | `menu_year` | Set for older chain items. **Must be shown** (FL-18) |
 | `source` | Where the food comes from. `other` or anything unknown: do not show the row |
+| `title_source` (of a meal) | The meal's name comes from a service: credit it like a food |
 | `keep`, `keep_reason` | `meals_only`: no favorite, no saved meal, no recipe, no own food. The reason is for the refusal text |
 | `serving.id` | The service's number for the serving. Not for display |
 
@@ -278,7 +283,7 @@ Samples: `builder` for the parts, `meal-built` for what a finished bowl sends.
 6. No logos, and no hint that a brand, a chain or FatSecret works with us or recommends us. The prescribed credit is the only exception.
 7. Food names come from outside. Show them as plain text only.
 8. Search words, foods and copies must not go into page addresses, analytics, error reports or the browser's lasting storage.
-9. Never turn a limited food into an own food or a typed name, also not to get around a refusal.
+9. Never turn a limited food into an own food or a typed name, also not to get around a refusal. Send `title_from: "foods"` when you filled in the meal's name, and never send such a name to the AI check.
 10. Never ask a second service without a second tap.
 
 ## 11. Switches, Free and Pro
@@ -300,7 +305,8 @@ Samples: `builder` for the parts, `meal-built` for what a finished bowl sends.
         "granted_at": null,
         "expires_at": null,
         "service": "off",
-        "blocked": "off"
+        "blocked": "off",
+        "may_withdraw": false
       },
       {
         "source": "fatsecret",
@@ -310,7 +316,8 @@ Samples: `builder` for the parts, `meal-built` for what a finished bowl sends.
         "granted_at": null,
         "expires_at": null,
         "service": "off",
-        "blocked": "off"
+        "blocked": "off",
+        "may_withdraw": false
       }
     ],
     "limits": {
@@ -364,7 +371,7 @@ The order of the backend work, and when you can connect to it: [BUILD-SEQUENCE.m
 
 ## 14. Your UI-3 review
 
-Read in full on 26 December 2026. Every finding is answered in [CONTRACT-DELTA.md](CONTRACT-DELTA.md), sections 3 and 4. You accepted `dish`, an empty `record_date` and the newest 20 at home for the
+Your UI-3 review was read in full on 26 December 2026. Your review of `food-2` reached Claude Code as a list in the founder's message of 29 December. Every finding is answered in [CONTRACT-DELTA.md](CONTRACT-DELTA.md), sections 3 and 4. You accepted `dish`, an empty `record_date` and the newest 20 at home for the
 design, so these two questions of the last version are closed. **What we need from you now** is in section 6 of that file.
 
 Your list of files is taken over in [BUILD-SEQUENCE.md](BUILD-SEQUENCE.md), section 5.
@@ -376,4 +383,5 @@ Your list of files is taken over in [BUILD-SEQUENCE.md](BUILD-SEQUENCE.md), sect
 | 23 Dec 2026 | First version |
 | 24 Dec 2026 | Samples added. Three separate signs for "not looked everywhere", "found" and "not listed". Further pages. Complete saved meals and meals. The signed `food`. Sizes with their labels. One contract for today's screens and the new design. The full list is in [API-CONTRACT.md](API-CONTRACT.md), section 13 |
 | 25 Dec 2026 | FatSecret: `source`, `credits`, `sources`, `servings`, `keep` and 13 samples. It was called "additions only". **That was wrong** |
+| 29 Dec 2026 | Corrections B1 to B4: withdrawing while switched off, neutral names on old screens, repeated saves, credits everywhere. 149 samples |
 | 26 Dec 2026 | `food-2`: a permission for each service, one named service for each search, offers instead of a silent second search, source and limits everywhere, copies that end. 123 samples |

@@ -1,6 +1,7 @@
 # Food logging V1: the security design
 
-Written on 26 December 2026 (Prompt D). It answers the independent security review of 25 December 2026, which looked at commit `422a978` and gave a
+Written on 26 December 2026 (Prompt D), updated on 29 December. **What changed since is on one page:** [SECURITY-DELTA.md](SECURITY-DELTA.md).
+ It answers the independent security review of 25 December 2026, which looked at commit `422a978` and gave a
 **conditional pass**. **A design. Nothing is built, and no finding is closed by this file.** A finding closes only after the code exists, its test has
 passed, and the security agent has checked both.
 
@@ -57,7 +58,7 @@ another. That makes FL-23, the higher limit, more important. Lists need about 90
 | Purpose | `food_lookup` only. Another purpose would need a new permission |
 | Notice version | The exact text the person saw |
 | Country | Where the person lived then |
-| Granted, ends | Set by the database. A permission ends after 365 days (proposal, FL-30) |
+| Granted, ends | Set by the database. A permission ends after 365 days, and has to be given again after a new notice or a move (FL-30, approved) |
 | Withdrawn | Set by the database |
 | Revision | One higher after every change. The browser sends it with every wider search |
 
@@ -78,7 +79,8 @@ may use it, the country, the permission, **the same revision**, the pause, the p
 | Withdrawn, then allowed again | A new revision. A tab with the old one is refused and takes the new state |
 | Several requests open | The browser cancels them. The server checks each of them anyway |
 | The permission record cannot be read | Counts as no |
-| Withdrawing from an old tab, another country, or while the feature is off | Always works |
+| Withdrawing from an old tab, another country, **or while food logging or the service is off** | Always works. It is the only change that does ([SECURITY-DELTA.md](SECURITY-DELTA.md), section 2) |
+| Allowing while food logging or the service is off | Refused. Nothing is written |
 
 **A limit that cannot be removed:** if somebody withdraws in the few thousandths of a second between the yes and the request, that one request leaves. Its answer is
 thrown away.
@@ -141,22 +143,23 @@ FatSecret allowed in writing: for foods that a person really logged, some facts 
 
 | Destination | Today | How it is held |
 |---|---|---|
-| The person's own diary: day, Today, history, the meal | Yes, with the credit | The mark on every item |
+| The person's own diary: day, Today, history, the meal | Yes, with the credit, on screens that name the contract. Neutral names elsewhere | **One table of its own,** `meal_source_facts` |
 | Logging it again from the history | Yes. The server copies the person's own record with its mark | `from: "logged"` |
 | Several devices of the person | Yes, written | |
 | Shared list for everybody | **No** | The database refuses the key |
 | Search lists | **No** | The database refuses the key and the service |
 | Favorites | **No** (question 2) | The database refuses it. `NOT_KEEPABLE` |
 | Saved meals | **No** (question 2) | The database refuses it. The refusal names the items |
-| Pro's saved recipes (`saved_dishes`) | **No** (question 2) | The meal remembers that its name came from FatSecret. The route refuses it |
+| Pro's saved recipes (`saved_dishes`) | **No** (question 2) | The meal's own name is neutral. The route refuses it |
+| Quick picks in "Add meal" | **No** | They read the neutral names, and leave them out |
 | Own foods | **No** | No call turns a food into an own food |
 | Data download, JSON and CSV | The meal is there. **FatSecret's fields are left out and say so** (question 3) | `src/server/export.ts` |
 | Doctor's report, PDF, shared link | They hold counts and food groups, no food names. That stays so (question 3) | |
-| Our AI service | **No** | Meals named by FatSecret are left out of the ingredient check |
+| Our AI service | **No** | It reads the meal's own name, which is neutral. The screen never sends a name that it filled in |
 | Logs, events, analytics, page addresses, notifications | **No** | Section 6 |
 
 A food keeps its mark for life: when a meal is changed, copied from the history, saved after the copy has ended, or edited in an old tab. If the server cannot prove the facts any more,
-it keeps the name and the mark, and drops the rest. **It never becomes an ordinary typed food.** A service that this version does not know is treated even more strictly: not shown, not logged.
+it keeps the name and the mark, and drops the rest. **It never becomes an ordinary typed food,** also not when food logging is switched off, on an old screen, or through an older version of the app. A service that this version does not know is treated even more strictly: not shown, not logged.
 
 ### When something ends
 
@@ -172,7 +175,7 @@ Four different things, four different answers:
 | Rule | What it does |
 |---|---|
 | `retain` | Everything logged stays, with its credit. Only if FatSecret agrees in writing |
-| `remove` | FatSecret's name, brand, place and serving are taken out. The item says "Food from a closed source". **Time, amount, notes and ingredient answers stay,** because they are the person's. Reports are marked out of date, and shared links are closed |
+| `remove` | FatSecret's facts are taken out of their table. The item says "Food from a closed source". **Time, amount, notes, own names and ingredient answers stay,** because they are the person's. Reports are not touched: they hold no food names |
 
 - The rule must be set before FatSecret can be opened to people. The database refuses otherwise.
 - **Accepting a risk is not a way around a missing permission.** The earlier plan let the founder accept the risk of questions 1 and 3. That choice is gone. Without an answer, FatSecret stays
@@ -207,8 +210,8 @@ address, the same key. 5. The record is read again as the person, and answered a
 **One identity for one save:** account + method and address + key. `GET /v1/commands/{key}` needs the address too (`?route=POST%20/v1/meals`) and answers only with "saved" and
 the number. If the plan ended between a save and its lost answer, this still says that it was saved.
 
-**Two steps, on purpose.** Food logging uses this for its own calls and for meals. The other routes of the app keep today's behavior until the founder and the
-coordinator say yes to changing them (FL-31). **Until then sec H-07 cannot be closed,** because old answers stay in the table.
+**Two steps, on purpose.** Food logging uses this for its own calls, and for meal calls that name the contract. Everything else keeps today's behavior until the founder and the
+coordinator say yes to changing it (FL-31). **Until then sec H-07 cannot be closed,** because old answers stay in the table.
 
 ### What may be written to a log
 
@@ -226,6 +229,7 @@ coordinator say yes to changing them (FL-31). **Until then sec H-07 cannot be cl
   `srv_food_tx`, which catches the refusal and gives only the name of the broken rule. Tried: no name came out.
 - Slow calls can also be logged with their values. That is a setting of the hosted project. It must be read before real use: `log_min_duration_statement`, `log_parameter_max_length`,
   `log_statement`, `auto_explain`. **Not checked, because the hosted project was not opened.**
+  Seen on PostgreSQL 17 on 29 December: with slow calls logged and the normal setting, the searched words **and the app's server secret** were in the log. With `log_parameter_max_length = 0` neither was.
 - Test: a made-up marker word is put into every field. Then all logs, tables, events and error reports are searched for it (SEC-18).
 
 ## 7. Signed references (sec M-01)
@@ -284,13 +288,14 @@ All of them go through `gateway.ts`. No other file may contact a food service.
 | Each service for itself | 5 in any one second | Requests are spaced. FatSecret's real number is question 6 |
 
 **The order of the locks is always the person first, then the service.** The earlier design had one counter for the person under the lock of a service. Two services at once could then
-read the same old number and lose a count. Now they cannot. **Not proven yet:** the trial database has one connection. Real parallel connections are a must in Phase 2 (SEC-07, SEC-08).
+read the same old number and lose a count. Now they cannot. **Tried on 29 December with 50 real connections** on PostgreSQL 17: exactly 30 of 50 passed, and never more than 5 in a second. Without the lock the same test failed
+20 times out of 20. It has to pass again on the built code (SEC-07, SEC-08).
 
 ## 9. The other findings, as designed
 
 | Finding | Design |
 |---|---|
-| sec H-04 Two edits of ingredients at once | The change of the revision and the answers go in one `srv_tx`, with `match: { id, revision }` and `require: true`, as `PATCH /v1/meals/{id}` does today. Whole-meal answers are deleted by their own numbers, so answers of single foods stay. `staleReportOps` joins the same step. Tried in the database: the second edit is refused and changes nothing |
+| sec H-04 Two edits of ingredients at once | The change of the revision and the answers go in one `srv_tx`, with `match: { id, revision }` and `require: true`, as `PATCH /v1/meals/{id}` does today. Whole-meal answers are deleted by their own numbers, so answers of single foods stay. `staleReportOps` joins the same step. Tried 200 times with three edits at once: one wins, and its answers are complete |
 | sec H-05 Wrong ingredient state | `checkStatus()` decides the state once, **before** any write is prepared. The row and the answer use the same value. Today the row keeps `not_requested` while the answer says `manual` |
 | sec M-03 Size and load | At most 64 KB for a request, checked while reading. At most 1 MB from a service. 12 foods, 4 pages, 1 second for a quick search. Quick search: 60 a minute for each person. Saving is never counted by these limits |
 | sec M-04 Database functions | Exactly 11 can be called from outside, each checks the server secret first, each has a fixed search path. A test compares the real grants with this list. Closed to signed-in browsers |
@@ -323,16 +328,18 @@ real use.
 
 ## 11. What was tried
 
-Made-up data, on one computer, outside this repository, on 26 December 2026. **A trial of a plan is not a passed test.**
+Made-up data, on one computer, outside this repository, on 29 December 2026 ([LOCAL-REHEARSAL.md](LOCAL-REHEARSAL.md)). **A trial of a plan is not a passed test.**
 
 | Trial | Result |
 |---|---|
-| Meals, licence, access, end of a licence, undo, after the app's 12 real migrations | 97 of 97 |
-| Permission, withdrawal, limits, lists, moved clock, clean-up, deletion | 72 of 72 |
+| Database: meals, licence, access, permission, limits, lists, undo. On PostgreSQL 17 and in memory | 192 of 192 on each |
+| 50 real connections at once, and a counter-check | 16 of 16, 2 of 2 |
+| Applying, giving up, undoing, logs. Hourly clean-up | 11 of 11, 5 of 5 |
+| Names, credits, and withdrawing while food logging is off | 33 of 33 |
 | The door to outside services against that database, with pretend services | 41 of 41 |
 | Signed references, with 20,000 changed copies | 42 of 42 |
 | Saving, repeating, "Did it save?", request checks, spreadsheet text | 40 of 40 |
-| The contract with 123 samples | 613 of 613 |
+| The contract with 149 samples | 800 of 800 |
 
-**Not tried:** many real connections at once, PostgreSQL 17, the hosted project and its logs, `pg_cron`, a browser, and any app code, because none exists. No request was sent to USDA or FatSecret for
+**Not tried:** the hosted project and its logs, `pg_cron` itself, a browser, and any app code, because none exists. No request was sent to USDA or FatSecret for
 this work.

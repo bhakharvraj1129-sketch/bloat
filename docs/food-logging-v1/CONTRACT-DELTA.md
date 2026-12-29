@@ -1,12 +1,12 @@
 # Contract delta: from `food-1` to `food-2`
 
-For **GPT Astra**, for technical acceptance. Written on 26 December 2026. The full contract is [API-CONTRACT.md](API-CONTRACT.md). **Your approved UI-3 design and its flow stay as they are.** This changes
+For **GPT Astra**, for technical acceptance. Written on 26 December 2026, **corrected on 29 December after your conditional acceptance.** Your four issues with the evidence are in [ACCEPTANCE.md](ACCEPTANCE.md). The full contract is [API-CONTRACT.md](API-CONTRACT.md). **Your approved UI-3 design and its flow stay as they are.** This changes
 the data behind it. Nothing is frozen until you and the technical coordinator say yes.
 
 ## 1. Why a new version
 
 Your review of UI-3 and the security review found that samples lacked source, credits and limits, and that "a service works" was taken for "this person allowed it". Fixing that adds required fields to strict
-shapes. A `food-1` reader accepts only 11 of the 76 new sample answers. So it is a new version, not an addition. No server and no app screen has used `food-1`.
+shapes. A `food-1` reader accepts only 14 of the 81 new sample answers that have a shape in both. So it is a new version, not an addition. No server and no app screen has used `food-1`.
 
 ## 2. What to change in your code
 
@@ -31,6 +31,19 @@ shapes. A `food-1` reader accepts only 11 of the 76 new sample answers. So it is
 | 17 | "Did it save?" by key | By key **and** `route`. Answers "saved" and the number | |
 | 18 | | Errors `LOOKUP_NOT_ALLOWED`, `PERMISSION_CHANGED`, `CONTRACT_MISMATCH`, `SAVED_THEN_DELETED`, `BAD_ORIGIN`, `JSON_ONLY`, `TOO_LARGE`, `ROUTE_REQUIRED` | Section 4 |
 
+### Added on 29 December
+
+| # | New | For the screen |
+|---:|---|---|
+| 19 | `GET` permissions and `{ allow: false }` work while food logging is off. `feature`, `may_withdraw` | A place in "Privacy & data" that needs nothing else |
+| 20 | Real names only for calls that name the contract. Two neutral names otherwise | A screen that names it must show the credits |
+| 21 | `title_source`, `title_state`, and `title_from` when saving | A meal's name can come from a service too |
+| 22 | Shapes for Today and the day: `todayFoodFields`, `dayFoodFields` | The credit belongs there |
+| 23 | `replayed` in the answer of a save and of a permission | Take over the revision |
+| 24 | `credits` in favorites. Every shape refuses a name without its credit | |
+| 25 | `diaryName()` beside `allowed()` | The diary never hides a meal |
+| 26 | `CONTRACT_MISMATCH` also says `got` | |
+
 **Not changed:** foods, amounts, groups, left out, the builder, own foods, favorites, saved meals, paging by `more`, `not_listed`, `best`, 20 rows at a time, `kind: "dish"`, `record_date: null`, the newest 20 at home.
 
 ## 3. Your findings in the samples
@@ -41,6 +54,9 @@ shapes. A `food-1` reader accepts only 11 of the 76 new sample answers. So it is
 | `meal-restaurant-read` had no limit | The same fields. Your reading of a missing `keep` as "limited" stays right as a safety net |
 | `home-used` had no `keep` | Every row has it |
 | `state-free`, `state-pro` mixed up "works" and "allowed" | `state-free` now shows two working services, neither allowed |
+| `favorite-add`, `favorite-twice` had no credits | They have them. The shape demands it |
+| `wrong-contract` named a version that is supported | It names `food-9` now |
+| Allowing and withdrawing shared a key | Every request has its own |
 | `fallback-found` had no permission and no tap | Three samples: `fallback-offered`, `fallback-offered-not-allowed`, and `fallback-found` as a request of its own |
 
 ### The twelve new scenarios of the security review
@@ -67,7 +83,7 @@ shapes. A `food-1` reader accepts only 11 of the 76 new sample answers. So it is
 | How does the server read, grant, version and withdraw each permission? | Two calls, one record for each service. The database sets the times and the revision |
 | How do other tabs learn of it? | A search from an old tab gets 409 `PERMISSION_CHANGED` with the new state. Also read `me/state` again when a tab comes back to the front. Between tabs of one browser, tell each other |
 | Where is it checked? | On the first search, further pages, details, second tries and repeats, each time immediately before sending |
-| What about the credit in old meals after a withdrawal or a move? | It stays. Show the meal exactly as before |
+| What about the credit in old meals after a withdrawal or a move? | It stays. Show the meal exactly as before. **The same when food logging is switched off** |
 | What if `keep` is missing? | It cannot be in `food-2`. If it happens, treat the food as limited |
 | Links and referrers | Use `rel="noopener noreferrer"` and `referrerpolicy="no-referrer"` on the credit's link. Load nothing from FatSecret |
 | 401, 409, 422 | 401: keep the draft, offer sign-in. 409 `PERMISSION_CHANGED`: take the new state and **wait for a tap**. 409 `CONTRACT_MISMATCH`: offer to reload. 422 `NOT_KEEPABLE`: name the foods at `positions` |
@@ -78,7 +94,7 @@ shapes. A `food-1` reader accepts only 11 of the 76 new sample answers. So it is
 2. Send the `permission_revision` that this screen shows. Never fetch a newer one and retry by yourself.
 3. On withdrawal, sign-out or a change of account: cancel open searches, and forget their answers and all copies.
 4. Drop an answer whose words, service, revision or account is not the present one.
-5. Show a row only if `allowed(row, credits).show`. Offer favorite, saved meal and recipe only if `.reuse`.
+5. Show a row only if `allowed(row, credits).show`. In the diary use `diaryName()`: a meal is never left out. Offer favorite, saved meal and recipe only if `.reuse`.
 6. Never turn a limited food into an own food, also not as a "helpful" way around a refusal.
 7. No words, food names or copies in addresses, analytics, error reports or the browser's lasting storage.
 

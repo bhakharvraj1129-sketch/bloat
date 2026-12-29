@@ -1,6 +1,6 @@
 # FatSecret: what was allowed in writing
 
-**Recorded on 25 December 2026, revised on 26 December.** This file keeps the answer of FatSecret's support as evidence, and keeps three things apart: what they
+**Recorded on 25 December 2026, revised on 26 and 29 December.** This file keeps the answer of FatSecret's support as evidence, and keeps three things apart: what they
 said, how we read it, and what is still open. It is a plain reading, not legal advice.
 
 ## The evidence
@@ -59,7 +59,7 @@ These are our conclusions. FatSecret did not say them.
 | Q8 | How long does FatSecret keep search words, request data and food numbers, and what does it use them for? What privacy protection does the contract give? | No real person's words go there |
 | Q9 | Can FatSecret check the credit and the licence with public pages or a made-up demonstration, without access to private accounts or health records? | It gets no account and no access |
 
-A short message with these questions is in [fatsecret-questions.md](fatsecret-questions.md). **It has not been sent.**
+The message with these questions is in [fatsecret-questions.md](fatsecret-questions.md). **The founder has sent all nine. No answer has arrived yet** (29 December 2026).
 
 ## Where the terms and the answer differ
 

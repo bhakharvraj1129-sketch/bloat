@@ -1,12 +1,12 @@
 # Questions for FatSecret
 
 > **Updated on 25 December 2026.** FatSecret answered the main questions in writing on 24 December 2026. The answer is recorded in
-> [fatsecret-permission.md](fatsecret-permission.md). **Nine questions are open.** The message for them is below. **It has not been sent. Only the founder sends it** (FL-15, approved on
-> 26 December 2026).
+> [fatsecret-permission.md](fatsecret-permission.md). **Nine more questions are open. The founder has sent all nine** (confirmed on 29 December 2026). **No answer has arrived yet.** The message is below, as prepared. Until answers
+> come, the table under it says what waits for each.
 
 This is a plain reading, not legal advice. The sections after the message describe the general terms as read on 23 December 2026.
 
-## The new message, a draft
+## The message with nine questions
 
 > Subject: Follow-up on storage and hosting for Bloat Buddy, Premier Free
 >
@@ -74,6 +74,11 @@ Send it as a reply to their message. Do not include any key or any person's data
 6. **Eligibility.** Premier Free is for start-ups under US$1M in both revenue and funding. What happens after that is a
    quote.
 7. **Not read:** one staff answer of 13 May 2026, on storing daily totals, did not load.
+
+## If an answer arrives
+
+Keep the original with its date and sender outside this public repository. Record here only what it allows and forbids, as in [fatsecret-permission.md](fatsecret-permission.md). An answer changes nothing by itself: the
+clearance needs the security agent and a qualified review.
 
 ## If there is no answer
 

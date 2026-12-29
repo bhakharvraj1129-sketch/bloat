@@ -193,6 +193,9 @@
        "type": "null"
       }
      ]
+    },
+    "may_withdraw": {
+     "type": "boolean"
     }
    },
    "required": [
@@ -203,13 +206,21 @@
     "granted_at",
     "expires_at",
     "service",
-    "blocked"
+    "blocked",
+    "may_withdraw"
    ],
    "additionalProperties": false
   },
   "permissionsAnswer": {
    "type": "object",
    "properties": {
+    "feature": {
+     "type": "string",
+     "enum": [
+      "on",
+      "off"
+     ]
+    },
     "providers": {
      "minItems": 2,
      "maxItems": 2,
@@ -220,6 +231,7 @@
     }
    },
    "required": [
+    "feature",
     "providers"
    ],
    "additionalProperties": false
@@ -270,10 +282,14 @@
    "properties": {
     "provider": {
      "$ref": "#/$defs/providerState"
+    },
+    "replayed": {
+     "type": "boolean"
     }
    },
    "required": [
-    "provider"
+    "provider",
+    "replayed"
    ],
    "additionalProperties": false
   },
@@ -641,6 +657,13 @@
       }
      ]
     },
+    "title_from": {
+     "type": "string",
+     "enum": [
+      "typed",
+      "foods"
+     ]
+    },
     "portion": {
      "type": "string",
      "enum": [
@@ -684,6 +707,13 @@
      "type": "string",
      "minLength": 1,
      "maxLength": 300
+    },
+    "title_from": {
+     "type": "string",
+     "enum": [
+      "typed",
+      "foods"
+     ]
     },
     "eaten": {
      "anyOf": [
@@ -2104,10 +2134,18 @@
    "properties": {
     "favorite": {
      "$ref": "#/$defs/myRow"
+    },
+    "credits": {
+     "maxItems": 3,
+     "type": "array",
+     "items": {
+      "$ref": "#/$defs/credit"
+     }
     }
    },
    "required": [
-    "favorite"
+    "favorite",
+    "credits"
    ],
    "additionalProperties": false
   },
@@ -2414,6 +2452,36 @@
       "dish_text": {
        "type": "string"
       },
+      "title_source": {
+       "anyOf": [
+        {
+         "type": "string",
+         "enum": [
+          "bloat",
+          "usda",
+          "fatsecret",
+          "other"
+         ]
+        },
+        {
+         "type": "null"
+        }
+       ]
+      },
+      "title_state": {
+       "anyOf": [
+        {
+         "type": "string",
+         "enum": [
+          "kept",
+          "removed"
+         ]
+        },
+        {
+         "type": "null"
+        }
+       ]
+      },
       "eaten_at": {
        "type": "string",
        "format": "date-time",
@@ -2490,6 +2558,8 @@
       "id",
       "revision",
       "dish_text",
+      "title_source",
+      "title_state",
       "eaten_at",
       "zone",
       "offset_min",
@@ -2716,13 +2786,50 @@
        "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
       },
       "revision": {
-       "type": "number",
-       "const": 1
+       "type": "integer",
+       "minimum": 1,
+       "maximum": 9007199254740991
+      },
+      "dish_text": {
+       "type": "string"
+      },
+      "title_source": {
+       "anyOf": [
+        {
+         "type": "string",
+         "enum": [
+          "bloat",
+          "usda",
+          "fatsecret",
+          "other"
+         ]
+        },
+        {
+         "type": "null"
+        }
+       ]
+      },
+      "title_state": {
+       "anyOf": [
+        {
+         "type": "string",
+         "enum": [
+          "kept",
+          "removed"
+         ]
+        },
+        {
+         "type": "null"
+        }
+       ]
       }
      },
      "required": [
       "id",
-      "revision"
+      "revision",
+      "dish_text",
+      "title_source",
+      "title_state"
      ],
      "additionalProperties": {}
     },
@@ -2830,12 +2937,16 @@
      "items": {
       "$ref": "#/$defs/credit"
      }
+    },
+    "replayed": {
+     "type": "boolean"
     }
    },
    "required": [
     "meal",
     "items",
-    "credits"
+    "credits",
+    "replayed"
    ],
    "additionalProperties": {}
   },
@@ -2854,11 +2965,47 @@
        "type": "integer",
        "minimum": 2,
        "maximum": 9007199254740991
+      },
+      "dish_text": {
+       "type": "string"
+      },
+      "title_source": {
+       "anyOf": [
+        {
+         "type": "string",
+         "enum": [
+          "bloat",
+          "usda",
+          "fatsecret",
+          "other"
+         ]
+        },
+        {
+         "type": "null"
+        }
+       ]
+      },
+      "title_state": {
+       "anyOf": [
+        {
+         "type": "string",
+         "enum": [
+          "kept",
+          "removed"
+         ]
+        },
+        {
+         "type": "null"
+        }
+       ]
       }
      },
      "required": [
       "id",
-      "revision"
+      "revision",
+      "dish_text",
+      "title_source",
+      "title_state"
      ],
      "additionalProperties": {}
     },
@@ -2966,12 +3113,16 @@
      "items": {
       "$ref": "#/$defs/credit"
      }
+    },
+    "replayed": {
+     "type": "boolean"
     }
    },
    "required": [
     "meal",
     "items",
-    "credits"
+    "credits",
+    "replayed"
    ],
    "additionalProperties": {}
   },
@@ -3017,6 +3168,398 @@
     "id"
    ],
    "additionalProperties": false
+  },
+  "oldCommandAnswer": {
+   "anyOf": [
+    {
+     "type": "object",
+     "properties": {
+      "saved": {
+       "type": "boolean",
+       "const": false
+      }
+     },
+     "required": [
+      "saved"
+     ],
+     "additionalProperties": false
+    },
+    {
+     "type": "object",
+     "properties": {
+      "saved": {
+       "type": "boolean"
+      },
+      "status": {
+       "type": "integer",
+       "minimum": -9007199254740991,
+       "maximum": 9007199254740991
+      },
+      "response": {},
+      "at": {
+       "type": "string"
+      }
+     },
+     "required": [
+      "saved",
+      "status",
+      "response",
+      "at"
+     ],
+     "additionalProperties": false
+    }
+   ]
+  },
+  "todayFoodFields": {
+   "type": "object",
+   "properties": {
+    "timeline": {
+     "type": "array",
+     "items": {
+      "type": "object",
+      "properties": {
+       "kind": {
+        "type": "string"
+       },
+       "text": {
+        "type": "string"
+       },
+       "title_source": {
+        "anyOf": [
+         {
+          "type": "string",
+          "enum": [
+           "bloat",
+           "usda",
+           "fatsecret",
+           "other"
+          ]
+         },
+         {
+          "type": "null"
+         }
+        ]
+       },
+       "title_state": {
+        "anyOf": [
+         {
+          "type": "string",
+          "enum": [
+           "kept",
+           "removed"
+          ]
+         },
+         {
+          "type": "null"
+         }
+        ]
+       }
+      },
+      "required": [
+       "kind",
+       "text"
+      ],
+      "additionalProperties": {}
+     }
+    },
+    "credits": {
+     "maxItems": 3,
+     "type": "array",
+     "items": {
+      "$ref": "#/$defs/credit"
+     }
+    }
+   },
+   "required": [
+    "timeline",
+    "credits"
+   ],
+   "additionalProperties": {}
+  },
+  "dayFoodFields": {
+   "type": "object",
+   "properties": {
+    "meals": {
+     "type": "array",
+     "items": {
+      "type": "object",
+      "properties": {
+       "id": {
+        "type": "string",
+        "format": "uuid",
+        "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+       },
+       "dish_text": {
+        "type": "string"
+       },
+       "title_source": {
+        "anyOf": [
+         {
+          "type": "string",
+          "enum": [
+           "bloat",
+           "usda",
+           "fatsecret",
+           "other"
+          ]
+         },
+         {
+          "type": "null"
+         }
+        ]
+       },
+       "title_state": {
+        "anyOf": [
+         {
+          "type": "string",
+          "enum": [
+           "kept",
+           "removed"
+          ]
+         },
+         {
+          "type": "null"
+         }
+        ]
+       },
+       "label": {
+        "anyOf": [
+         {
+          "type": "string",
+          "enum": [
+           "breakfast",
+           "lunch",
+           "dinner",
+           "snack"
+          ]
+         },
+         {
+          "type": "null"
+         }
+        ]
+       },
+       "meal_items": {
+        "type": "array",
+        "items": {
+         "type": "object",
+         "properties": {
+          "id": {
+           "type": "string",
+           "format": "uuid",
+           "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+          },
+          "position": {
+           "type": "integer",
+           "minimum": -9007199254740991,
+           "maximum": 9007199254740991
+          },
+          "name": {
+           "type": "string"
+          },
+          "amount": {
+           "anyOf": [
+            {
+             "$ref": "#/$defs/foodAmount"
+            },
+            {
+             "type": "null"
+            }
+           ]
+          },
+          "group": {
+           "anyOf": [
+            {
+             "$ref": "#/$defs/itemGroup"
+            },
+            {
+             "type": "null"
+            }
+           ]
+          },
+          "part_amount": {
+           "anyOf": [
+            {
+             "type": "string",
+             "enum": [
+              "light",
+              "regular",
+              "extra",
+              "half",
+              "double",
+              "not_sure"
+             ]
+            },
+            {
+             "type": "null"
+            }
+           ]
+          },
+          "left_out": {
+           "type": "array",
+           "items": {
+            "type": "string"
+           }
+          },
+          "brand": {
+           "anyOf": [
+            {
+             "type": "string",
+             "minLength": 1,
+             "maxLength": 120
+            },
+            {
+             "type": "null"
+            }
+           ]
+          },
+          "place": {
+           "anyOf": [
+            {
+             "type": "string",
+             "minLength": 1,
+             "maxLength": 80
+            },
+            {
+             "type": "null"
+            }
+           ]
+          },
+          "package": {
+           "anyOf": [
+            {
+             "type": "string",
+             "minLength": 1,
+             "maxLength": 80
+            },
+            {
+             "type": "null"
+            }
+           ]
+          },
+          "serving": {
+           "anyOf": [
+            {
+             "$ref": "#/$defs/serving"
+            },
+            {
+             "type": "null"
+            }
+           ]
+          },
+          "food_state": {
+           "type": "string",
+           "enum": [
+            "held",
+            "copy_only",
+            "own_food_deleted",
+            "typed"
+           ]
+          },
+          "source": {
+           "anyOf": [
+            {
+             "type": "string",
+             "enum": [
+              "bloat",
+              "usda",
+              "fatsecret",
+              "other"
+             ]
+            },
+            {
+             "type": "null"
+            }
+           ]
+          },
+          "keep": {
+           "anyOf": [
+            {
+             "type": "string",
+             "enum": [
+              "anywhere",
+              "meals_only"
+             ]
+            },
+            {
+             "type": "null"
+            }
+           ]
+          },
+          "keep_reason": {
+           "anyOf": [
+            {
+             "type": "string",
+             "enum": [
+              "provider_licence",
+              "unknown_source"
+             ]
+            },
+            {
+             "type": "null"
+            }
+           ]
+          },
+          "record_state": {
+           "anyOf": [
+            {
+             "type": "string",
+             "enum": [
+              "kept",
+              "removed"
+             ]
+            },
+            {
+             "type": "null"
+            }
+           ]
+          }
+         },
+         "required": [
+          "id",
+          "position",
+          "name",
+          "amount",
+          "group",
+          "part_amount",
+          "left_out",
+          "brand",
+          "place",
+          "package",
+          "serving",
+          "food_state",
+          "source",
+          "keep",
+          "keep_reason",
+          "record_state"
+         ],
+         "additionalProperties": {}
+        }
+       }
+      },
+      "required": [
+       "id",
+       "dish_text",
+       "title_source",
+       "title_state",
+       "label",
+       "meal_items"
+      ],
+      "additionalProperties": {}
+     }
+    },
+    "credits": {
+     "maxItems": 3,
+     "type": "array",
+     "items": {
+      "$ref": "#/$defs/credit"
+     }
+    }
+   },
+   "required": [
+    "meals",
+    "credits"
+   ],
+   "additionalProperties": {}
   },
   "foodLoggingState": {
    "type": "object",

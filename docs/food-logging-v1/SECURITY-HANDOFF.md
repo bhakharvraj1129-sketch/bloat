@@ -1,6 +1,8 @@
 # Security and privacy handoff: food logging V1
 
-For the **independent security agent**, who owns the final audit. Written by Claude Code on 23 December 2026, revised on 24, 25 and **26 December 2026**.
+For the **independent security agent**, who owns the final audit. Written by Claude Code on 23 December 2026, revised on 24, 25, 26 and **29 December 2026**.
+
+**If you know the version of 26 December, read only [SECURITY-DELTA.md](SECURITY-DELTA.md).** What is asked of you is in [ACCEPTANCE.md](ACCEPTANCE.md), section 3.
 
 **The security review of 25 December 2026 is answered here.** Its 18 findings are in section 15, each with its state. The designs are in [SECURITY-DESIGN.md](SECURITY-DESIGN.md). Its 20 tests are in
 [QA-GATE.md](QA-GATE.md), section 19. Earlier risks, R1 to R31, keep their numbers.
@@ -117,6 +119,7 @@ The browser never talks to USDA or FatSecret. A FatSecret food is written down o
 |---|---|---|---|---|
 | `meals`, `meal_items`, `meal_ingredients` (existing, new columns) | `public` | **Yes, health-related** | The person | `srv_tx` |
 | `custom_foods`, `favorite_foods`, `saved_meals` | `public` | **Yes** | The person | `srv_food_tx` |
+| `meal_source_facts` | `public` | **Yes.** The one place for FatSecret's facts of logged meals | The person | `srv_food_tx` |
 | `food_permissions`, `food_permission_log` | `public` | **Yes:** what the person allowed, and when | The person | `srv_food_tx`. The database sets times and revision |
 | `catalogue.foods`, `releases`, `name_words` | `catalogue` | No | Server | By hand, with the owner's yes |
 | `private.food_search_lists`, `food_search_pages` | `private` | **Yes.** Foods that this person searched, under a keyed fingerprint. At most 7 days | Server, for that person only | `srv_food_list_put` |
@@ -137,7 +140,7 @@ The full SQL is in [DATABASE.md](DATABASE.md).
 | Attaching another person's own food to a meal | Impossible. The link uses the food's number and the owner together |
 | `catalogue` and `private` | No use permission on the area for browser roles |
 
-Tested in throwaway databases on 26 December 2026: 169 checks passed, including these. That is not a substitute for the audit.
+Tested on a throwaway PostgreSQL 17 on 29 December 2026: 192 checks passed, including these. That is not a substitute for the audit.
 
 ## 5. Routes and sign-in
 
@@ -149,7 +152,7 @@ fail to Free.
 | `POST /v1/foods/search` | Yes | Free | No | No |
 | `POST /v1/foods/search/live`, also further pages | Yes | Free | The person's own list | **Yes, to the one service it names** |
 | `POST /v1/foods/detail` | Yes | Free. Label prompts Pro | No | Only with `look_up`: a food number |
-| `GET /v1/foods/permissions`, `PUT …/{provider}` | Yes | Free | Yes | No |
+| `GET /v1/foods/permissions`, `PUT …/{provider}` | Yes | Free | Yes. **Reading and withdrawing also while food logging is off** | No |
 | `GET /v1/foods/home`, `/builder` | Yes | Free | No | No |
 | `/v1/foods/custom`, `/favorites`, `/saved-meals` | Yes | Free | Yes | No |
 | `GET /v1/meals/{id}` (new) | Yes | Free | No | No |
@@ -195,7 +198,7 @@ The complete table, with every length of time, is in [SECURITY-DESIGN.md](SECURI
 | Addresses | No words or food numbers |
 | Product events | `meal_saved` may gain one yes-or-no value. No food names |
 | Errors from USDA | Log the status only. USDA's error text can repeat the words |
-| Database logs | A refused row no longer writes its content (`srv_food_tx`, tried). Slow calls: **to check on the hosted project, R5** |
+| Database logs | A refused row no longer writes its content (`srv_food_tx`, tried on PostgreSQL 17). Slow calls: **to check on the hosted project, R5.** With PostgreSQL's normal setting they write searched words and the server secret |
 | Saved answers | A receipt instead of the meal (sec H-07) |
 | Export | Includes own foods, favorites, saved meals, permissions and the new meal columns. FatSecret's fields are withheld until question 3 is answered |
 
@@ -232,7 +235,7 @@ If a switch cannot be read, it counts as off.
 | R2 | USDA's handling of API requests is not known | Sends as little as possible | Read the USDA policy we could not open. Decide if it is acceptable |
 | R3 | With few users, times could point to a person | Only taps lead to requests | Accept? No artificial delay is planned |
 | R4 | The shared cache showed foods that somebody searched for | **Gone.** Lists belong to one person. That makes them personal data, kept for 7 days at most | sec H-01, H-03. Staff access |
-| R5 | PostgreSQL may write function inputs, such as search words, to its log on a slow or failed call | Short time-outs. A refused row no longer writes its content | Check the hosted log settings. Not opened by us (sec H-07) |
+| R5 | PostgreSQL may write function inputs, such as search words, to its log on a slow or failed call | Short time-outs. A refused row no longer writes its content. **Seen on 29 December: the app's server secret stands in the same log line** | Check the hosted log settings, `log_parameter_max_length` above all. Not opened by us (sec H-07). Also for the app of today |
 | R6 | A fast answer may show that somebody searched the same words before | **Gone** for other people's searches (sec H-01). No random delay | Test SEC-05 |
 | R7 | One person, or many accounts, use up the shared USDA budget | 30 in any 60 minutes each, both services together. One shared limit, automatic pause | Sign-up limits against many accounts |
 | R8 | A leaked key | Header only, server only, one per environment | Rotation plan |
@@ -249,7 +252,7 @@ If a switch cannot be read, it counts as off.
 | R19 | `feature_flags` can be read by anyone, as today | **No new rows there.** Everything about the services is private (sec L-01) | Read the notes of the existing rows before launch |
 | R20 | Nothing was deleted on a timer | **Answered by sec H-03:** an hourly job in the database | FL-34 |
 | R21 | `BLOAT_FOOD_TEST_ACCOUNTS` could name a real person by mistake | Named accounts only | Who checks the list? |
-| R22 | An older build, published again, would drop new meal details when a person edits items | Use the switch, not an old build ([MIGRATION-PLAN.md](MIGRATION-PLAN.md), section 4) | Accuracy of health records |
+| R22 | An older build, published again, would drop new meal details when a person edits items | The database now stops that for foods with a source. Use the switch, not an old build ([MIGRATION-PLAN.md](MIGRATION-PLAN.md), section 4) | Accuracy of health records |
 | R23 | **FatSecret is a private company.** What it does with search words is not known. Its terms are governed by the law of Victoria, Australia | The same filter as for USDA, no identity, only after a tap on its name and with its own permission, US only, off | Read its privacy policy. Is a contract about data needed? Consent or notice? This is a bigger step than USDA |
 | R24 | Only registered internet addresses may use the account, but Vercel's change. Opening the list to every address would let a stolen secret work anywhere | **The address list stays restricted. An open list is rejected.** Tests from a known address only (FL-27) | A fixed address, or a small reviewed relay, after FatSecret's answer |
 | R25 | Its terms let FatSecret crawl and monitor the app, and forbid blocking it | It must never reach a signed-in person's pages. It gets no account and no special access. Question 9 asks for a check without private data | Is this clause acceptable for a health app? |
@@ -266,7 +269,7 @@ If a switch cannot be read, it counts as off.
 2. Is the notice for each service clear enough? The words are Astra's and the founder's, after a qualified review.
 3. Does USDA count as a processor, a separate recipient, or neither? And FatSecret?
 4. Should the wider search be off for anyone under a certain age?
-5. Are the lengths of time and the limits in [SECURITY-DESIGN.md](SECURITY-DESIGN.md) right? A permission ends after 365 days, changes to a service are kept for 400 days.
+5. Are the lengths of time and the limits in [SECURITY-DESIGN.md](SECURITY-DESIGN.md) right? A permission ends after 365 days (approved by the founder), changes to a service are kept for 400 days.
 6. May the hosted database's log settings be read, and by whom?
 
 ## 12. What we ask of you
@@ -305,7 +308,7 @@ If a switch cannot be read, it counts as off.
 Source: the independent security review of 25 December 2026, at commit `422a978`, verdict **conditional pass**. The numbers belong to that review. They are written "sec H-01" here, because the
 hybrid tests in [QA-GATE.md](QA-GATE.md) were called H-01 to H-20 until 25 December. They are HY-01 to HY-20 now.
 
-**Totals: 7 high, 8 medium, 3 low. 13 open, 5 partial, 0 closed. These states are the review's own. This revision has not changed them.**
+**Totals: 7 high, 8 medium, 3 low. 13 open, 5 partial, 0 closed. These states are the review's own. Neither the revision of 26 December nor that of 29 December has changed them.**
 
 | Column | Who fills it in |
 |---|---|
@@ -323,7 +326,7 @@ hybrid tests in [QA-GATE.md](QA-GATE.md) were called H-01 to H-20 until 25 Decem
 | sec H-06 | FatSecret licensing and storage enforcement | Partial | Design | Ready, section 5 | **Pending** | No | No | No |
 | sec H-07 | Sensitive logs and replay retention | Open | Design | Ready, section 6. Old rows need FL-31 | **Pending** | No | No | No |
 | sec M-01 | Signed food copies and cursors | Partial | Design | Ready, section 7 | **Pending** | No | No | No |
-| sec M-02 | Provider and personal counters | Open | Phase 2 | Ready, section 8. Parallel test missing | Pending | No | No | No |
+| sec M-02 | Provider and personal counters | Open | Phase 2 | Ready, section 8. Rehearsed with 50 connections | Pending | No | No | No |
 | sec M-03 | Request limits and resource exhaustion | Open | Phase 2 | Ready, section 9 | Pending | No | No | No |
 | sec M-04 | Privileged database functions | Open | Phase 2 | Ready, section 9 | Pending | No | No | No |
 | sec M-05 | CSV and spreadsheet export | Open | Phase 2 | Ready, section 9 | Pending | No | No | No |

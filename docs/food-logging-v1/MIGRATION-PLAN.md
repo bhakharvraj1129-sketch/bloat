@@ -1,6 +1,6 @@
 # Food logging V1: applying and undoing the database change
 
-Written on 24 December 2026, revised on 26 December after the security review. **A plan. No migration file exists, and no database was changed.** The full SQL is in
+Written on 24 December 2026, revised on 26 December after the security review and on 29 December after a rehearsal on PostgreSQL 17. **A plan. No migration file exists, and no database was changed.** The full SQL is in
 [DATABASE.md](DATABASE.md). Applying it to `bloat-test` needs a separate yes from the founder.
 
 ## 1. Three migrations
@@ -8,7 +8,7 @@ Written on 24 December 2026, revised on 26 December after the security review. *
 | | First: people and meals | Second: foods, permissions and limits | Third: the clock |
 |---|---|---|---|
 | Parts of [DATABASE.md](DATABASE.md) | 1 and 2 | 3 to 7 | 8 |
-| Adds | Own foods, favorites, saved meals. Optional columns on `meals`, `meal_items` and `command_log`. One more allowed value on `meal_ingredients` | The closed area `catalogue`, permissions and their history, eight private tables, eleven functions. Both services off | The hourly clean-up, started by the database itself (`pg_cron`) |
+| Adds | Own foods, favorites, saved meals, and one table for FatSecret's facts. Optional columns on `meals`, `meal_items` and `command_log`. One more allowed value on `meal_ingredients`. The rule "one food for each place" is checked at the end of a save. A guard against older versions | The closed area `catalogue`, permissions and their history, eight private tables, eleven functions, a guard for the end of a licence. Both services off | The hourly clean-up, started by the database itself (`pg_cron`) |
 | Touches existing tables | Yes, only by adding | No | No |
 | Holds personal data | Yes | Yes: permissions, one person's own lists, times of searches | No |
 | Needs | | `pg_trgm` | `pg_cron`, and its own yes (FL-34) |
@@ -18,7 +18,7 @@ They are separate, so the later ones can be removed, or built again, without tou
 ### Why it is safe for what exists
 
 - Every new column is optional or has an empty default. **No existing row is rewritten, matched or changed.**
-- No column, table, function or permission of today is removed or renamed.
+- No column, table, function or permission of today is removed or renamed. One existing rule, `meal_items_meal_id_position_key`, is replaced by the same rule with a later check.
 - The app of today keeps working on the new database: old-style saves were tested after the change.
 - The first waits at most 5 seconds for a busy table. Then it stops, and nothing is applied.
 
@@ -71,20 +71,23 @@ founder would have to allow the loss on purpose, after an export. This follows t
 ### Do not go back by publishing an old build
 
 An older build does not know the new columns. If a person then changes the items of a new-style meal, that build deletes the
-items and writes them again without the new details. **Use the switch instead:** the current build with the switch off keeps them.
-If an old build must be published, tell people first, and expect some lost details.
+items and writes them again without the new details. **Since 29 December the database stops that:** for foods with a source, nothing is saved and nothing is lost, and the person sees "Something went wrong". Other changes work,
+and FatSecret's names are neutral there. **Use the switch instead:** the current build with the switch off keeps and shows everything.
 
 ## 5. Tested so far
 
-On 26 December 2026, in throwaway in-memory databases, after the app's 12 real migrations:
+On 29 December 2026, on a throwaway PostgreSQL 17.12, after the app's 12 real migrations. Details: [LOCAL-REHEARSAL.md](LOCAL-REHEARSAL.md).
 
 | Check | Result |
 |---|---|
+| Applied to 50,000 meals and 150,000 foods | 0.6 to 0.7 seconds. A reader waited half a second at most |
+| Applied while the meal table is in use | Gives up after 5 seconds. Nothing has changed |
 | Records saved before the change | Identical after it |
 | Old-style saves after the change | Work |
 | Undo while new-style records exist | Refused, and nothing changed |
-| Undo without them | Old records identical, old saves work, nothing of the feature left |
+| Undo without them | The whole schema is the same as before, line by line, except that `pg_trgm` stays installed. It is left there on purpose, because it may have been there before |
+| Applied again after the undo | Works |
 | Deleting all lists, or closing a service | Saved meals unchanged |
 
-**Not tested:** the third migration (`pg_cron` is not in the trial database), the hosted database, real locks under load, and how long the change takes there. The tables on `bloat-test` are small, so
+**Not tested:** `pg_cron` itself (a stand-in accepted the third migration), the hosted database, real locks of the hosted project under load, and how long the change takes there. The tables on `bloat-test` are small, so
 it should take seconds. That is an expectation, not a measurement.

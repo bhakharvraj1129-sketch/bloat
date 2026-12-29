@@ -40,7 +40,7 @@
     "path": "/v1/meals",
     "headers": {
      "Food-Contract": "food-2",
-     "Idempotency-Key": "sample-key-000001"
+     "Idempotency-Key": "sample-5de289c973d72f47"
     },
     "body": {
      "save_key": "sample-meal-0001",
@@ -105,7 +105,7 @@
     "path": "/v1/meals",
     "headers": {
      "Food-Contract": "food-2",
-     "Idempotency-Key": "sample-key-000001"
+     "Idempotency-Key": "sample-5de289c973d72f47"
     },
     "body": {
      "save_key": "sample-meal-0001",
@@ -140,7 +140,7 @@
     "path": "/v1/meals",
     "headers": {
      "Food-Contract": "food-2",
-     "Idempotency-Key": "sample-key-000001"
+     "Idempotency-Key": "sample-5de289c973d72f47"
     },
     "body": {
      "save_key": "sample-meal-0001",
@@ -175,7 +175,7 @@
     "path": "/v1/meals",
     "headers": {
      "Food-Contract": "food-2",
-     "Idempotency-Key": "sample-key-000001"
+     "Idempotency-Key": "sample-5de289c973d72f47"
     },
     "body": {
      "save_key": "sample-meal-0001",
@@ -210,7 +210,7 @@
     "path": "/v1/meals",
     "headers": {
      "Food-Contract": "food-2",
-     "Idempotency-Key": "sample-key-000001"
+     "Idempotency-Key": "sample-5de289c973d72f47"
     },
     "body": {
      "save_key": "sample-meal-0001",
@@ -239,13 +239,13 @@
   },
   {
    "id": "wrong-contract",
-   "title": "The screen and the server speak different versions. Reload the app",
+   "title": "The screen names a version that this server does not speak. Nothing was saved. Keep what was typed, and offer to reload",
    "request": {
     "method": "POST",
     "path": "/v1/meals",
     "headers": {
-     "Food-Contract": "food-2",
-     "Idempotency-Key": "sample-key-000001"
+     "Food-Contract": "food-9",
+     "Idempotency-Key": "sample-1dfdae1e009fcddc"
     },
     "body": {
      "save_key": "sample-meal-0001",
@@ -253,7 +253,8 @@
      "eaten": {
       "mode": "now",
       "zone": "America/Chicago"
-     }
+     },
+     "label": "lunch"
     }
    },
    "response": {
@@ -266,7 +267,8 @@
       "details": {
        "supported": [
         "food-2"
-       ]
+       ],
+       "got": "food-9"
       }
      },
      "request_id": "7a1c0e1e-5b7a-4f0e-8f0a-2b1d9c3e4f5a"
@@ -285,7 +287,7 @@
     "path": "/v1/meals",
     "headers": {
      "Food-Contract": "food-2",
-     "Idempotency-Key": "sample-key-000001"
+     "Idempotency-Key": "sample-5de289c973d72f47"
     },
     "body": {
      "save_key": "sample-meal-0001",

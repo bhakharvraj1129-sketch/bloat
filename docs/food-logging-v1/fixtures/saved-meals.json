@@ -10,7 +10,7 @@
     "path": "/v1/foods/saved-meals",
     "headers": {
      "Food-Contract": "food-2",
-     "Idempotency-Key": "sample-key-000001"
+     "Idempotency-Key": "sample-eb9216e2f7306dcc"
     },
     "body": {
      "name": "Usual breakfast",
@@ -111,7 +111,7 @@
     "path": "/v1/foods/saved-meals",
     "headers": {
      "Food-Contract": "food-2",
-     "Idempotency-Key": "sample-key-000001"
+     "Idempotency-Key": "sample-b343ff96f0ff5272"
     },
     "body": {
      "name": "Usual breakfast",
@@ -336,7 +336,7 @@
     "path": "/v1/foods/saved-meals/00000000-0000-4000-8000-000000000701",
     "headers": {
      "Food-Contract": "food-2",
-     "Idempotency-Key": "sample-key-1-0001",
+     "Idempotency-Key": "sample-7747ec3810327b92",
      "If-Match": "1"
     },
     "body": {
@@ -420,7 +420,7 @@
     "path": "/v1/foods/saved-meals",
     "headers": {
      "Food-Contract": "food-2",
-     "Idempotency-Key": "sample-key-000001"
+     "Idempotency-Key": "sample-51dca234b9ea79fb"
     },
     "body": {
      "name": "x",
@@ -488,7 +488,7 @@
     "path": "/v1/foods/saved-meals/00000000-0000-4000-8000-000000000701",
     "headers": {
      "Food-Contract": "food-2",
-     "Idempotency-Key": "sample-key-delete-1"
+     "Idempotency-Key": "sample-0c78ea6001617c98"
     },
     "body": null
    },

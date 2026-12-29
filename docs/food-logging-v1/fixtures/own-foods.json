@@ -10,7 +10,7 @@
     "path": "/v1/foods/custom",
     "headers": {
      "Food-Contract": "food-2",
-     "Idempotency-Key": "sample-key-000001"
+     "Idempotency-Key": "sample-11e58a054f182b38"
     },
     "body": {
      "name": "Chicken burrito bowl",
@@ -63,7 +63,7 @@
     "path": "/v1/foods/custom/00000000-0000-4000-8000-000000000502",
     "headers": {
      "Food-Contract": "food-2",
-     "Idempotency-Key": "sample-key-1-0001",
+     "Idempotency-Key": "sample-1b9f19285d3a5bac",
      "If-Match": "1"
     },
     "body": {
@@ -109,7 +109,7 @@
     "path": "/v1/foods/custom/00000000-0000-4000-8000-000000000502",
     "headers": {
      "Food-Contract": "food-2",
-     "Idempotency-Key": "sample-key-1-0001",
+     "Idempotency-Key": "sample-1a498d634a1c42b0",
      "If-Match": "1"
     },
     "body": {
@@ -143,7 +143,7 @@
     "path": "/v1/foods/custom",
     "headers": {
      "Food-Contract": "food-2",
-     "Idempotency-Key": "sample-key-000001"
+     "Idempotency-Key": "sample-0260cb35f1586939"
     },
     "body": {
      "name": "One more"
@@ -176,7 +176,7 @@
     "path": "/v1/foods/custom/00000000-0000-4000-8000-000000000502",
     "headers": {
      "Food-Contract": "food-2",
-     "Idempotency-Key": "sample-key-delete-1"
+     "Idempotency-Key": "sample-356015a4feda1206"
     },
     "body": null
    },
@@ -195,7 +195,7 @@
     "path": "/v1/foods/custom/00000000-0000-4000-8000-000000000999",
     "headers": {
      "Food-Contract": "food-2",
-     "Idempotency-Key": "sample-key-delete-1"
+     "Idempotency-Key": "sample-aede5360a677ffc5"
     },
     "body": null
    },
@@ -223,7 +223,7 @@
     "path": "/v1/foods/favorites",
     "headers": {
      "Food-Contract": "food-2",
-     "Idempotency-Key": "sample-key-000001"
+     "Idempotency-Key": "sample-b4ad909fc7e74ca2"
     },
     "body": {
      "food": {
@@ -261,7 +261,14 @@
       "source": "usda",
       "keep": "anywhere",
       "keep_reason": null
-     }
+     },
+     "credits": [
+      {
+       "source": "usda",
+       "text": "Food names and labels from USDA FoodData Central, public domain (CC0 1.0).",
+       "url": "https://fdc.nal.usda.gov/"
+      }
+     ]
     }
    },
    "schema": {
@@ -315,7 +322,67 @@
       "source": "usda",
       "keep": "anywhere",
       "keep_reason": null
+     },
+     "credits": [
+      {
+       "source": "usda",
+       "text": "Food names and labels from USDA FoodData Central, public domain (CC0 1.0).",
+       "url": "https://fdc.nal.usda.gov/"
+      }
+     ]
+    }
+   },
+   "schema": {
+    "request": "favoriteBody",
+    "response": "favoriteAnswer"
+   }
+  },
+  {
+   "id": "favorite-own-food",
+   "title": "An own food as a favorite. It holds the person's words only, so there is no credit",
+   "request": {
+    "method": "POST",
+    "path": "/v1/foods/favorites",
+    "headers": {
+     "Food-Contract": "food-2",
+     "Idempotency-Key": "sample-key-000010"
+    },
+    "body": {
+     "food": {
+      "from": "custom",
+      "id": "00000000-0000-4000-8000-000000000501"
      }
+    }
+   },
+   "response": {
+    "status": 201,
+    "headers": {},
+    "body": {
+     "favorite": {
+      "type": "favorite",
+      "id": "00000000-0000-4000-8000-000000000602",
+      "name": "Grandma's dal",
+      "brand": null,
+      "place": null,
+      "package": null,
+      "serving": {
+       "id": null,
+       "text": "1 bowl",
+       "amount": null,
+       "unit": null
+      },
+      "food": {
+       "from": "custom",
+       "id": "00000000-0000-4000-8000-000000000501"
+      },
+      "amount": null,
+      "item_count": null,
+      "revision": null,
+      "source": null,
+      "keep": null,
+      "keep_reason": null
+     },
+     "credits": []
     }
    },
    "schema": {
@@ -331,7 +398,7 @@
     "path": "/v1/foods/favorites/00000000-0000-4000-8000-000000000601",
     "headers": {
      "Food-Contract": "food-2",
-     "Idempotency-Key": "sample-key-delete-1"
+     "Idempotency-Key": "sample-7ab3469e05b29f7e"
     },
     "body": null
    },

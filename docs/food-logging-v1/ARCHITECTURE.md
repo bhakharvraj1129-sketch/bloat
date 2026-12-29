@@ -1,6 +1,6 @@
 # Food logging V1: backend architecture
 
-Written on 24 December 2026, revised on 26 December after the independent security review. **A design. Nothing is built.** It waits for the technical coordinator's
+Written on 24 December 2026, revised on 26 December after the independent security review and on 29 December after Astra's review. **A design. Nothing is built.** It waits for the technical coordinator's
 acceptance, the security audit, and separate Phase 2 authorization.
 
 Other files hold the details: [SECURITY-DESIGN.md](SECURITY-DESIGN.md) (permission, privacy, licence, how long), [API-CONTRACT.md](API-CONTRACT.md) (what screens can ask), [DATABASE.md](DATABASE.md) (tables),
@@ -14,6 +14,8 @@ Other files hold the details: [SECURITY-DESIGN.md](SECURITY-DESIGN.md) (permissi
 - **Small modules with one job each,** and rules about which may use which. A test can check those rules.
 - **One door to the outside.** Only one file may contact a food service. Every switch and privacy rule sits in that door.
 - **Saving a meal never contacts anyone outside.**
+- **FatSecret's text is in one table only.** Whatever reads meals as the app does today finds neutral names.
+- **Withdrawing a permission always works,** also while food logging is off. Nothing else does.
 - **Searches of one account never help or reveal another.** Only our own small list is shared.
 - **Nobody is asked without a tap and a permission** for that one service.
 
@@ -49,6 +51,7 @@ flowchart TB
 | `src/server/food/privacy.ts` | Decide whether words may leave | |
 | `src/server/food/gateway.ts` | **The only door to outside services.** Also the only place for FatSecret's token | Be bypassed. Send between a no and a new yes |
 | `src/server/food/permissions.ts` | Allow, withdraw and read the permission for each service | Start a search |
+| `src/server/food/present.ts` | Give a screen real names with credits, or neutral ones. Match names that come back. Choose the quick picks | Look at whether food logging is on |
 | `src/server/food/keep.ts` | Which field of which service may go where ([SECURITY-DESIGN.md](SECURITY-DESIGN.md), section 5) | Have a second copy elsewhere |
 | `src/server/food/receipts.ts` | What a save leaves behind, repeats, "Did it save?" | Keep a meal |
 | `src/server/food/providers/usda.ts` | Turn a question into USDA's form, and USDA's answer into our own shape | Know who is asking |
@@ -161,14 +164,17 @@ It would need one adapter file, one row in `food_providers`, its own permission 
 
 | Tried outside this repository, with made-up data | Result |
 |---|---|
-| The whole database design, after the app's 12 real migrations | 169 checks passed, 0 failed (97 and 72, 26 December) |
-| The door to outside services, against that database | 41 of 41 (26 December) |
+| The whole database design, after the app's 12 real migrations, on PostgreSQL 17 | 192 checks passed, 0 failed (29 December) |
+| 50 real connections at once | 16 of 16 (29 December) |
+| Applying, undoing, logs, hourly clean-up | 16 of 16 (29 December) |
+| Names, credits, withdrawing while switched off | 33 of 33 (29 December) |
+| The door to outside services, against that database | 41 of 41 (29 December) |
 | Signed references | 42 of 42 (26 December) |
 | Saving, repeating, request checks, spreadsheet text | 40 of 40 (26 December) |
-| The contract and 123 samples | 613 of 613 (26 December) |
+| The contract and 149 samples | 800 of 800 (29 December) |
 | The FatSecret adapter, with made-up answers | 29 of 29 (again on 26 December) |
 | The rule for older tabs, 200,000 random edits | No item got another product's details (again on 26 December) |
 | The app's own analysis code on old-style and new-style meals | 56,000 results compared, 0 different (again on 26 December) |
 
-**Not tried:** many real connections at once, real speed, the hosted database, a browser, and any app code, because none exists. This computer has
-no PostgreSQL server or Docker. Those tests are in [QA-GATE.md](QA-GATE.md) and run in Phase 2.
+**Not tried:** the hosted database, `pg_cron` itself, real speed, a browser, and any app code, because none exists. PostgreSQL 17 ran as a throwaway program on this computer
+([LOCAL-REHEARSAL.md](LOCAL-REHEARSAL.md)). The tests that count are in [QA-GATE.md](QA-GATE.md) and run in Phase 2.

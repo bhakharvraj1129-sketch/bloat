@@ -8,7 +8,9 @@
    "request": {
     "method": "GET",
     "path": "/v1/me/state",
-    "headers": {},
+    "headers": {
+     "Food-Contract": "food-2"
+    },
     "body": null
    },
    "response": {
@@ -27,7 +29,9 @@
    "request": {
     "method": "GET",
     "path": "/v1/me/state",
-    "headers": {},
+    "headers": {
+     "Food-Contract": "food-2"
+    },
     "body": null
    },
    "response": {
@@ -49,7 +53,8 @@
         "granted_at": null,
         "expires_at": null,
         "service": "off",
-        "blocked": "off"
+        "blocked": "off",
+        "may_withdraw": false
        },
        {
         "source": "fatsecret",
@@ -59,7 +64,8 @@
         "granted_at": null,
         "expires_at": null,
         "service": "off",
-        "blocked": "off"
+        "blocked": "off",
+        "may_withdraw": false
        }
       ],
       "limits": {
@@ -81,7 +87,9 @@
    "request": {
     "method": "GET",
     "path": "/v1/me/state",
-    "headers": {},
+    "headers": {
+     "Food-Contract": "food-2"
+    },
     "body": null
    },
    "response": {
@@ -103,7 +111,8 @@
         "granted_at": null,
         "expires_at": null,
         "service": "ready",
-        "blocked": "not_allowed"
+        "blocked": "not_allowed",
+        "may_withdraw": false
        },
        {
         "source": "fatsecret",
@@ -113,7 +122,8 @@
         "granted_at": null,
         "expires_at": null,
         "service": "ready",
-        "blocked": "not_allowed"
+        "blocked": "not_allowed",
+        "may_withdraw": false
        }
       ],
       "limits": {
@@ -135,7 +145,9 @@
    "request": {
     "method": "GET",
     "path": "/v1/me/state",
-    "headers": {},
+    "headers": {
+     "Food-Contract": "food-2"
+    },
     "body": null
    },
    "response": {
@@ -157,7 +169,8 @@
         "granted_at": null,
         "expires_at": null,
         "service": "not_in_country",
-        "blocked": "not_in_country"
+        "blocked": "not_in_country",
+        "may_withdraw": false
        },
        {
         "source": "fatsecret",
@@ -167,7 +180,8 @@
         "granted_at": null,
         "expires_at": null,
         "service": "not_in_country",
-        "blocked": "not_in_country"
+        "blocked": "not_in_country",
+        "may_withdraw": false
        }
       ],
       "limits": {
@@ -189,7 +203,9 @@
    "request": {
     "method": "GET",
     "path": "/v1/me/state",
-    "headers": {},
+    "headers": {
+     "Food-Contract": "food-2"
+    },
     "body": null
    },
    "response": {
@@ -211,7 +227,8 @@
         "granted_at": "2026-12-20T15:00:00Z",
         "expires_at": "2027-12-20T15:00:00Z",
         "service": "ready",
-        "blocked": null
+        "blocked": null,
+        "may_withdraw": true
        },
        {
         "source": "fatsecret",
@@ -221,7 +238,8 @@
         "granted_at": "2026-12-20T15:00:00Z",
         "expires_at": "2027-12-20T15:00:00Z",
         "service": "ready",
-        "blocked": null
+        "blocked": null,
+        "may_withdraw": true
        }
       ],
       "limits": {
@@ -243,7 +261,9 @@
    "request": {
     "method": "GET",
     "path": "/v1/me/state",
-    "headers": {},
+    "headers": {
+     "Food-Contract": "food-2"
+    },
     "body": null
    },
    "response": {
@@ -265,7 +285,8 @@
         "granted_at": "2026-12-20T15:00:00Z",
         "expires_at": "2027-12-20T15:00:00Z",
         "service": "ready",
-        "blocked": null
+        "blocked": null,
+        "may_withdraw": true
        },
        {
         "source": "fatsecret",
@@ -275,7 +296,8 @@
         "granted_at": null,
         "expires_at": null,
         "service": "ready",
-        "blocked": "not_allowed"
+        "blocked": "not_allowed",
+        "may_withdraw": false
        }
       ],
       "limits": {
@@ -297,7 +319,9 @@
    "request": {
     "method": "GET",
     "path": "/v1/me/state",
-    "headers": {},
+    "headers": {
+     "Food-Contract": "food-2"
+    },
     "body": null
    },
    "response": {
@@ -319,7 +343,8 @@
         "granted_at": "2026-12-20T15:00:00Z",
         "expires_at": "2027-12-20T15:00:00Z",
         "service": "ready",
-        "blocked": "withdrawn"
+        "blocked": "withdrawn",
+        "may_withdraw": false
        },
        {
         "source": "fatsecret",
@@ -329,7 +354,8 @@
         "granted_at": "2026-12-20T15:00:00Z",
         "expires_at": "2027-12-20T15:00:00Z",
         "service": "ready",
-        "blocked": null
+        "blocked": null,
+        "may_withdraw": true
        }
       ],
       "limits": {
@@ -351,7 +377,9 @@
    "request": {
     "method": "GET",
     "path": "/v1/me/state",
-    "headers": {},
+    "headers": {
+     "Food-Contract": "food-2"
+    },
     "body": null
    },
    "response": {
@@ -373,7 +401,8 @@
         "granted_at": "2026-12-20T15:00:00Z",
         "expires_at": "2027-12-20T15:00:00Z",
         "service": "not_in_country",
-        "blocked": "not_in_country"
+        "blocked": "not_in_country",
+        "may_withdraw": true
        },
        {
         "source": "fatsecret",
@@ -383,7 +412,8 @@
         "granted_at": "2026-12-20T15:00:00Z",
         "expires_at": "2027-12-20T15:00:00Z",
         "service": "not_in_country",
-        "blocked": "not_in_country"
+        "blocked": "not_in_country",
+        "may_withdraw": true
        }
       ],
       "limits": {
@@ -405,7 +435,9 @@
    "request": {
     "method": "GET",
     "path": "/v1/me/state",
-    "headers": {},
+    "headers": {
+     "Food-Contract": "food-2"
+    },
     "body": null
    },
    "response": {
@@ -427,7 +459,8 @@
         "granted_at": "2026-12-20T15:00:00Z",
         "expires_at": "2027-12-20T15:00:00Z",
         "service": "ready",
-        "blocked": "ended"
+        "blocked": "ended",
+        "may_withdraw": true
        },
        {
         "source": "fatsecret",
@@ -437,7 +470,8 @@
         "granted_at": "2026-12-20T15:00:00Z",
         "expires_at": "2027-12-20T15:00:00Z",
         "service": "ready",
-        "blocked": "ended"
+        "blocked": "ended",
+        "may_withdraw": true
        }
       ],
       "limits": {
@@ -459,7 +493,9 @@
    "request": {
     "method": "GET",
     "path": "/v1/me/state",
-    "headers": {},
+    "headers": {
+     "Food-Contract": "food-2"
+    },
     "body": null
    },
    "response": {
@@ -481,7 +517,8 @@
         "granted_at": "2026-12-20T15:00:00Z",
         "expires_at": "2027-12-20T15:00:00Z",
         "service": "ready",
-        "blocked": null
+        "blocked": null,
+        "may_withdraw": true
        },
        {
         "source": "fatsecret",
@@ -491,7 +528,8 @@
         "granted_at": "2026-12-20T15:00:00Z",
         "expires_at": "2027-12-20T15:00:00Z",
         "service": "off",
-        "blocked": "off"
+        "blocked": "off",
+        "may_withdraw": true
        }
       ],
       "limits": {

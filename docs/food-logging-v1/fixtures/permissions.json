@@ -17,6 +17,7 @@
     "status": 200,
     "headers": {},
     "body": {
+     "feature": "on",
      "providers": [
       {
        "source": "usda",
@@ -26,7 +27,8 @@
        "granted_at": "2026-12-20T15:00:00Z",
        "expires_at": "2027-12-20T15:00:00Z",
        "service": "ready",
-       "blocked": null
+       "blocked": null,
+       "may_withdraw": true
       },
       {
        "source": "fatsecret",
@@ -36,7 +38,8 @@
        "granted_at": null,
        "expires_at": null,
        "service": "ready",
-       "blocked": "not_allowed"
+       "blocked": "not_allowed",
+       "may_withdraw": false
       }
      ]
     }
@@ -53,7 +56,7 @@
     "path": "/v1/foods/permissions/usda",
     "headers": {
      "Food-Contract": "food-2",
-     "Idempotency-Key": "sample-permission-1"
+     "Idempotency-Key": "sample-usda-allow-0001"
     },
     "body": {
      "allow": true,
@@ -73,8 +76,10 @@
       "granted_at": "2026-12-20T15:00:00Z",
       "expires_at": "2027-12-20T15:00:00Z",
       "service": "ready",
-      "blocked": null
-     }
+      "blocked": null,
+      "may_withdraw": true
+     },
+     "replayed": false
     }
    },
    "schema": {
@@ -90,7 +95,7 @@
     "path": "/v1/foods/permissions/usda",
     "headers": {
      "Food-Contract": "food-2",
-     "Idempotency-Key": "sample-permission-1"
+     "Idempotency-Key": "sample-usda-withdraw-0001"
     },
     "body": {
      "allow": false
@@ -108,8 +113,10 @@
       "granted_at": "2026-12-20T15:00:00Z",
       "expires_at": "2027-12-20T15:00:00Z",
       "service": "ready",
-      "blocked": "withdrawn"
-     }
+      "blocked": "withdrawn",
+      "may_withdraw": false
+     },
+     "replayed": false
     }
    },
    "schema": {
@@ -125,7 +132,7 @@
     "path": "/v1/foods/permissions/usda",
     "headers": {
      "Food-Contract": "food-2",
-     "Idempotency-Key": "sample-permission-1"
+     "Idempotency-Key": "sample-usda-allow-0002"
     },
     "body": {
      "allow": true,
@@ -149,7 +156,8 @@
         "granted_at": "2026-12-20T15:00:00Z",
         "expires_at": "2027-12-20T15:00:00Z",
         "service": "ready",
-        "blocked": "withdrawn"
+        "blocked": "withdrawn",
+        "may_withdraw": false
        }
       }
      },
@@ -170,7 +178,7 @@
     "path": "/v1/foods/permissions/fatsecret",
     "headers": {
      "Food-Contract": "food-2",
-     "Idempotency-Key": "sample-permission-1"
+     "Idempotency-Key": "sample-fatsecret-allow-0001"
     },
     "body": {
      "allow": true,
@@ -194,7 +202,8 @@
         "granted_at": "2026-12-20T15:00:00Z",
         "expires_at": "2027-12-20T15:00:00Z",
         "service": "ready",
-        "blocked": "ended"
+        "blocked": "ended",
+        "may_withdraw": true
        }
       }
      },
@@ -215,7 +224,7 @@
     "path": "/v1/foods/permissions/fatsecret",
     "headers": {
      "Food-Contract": "food-2",
-     "Idempotency-Key": "sample-permission-1"
+     "Idempotency-Key": "sample-fatsecret-allow-0002"
     },
     "body": {
      "allow": true,
@@ -242,6 +251,244 @@
     "request": "permissionBody",
     "response": "errorAnswer",
     "details": "LOOKUP_NOT_ALLOWED"
+   }
+  },
+  {
+   "id": "permission-allow-repeated",
+   "title": "The answer to \"allow\" was lost, the person withdrew meanwhile, and the screen sends \"allow\" again with the same key. It is not allowed again: the answer is the present state",
+   "request": {
+    "method": "PUT",
+    "path": "/v1/foods/permissions/usda",
+    "headers": {
+     "Food-Contract": "food-2",
+     "Idempotency-Key": "sample-usda-allow-0001"
+    },
+    "body": {
+     "allow": true,
+     "notice": "usda-food-1",
+     "revision": 0
+    }
+   },
+   "response": {
+    "status": 200,
+    "headers": {},
+    "body": {
+     "provider": {
+      "source": "usda",
+      "permission": "withdrawn",
+      "revision": 2,
+      "notice": "usda-food-1",
+      "granted_at": "2026-12-20T15:00:00Z",
+      "expires_at": "2027-12-20T15:00:00Z",
+      "service": "ready",
+      "blocked": "withdrawn",
+      "may_withdraw": false
+     },
+     "replayed": true
+    }
+   },
+   "schema": {
+    "request": "permissionBody",
+    "response": "permissionAnswer"
+   }
+  },
+  {
+   "id": "permissions-read-feature-off",
+   "title": "Food logging is switched off. What was allowed before can still be read, and taken back. Show this part of the settings only if may_withdraw is true somewhere",
+   "request": {
+    "method": "GET",
+    "path": "/v1/foods/permissions",
+    "headers": {
+     "Food-Contract": "food-2"
+    },
+    "body": null
+   },
+   "response": {
+    "status": 200,
+    "headers": {},
+    "body": {
+     "feature": "off",
+     "providers": [
+      {
+       "source": "usda",
+       "permission": "granted",
+       "revision": 1,
+       "notice": "usda-food-1",
+       "granted_at": "2026-12-20T15:00:00Z",
+       "expires_at": "2027-12-20T15:00:00Z",
+       "service": "off",
+       "blocked": "off",
+       "may_withdraw": true
+      },
+      {
+       "source": "fatsecret",
+       "permission": "granted",
+       "revision": 3,
+       "notice": "fatsecret-food-1",
+       "granted_at": "2026-12-20T15:00:00Z",
+       "expires_at": "2027-12-20T15:00:00Z",
+       "service": "off",
+       "blocked": "off",
+       "may_withdraw": true
+      }
+     ]
+    }
+   },
+   "schema": {
+    "response": "permissionsAnswer"
+   }
+  },
+  {
+   "id": "permissions-read-feature-off-nothing",
+   "title": "The same, for somebody who has never allowed anything. Show nothing",
+   "request": {
+    "method": "GET",
+    "path": "/v1/foods/permissions",
+    "headers": {
+     "Food-Contract": "food-2"
+    },
+    "body": null
+   },
+   "response": {
+    "status": 200,
+    "headers": {},
+    "body": {
+     "feature": "off",
+     "providers": [
+      {
+       "source": "usda",
+       "permission": "not_asked",
+       "revision": 0,
+       "notice": "usda-food-1",
+       "granted_at": null,
+       "expires_at": null,
+       "service": "off",
+       "blocked": "off",
+       "may_withdraw": false
+      },
+      {
+       "source": "fatsecret",
+       "permission": "not_asked",
+       "revision": 0,
+       "notice": "fatsecret-food-1",
+       "granted_at": null,
+       "expires_at": null,
+       "service": "off",
+       "blocked": "off",
+       "may_withdraw": false
+      }
+     ]
+    }
+   },
+   "schema": {
+    "response": "permissionsAnswer"
+   }
+  },
+  {
+   "id": "permission-withdraw-feature-off",
+   "title": "Withdraw while food logging is switched off. It works, for every plan and country, and opens nothing else",
+   "request": {
+    "method": "PUT",
+    "path": "/v1/foods/permissions/fatsecret",
+    "headers": {
+     "Food-Contract": "food-2",
+     "Idempotency-Key": "sample-fatsecret-withdraw-0001"
+    },
+    "body": {
+     "allow": false
+    }
+   },
+   "response": {
+    "status": 200,
+    "headers": {},
+    "body": {
+     "provider": {
+      "source": "fatsecret",
+      "permission": "withdrawn",
+      "revision": 4,
+      "notice": "fatsecret-food-1",
+      "granted_at": "2026-12-20T15:00:00Z",
+      "expires_at": "2027-12-20T15:00:00Z",
+      "service": "off",
+      "blocked": "off",
+      "may_withdraw": false
+     },
+     "replayed": false
+    }
+   },
+   "schema": {
+    "request": "permissionBody",
+    "response": "permissionAnswer"
+   }
+  },
+  {
+   "id": "permission-withdraw-nothing",
+   "title": "There is nothing to take back. No record is made",
+   "request": {
+    "method": "PUT",
+    "path": "/v1/foods/permissions/fatsecret",
+    "headers": {
+     "Food-Contract": "food-2",
+     "Idempotency-Key": "sample-fatsecret-withdraw-0002"
+    },
+    "body": {
+     "allow": false
+    }
+   },
+   "response": {
+    "status": 200,
+    "headers": {},
+    "body": {
+     "provider": {
+      "source": "fatsecret",
+      "permission": "not_asked",
+      "revision": 0,
+      "notice": "fatsecret-food-1",
+      "granted_at": null,
+      "expires_at": null,
+      "service": "off",
+      "blocked": "off",
+      "may_withdraw": false
+     },
+     "replayed": false
+    }
+   },
+   "schema": {
+    "request": "permissionBody",
+    "response": "permissionAnswer"
+   }
+  },
+  {
+   "id": "permission-allow-feature-off",
+   "title": "Allowing is not possible while food logging is off. Nothing is recorded",
+   "request": {
+    "method": "PUT",
+    "path": "/v1/foods/permissions/usda",
+    "headers": {
+     "Food-Contract": "food-2",
+     "Idempotency-Key": "sample-usda-allow-0003"
+    },
+    "body": {
+     "allow": true,
+     "notice": "usda-food-1",
+     "revision": 2
+    }
+   },
+   "response": {
+    "status": 404,
+    "headers": {},
+    "body": {
+     "error": {
+      "code": "NOT_AVAILABLE",
+      "message": "This isn't part of this version of Bloat Buddy.",
+      "details": null
+     },
+     "request_id": "7a1c0e1e-5b7a-4f0e-8f0a-2b1d9c3e4f5a"
+    }
+   },
+   "schema": {
+    "request": "permissionBody",
+    "response": "errorAnswer"
    }
   }
  ]

@@ -1,14 +1,14 @@
 # Food logging V1: milestones and files of Phase 2
 
-Third version, 26 December 2026. **A proposal. Phase 2 has not started, and the implementation branch does not exist.** The feature stays switched off through all ten milestones.
+Fourth version, 29 December 2026. **A proposal. Phase 2 has not started, and the implementation branch does not exist.** The feature stays switched off through all ten milestones.
 
 ## 1. Before the first line of code
 
 | Needed | From | State |
 |---|---|---|
 | Acceptance of the architecture, database and contract | Technical coordinator | Open |
-| Acceptance of `food-2` ([CONTRACT-DELTA.md](CONTRACT-DELTA.md)) | GPT Astra and the coordinator | Open |
-| Acceptance of the six security designs ([SECURITY-DESIGN.md](SECURITY-DESIGN.md)) | Security agent | Open |
+| Acceptance of `food-2` ([ACCEPTANCE.md](ACCEPTANCE.md)) | GPT Astra and the coordinator | Astra: **with conditions**, answered on 29 December. Final yes open |
+| Acceptance of the six security designs ([SECURITY-DESIGN.md](SECURITY-DESIGN.md)) and of the changes since ([SECURITY-DELTA.md](SECURITY-DELTA.md)) | Security agent | Open. **Not available at the moment, which changes nothing about the condition** |
 | The end of the planning freeze (FL-01), and the yes for Phase 2 | Founder | Open |
 
 ## 2. The branch (a proposal)
@@ -30,12 +30,12 @@ Each ends with something that can be shown. The next one starts when the one bef
 
 | # | Milestone | Main work | Findings of the review it answers | Done when |
 |---:|---|---|---|---|
-| 1 | Local database foundation, migrations and access controls | FL-06, FL-07 and FL-13 copied into the root `DECISIONS.md`. The three migrations, locally. Real parallel connections | sec H-01, H-02, H-03, M-02, M-04, M-07 (database part) | All existing tests pass unchanged. The 169 trial checks pass on PostgreSQL 17. Parallel tests SEC-07, SEC-08, SEC-11. Undo works |
-| 2 | Shared contract types and pure rules | `src/lib/food/`: contract, words, rank, units. Drafts and serializing with Astra | sec L-02 | 123 samples pass against the real shapes. The order of results is the same as in [BENCHMARK.md](BENCHMARK.md), Part 3 |
+| 1 | Local database foundation, migrations and access controls | FL-06, FL-07 and FL-13 copied into the root `DECISIONS.md`. The three migrations, locally. Real parallel connections | sec H-01, H-02, H-03, M-02, M-04, M-07 (database part) | All existing tests pass unchanged. The 192 trial checks pass on the local Supabase stack, as they did on a plain PostgreSQL 17 ([LOCAL-REHEARSAL.md](LOCAL-REHEARSAL.md)). Parallel tests SEC-07, SEC-08, SEC-11. Undo works |
+| 2 | Shared contract types and pure rules | `src/lib/food/`: contract, words, rank, units. Drafts and serializing with Astra | sec L-02 | 149 samples pass against the real shapes. The order of results is the same as in [BENCHMARK.md](BENCHMARK.md), Part 3 |
 | 3 | Local catalogue, own foods and saved meals | The small list, quick search, home, own foods, favorites, saved meals | sec H-01 (search part), M-07 | Two accounts cannot reach or influence each other. No outside request in any test |
-| 4 | Existing meal calls, revisions and ingredients | Saving, reading, changing, older tabs, receipts, "Did it save?". The two faults in today's code | sec H-04, H-05, H-07, M-03, M-06, M-07 | Every existing meal test passes in both positions of the switch. SEC-10, SEC-11 |
+| 4 | Existing meal calls, revisions and ingredients | Saving, reading, changing, older tabs, receipts, "Did it save?", names and credits on old and new screens. The two faults in today's code | sec H-04, H-05, H-07, M-03, M-06, M-07 | Every existing meal test passes in both positions of the switch. SEC-10, SEC-11 |
 | 5 | Restaurant meal builder | Parts, groups, amounts, left out | | The Chipotle example. A part not picked stays unknown. No double counting (FL-09) |
-| 6 | Permission, **pretend USDA and pretend FatSecret** | Permissions, the door, both adapters, lists, paging, offers | sec H-02, H-06, M-01, M-02, M-08, L-01 | SEC-01 to SEC-09, SEC-12, SEC-13, SEC-16. Not one real request |
+| 6 | Permission, **pretend USDA and pretend FatSecret** | Permissions, also withdrawing while switched off, the door, both adapters, lists, paging, offers | sec H-02, H-06, M-01, M-02, M-08, L-01 | SEC-01 to SEC-09, SEC-12, SEC-13, SEC-16. Not one real request |
 | 7 | Reusable screens by GPT Astra | Section 5. Works in today's app and in the later design | sec H-02, H-06 (screen part), L-02 | The states of [FRONTEND-HANDOFF.md](FRONTEND-HANDOFF.md). SEC-15, SEC-19 |
 | 8 | How long, what is logged, and safe saving | Clean-up with a moved clock, marker search through all logs, export, spreadsheet text, account deletion | sec H-03, H-07, M-05, M-03 | SEC-06, SEC-10, SEC-14, SEC-17, SEC-18 |
 | 9 | The whole regression and accessibility test | Everything in [QA-GATE.md](QA-GATE.md), with the switch off and on | sec L-03 | Every "Must" that needs no real service passes. SEC-20 |
@@ -66,6 +66,8 @@ Astra can build against the [samples](fixtures/README.md) from milestone 2 on, a
 
 ## 4. Backend files (Claude Code)
 
+**Checked again on 29 December against the app's code at `6a06657`.** Every existing file below was opened. New code goes into its own folder wherever it can.
+
 ### New
 
 | Files | Milestone |
@@ -73,7 +75,7 @@ Astra can build against the [samples](fixtures/README.md) from milestone 2 on, a
 | `supabase/migrations/<time>_food_people_and_meals.sql`, `<time>_food_lookup.sql`, `<time>_food_clock.sql` | 1 |
 | `src/lib/food/contract.ts`, `words.ts`, `rank.ts`, `units.ts` | 2 |
 | `src/server/food/own-copy.ts`, `search.ts`, `detail.ts`, `personal.ts`, `builder.ts`, `offers.ts` | 3, 5 |
-| `src/server/food/meal-details.ts`, `receipts.ts`, `keep.ts` | 4 |
+| `src/server/food/meal-details.ts`, `present.ts` (names, credits, quick picks), `receipts.ts`, `keep.ts` | 4 |
 | `src/server/food/switches.ts`, `privacy.ts`, `permissions.ts`, `gateway.ts`, `lists.ts`, `signed.ts`, `label-groups.ts` | 6 |
 | `src/server/food/providers/usda.ts`, `providers/fatsecret.ts` | 6 |
 | `src/app/v1/foods/search/route.ts`, `detail/route.ts`, `home/route.ts`, `custom/route.ts`, `custom/[id]/route.ts`, `favorites/route.ts`, `favorites/[id]/route.ts`, `saved-meals/route.ts`, `saved-meals/[id]/route.ts`, `builder/route.ts` | 3, 5 |
@@ -83,43 +85,85 @@ Astra can build against the [samples](fixtures/README.md) from milestone 2 on, a
 | `tests/unit/food-rules.test.ts`, `food-contract.test.ts`, `food-signed.test.ts` | 2, 6 |
 | `tests/api/food-people.test.ts`, `food-meals.test.ts`, `food-permission.test.ts`, `food-gateway.test.ts`, `food-retention.test.ts`, `food-privacy.test.ts` | 3 to 8 |
 
-### Existing files, with the smallest change
+### Existing files: required
 
-| File | Change | Why | Milestone | With the switch off |
-|---|---|---|---:|---|
-| `src/server/http.ts` | New options for a route: size, origin and kind of a request; receipt instead of a full answer; the receipt is read **after** plan, feature and country | sec H-07, M-03, M-06 | 4 | Only routes that ask for it change. **The other routes need FL-31** |
-| `src/app/v1/commands/[key]/route.ts` | Reads `route` | sec H-07 | 4 | Without `route`, as today |
-| `src/server/meals.ts` | `mealItemInput` gets the optional fields. `mealItemRows` asks `meal-details` what to keep | The feature | 4 | The fields are refused, as today |
-| `src/app/v1/meals/route.ts` | The fields. **The ingredient state is decided before the write** | sec H-05 | 4 | **Changes:** the stored state becomes right |
-| `src/app/v1/meals/[id]/route.ts` | The fields. New `GET` | The feature | 4 | `GET` answers 404 |
-| `src/app/v1/meals/[id]/food-groups/route.ts` | Revision inside the save. Whole-meal answers by their own number. Reports marked | sec H-04 | 4 | **Changes:** no answer is lost any more |
-| `src/app/v1/meals/[id]/ingredients/route.ts` | No saved recipe from a meal named by FatSecret | sec H-06 | 6 | Same |
-| `src/app/v1/meals/recalled-check/route.ts` | Leaves out meals named by FatSecret | sec H-06 | 6 | Same |
-| `src/server/userdata.ts`, `src/app/v1/days/[date]/route.ts` | The new facts and credits | The feature | 4 | Same answer as today |
-| `src/app/v1/me/state/route.ts` | `food_logging` | The feature | 6 | Field missing |
-| `src/server/export.ts` | Five more tables, withheld fields, safe spreadsheet text | sec H-06, M-05 | 8 | **Changes:** empty tables, safe text |
-| `src/server/env.ts`, `scripts/check-preview-settings.mjs` | The new settings | The feature | 6 | |
-| `tests/api/privacy.test.ts`, `tests/api/export-complete.test.ts` | The new tables are added to the lists they check | Both tests must cover them | 1, 8 | |
-| `DECISIONS.md`, `PROGRESS.md`, `TEST_RESULTS.md` | Records | The project's rules | 1 on | |
+| # | File | The smallest change | Why it cannot be avoided | Milestone | With the switch off |
+|---:|---|---|---|---:|---|
+| 1 | `src/server/http.ts` | New options for a route: size, origin and kind of a request, the contract's name, a receipt instead of a full answer. The receipt is read **after** plan, feature and country | sec H-07, M-03, M-06. All routes run through it | 4 | Only routes that ask for it change. **The others need FL-31** |
+| 2 | `src/app/v1/commands/[key]/route.ts` | Reads `route`. Without it: today's answer only if one save has the key | sec H-07, B3 | 4 | As today, except with two saves under one key |
+| 3 | `src/server/meals.ts` | `mealItemInput` gets the optional fields. `mealItemRows` asks `meal-details` what to keep | The one place that writes items | 4 | The fields are refused, as today |
+| 4 | `src/app/v1/meals/route.ts` | The fields. **The ingredient state is decided before the write.** No saved recipe named by FatSecret | sec H-05, H-06 | 4 | **Changes:** the stored state becomes right |
+| 5 | `src/app/v1/meals/[id]/route.ts` | The fields. New `GET`. Foods are changed in place, and names that come back are matched | B2 | 4 | `GET` answers 404. **Matching stays active** |
+| 6 | `src/app/v1/meals/[id]/food-groups/route.ts` | Revision inside the save. Whole-meal answers by their own number. Reports marked | sec H-04 | 4 | **Changes:** no answer is lost any more |
+| 7 | `src/app/v1/meals/[id]/ingredients/route.ts` | No saved recipe from a meal named by FatSecret | sec H-06. Without it, a recipe with the neutral name could be made | 4 | Same |
+| 8 | `src/app/v1/days/[date]/route.ts` | One call of `present.ts`. It also leaves the new column out for old screens | B2, B4 | 4 | Old screens: exactly today's fields |
+| 9 | `src/app/v1/me/state/route.ts` | One call of `present.ts` for "Today so far", and `food_logging` | B2, B4 | 4, 6 | Same |
+| 10 | `src/server/today.ts` | One line: the quick picks get the person's own names only | B2 | 4 | The same picks as today for everybody without FatSecret meals |
+| 11 | `src/server/export.ts` | Six more tables, withheld facts, safe spreadsheet text | sec H-06, M-05 | 8 | **Changes:** empty tables, safe text |
+| 12 | `src/server/env.ts` | The new settings | | 6 | |
+| 13 | `scripts/check-preview-settings.mjs` | The new settings must be off | | 6 | |
+
+### Existing files: optional
+
+| File | Change | If it is left out |
+|---|---|---|
+| `src/app/v1/meals/recalled-check/route.ts` | Leaves out meals with the neutral name | Nothing leaks. The person could be asked about "Meal with a hidden name" |
+
+### Looked at, and not changed
+
+| File | Why not |
+|---|---|
+| `src/lib/domain/recent-foods.ts` | Its rule stays. `src/server/today.ts` gives it the person's own names only. Tried with the file as it is |
+| `src/server/userdata.ts` | `present.ts` reads the new facts itself. This was on the earlier list, and is not needed |
+| `src/server/history.ts`, `src/app/v1/history/route.ts` | They hold no meal names |
+| `src/server/reports.ts`, the PDF files, `meal-lag.ts`, `insights.ts` | They count and compare groups. They show no food names |
+| `src/server/ai/` | It gets only what a route or screen gives it, and that is neutral |
+
+**Records and tests:** `DECISIONS.md`, `PROGRESS.md`, `TEST_RESULTS.md` by the project's rules. `tests/api/privacy.test.ts` and `tests/api/export-complete.test.ts` get the new tables in the lists they check.
 
 **Three files behave a little differently with the switch off:** the stored ingredient state becomes right, no ingredient answer is lost any more, and the export has safe spreadsheet text and some empty tables.
 The first two correct faults of today. All three should be accepted by name before their milestone.
 
 ## 5. Frontend files (GPT Astra)
 
-Taken from Astra's UI-3 review. Astra decides on the details.
+From Astra's UI-3 review and the points of integration in the review of `food-2`. **Astra decides on the details.** The question for each file was: can a module of its own do it?
 
-| New | Existing |
-|---|---|
-| `src/lib/domain/food-logging/draft.ts`, `serialize.ts`, `retention.ts` | `src/components/today/types.ts` |
-| `src/lib/client/food-logging/api.ts`, `availability.ts`, `use-food-search.ts`, `use-food-library.ts`, `use-meal-draft.ts`, `use-provider-permissions.ts` | `src/components/today/meal.tsx` |
-| `src/components/food-logging/food-flow.tsx`, `find-food.tsx`, `food-detail.tsx`, `meal-builder.tsx`, `food-library.tsx`, `meal-summary.tsx`, `provider-permissions.tsx`, `source-credit.tsx`, `food.module.css` | `src/components/today/meal-items.tsx` |
-| `tests/unit/food-logging.test.ts`, `tests/api/food-logging.test.ts`, `tests/e2e/food-logging.spec.ts`, `food-logging-visual.spec.ts` | `src/app/(app)/day/[date]/day.tsx` |
-| | `src/lib/wording.ts` (fixed texts, with the founder's yes) |
-| | Only if needed: `src/components/today/log-surface.tsx`, `src/lib/client/api.ts` |
-| | With its own public approval: `src/components/silver/home/silver-home.tsx` (the credit that is open without sign-in) |
+### New
+
+| Files |
+|---|
+| `src/lib/domain/food-logging/draft.ts`, `serialize.ts`, `retention.ts` |
+| `src/lib/client/food-logging/api.ts`, `availability.ts`, `use-food-load.ts`, `use-food-save.ts`, `use-food-search.ts`, `use-food-library.ts`, `use-meal-draft.ts`, `use-provider-permissions.ts` |
+| `src/components/food-logging/food-flow.tsx`, `find-food.tsx`, `food-detail.tsx`, `meal-builder.tsx`, `food-library.tsx`, `meal-summary.tsx`, `provider-permissions.tsx`, `source-credit.tsx`, `food.module.css` |
+| `tests/unit/food-logging.test.ts`, `tests/api/food-logging.test.ts`, `tests/e2e/food-logging.spec.ts`, `food-logging-visual.spec.ts` |
+
+### Existing files: required
+
+| # | File | The smallest change | Why it cannot be avoided |
+|---:|---|---|---|
+| 1 | `src/lib/client/api.ts` | One optional field, `headers`, passed on to the request | The contract's name goes there. A second copy of this file would not be counted in "saves in flight", so a reload could lose an answer |
+| 2 | `src/components/today/types.ts` | The new optional fields | Today and "Add meal" share these types |
+| 3 | `src/components/today/meal.tsx` | Opens the food flow. It does not send a name that was filled in from a food to the AI check | The entry point |
+| 4 | `src/app/(app)/day/[date]/day.tsx` | Shows amounts and `source-credit.tsx`. Loads with `use-food-load.ts` | It draws the day for the day page, Today and History |
+| 5 | `src/app/(app)/today/today.tsx` | Two loads changed to `use-food-load.ts`. The credit beside "Today so far" | Without it, such a meal has its neutral name there |
+| 6 | `src/app/(app)/history/history.tsx` | One load changed: the day that opens inside History | The same. The list of days itself holds no names |
+| 7 | `src/app/(app)/me/me.tsx` | **One line in "Privacy & data":** `provider-permissions.tsx` | B1. Withdrawing needs a place that exists while food logging is off. **This file was not on Astra's list** |
+| 8 | `src/lib/wording.ts` | The fixed texts, with the founder's yes | The project keeps fixed wording there |
+
+### Existing files: optional
+
+| File | What it would add | If it is left out |
+|---|---|---|
+| `src/lib/client/hooks.ts` | Loading and saving with a contract inside the shared hooks | `use-food-load.ts` and `use-food-save.ts` do it. **Recommended: leave it out** |
+| `src/components/today/meal-items.tsx` | Numbers of the foods inside today's item editor | Two foods with the same name give "Reload this day" instead of a save |
+| `src/components/today/log-surface.tsx` | Focus and motion for inner steps | As Astra decides |
+| `src/app/(app)/review/[date]/review.tsx`, `src/components/day-timeline.tsx`, `src/app/(app)/upgrade/upgrade.tsx`, `src/app/(app)/meal/recall/recall.tsx` | Real names and credits there too | They show the neutral name. Safe |
+
+**With its own public approval:** `src/components/silver/home/silver-home.tsx`, for the credit that is open without sign-in.
 
 `src/lib/food/contract.ts` and `units.ts` belong to Claude Code. Both sides use the same file. The two lists of files do not overlap.
+
+**In total: 13 required and 1 optional file in the backend, 8 required and 7 optional files in the frontend, and 1 with its own approval.** Nothing of this was changed in the app.
 
 ## 6. What stays as it is
 

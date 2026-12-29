@@ -1,17 +1,26 @@
 # Decision register for food logging V1
 
-Updated 26 December 2026, with the founder's approvals of Prompt D.
+Updated 29 December 2026, with the founder's message of that day.
 
 | State | Decisions |
 |---|---|
-| **Approved** | FL-01 to FL-29, and GPT Astra's UI-3. Many have conditions: see below |
-| **Still open** | FL-30, FL-31, FL-32, FL-33, FL-34 |
+| **Approved** | FL-01 to FL-30, and GPT Astra's UI-3. Many have conditions: see below |
+| **Still open** | FL-31, FL-32, FL-33, FL-34 |
 | **Clearances, not given** | USDA for real people. FatSecret for real people |
 
 **All approvals here are approvals of the plan. They do not authorize implementation, hosted operations, real-user provider processing, spending or release.** Each of those needs its own yes.
 
 - FL-01 to FL-12 come from the supplied tracker and keep its numbers. FL-13 to FL-34 were added here.
 - "FL" numbers belong to this folder. "D" numbers are in the root `DECISIONS.md`, which Phase 1 does not edit.
+
+## Approved by the founder on 29 December 2026
+
+| # | What was approved | Conditions and limits | What it does not approve |
+|---|---|---|---|
+| FL-30 | A person's permission for a service ends after 365 days | It has to be given again after a new notice that matters, and after a move to another country | Any clearance. Any use with real people |
+
+**Also confirmed that day:** the founder has sent all nine questions to FatSecret, and no answer has arrived yet. UI-3 stays approved. FL-31 to FL-34 stay open, each with its own conditions.
+**No other approval was given.**
 
 ## Approved by the founder on 26 December 2026 (Prompt D)
 
@@ -24,7 +33,7 @@ Updated 26 December 2026, with the founder's approvals of Prompt D.
 | FL-09 | A customized meal is one meal whose parts share a group | No double counting. A part not picked is unknown. "Left out" is only a note | |
 | FL-11 | No spending without a separate yes | Each time | Any cost |
 | FL-12 | Switches off by default, and a release step by step | | Any release |
-| FL-15 | FatSecret gets the follow-up questions | Now nine. **The founder sends them** ([fatsecret-questions.md](fatsecret-questions.md)) | Sending by anybody else |
+| FL-15 | FatSecret gets the follow-up questions | Now nine. **The founder has sent them** ([fatsecret-questions.md](fatsecret-questions.md)). Answers are pending | Sending by anybody else |
 | FL-16 | **Each person's own permission for USDA, and a privacy clearance, are required** | Permission is separate, versioned, and can be withdrawn. The clearance comes from the security agent and a qualified review | **The clearance itself. It is not given** |
 | FL-17 | Breakfast, lunch, dinner and snack, optional | Nothing is chosen in advance | |
 | FL-18 | USDA's older restaurant items as a stand-in | The year is always shown | Presenting them as today's menu |
@@ -113,10 +122,9 @@ step of Phase 2.** FL-07 also changes the Master Plan's rule on everyday units (
 
 | # | Decision required | Recommended answer | Reason | Alternatives | Needed before |
 |---|---|---|---|---|---|
-| FL-30 | How long does a permission for a service last? | 365 days, then ask once again. Also after a move or a new notice | The security review asks for an end "where applicable". A year is easy to understand | Until withdrawn. Or 6 months | Milestone 6 |
 | FL-31 | May the app's other routes also stop keeping whole answers, and may old ones be deleted after 24 hours? | Yes, as its own step after milestone 4 | Today's `command_log` keeps complete answers of every save without an end, also of deleted meals. Changing only food logging leaves the rest | Only food logging and meals. **Then sec H-07 stays open** | Real people. Also the length for records of service changes: 400 days |
 | FL-32 | What happens to logged FatSecret foods if the licence ends? | "Remove" FatSecret's facts, unless FatSecret agrees in writing that they may stay. Time, amounts and answers always stay | The general terms ask for removal | "Retain", with written permission | FatSecret for real people. Needs question 1 and a qualified review |
-| FL-33 | Is `food-2` the contract? | Yes, once Astra and the coordinator accept it | `food-1` cannot carry permissions, sources and limits | Changes that Astra asks for | Milestone 2 |
+| FL-33 | Is `food-2` the contract? | Yes, once Astra and the coordinator accept it. Astra has accepted it **with conditions**, and these were answered on 29 December ([ACCEPTANCE.md](ACCEPTANCE.md)) | `food-1` cannot carry permissions, sources and limits | Changes that Astra asks for | Milestone 2 |
 | FL-34 | May the hosted database run a job every hour (`pg_cron`)? | Yes, together with the migrations | Without a clock nothing is deleted while nobody searches | A scheduled call from outside | Gate A in [BUILD-SEQUENCE.md](BUILD-SEQUENCE.md) |
 
 ### The two clearances
@@ -132,11 +140,11 @@ A clearance is a dated record in this file, with who gave it and for which notic
 
 | Who | What |
 |---|---|
-| FatSecret | **Answered 24 December:** account, storage of logged foods, symptom diary. **Open:** nine questions, not sent yet |
+| FatSecret | **Answered 24 December:** account, storage of logged foods, symptom diary. **Sent:** nine questions. **No answer yet** (29 December) |
 | USDA | A higher request limit. How it treats API request logs |
-| Security agent | Acceptance of the six designs in [SECURITY-DESIGN.md](SECURITY-DESIGN.md). Later the audit of the code |
+| Security agent | Acceptance of the six designs in [SECURITY-DESIGN.md](SECURITY-DESIGN.md) and of [SECURITY-DELTA.md](SECURITY-DELTA.md). Not available at the moment. **Nobody else can give it.** Later the audit of the code |
 | Technical coordinator | Acceptance of the architecture, the database and the contract |
-| GPT Astra | Acceptance of `food-2`. The wording for FL-21 and the notices |
+| GPT Astra | The final yes to `food-2`. The wording for FL-21, the notices and the two neutral names |
 | Legal advice | Sending food words outside. Brand names as plain text. Any European launch |
 
 ## How decisions changed
@@ -147,6 +155,7 @@ A clearance is a dated record in this file, with who gave it and for which notic
 | 23 Dec, Prompt C | FL-19 proposed up to 100,000 stored foods on the Free plan |
 | 23 Dec, Prompt C.1 | The founder chose the hybrid. FL-16 is now a real question again. FL-23 and FL-24 were added |
 | 25 Dec, FatSecret test | FL-04 and FL-15 have new recommendations, because access, coverage and the main permission are settled. FL-25 to FL-29 are new |
+| 29 Dec | FL-30 approved. The nine questions are sent |
 | 26 Dec, Prompt D | Seventeen decisions and UI-3 approved. FL-16 and FL-25 became stricter: each person's own permission. FL-30 to FL-34 are new |
 | 24 Dec, technical review | No decision changed. FL-16 became smaller: saving a meal no longer contacts USDA at all. Only the wider search and an unknown food's details do |
 

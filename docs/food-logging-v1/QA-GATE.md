@@ -1,8 +1,8 @@
 # Food logging V1: tests and release gate
 
-Written on 23 December 2026, revised on 24, 25 and **26 December, after the independent security review** (section 19).
-**None of these tests has been run, because nothing is built.** Trials were run on the plans themselves, with made-up data: the database (169 checks passed), the
-door to outside services against it (41), signed references (42), saving and repeating (40), the contract and samples (613), the FatSecret adapter (29), older tabs (200,000 random edits), and the search
+Written on 23 December 2026, revised on 24, 25 and **26 December, after the independent security review** (section 19), and on 29 December after Astra's review of `food-2`.
+**None of these tests has been run, because nothing is built.** Trials were run on the plans themselves, with made-up data: the database on PostgreSQL 17 (192 checks passed), 50 connections at once (16), names, credits and withdrawing (33), the
+door to outside services (41), signed references (42), saving and repeating (40), the contract and samples (800), the FatSecret adapter (29), older tabs (200,000 random edits), and the search
 methods on 472 new searches ([BENCHMARK.md](BENCHMARK.md), Parts 2 to 4). **A trial of a plan is not a passed test.**
 
 **Names.** `HY-01` to `HY-20` are the hybrid tests. They were called H-01 to H-20 until 25 December, and the security review uses the old names. `SEC-01` to `SEC-20` are the
@@ -23,7 +23,7 @@ Barcode tests are not part of V1 (FL-05). All tests use made-up accounts and mad
 
 - **Every test marked "Must" has to pass** before a preview is even considered. A preview still needs the owner's yes.
 - A test that did not run counts as not passed. Nothing is marked done from a plan or a guess.
-- **A test with real parallel connections needs a real PostgreSQL.** The in-memory database of the trials does not count for it.
+- **A test with real parallel connections needs a real PostgreSQL.** The rehearsal of 29 December had one ([LOCAL-REHEARSAL.md](LOCAL-REHEARSAL.md)). It prepares these tests and does not replace them.
 - Results go in the root `TEST_RESULTS.md` in Phase 2, with the date, the commit and the numbers.
 - The target most likely to be missed is restaurants. If a target is missed, the choices are: improve the search, add an
   approved source, or promise less. The target is not lowered quietly.
@@ -106,6 +106,7 @@ been seen: 100 new ones, then 500 before launch. Pass rules are written before t
 | D-15 | Read a saved meal with a held food, a food that is gone, a deleted own food and a typed one | Everything comes back. All items can be logged as they are | Yes |
 | D-16 | Log a saved meal, then change the saved meal, then change the logged one | Neither changes the other | Yes |
 | D-17 | Change, reorder and remove items with ids | Each remaining item keeps its id, details and answers | Yes |
+| D-19 | A save is sent again after the meal was changed twice elsewhere. Also 50 times at once | One meal. The answer is the meal as it is now, with its present revision and `replayed`. The next change with that revision works | Yes |
 | D-18 | A person who went from Pro to Free changes an amount | The answers stay. New answers are refused with 403 | Yes |
 
 ## 6. Security and privacy
@@ -148,7 +149,7 @@ Last full baseline, on the published build `2241b00` and the days before it, is 
 |---|---|---|---|
 | C-01 | All existing rule, API and browser tests, switch **off** | All pass, with no test changed | Yes |
 | C-02 | The same, switch **on** | All pass. Any test that needs a change is listed and approved by the owner | Yes |
-| C-03 | Answers of every existing endpoint, switch off | Identical to before, field by field, also without an empty `meal_label`. The export is the one exception | Yes |
+| C-03 | Answers of every existing endpoint to a call that does not name the contract, switch off and on | Identical to before, field by field, also without an empty `meal_label`. Only a FatSecret name is replaced by the neutral one. The export is the one exception | Yes |
 | C-04 | Quick typed meal, switch on | The same number of taps as today: Meal, type, Save meal | Yes |
 | C-05 | Past-day logging, unknown time, clock changes | Work as today | Yes |
 | C-06 | Today | New meal appears at once in "Today so far", with the "Saving…" then "Saved" line | Yes |
@@ -160,6 +161,10 @@ Last full baseline, on the published build `2241b00` and the days before it, is 
 | C-12 | The undo script on a copy with old records | Old records identical | Yes |
 | C-13 | The [samples](fixtures/README.md) against the real server | Every request is accepted or refused as in the sample. Every answer fits the contract | Yes |
 | C-14 | The same calls from today's screens and from the new design | The same answers. No call or field is for one of them only | Yes |
+| C-16 | Withdrawing with food logging off, with the service off, on Free, in a paused country, after a move, before onboarding is finished, and from an old tab | Works each time. Allowing is refused each time, and nothing is recorded. No request leaves. No other food call answers | Yes |
+| C-17 | A meal with a FatSecret food, read with the switch on and off, by a new screen, an open old tab, and the last published version of the app | New screen: real names with the credit. The other two: neutral names. Time, amount and answers are the same everywhere | Yes |
+| C-18 | The same meal is changed from each of the three, with neutral, real and own names, and with two such foods | No FatSecret name ever becomes a typed name. Nothing is lost. The old version is stopped when it would lose something | Yes |
+| C-19 | Quick picks, saved recipes, the check by AI, and own foods, for a person with such meals | None of them holds or offers a FatSecret name. For a person without such meals the quick picks are the same as today | Yes |
 | C-15 | Sign-in, Free and Pro, reminders, experiments, insights and the doctor report, before and after the database change | No difference | Yes |
 
 ## 9. When things go wrong
@@ -281,9 +286,9 @@ have", or a meal cannot be saved. Switch the feature off first, then look for th
 | Restaurant customization, ingredient confirmation | R-01 to R-13 |
 | Database security, user isolation and what leaves our server | P-01 to P-18, SEC-01 to SEC-20 |
 | Duplicate entry prevention | D-01, D-02, D-07, S-07 |
-| Existing meal logging, Today, History, Patterns, Reports | C-01 to C-15, D-05, D-06 |
+| Existing meal logging, Today, History, Patterns, Reports | C-01 to C-19, D-05, D-06 |
 | One contract for today's screens and the new design | C-13, C-14 |
-| FatSecret, its licence and its limits | K-01 to K-19, S-14, O-07, P-14, P-18 |
+| FatSecret, its licence and its limits | K-01 to K-20, S-14, O-07, P-14, P-18 |
 | Export and deletion | E-01 to E-04 |
 | Provider outages | O-01 to O-09 |
 | Search performance | F-01 to F-09 |
@@ -331,6 +336,7 @@ food logging can pass the gate without this section.
 | K-16 | Tokens and secrets | Only the `premier` permission is asked for. Neither appears in logs, errors or the browser | Yes |
 | K-17 | What leaves, recorded for 200 made-up searches | Cleaned words in the body only. No identity, country or symptom, and no words in an address | Yes |
 | K-18 | Access ends, as an exercise, with "retain" and with "remove" | All logged FatSecret foods are treated as decided. Time, amounts and answers stay. Nothing else changes | Yes |
+| K-20 | Every answer that can name a FatSecret food, with its credit removed or changed by a pretend fault | The server's own check stops it. A screen shows no such row, and in the diary the neutral name | Yes |
 | K-19 | Patterns, reports and "didn't have" answers with FatSecret foods | The same as with typed foods. A menu item answers no food group | Yes |
 
 ## 19. The twenty tests of the security review
@@ -345,12 +351,12 @@ isolated environment. **Every one is a "Must". Not one has been run:** the last 
 | SEC-03 | Cross-provider fallback | **Only authorized recipients contacted** | 100 searches without a match at USDA, with and without FatSecret's permission, before and after the tap | sec H-02 | 6 | Yes |
 | SEC-04 | Cold detail lookup | **Explicit permission enforced** | Detail of a food we do not hold, without `look_up`, with it, without permission, with an old revision | sec H-02 | 6 | Part |
 | SEC-05 | Cross-account cache inference | **Independent observable results** | A searches for an uncommon made-up product. B's rows, order, spelling idea, offers, state, limit and number of requests are compared with a B whose A did nothing. New and warm servers. 1,000 timed pairs: the difference is not larger than between two runs without A | sec H-01 | 6 | Part. No timing |
-| SEC-06 | Expired cache without traffic | **Scheduled removal verified** | The clock is moved past every length of time in [SECURITY-DESIGN.md](SECURITY-DESIGN.md), section 4. No request is made. The database's own schedule removes all of it. Before that, reading gives nothing | sec H-03 | 8 | Part. No schedule |
-| SEC-07 | Cross-provider personal limits | **No lost counter increments** | 50 real connections, one person, both services at once, two servers, around a full hour. Allowed requests: exactly 30. Counted: exactly 30 | sec M-02 | 1, 6 | One connection only |
-| SEC-08 | Per-second provider limits | **Configured limits always respected** | 50 real connections for 60 seconds. In no span of one second more than 5 requests for a service | sec M-02 | 1, 6 | One connection only |
+| SEC-06 | Expired cache without traffic | **Scheduled removal verified** | The clock is moved past every length of time in [SECURITY-DESIGN.md](SECURITY-DESIGN.md), section 4. No request is made. The database's own schedule removes all of it. Before that, reading gives nothing | sec H-03 | 8 | Part. Schedule with a stand-in |
+| SEC-07 | Cross-provider personal limits | **No lost counter increments** | 50 real connections, one person, both services at once, two servers, around a full hour. Allowed requests: exactly 30. Counted: exactly 30 | sec M-02 | 1, 6 | Yes, 50 connections |
+| SEC-08 | Per-second provider limits | **Configured limits always respected** | 50 real connections for 60 seconds. In no span of one second more than 5 requests for a service | sec M-02 | 1, 6 | Yes, 12 seconds |
 | SEC-09 | Authorization change across tabs | **Stale requests rejected** | Two tabs. Withdraw and allow again in one. The other sends a search, a page and a look-up with the old revision | sec H-02 | 6 | Yes |
 | SEC-10 | Replay following deletion | **Deleted content unavailable** | Save, delete, repeat with the same key, "did it save?", also after Pro has ended and with the feature off. Then the table is searched for the meal's words | sec H-07 | 4, 8 | Yes |
-| SEC-11 | Concurrent ingredient editing | **No lost or misplaced answers** | 1,000 pairs of edits of one meal over real connections: one accepted, one conflict. Whole-meal and item answers stay apart | sec H-04, M-07 | 1, 4 | One connection only |
+| SEC-11 | Concurrent ingredient editing | **No lost or misplaced answers** | 1,000 pairs of edits of one meal over real connections: one accepted, one conflict. Whole-meal and item answers stay apart | sec H-04, M-07 | 1, 4 | Yes, 200 times |
 | SEC-12 | Provider provenance preservation | **Every restricted record remains identifiable** | Save, change, reorder, log again, save with an ended copy, edit in an old tab, 10,000 random steps. Every item that began at FatSecret still has its mark | sec H-06 | 6 | Part |
 | SEC-13 | Restricted storage destinations | **No unauthorized persistent copies** | Try each forbidden place of the table in [SECURITY-DESIGN.md](SECURITY-DESIGN.md), section 5, through the screen, the API and the database | sec H-06 | 6, 8 | Part |
 | SEC-14 | Nutrition leakage | **Zero retained nutritional values** | Marker numbers in 200 pretend answers. Database, logs, errors, answers and export are searched for them | sec H-06, H-07 | 8 | Part |

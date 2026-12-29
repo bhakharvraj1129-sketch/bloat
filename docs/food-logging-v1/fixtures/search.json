@@ -4305,7 +4305,8 @@
         "granted_at": "2026-12-20T15:00:00Z",
         "expires_at": "2027-12-20T15:00:00Z",
         "service": "ready",
-        "blocked": "withdrawn"
+        "blocked": "withdrawn",
+        "may_withdraw": false
        }
       }
      },
@@ -4350,7 +4351,8 @@
         "granted_at": "2026-12-20T15:00:00Z",
         "expires_at": "2027-12-20T15:00:00Z",
         "service": "ready",
-        "blocked": "withdrawn"
+        "blocked": "withdrawn",
+        "may_withdraw": false
        }
       }
      },
@@ -4395,7 +4397,8 @@
         "granted_at": "2026-12-20T15:00:00Z",
         "expires_at": "2027-12-20T15:00:00Z",
         "service": "ready",
-        "blocked": null
+        "blocked": null,
+        "may_withdraw": true
        }
       }
      },
@@ -4443,6 +4446,158 @@
     "request": "liveBody",
     "response": "errorAnswer",
     "details": "LOOKUP_NOT_ALLOWED"
+   }
+  },
+  {
+   "id": "credit-changed",
+   "title": "Made-up and wrong on purpose: the prescribed credit was shortened and links elsewhere. The server must never send it, and a screen must not show the row",
+   "request": {
+    "method": "POST",
+    "path": "/v1/foods/search/live",
+    "headers": {
+     "Food-Contract": "food-2"
+    },
+    "body": {
+     "q": "sample grill chicken bowl",
+     "kind": "all",
+     "provider": "fatsecret",
+     "permission_revision": 1
+    }
+   },
+   "response": {
+    "status": 200,
+    "headers": {},
+    "body": {
+     "mine": [],
+     "foods": [
+      {
+       "key": "fs-sample-1",
+       "food": {
+        "from": "catalogue",
+        "key": "fs-sample-1",
+        "copy": "fc2.s1.SAMPLE_fs-sample-1.NOT_A_REAL_SIGNATURE"
+       },
+       "kind": "chain",
+       "name": "Smoky Chicken Bowl",
+       "brand": null,
+       "place": "Sample Grill",
+       "package": null,
+       "serving": {
+        "id": null,
+        "text": "1 serving",
+        "amount": null,
+        "unit": null
+       },
+       "sizes": 1,
+       "match": "full",
+       "record_date": null,
+       "menu_year": null,
+       "source": "fatsecret",
+       "keep": "meals_only",
+       "keep_reason": "provider_licence"
+      }
+     ],
+     "best": "fs-sample-1",
+     "searched": "provider",
+     "result": "found",
+     "not_listed": false,
+     "more": "no",
+     "lookup": {
+      "source": "fatsecret",
+      "state": "answered",
+      "retry_after": null
+     },
+     "offers": [],
+     "did_you_mean": null,
+     "chain_without_menu": null,
+     "next_cursor": null,
+     "credits": [
+      {
+       "source": "fatsecret",
+       "text": "FatSecret",
+       "url": "https://www.example.com/"
+      }
+     ]
+    }
+   },
+   "schema": {
+    "request": "liveBody",
+    "invalid": "searchAnswer"
+   }
+  },
+  {
+   "id": "limit-missing",
+   "title": "Made-up and wrong on purpose: a row without keep and keep_reason. The server must never send it. A screen shows it with its credit, and offers no favorite, saved meal or recipe",
+   "request": {
+    "method": "POST",
+    "path": "/v1/foods/search/live",
+    "headers": {
+     "Food-Contract": "food-2"
+    },
+    "body": {
+     "q": "sample grill chicken bowl",
+     "kind": "all",
+     "provider": "fatsecret",
+     "permission_revision": 1
+    }
+   },
+   "response": {
+    "status": 200,
+    "headers": {},
+    "body": {
+     "mine": [],
+     "foods": [
+      {
+       "key": "fs-sample-1",
+       "food": {
+        "from": "catalogue",
+        "key": "fs-sample-1",
+        "copy": "fc2.s1.SAMPLE_fs-sample-1.NOT_A_REAL_SIGNATURE"
+       },
+       "kind": "chain",
+       "name": "Smoky Chicken Bowl",
+       "brand": null,
+       "place": "Sample Grill",
+       "package": null,
+       "serving": {
+        "id": null,
+        "text": "1 serving",
+        "amount": null,
+        "unit": null
+       },
+       "sizes": 1,
+       "match": "full",
+       "record_date": null,
+       "menu_year": null,
+       "source": "fatsecret"
+      }
+     ],
+     "best": "fs-sample-1",
+     "searched": "provider",
+     "result": "found",
+     "not_listed": false,
+     "more": "no",
+     "lookup": {
+      "source": "fatsecret",
+      "state": "answered",
+      "retry_after": null
+     },
+     "offers": [],
+     "did_you_mean": null,
+     "chain_without_menu": null,
+     "next_cursor": null,
+     "credits": [
+      {
+       "source": "fatsecret",
+       "text": "Powered by fatsecret Platform API",
+       "url": "https://platform.fatsecret.com"
+      }
+     ]
+    }
+   },
+   "schema": {
+    "request": "liveBody",
+    "invalid": "searchAnswer"
    }
   },
   {

@@ -1,0 +1,662 @@
+{
+ "contract": "food-2",
+ "about": "Sample data. Made-up people and ids, public USDA records. Never real use.",
+ "scenarios": [
+  {
+   "id": "today-with-credit",
+   "title": "Today, for a screen that names the contract. The credit belongs beside \"Today so far\", because a title there comes from FatSecret",
+   "request": {
+    "method": "GET",
+    "path": "/v1/me/state",
+    "headers": {
+     "Food-Contract": "food-2"
+    },
+    "body": null
+   },
+   "response": {
+    "status": 200,
+    "headers": {},
+    "body": {
+     "onboarded": true,
+     "plan": "free",
+     "timeline": [
+      {
+       "kind": "meal",
+       "id": "00000000-0000-4000-8000-000000000806",
+       "at": "2026-12-24T18:30:00.000Z",
+       "text": "Smoky Chicken Bowl",
+       "title_source": "fatsecret",
+       "title_state": "kept"
+      },
+      {
+       "kind": "meal",
+       "id": "00000000-0000-4000-8000-000000000801",
+       "at": "2026-12-24T18:30:00.000Z",
+       "text": "Toast with jam",
+       "title_source": null,
+       "title_state": null
+      }
+     ],
+     "recent_dishes": [
+      "Toast with jam"
+     ],
+     "recent_items": [
+      "Black coffee"
+     ],
+     "credits": [
+      {
+       "source": "fatsecret",
+       "text": "Powered by fatsecret Platform API",
+       "url": "https://platform.fatsecret.com"
+      }
+     ],
+     "food_logging": {
+      "contract": "food-2",
+      "label_suggestions": false,
+      "food_group_answers": false,
+      "providers": [
+       {
+        "source": "usda",
+        "permission": "granted",
+        "revision": 1,
+        "notice": "usda-food-1",
+        "granted_at": "2026-12-20T15:00:00Z",
+        "expires_at": "2027-12-20T15:00:00Z",
+        "service": "ready",
+        "blocked": null,
+        "may_withdraw": true
+       },
+       {
+        "source": "fatsecret",
+        "permission": "granted",
+        "revision": 1,
+        "notice": "fatsecret-food-1",
+        "granted_at": "2026-12-20T15:00:00Z",
+        "expires_at": "2027-12-20T15:00:00Z",
+        "service": "ready",
+        "blocked": null,
+        "may_withdraw": true
+       }
+      ],
+      "limits": {
+       "items_in_meal": 12,
+       "custom_foods": 500,
+       "favorites": 200,
+       "saved_meals": 100
+      }
+     }
+    }
+   },
+   "schema": {
+    "response": "todayFoodFields"
+   }
+  },
+  {
+   "id": "today-feature-off",
+   "title": "Food logging is switched off. The field food_logging is gone, and the records are not: names and credit stay",
+   "request": {
+    "method": "GET",
+    "path": "/v1/me/state",
+    "headers": {
+     "Food-Contract": "food-2"
+    },
+    "body": null
+   },
+   "response": {
+    "status": 200,
+    "headers": {},
+    "body": {
+     "onboarded": true,
+     "plan": "free",
+     "timeline": [
+      {
+       "kind": "meal",
+       "id": "00000000-0000-4000-8000-000000000806",
+       "at": "2026-12-24T18:30:00.000Z",
+       "text": "Smoky Chicken Bowl",
+       "title_source": "fatsecret",
+       "title_state": "kept"
+      },
+      {
+       "kind": "meal",
+       "id": "00000000-0000-4000-8000-000000000801",
+       "at": "2026-12-24T18:30:00.000Z",
+       "text": "Toast with jam",
+       "title_source": null,
+       "title_state": null
+      }
+     ],
+     "recent_dishes": [
+      "Toast with jam"
+     ],
+     "recent_items": [
+      "Black coffee"
+     ],
+     "credits": [
+      {
+       "source": "fatsecret",
+       "text": "Powered by fatsecret Platform API",
+       "url": "https://platform.fatsecret.com"
+      }
+     ]
+    }
+   },
+   "schema": {
+    "response": "todayFoodFields"
+   }
+  },
+  {
+   "id": "today-old-screen",
+   "title": "The same day for a screen of today, an open tab, or a screen that shows no credit. The name is neutral, and time and link work. The quick picks leave the meal out, so no tap can turn it into a typed meal",
+   "request": {
+    "method": "GET",
+    "path": "/v1/me/state",
+    "headers": {},
+    "body": null
+   },
+   "response": {
+    "status": 200,
+    "headers": {},
+    "body": {
+     "onboarded": true,
+     "plan": "free",
+     "timeline": [
+      {
+       "kind": "meal",
+       "id": "00000000-0000-4000-8000-000000000806",
+       "at": "2026-12-24T18:30:00.000Z",
+       "text": "Meal with a hidden name"
+      },
+      {
+       "kind": "meal",
+       "id": "00000000-0000-4000-8000-000000000801",
+       "at": "2026-12-24T18:30:00.000Z",
+       "text": "Toast with jam"
+      }
+     ],
+     "recent_dishes": [
+      "Toast with jam"
+     ],
+     "recent_items": [
+      "Black coffee"
+     ]
+    }
+   },
+   "schema": {
+    "old": true
+   }
+  },
+  {
+   "id": "day-with-credit",
+   "title": "The day. History and Today show the same part of the page. One meal of the person's own words, one from USDA, one from FatSecret",
+   "request": {
+    "method": "GET",
+    "path": "/v1/days/2026-12-24",
+    "headers": {
+     "Food-Contract": "food-2"
+    },
+    "body": null
+   },
+   "response": {
+    "status": 200,
+    "headers": {},
+    "body": {
+     "date": "2026-12-24",
+     "plan": "free",
+     "meals": [
+      {
+       "id": "00000000-0000-4000-8000-000000000801",
+       "eaten_at": "2026-12-24T18:30:00+00:00",
+       "time_precision": "exact",
+       "portion": null,
+       "revision": 1,
+       "dish_text": "Toast with jam",
+       "title_source": null,
+       "title_state": null,
+       "label": "lunch",
+       "meal_items": []
+      },
+      {
+       "id": "00000000-0000-4000-8000-000000000802",
+       "eaten_at": "2026-12-24T18:30:00+00:00",
+       "time_precision": "exact",
+       "portion": null,
+       "revision": 1,
+       "dish_text": "Chobani vanilla yogurt",
+       "title_source": "usda",
+       "title_state": "kept",
+       "label": "lunch",
+       "meal_items": [
+        {
+         "id": "00000000-0000-4000-8000-000000008021",
+         "position": 1,
+         "name": "Chobani vanilla yogurt",
+         "portion": null,
+         "preparation": [],
+         "amount": null,
+         "group": null,
+         "part_amount": null,
+         "left_out": [],
+         "food_state": "copy_only",
+         "brand": "Chobani",
+         "place": null,
+         "package": null,
+         "serving": {
+          "id": null,
+          "text": null,
+          "amount": 150,
+          "unit": "g"
+         },
+         "source": "usda",
+         "keep": "anywhere",
+         "keep_reason": null,
+         "record_state": "kept"
+        }
+       ]
+      },
+      {
+       "id": "00000000-0000-4000-8000-000000000806",
+       "eaten_at": "2026-12-24T18:30:00+00:00",
+       "time_precision": "exact",
+       "portion": null,
+       "revision": 1,
+       "dish_text": "Smoky Chicken Bowl",
+       "title_source": "fatsecret",
+       "title_state": "kept",
+       "label": "lunch",
+       "meal_items": [
+        {
+         "id": "00000000-0000-4000-8000-000000008061",
+         "position": 1,
+         "name": "Smoky Chicken Bowl",
+         "portion": null,
+         "preparation": [],
+         "amount": {
+          "count": 1,
+          "unit": "servings"
+         },
+         "group": null,
+         "part_amount": null,
+         "left_out": [],
+         "food_state": "copy_only",
+         "brand": null,
+         "place": "Sample Grill",
+         "package": null,
+         "serving": {
+          "id": null,
+          "text": "1 serving",
+          "amount": null,
+          "unit": null
+         },
+         "source": "fatsecret",
+         "keep": "meals_only",
+         "keep_reason": "provider_licence",
+         "record_state": "kept"
+        }
+       ]
+      }
+     ],
+     "credits": [
+      {
+       "source": "usda",
+       "text": "Food names and labels from USDA FoodData Central, public domain (CC0 1.0).",
+       "url": "https://fdc.nal.usda.gov/"
+      },
+      {
+       "source": "fatsecret",
+       "text": "Powered by fatsecret Platform API",
+       "url": "https://platform.fatsecret.com"
+      }
+     ]
+    }
+   },
+   "schema": {
+    "response": "dayFoodFields"
+   }
+  },
+  {
+   "id": "day-feature-off",
+   "title": "The same with food logging switched off. Nothing is hidden, nothing is deleted",
+   "request": {
+    "method": "GET",
+    "path": "/v1/days/2026-12-24",
+    "headers": {
+     "Food-Contract": "food-2"
+    },
+    "body": null
+   },
+   "response": {
+    "status": 200,
+    "headers": {},
+    "body": {
+     "date": "2026-12-24",
+     "plan": "free",
+     "meals": [
+      {
+       "id": "00000000-0000-4000-8000-000000000806",
+       "eaten_at": "2026-12-24T18:30:00+00:00",
+       "time_precision": "exact",
+       "portion": null,
+       "revision": 1,
+       "dish_text": "Smoky Chicken Bowl",
+       "title_source": "fatsecret",
+       "title_state": "kept",
+       "label": "lunch",
+       "meal_items": [
+        {
+         "id": "00000000-0000-4000-8000-000000008061",
+         "position": 1,
+         "name": "Smoky Chicken Bowl",
+         "portion": null,
+         "preparation": [],
+         "amount": {
+          "count": 1,
+          "unit": "servings"
+         },
+         "group": null,
+         "part_amount": null,
+         "left_out": [],
+         "food_state": "copy_only",
+         "brand": null,
+         "place": "Sample Grill",
+         "package": null,
+         "serving": {
+          "id": null,
+          "text": "1 serving",
+          "amount": null,
+          "unit": null
+         },
+         "source": "fatsecret",
+         "keep": "meals_only",
+         "keep_reason": "provider_licence",
+         "record_state": "kept"
+        }
+       ]
+      }
+     ],
+     "credits": [
+      {
+       "source": "fatsecret",
+       "text": "Powered by fatsecret Platform API",
+       "url": "https://platform.fatsecret.com"
+      }
+     ]
+    }
+   },
+   "schema": {
+    "response": "dayFoodFields"
+   }
+  },
+  {
+   "id": "day-old-screen",
+   "title": "The same for a screen that did not name the contract. Everything of the person is there: time, size, answers. FatSecret's name is not",
+   "request": {
+    "method": "GET",
+    "path": "/v1/days/2026-12-24",
+    "headers": {},
+    "body": null
+   },
+   "response": {
+    "status": 200,
+    "headers": {},
+    "body": {
+     "date": "2026-12-24",
+     "plan": "free",
+     "meals": [
+      {
+       "id": "00000000-0000-4000-8000-000000000806",
+       "eaten_at": "2026-12-24T18:30:00+00:00",
+       "time_precision": "exact",
+       "portion": null,
+       "revision": 1,
+       "dish_text": "Meal with a hidden name",
+       "meal_items": [
+        {
+         "id": "00000000-0000-4000-8000-000000008061",
+         "position": 1,
+         "name": "Food with a hidden name",
+         "portion": null,
+         "preparation": [],
+         "catalogue_key": null
+        }
+       ],
+       "item_ids": [
+        "00000000-0000-4000-8000-000000008061"
+       ],
+       "ingredients": []
+      }
+     ]
+    }
+   },
+   "schema": {
+    "old": true
+   }
+  },
+  {
+   "id": "day-licence-ended",
+   "title": "The licence has ended with the rule \"remove\". The fixed name needs no credit. Time, amount and answers are there",
+   "request": {
+    "method": "GET",
+    "path": "/v1/days/2026-12-24",
+    "headers": {
+     "Food-Contract": "food-2"
+    },
+    "body": null
+   },
+   "response": {
+    "status": 200,
+    "headers": {},
+    "body": {
+     "date": "2026-12-24",
+     "plan": "free",
+     "meals": [
+      {
+       "id": "00000000-0000-4000-8000-000000000806",
+       "eaten_at": "2026-12-24T18:30:00+00:00",
+       "time_precision": "exact",
+       "portion": null,
+       "revision": 1,
+       "dish_text": "Meal from a closed source",
+       "title_source": "fatsecret",
+       "title_state": "removed",
+       "label": "lunch",
+       "meal_items": [
+        {
+         "id": "00000000-0000-4000-8000-000000008061",
+         "position": 1,
+         "name": "Food from a closed source",
+         "portion": null,
+         "preparation": [],
+         "amount": {
+          "count": 1,
+          "unit": "servings"
+         },
+         "group": null,
+         "part_amount": null,
+         "left_out": [],
+         "food_state": "copy_only",
+         "brand": null,
+         "place": null,
+         "package": null,
+         "serving": null,
+         "source": "fatsecret",
+         "keep": "meals_only",
+         "keep_reason": "provider_licence",
+         "record_state": "removed"
+        }
+       ]
+      }
+     ],
+     "credits": []
+    }
+   },
+   "schema": {
+    "response": "dayFoodFields"
+   }
+  },
+  {
+   "id": "day-credit-missing",
+   "title": "Made-up and wrong on purpose: a FatSecret name without its credit. The server must never send it. A screen keeps the meal, and shows the fixed name from HIDDEN instead",
+   "request": {
+    "method": "GET",
+    "path": "/v1/days/2026-12-24",
+    "headers": {
+     "Food-Contract": "food-2"
+    },
+    "body": null
+   },
+   "response": {
+    "status": 200,
+    "headers": {},
+    "body": {
+     "date": "2026-12-24",
+     "plan": "free",
+     "meals": [
+      {
+       "id": "00000000-0000-4000-8000-000000000806",
+       "eaten_at": "2026-12-24T18:30:00+00:00",
+       "time_precision": "exact",
+       "portion": null,
+       "revision": 1,
+       "dish_text": "Smoky Chicken Bowl",
+       "title_source": "fatsecret",
+       "title_state": "kept",
+       "label": "lunch",
+       "meal_items": [
+        {
+         "id": "00000000-0000-4000-8000-000000008061",
+         "position": 1,
+         "name": "Smoky Chicken Bowl",
+         "portion": null,
+         "preparation": [],
+         "amount": {
+          "count": 1,
+          "unit": "servings"
+         },
+         "group": null,
+         "part_amount": null,
+         "left_out": [],
+         "food_state": "copy_only",
+         "brand": null,
+         "place": "Sample Grill",
+         "package": null,
+         "serving": {
+          "id": null,
+          "text": "1 serving",
+          "amount": null,
+          "unit": null
+         },
+         "source": "fatsecret",
+         "keep": "meals_only",
+         "keep_reason": "provider_licence",
+         "record_state": "kept"
+        }
+       ]
+      }
+     ],
+     "credits": []
+    }
+   },
+   "schema": {
+    "invalid": "dayFoodFields"
+   }
+  },
+  {
+   "id": "old-screen-edits",
+   "title": "An old screen changes the size of this meal, and sends the neutral names back. They count as unchanged. The source, the amount and the real name stay",
+   "request": {
+    "method": "PATCH",
+    "path": "/v1/meals/00000000-0000-4000-8000-000000000806",
+    "headers": {
+     "Idempotency-Key": "sample-b171f0b0cbd9b8ae",
+     "If-Match": "1"
+    },
+    "body": {
+     "dish_text": "Meal with a hidden name",
+     "portion": "large",
+     "items": [
+      {
+       "name": "Food with a hidden name"
+      }
+     ]
+    }
+   },
+   "response": {
+    "status": 200,
+    "headers": {},
+    "body": {
+     "meal": {
+      "id": "00000000-0000-4000-8000-000000000806",
+      "revision": 2,
+      "dish_text": "Meal with a hidden name"
+     }
+    }
+   },
+   "schema": {
+    "request": "editMealBody",
+    "old": true
+   }
+  },
+  {
+   "id": "day-editor-feature-off",
+   "title": "Food logging is off, and the day's own editor sends the real names back. They match the meal's own records, so they stay FatSecret's. They never become typed names",
+   "request": {
+    "method": "PATCH",
+    "path": "/v1/meals/00000000-0000-4000-8000-000000000806",
+    "headers": {
+     "Food-Contract": "food-2",
+     "Idempotency-Key": "sample-5d4b20877a914c39",
+     "If-Match": "2"
+    },
+    "body": {
+     "dish_text": "Smoky Chicken Bowl",
+     "portion": "medium",
+     "items": [
+      {
+       "id": "00000000-0000-4000-8000-000000008061",
+       "name": "Smoky Chicken Bowl"
+      }
+     ]
+    }
+   },
+   "response": {
+    "status": 200,
+    "headers": {},
+    "body": {
+     "meal": {
+      "id": "00000000-0000-4000-8000-000000000806",
+      "revision": 3,
+      "dish_text": "Smoky Chicken Bowl",
+      "title_source": "fatsecret",
+      "title_state": "kept"
+     },
+     "items": [
+      {
+       "id": "00000000-0000-4000-8000-000000008061",
+       "position": 1,
+       "name": "Smoky Chicken Bowl",
+       "portion": null,
+       "preparation": [],
+       "source": "fatsecret",
+       "keep": "meals_only",
+       "keep_reason": "provider_licence",
+       "record_state": "kept"
+      }
+     ],
+     "credits": [
+      {
+       "source": "fatsecret",
+       "text": "Powered by fatsecret Platform API",
+       "url": "https://platform.fatsecret.com"
+      }
+     ],
+     "replayed": false
+    }
+   },
+   "schema": {
+    "request": "editMealBody",
+    "response": "editMealAnswer"
+   }
+  }
+ ]
+}

@@ -157,7 +157,7 @@ there has a limit set by USDA. Limits in its column are our own choice. **Every 
 | **Daily or meal totals** | None (FL-08) | None (FL-08), although allowed |
 | **Favorites, saved meals, recipes** | Kept until deleted | **No** (question 2) |
 | **Own foods** | Not from a service | **Never made from one** |
-| **Recents** | Read from logged meals | Read from logged meals, with the mark. No second copy |
+| **Recents** | Read from logged meals | Read from logged meals, with the mark. No second copy. Never among the quick picks of "Add meal" |
 | **Data download** | All of it | The person's own part. FatSecret's fields are withheld (question 3) |
 | **Signed copy in the browser** | Ends after 24 hours | Ends after 24 hours |
 | **List of restaurant brands** | None | Not used in V1. Otherwise at most 24 hours in memory |
@@ -241,7 +241,7 @@ should confirm. The owner excluded this source on 10 Dec 2026 (D56).
 |---|---|---|
 | 1 | Branded food count, Chobani, and share of entries with ingredients | **Done** 23 Dec: [BENCHMARK.md](BENCHMARK.md) |
 | 2 | FatSecret coverage of the four examples and of the largest US chains | **Done** 25 Dec: [BENCHMARK.md](BENCHMARK.md), Part 4 |
-| 3 | FatSecret's written answer on storage and purpose | **Received** 24 Dec: [fatsecret-permission.md](fatsecret-permission.md). Nine questions are open |
+| 3 | FatSecret's written answer on storage and purpose | **Received** 24 Dec: [fatsecret-permission.md](fatsecret-permission.md). Nine more questions were sent. No answer yet (29 Dec) |
 | 4 | Whether SR Legacy names restaurant chains | **Done** 23 Dec: yes, 17 found so far |
 | 5 | Reuse terms of chain nutrition pages | Reading each chain's terms |
 | 6 | Barcode scanning in iPhone and Android browsers | **Not needed for V1.** Future version |
