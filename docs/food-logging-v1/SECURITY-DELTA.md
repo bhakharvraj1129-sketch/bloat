@@ -5,14 +5,14 @@
 **What to review:** the six designs in [SECURITY-DESIGN.md](SECURITY-DESIGN.md), section 1, and this page. The first audit need not be repeated: its 18 findings and their states are unchanged in
 [SECURITY-HANDOFF.md](SECURITY-HANDOFF.md), section 15 (13 open, 5 partial, 0 closed).
 
-**Three layers of change:** D1 to D11 came first. Then the author of the design reviewed it and found 16 faults (RV-01 to RV-16, section 6). That review was not independent. Then an independent review found ten more points (IR-01 to IR-10) and asked for five corrections (C1 to C5, section 7). **All five are written. Their author cannot accept them.**
+**Three layers of change:** D1 to D11 came first. Then the author of the design reviewed it and found 16 faults (RV-01 to RV-16, section 6). That review was not independent. Then an independent review found ten more points (IR-01 to IR-10) and asked for five corrections (C1 to C5, section 7). **All five were checked by that reviewer, and are met in the plan (section 8).**
 
 ## 1. What changed in the design
 
 | # | Change | Finding | Why | Please look at |
 |---:|---|---|---|---|
 | D1 | **Withdrawing works while food logging is off.** Reading the permissions and `{ allow: false }` are the only two food calls that do | sec H-02 | Astra's B1. A person must always be able to take a permission back | Section 2 |
-| D2 | **FatSecret's text is in one table only,** `meal_source_facts`. Meals and items hold neutral names | sec H-06, H-07 | Astra's B2. Old screens, old versions, quick picks, the AI check and saved recipes read the meal tables, and now find nothing of FatSecret there | Section 3 |
+| D2 | **The server writes FatSecret's text into one table only,** `meal_source_facts`. It gives meals and items neutral names | sec H-06, H-07 | Astra's B2. Old screens, old versions, quick picks, the AI check and saved recipes read the meal tables, and now find nothing of FatSecret there. What the database itself can and cannot refuse: [DATABASE.md](DATABASE.md), section 10 | Section 3 |
 | D3 | A screen gets the real names only if it names the contract, whether food logging is on or off | sec H-06 | The credit is owed for as long as the names are shown | Section 3 |
 | D4 | An older version of the app cannot replace foods that have a source | sec H-06, M-07 | It would lose them without a word. A trigger stops it, and nothing is saved | The trigger can be passed by `srv_food_tx`, by deleting a meal, and by deleting the account |
 | D5 | After the end of a licence, new facts are not written, and a lock orders the two | sec H-06 | Found with 50 connections | [DATABASE.md](DATABASE.md), sections 5 and 7 |
@@ -59,15 +59,15 @@
 | N2 | A screen that says "own words" for a changed name is not noticed, unless the food's name is still in it | It has to be tested on the screens (C-18). Is a changed name FatSecret's content at all? That is for the licence review |
 | N3 | The exception for old screens answers with today's full save record, also after the meal was deleted, as today | Ends with FL-31, and in any case before real people use food logging. Until then sec H-07 cannot be closed |
 | N4 | `meal_source_facts` | **Settled:** no browser reads it |
-| N5 | A server that stands still | **Easier to hit than we thought.** The independent review froze a server while it was connecting: 10 of 10 sent late. Now the clock is looked at again after connecting: 0 of 30. The moment that is left is far below a thousandth of a second, and no waiting time can remove it. The promise is reworded |
+| N5 | A server that stands still | **Easier to hit than we thought.** The independent review froze a server while it was connecting: 10 of 10 sent late. Now the clock is looked at again after connecting: 0 of 30. The moment that is left is usually about a tenth of a thousandth of a second, and no waiting time can remove it. The promise is reworded |
 
 ## 5. Evidence, all with made-up data
 
 | Trial | Result |
 |---|---|
 | Database, on PostgreSQL 17 and in memory | 235 of 235 on each |
-| The database findings IR-01, IR-02, IR-05, IR-06, IR-09 as tests. With the SQL of before they fail | 78 of 78 |
-| Every way a name can come in, with thousands of random saves | 28 of 28 |
+| The database findings IR-01, IR-02, IR-05, IR-06, IR-09, N-1 and N-2 as tests. With the SQL of before they fail | 85 of 85 |
+| Every way a name can come in, with thousands of random saves | 32 of 32 |
 | Hidden characters, with the log of PostgreSQL 17 | 15 of 15 |
 | A server process frozen 30 times | 0 sent late. The way of before: 12 |
 | 50 connections at once, and the counter-check | 17 of 17, 2 of 2 |
@@ -119,15 +119,15 @@ It made 242 checks of its own: 194 held, 48 did not, 3 of these were false alarm
 | sec H-06 | Accepted with corrections C1 and C5 |
 | sec H-07 | Accepted for isolated work with correction C3. **Blocked for hosted use** |
 
-D1 to D11 were accepted too, D2 with C1 and D11 with C2. **All 18 findings keep their states: 13 open, 5 partial, 0 closed.**
+D1 to D11 were accepted too: D2 with C1, D11 with C2, **D3 once screen tests show it, and D7 for a limited time only.** **All 18 findings keep their states: 13 open, 5 partial, 0 closed.**
 
 ### The five corrections
 
-**"Written" is the author's word. It is not an acceptance.** Somebody who did not write them checks the changed text and repeats the matching tests of the review. The full audit need not be repeated.
+**"Written" is the author's word. It is not an acceptance.** The check followed the same day: section 8.
 
 | # | What was asked | What is written now | Where | Check before |
 |---|---|---|---|---|
-| **C1** | The exact name is also refused in `dish_entry_text`, `group_name` and `left_out`. The first text is emptied. The text says what is not compared | All of it. Also for a typed second food, on every change, and in capitals. A food of USDA may have the same name | [DATABASE.md](DATABASE.md), 1 and 10. [API-CONTRACT.md](API-CONTRACT.md), 8 | Milestone 1 |
+| **C1** | The exact name is also refused in `dish_entry_text`, `group_name` and `left_out`. The first text is emptied. The text says what is not compared | All of it. Also for a typed second food, on every change, and in capitals. A food with a number of USDA or of our own list may have the same name | [DATABASE.md](DATABASE.md), 1 and 10. [API-CONTRACT.md](API-CONTRACT.md), 8 | Milestone 1 |
 | **C2** | Only a clear yes gives a permission. The exact SQL for "End every permission", tried with services on and off | A new `granted_at` is the yes. A touched row stays as it is, any other change is refused. The SQL is written and tried, also with 40,000 rows | [DATABASE.md](DATABASE.md), 4. [MIGRATION-PLAN.md](MIGRATION-PLAN.md), 4 | Milestone 1 |
 | **C3** | Control characters are refused in every text and search word, before any database call | In the contract, the address, the names of fields, and as a last check before every call. **Also half characters,** which break a call in the same way: we found that while correcting. Line breaks become spaces, because today's field for a meal allows them | [API-CONTRACT.md](API-CONTRACT.md), 1 and 3. [QA-GATE.md](QA-GATE.md), P-22 and SEC-18 | `food-2` is frozen |
 | **C4** | A second look at two clocks after connecting. The promise reworded | Both. `fetch()` cannot do it, so the door uses `https.request` | [SECURITY-DESIGN.md](SECURITY-DESIGN.md), 3. [ARCHITECTURE.md](ARCHITECTURE.md), 4. [API-CONTRACT.md](API-CONTRACT.md), 4. [QA-GATE.md](QA-GATE.md), P-19 | Milestone 6 |
@@ -144,10 +144,38 @@ D1 to D11 were accepted too, D2 with C1 and D11 with C2. **All 18 findings keep 
 | IR-05 | Medium | Four gaps in the contract could lose a name's origin | Written, C5 |
 | IR-06 | Low | A move and a withdrawal could block each other | Written: one order of locks, and a repeat. 240 times without a block. To be built in milestone 1 |
 | IR-07 | Low | A waiting withdrawal did not end if the service was allowed again | Written: it answers with the present state. Milestone 6 |
-| IR-08 | Low | After deleting an account, a request can still be under way for about four seconds | **The founder decides:** FL-35 |
+| IR-08 | Low | After deleting an account, a request can still be under way for about four seconds | **The founder decides:** FL-35, together with N-2 |
 | IR-09 | Low | A saved receipt could be changed, and moved facts could leave a food without any | Written: receipts are fixed, both meals are checked. Milestone 1 |
 | IR-10 | Low | Contradictions in the plan, and files missing in the lists | Written. The extra files wait for the founder: FL-36 |
 
 ### Outside this task
 
 **The app of today has the fault of IR-03 too:** a hidden character in typed text writes the text, and a small part of the server secret, into the database's log. Visitors cannot see that log. Correct it separately, together with RV-09, before a launch.
+
+## 8. The check of the corrections
+
+**Checked:** commit `ca7feb4`, by the reviewer of section 7, who wrote neither the design nor the corrections, and is a Claude model too. **Result: all five corrections are met in the plan. The conditional pass for isolated Phase 2 development stands.** The full report is with the founder.
+
+| # | Result | Remark |
+|---|---|---|
+| C1 | **Met, with remarks** | N-1 and N-3 below |
+| C2 | **Met** | |
+| C3 | **Met** | Everything rests on the checks before the database call. The build must have all three |
+| C4 | **Met, with a remark** | 33 times frozen: 0 sent late. The old way: 8 of 8 |
+| C5 | **Met** | Astra's yes to the required `title_foods` is open |
+
+The reviewer made 382 checks of its own: 354 held, 28 did not, each explained in the report. It did not run the author's tests this time, and does not confirm their numbers.
+
+### Three new points, all of low weight
+
+| # | Point | What was done on 30 December | Before |
+|---|---|---|---|
+| N-1 | The exception for foods of USDA looked at the mark `source`, not at the number. A mark alone could hide FatSecret's name. And a food picked as today's app does it could stop a save | **Corrected:** the number (`catalogue_key`) decides, as the reviewer had tried it. Also when it is taken off later. The contract says what the server does. The reviewer's own test for this, repeated by the author in a copy: 49 of 49 | The end of milestone 1 |
+| N-2 | Deleting an account can fail if a permission changes in the same instant. Tried again: 25 of 96 failed, and 0 of 96 with up to three repeats | **Not decided.** The repeat belongs to FL-35, because it is the same file. Test P-24 asks for it | Milestone 6 |
+| N-3 | Six sentences promised too much or left something out | **Corrected,** also in the sample for withdrawing | Freezing `food-2` |
+
+**These corrections of 30 December were written by the author again.** They are small. The next independent check, at the latest the one of milestone 1, should look at N-1.
+
+### What is still open before the first line of code
+
+The technical coordinator's acceptance, and the founder's separate yes for Phase 2. Before `food-2` is frozen: Astra's final yes. **All 18 findings keep their states: 13 open, 5 partial, 0 closed.**

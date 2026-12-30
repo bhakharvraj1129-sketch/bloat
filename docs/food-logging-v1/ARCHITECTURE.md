@@ -14,7 +14,7 @@ Other files hold the details: [SECURITY-DESIGN.md](SECURITY-DESIGN.md) (permissi
 - **Small modules with one job each,** and rules about which may use which. A test can check those rules.
 - **One door to the outside.** Only one file may contact a food service. Every switch and privacy rule sits in that door.
 - **Saving a meal never contacts anyone outside.**
-- **FatSecret's text is in one table only.** Whatever reads meals as the app does today finds neutral names.
+- **The server writes FatSecret's text into one table only.** Whatever reads meals as the app does today finds neutral names.
 - **Withdrawing a permission always works,** also while food logging is off. Nothing else does. **After "withdrawn" no new request starts, and no request of a running server is still under way.**
 - **Searches of one account never help or reveal another.** Only our own small list is shared.
 - **Nobody is asked without a tap and a permission** for that one service.
@@ -171,7 +171,7 @@ It would need one adapter file, one row in `food_providers`, its own permission 
 | 50 real connections at once | 17 of 17 (29 December) |
 | 320 withdrawals with a request under way | No word after "withdrawn" (29 December) |
 | A server process frozen 30 times while a request is under way | 0 sent late. The way of before: 12 (29 December) |
-| The findings of the independent review as tests. Every way a name can come in. Hidden characters | 78 of 78, 28 of 28, 15 of 15 (29 December) |
+| The findings of the independent review as tests. Every way a name can come in. Hidden characters | 85 of 85, 32 of 32, 15 of 15 (30 December) |
 | Applying, undoing, logs, hourly clean-up | 16 of 16 (29 December) |
 | Names, their origin, credits, withdrawing while switched off | 46 of 46 (29 December) |
 | The door to outside services, against that database | 52 of 52 (29 December) |

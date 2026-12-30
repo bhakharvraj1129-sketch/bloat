@@ -11,7 +11,7 @@ technical acceptance, the security audit and separate Phase 2 authorization. How
 - **Search lists belong to one person,** end after 7 days at most, and hold USDA foods only.
 - **A permission for each service,** with a revision and a history.
 - **One function decides on every outside request,** immediately before it is sent.
-- **FatSecret's text is in one table only.** Everywhere else in the meal stands a neutral name. The database refuses the exact name in the texts of the same meal. **It does not compare own foods, favorites, saved meals or recipes** (section 10).
+- **The server writes FatSecret's text into one table only.** Everywhere else in the meal it writes a neutral name. The database refuses the exact name in the other texts of the same meal. **It does not compare everything:** foods with a number of USDA or of our own list, brands, restaurants, ingredients, own foods, favorites, saved meals and recipes ([section 10](#10-the-existing-meal-tables)).
 - **The database cleans itself every hour,** whether or not anybody uses the app.
 - **A meal keeps its own copy** of what was eaten.
 
@@ -54,11 +54,12 @@ technical acceptance, the security audit and separate Phase 2 authorization. How
 | A saved receipt could be changed. Moved facts could leave a food without any (IR-09) | A receipt can only be deleted. Both meals are checked |
 | A FatSecret food could be turned into own words in place (IR-05) | Refused. The mark goes with the item, or when another food is picked |
 | A saved meal could point to a logged food, and hide its source (IR-05) | Refused. The server looks the food up and writes down what it is. Marks are found at any depth |
+| The exception for foods of USDA looked at the mark, not at the number (N-1 of the check) | It looks at the number, also when the number is taken off later |
 
 ## 2. What was tested
 
 Run on 29 December 2026 on a real **PostgreSQL 17.12** and again in memory, outside this repository, after this project's 12 real migrations.
-**235 checks passed on each, 0 failed** (149 on meals, licence and access, 86 on permission, limits, lists and clean-up). The findings of the independent review as tests: 78 of 78. Every way a name can come in, with thousands of random saves: 28 of 28. With 50 connections at once: 17 of 17. Withdrawing with real connections: 320 times, 5 of 5. Applying, undoing and logs: 11 of 11. More in
+**235 checks passed on each, 0 failed** (149 on meals, licence and access, 86 on permission, limits, lists and clean-up). The findings of the independent review and of its check as tests: 85 of 85. Every way a name can come in, with thousands of random saves: 32 of 32. With 50 connections at once: 17 of 17. Withdrawing with real connections: 320 times, 5 of 5. Applying, undoing and logs: 11 of 11. More in
 [LOCAL-REHEARSAL.md](LOCAL-REHEARSAL.md).
 
 | Area | Result |
@@ -776,7 +777,7 @@ alter table public.meal_items
 create index meal_items_custom_food_idx on public.meal_items (custom_food_id) where custom_food_id is not null;
 create index meal_items_restricted_idx on public.meal_items (source) where source = 'fatsecret';
 
--- The only place in the whole database that may hold FatSecret's facts: what a person logged, and a meal name taken from it (item_id is null).
+-- The only place where the server writes FatSecret's facts: what a person logged, and a meal name taken from it (item_id is null).
 create table public.meal_source_facts (
   id uuid primary key default gen_random_uuid(),
   user_id uuid not null references auth.users (id) on delete cascade,
@@ -808,7 +809,7 @@ revoke all on public.meal_source_facts from public, anon, authenticated;      --
 
 -- Checked at the end of every save, for the meal as it is now and, if a row was moved, for the meal it came from:
 -- facts belong to FatSecret foods, every FatSecret food has them, and the exact name stands in no other text of the meal and its foods.
--- Not compared: the name of a food of USDA or of our own list, which has its own source and credit; brands, restaurants and ingredients, which can rightly be the same word;
+-- Not compared: the name of a food with a number of USDA or of our own list (catalogue_key), however it was picked. Without a number it is compared, whatever its mark says; brands, restaurants and ingredients, which can rightly be the same word;
 -- and everything outside the meal (own foods, favorites, saved meals, recipes).
 -- The server sees to all of this. The rule is there for the day on which the server has a fault.
 create function private.food_facts_consistent() returns trigger language plpgsql security definer set search_path = '' as $$
@@ -821,7 +822,7 @@ begin
     end if;
     if exists (select 1 from public.meal_source_facts f where f.meal_id = m and f.record_state = 'kept' and lower(btrim(f.original_name)) in (
         select lower(btrim(t.x)) from public.meals z, unnest(array[z.dish_text, z.dish_entry_text]) t (x) where z.id = m
-        union all select lower(btrim(t.x)) from public.meal_items i, unnest(array[case when i.source in ('bloat','usda') then null else i.name end, i.group_name] || i.left_out) t (x) where i.meal_id = m))
+        union all select lower(btrim(t.x)) from public.meal_items i, unnest(array[case when i.catalogue_key is null then i.name end, i.group_name] || i.left_out) t (x) where i.meal_id = m))
       -- What the person first typed belongs to a name of their own or of our own list. A name taken from FatSecret has none.
       or exists (select 1 from public.meals z join public.meal_source_facts f on f.meal_id = z.id and f.item_id is null where z.id = m and z.dish_entry_text is not null) then
       raise exception 'PROVIDER_NAME_OUTSIDE' using errcode = 'P0008';
@@ -830,7 +831,7 @@ begin
   return null;
 end $$;
 create constraint trigger meal_source_facts_consistent after insert or update or delete on public.meal_source_facts deferrable initially deferred for each row execute function private.food_facts_consistent();
-create constraint trigger meal_items_consistent after insert or update of meal_id, name, source, group_name, left_out on public.meal_items deferrable initially deferred for each row execute function private.food_facts_consistent();
+create constraint trigger meal_items_consistent after insert or update of meal_id, name, source, catalogue_key, group_name, left_out on public.meal_items deferrable initially deferred for each row execute function private.food_facts_consistent();
 create constraint trigger meals_consistent after update of dish_text, dish_entry_text on public.meals deferrable initially deferred for each row execute function private.food_facts_consistent();
 
 -- A FatSecret food never turns into the person's own words in place. Its mark goes with the item itself, or when another food is picked for it.
@@ -903,7 +904,7 @@ They are checked for the meal as it is, and for the one a row was moved from. Tw
 
 | Where the exact name could still stand | Why not compared | What stops it |
 |---|---|---|
-| A food of USDA or of our own list in the same meal | It can rightly have the same name. It has its own source and credit | |
+| A food **with a number** of USDA or of our own list (`catalogue_key`) in the same meal, picked in the new way or as today's app does it | It can rightly have the same name. The number says whose name it is | **Without a number the name is compared,** whatever the mark `source` says. So the server always writes the number |
 | Brand, restaurant, ingredient names | They can rightly be the same word, for example "Rice" | The server fills in brands only for USDA. Ingredients are the person's own words, or come from the check by AI, which never gets such a name |
 | **Own foods, favorites, saved meals, Pro's recipes** | A person may type any dish by hand. The database cannot know where words come from | No call turns a FatSecret food into one of these. The server refuses it (`NOT_KEEPABLE`) |
 | A changed or longer form of the name, anywhere | It cannot be recognized | The origin: [API-CONTRACT.md](API-CONTRACT.md), section 8 |

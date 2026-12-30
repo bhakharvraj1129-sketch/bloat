@@ -34,8 +34,8 @@
 | Permission, limits, lists, clean-up | 86 of 86 | The same |
 | The door to outside services, with pretend services | 52 of 52 | The same. Ten checks are new: the second look at the clock |
 | Names, their origin, credits, withdrawing while switched off | 46 of 46 | B1 and B2, with the app's own function for quick picks |
-| **The findings of the independent review** | 78 of 78 | Section 6 |
-| **Every way a name can come in** | 28 of 28 | Section 6 |
+| **The findings of the independent review and its check** | 85 of 85 | Section 6 |
+| **Every way a name can come in** | 32 of 32 | Section 6 |
 | **Hidden characters and the log** | 15 of 15 | Section 6 |
 | **A frozen server** | 0 of 30 late | Section 6 |
 | **50 connections at once** | 17 of 17 | Below |
@@ -111,7 +111,7 @@ Also seen in the log: when a row is refused, the app's present `srv_tx` writes t
 
 ## 6. After the independent review, 29 December
 
-The corrections C1 to C5, tried by their author. **This does not replace the check by somebody else.**
+The corrections C1 to C5, tried by their author. **The independent reviewer checked them with own tests:** [SECURITY-DELTA.md](SECURITY-DELTA.md), section 8.
 
 | Tried | Result |
 |---|---|
@@ -124,5 +124,7 @@ The corrections C1 to C5, tried by their author. **This does not replace the che
 | A hidden character in every text of every sample request, 7,740 tries | None gets through |
 | A whole server process frozen 30 times, at 10 moments, and woken after "withdrawn" | 0 sent late. With one look at the clock, as before: 12 |
 | The line to a service, against a real TLS server | If it is too late after connecting, not one byte of the request arrives |
+| On 30 December: the very name in a food with and without a number, picked in the new way and in today's way | With a number it is saved, without one refused. Today's way of saving is untouched |
+| On 30 December: 96 accounts deleted while a permission changes | Without a repeat 25 deletions failed. With up to three repeats none, and nothing was left |
 
 **The reviewer's own scripts were repeated in a copy,** on the corrected text: 216 of 234 checks held. The other 18: six are the limits that the plan now names (own foods, favorites, saved meals, recipes, brands, ingredients). Six call the database directly with a hidden character, past the checks that stand before it. Three are known and open: FL-35, RV-09, and the key of a receipt, which is free text of the person for 24 hours. In one, a request may leave the key of a logged food empty: the server looks the food up. Two are false alarms that the review had already cleared up. In the copy, four lines were fitted to the corrected plan: a yes sends `granted_at`, withdrawing reads the state, time is moved with the fixed receipts unlocked, and the texts are read from the corrected files.

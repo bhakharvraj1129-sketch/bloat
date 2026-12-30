@@ -1,6 +1,6 @@
 # Food logging V1: the security design
 
-Written on 26 December 2026 (Prompt D), updated on 29 December. **What changed since:** [SECURITY-DELTA.md](SECURITY-DELTA.md). **An independent review of 29 December gave a conditional pass for isolated Phase 2 development.** Its corrections C1 to C5 are written here and wait for a check by somebody else.
+Written on 26 December 2026 (Prompt D), updated on 29 December. **What changed since:** [SECURITY-DELTA.md](SECURITY-DELTA.md). **An independent review of 29 December gave a conditional pass for isolated Phase 2 development.** Its corrections C1 to C5 are written here. **The same reviewer checked them and found all five met in the plan.**
  It answers the independent security review of 25 December 2026, which looked at commit `422a978` and gave a
 **conditional pass**. **A design. Nothing is built, and no finding is closed by this file.** A finding closes only after the code exists, its test has
 passed, and the security agent has checked both.
@@ -101,7 +101,7 @@ spoke of a short moment, and words arrived up to 1.4 seconds after a confirmed w
 
 Switching a service off and ending a licence use the same waiting, for everybody.
 
-**What is not promised:** that nothing can ever leave, whatever happens to a server. Between the second look and the first byte lies a moment far below a thousandth of a second. A server that is frozen exactly there, and wakes up later, sends that one
+**What is not promised:** that nothing can ever leave, whatever happens to a server. Between the second look and the first byte lies a moment of usually about a tenth of a thousandth of a second. The longest of 300 that the reviewer measured was 1.6 thousandths. A server that is frozen exactly there, and wakes up later, sends that one
 request late. **No waiting time can rule that out.** A hosting service can really freeze a server. How Vercel does it has not been tried. The late answer is thrown away.
 
 | Tried with real connections | Result |
@@ -111,7 +111,7 @@ request late. **No waiting time can rule that out.** A hosting service can reall
 | The same 30, with one look at the clock before connecting, as the plan was | 12 sent late |
 
 **Technical note for the build.** `fetch()` gives no moment between connecting and writing, so the door uses Node's own `https.request`, with one new connection for each request, and writes only after the second look. Redirects are never followed.
-**Not covered:** deleting an account while a request is under way (FL-35).
+**Not covered:** deleting an account while a request is under way, or while a permission changes (FL-35).
 
 ### No silent second service
 
@@ -176,7 +176,7 @@ A name keeps its origin while it is changed. It becomes the person's own when th
 |---|---|
 | The screen says where a name came from (`title_foods`, `own_name`) | Changed names. **It has to be right, so it is tested** (C-18) |
 | The server looks for the names of the meal's FatSecret foods in every text | The very name, and names of several words inside a longer text, whatever the screen says |
-| The database refuses the exact name in the other texts of the same meal: its name, the first typed text, and the names, groups and notes of its foods | A fault of the server. **It does not compare own foods, favorites, saved meals and recipes** ([DATABASE.md](DATABASE.md), section 10) |
+| The database refuses the exact name in the other texts of the same meal: its name, the first typed text, and the names, groups and notes of its foods | A fault of the server. **It does not compare** foods with a number of USDA or of our own list, brands, restaurants, ingredients, own foods, favorites, saved meals and recipes ([DATABASE.md](DATABASE.md), section 10) |
 
 **Not caught:** a screen that says "own words" for a changed name. And a person who picks nothing and types a dish's name by hand: those are their own words.
 
@@ -386,8 +386,8 @@ Made-up data, on one computer, outside this repository, on 29 December 2026 ([LO
 | Trial | Result |
 |---|---|
 | Database: meals, licence, access, permission, limits, lists, undo. On PostgreSQL 17 and in memory | 235 of 235 on each |
-| The database findings of the independent review, as tests | 78 of 78 |
-| Every way a name can come in, with thousands of random saves | 28 of 28 |
+| The database findings of the independent review and its check, as tests | 85 of 85 |
+| Every way a name can come in, with thousands of random saves | 32 of 32 |
 | Hidden characters: what stands in the log, and what the checks stop | 15 of 15 |
 | A frozen server, and the line to a service | 0 of 30 late, 8 of 8 |
 | 50 real connections at once, and a counter-check | 17 of 17, 2 of 2 |

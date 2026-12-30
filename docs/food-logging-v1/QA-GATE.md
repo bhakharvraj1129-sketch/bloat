@@ -1,7 +1,7 @@
 # Food logging V1: tests and release gate
 
 Written on 23 December 2026, revised on 24, 25 and **26 December, after the independent security review** (section 19), and on 29 December after Astra's review of `food-2` and after the independent review of the design.
-**None of these tests has been run, because nothing is built.** Trials were run on the plans themselves, with made-up data: the database on PostgreSQL 17 (235 checks passed), the findings of the independent review (78), every way a name can come in (28), hidden characters (15), 50 connections at once (17), 320 withdrawals with a request under way, a server frozen 30 times, names, their origin and credits (46), the
+**None of these tests has been run, because nothing is built.** Trials were run on the plans themselves, with made-up data: the database on PostgreSQL 17 (235 checks passed), the findings of the independent review and its check (85), every way a name can come in (32), hidden characters (15), 50 connections at once (17), 320 withdrawals with a request under way, a server frozen 30 times, names, their origin and credits (46), the
 door to outside services (52), signed references (42), saving and repeating (40), the contract and samples (888), the FatSecret adapter (29), older tabs (200,000 random edits), and the search
 methods on 472 new searches ([BENCHMARK.md](BENCHMARK.md), Parts 2 to 4). **A trial of a plan is not a passed test.**
 
@@ -135,7 +135,7 @@ been seen: 100 new ones, then 500 before launch. Pass rules are written before t
 | P-21 | The steps after a restored backup, on a copy | No permission from before, nothing ended is left, FatSecret's facts are treated as decided, and nothing was sent before the last step | Before a plan with backups |
 | P-22 | **Hidden characters.** NUL, every other control character and half characters, in every text of every request, in names of fields, in the address, and in the answers of the pretend services | Requests: 422, and our database is not called. Answers of a service: cleaned. A line break or tab in pasted text becomes a space. Emoji and every language work | Yes |
 | P-23 | "End every permission", exactly as in [MIGRATION-PLAN.md](MIGRATION-PLAN.md), section 4, with the services on and off, and with 50,000 rows. Then every row is touched by a plain update | Every open permission ends. Withdrawn and ended ones stay as they are. Touching gives nothing back and makes nothing longer | Yes |
-| P-24 | At the same moment, 1,000 times: a move, a withdrawal, a yes, a send, and deleting the account | No withdrawal fails for the person. No block that lasts. What was ended or withdrawn stays so | Yes |
+| P-24 | At the same moment, 1,000 times: a move, a withdrawal, a yes, a send, and deleting the account | No withdrawal and, **if FL-35 is a yes, no deletion** fails for the person. No block that lasts. What was ended or withdrawn stays so. Nothing of a deleted account is left | Yes |
 | P-18 | `BLOAT_USDA_LIVE=1` or `BLOAT_FATSECRET=1` without its own clearance setting, or with the other one's | No request for anyone | Yes |
 
 ## 7. Export and account deletion
@@ -171,7 +171,7 @@ Last full baseline, on the published build `2241b00` and the days before it, is 
 | C-17 | A meal with a FatSecret food, read with the switch on and off, by a new screen, an open old tab, and the last published version of the app | New screen: real names with the credit. The other two: neutral names. Time, amount and answers are the same everywhere | Yes |
 | C-18 | The same meal is changed from each of the three, with neutral, real, changed and own names, and with two such foods. On the screens: add a word, change a letter, turn words round, empty the field and write anew, remove the food first | No FatSecret name, changed or not, ever becomes a typed name. Only a name written anew is the person's. Nothing is lost. The old version is stopped when it would lose something | Yes |
 | C-19 | Quick picks, saved recipes, the check by AI, and own foods, for a person with such meals | None of them holds or offers a FatSecret name. For a person without such meals the quick picks are the same as today | Yes |
-| C-20 | FatSecret's exact name in every text of a meal: its name, `dish_entry_text`, group, notes, a second typed food, an own name. On saving and on changing, 10,000 random times through the real API | Every save works. The name stands in one table only. A screen that names the contract sees it again, with the credit | Yes |
+| C-20 | FatSecret's exact name in every text of a meal: its name, `dish_entry_text`, group, notes, a second typed food, an own name. **Beside it a food of USDA with the same name,** picked in the new way and as today's app does it. On saving and on changing, 10,000 random times through the real API | Every save works. The name stands in one table only. A screen that names the contract sees it again, with the credit | Yes |
 | C-21 | Another key beside a FatSecret copy. `food: null`. A save without `title_foods`. A food from the history with an empty or false key, in a meal, a favorite and a saved meal | The food stays FatSecret's, or the save is refused with a clear reason. Never an ordinary typed food | Yes |
 | C-15 | Sign-in, Free and Pro, reminders, experiments, insights and the doctor report, before and after the database change | No difference | Yes |
 

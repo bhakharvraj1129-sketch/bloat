@@ -746,7 +746,7 @@ the field and write something new.
 | Unchanged | Nothing changes |
 | FatSecret's, and words were changed | It stays FatSecret's |
 | The person's own, changed, and the meal has a FatSecret food | 422 `VALIDATION`. Send `[]`, or the food it was filled in from |
-| The meal has no FatSecret food | Nothing to say |
+| The meal has no FatSecret food, **and its name was never FatSecret's** | Nothing to say |
 
 | The name | Then `title_source` is | Limits |
 |---|---|---|
@@ -762,9 +762,9 @@ the field and write something new.
 |---|---|
 | `dish_entry_text` (today's field: what was typed before picking one of our own dish names) | Empties it. Also always when the meal's name is FatSecret's |
 | A second food, typed by hand | It counts as the same FatSecret food, with its mark and credit |
-| The name of a group, or a note in `left_out` | Keeps it under the neutral name. A screen that names the contract sees the real one again, beside the credit |
+| The name of a group, or a note in `left_out` | Keeps it under the neutral name. A screen that names the contract sees the real one again, beside the credit, **if the meal has only one FatSecret name.** With several, the server cannot tell which one was meant, and the neutral name stays |
 | The own name of another food | It counts as that food's name |
-| A food of USDA or of our own list | Nothing. It has its own source |
+| A food with a number of USDA or of our own list, sent as `food` or as today's `catalogue_key` | Nothing. The number says whose name it is, and the server always stores it |
 | Brands, ingredients, own foods, saved meals, recipes | Nothing. **The database does not compare them either** ([DATABASE.md](DATABASE.md), section 10) |
 
 - A changed name is shown as the person wrote it, with the credit.

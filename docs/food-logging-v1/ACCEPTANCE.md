@@ -1,6 +1,6 @@
 # Final acceptance handoff
 
-29 December 2026, updated the same day after the author's own security review and after the independent review. Two short lists: one for GPT Astra, one for the reviewer. **Phase 2 has not started. The founder's separate yes comes after both, and after the technical coordinator.**
+29 December 2026, updated on 30 December after the independent check. A list for GPT Astra, and the state of every acceptance. **Phase 2 has not started. The founder's separate yes comes after Astra and the technical coordinator.**
 
 ## 1. Astra's four blocking issues
 
@@ -54,23 +54,17 @@ Please answer:
 | 2 | Do you agree with the list of files in [BUILD-SEQUENCE.md](BUILD-SEQUENCE.md), section 5? It adds one that was not on your list: `src/app/(app)/me/me.tsx`, one line, so that withdrawing has a place. It leaves out `hooks.ts` and `recent-foods.ts` |
 | 3 | The two neutral names, "Meal with a hidden name" and "Food with a hidden name", are wording. Do they fit? The final words need the founder's yes |
 
-## 3. For the next independent check: what we need
+## 3. The independent check: done
 
-**The independent review of 29 December gave a conditional pass for isolated Phase 2 development** ([SECURITY-DELTA.md](SECURITY-DELTA.md), section 7). It asked for five corrections. They are written. **Their author cannot accept them.**
+**The independent review of 29 December gave a conditional pass for isolated Phase 2 development,** and asked for five corrections. The same reviewer then checked them in commit `ca7feb4`: **all five are met in the plan, and the conditional pass stands** ([SECURITY-DELTA.md](SECURITY-DELTA.md), sections 7 and 8).
 
-Somebody who did not write them:
+| Left | Who | Before |
+|---|---|---|
+| A look at N-1, a small rule that the author corrected after the check | An independent reviewer | The end of milestone 1 |
+| C1 to C5 shown again on the built code and the local Supabase stack | Claude Code, then an independent reviewer | Milestones 1, 2, 4 and 6 |
+| The audit of the finished code, **by a reviewer who is not a Claude model,** as the reviewer recommends | | Milestone 10 |
 
-| # | Reads | Repeats | Before |
-|---|---|---|---|
-| C1 | [DATABASE.md](DATABASE.md), sections 1 and 10. [API-CONTRACT.md](API-CONTRACT.md), section 8 | The reviewer's tests on where a name can stand | Milestone 1 |
-| C2 | [DATABASE.md](DATABASE.md), section 4. [MIGRATION-PLAN.md](MIGRATION-PLAN.md), section 4 | The reviewer's tests on permissions, moves and a restored backup | Milestone 1 |
-| C3 | [API-CONTRACT.md](API-CONTRACT.md), sections 1 and 3. [QA-GATE.md](QA-GATE.md), P-22 and SEC-18 | The reviewer's tests on hidden characters, in the shapes | `food-2` is frozen |
-| C4 | [SECURITY-DESIGN.md](SECURITY-DESIGN.md), section 3. [ARCHITECTURE.md](ARCHITECTURE.md), section 4. [API-CONTRACT.md](API-CONTRACT.md), section 4 | The reviewer's test with a frozen server | Milestone 6 |
-| C5 | [API-CONTRACT.md](API-CONTRACT.md), sections 3, 8 and 9 | The reviewer's tests on false or missing source data | `food-2` is frozen |
-
-The author repeated these tests too, in a copy: [LOCAL-REHEARSAL.md](LOCAL-REHEARSAL.md), section 6. **That does not replace the check.** The founder has the reviewer's report and scripts. They are not in this public repository.
-
-**The full audit need not be repeated.** The register of 18 findings is unchanged, and only an independent reviewer can change it.
+**The register of 18 findings is unchanged,** and only an independent reviewer can change it.
 
 ## 4. Where every acceptance stands
 
@@ -80,6 +74,6 @@ The author repeated these tests too, in a copy: [LOCAL-REHEARSAL.md](LOCAL-REHEA
 | GPT Astra | `food-2` | **Accepted with conditions.** B1 to B4 are answered above. The later changes in section 2 are new to Astra, one of them needs a yes by name. Final yes pending |
 | Technical coordinator | Architecture, database, contract, files | Pending |
 | Independent reviewer | Six designs, the delta, D1 to D11 | **Conditional pass for isolated Phase 2 development,** 29 December, by a fresh Claude session that wrote none of it. No hosted change, no real people, no release |
-| Somebody who did not write them | The five corrections C1 to C5 | **Pending** |
+| The same reviewer, who did not write them | The five corrections C1 to C5 | **Met in the plan,** 29 December |
 | FatSecret | Nine questions | Sent by the founder. No answer yet |
 | Founder | FL-31 to FL-36, and Phase 2 | Pending |

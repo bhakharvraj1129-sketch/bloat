@@ -92,7 +92,7 @@
   },
   {
    "id": "permission-withdraw",
-   "title": "Withdraw. It always works, also from an old tab. Stop every open request, forget its answers, and show \"Stopping…\" until this answer is here. Then nothing more leaves",
+   "title": "Withdraw. It always works, also from an old tab. Stop every open request, forget its answers, and show \"Stopping…\" until this answer is here. It means: no new request starts, and no request of a running server is still under way",
    "request": {
     "method": "PUT",
     "path": "/v1/foods/permissions/usda",

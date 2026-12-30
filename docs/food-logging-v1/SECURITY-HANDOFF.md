@@ -4,7 +4,7 @@ For the **independent security agent**, who owns the final audit. Written by Cla
 
 **The author of the design has reviewed it as well, on 29 December, and found 16 faults** ([SECURITY-DELTA.md](SECURITY-DELTA.md), section 6). They are corrected in the plan. That review is no acceptance.
 
-**An independent review followed the same day, at `81153b6`: conditional pass for isolated Phase 2 development.** Its five corrections are written, and wait for a check by somebody who did not write them ([SECURITY-DELTA.md](SECURITY-DELTA.md), section 7). It closed no finding.
+**An independent review followed the same day, at `81153b6`: conditional pass for isolated Phase 2 development.** Its five corrections were checked by the same reviewer at `ca7feb4`, and **are met in the plan** ([SECURITY-DELTA.md](SECURITY-DELTA.md), sections 7 and 8). It closed no finding.
 
 **If you know the version of 26 December, read only [SECURITY-DELTA.md](SECURITY-DELTA.md).** What is asked of you is in [ACCEPTANCE.md](ACCEPTANCE.md), section 3.
 
@@ -145,7 +145,7 @@ The full SQL is in [DATABASE.md](DATABASE.md).
 | Attaching another person's own food to a meal | Impossible. The link uses the food's number and the owner together |
 | `catalogue` and `private` | No use permission on the area for browser roles |
 
-Tested on a throwaway PostgreSQL 17 on 29 December 2026: 235 checks passed, including these, and 78 more for the findings of the independent review. The plan was also applied by an owner without superuser rights, and called as `anon`. That is not a substitute for the audit.
+Tested on a throwaway PostgreSQL 17 on 29 December 2026: 235 checks passed, including these, and 85 more for the findings of the independent review and its check. The plan was also applied by an owner without superuser rights, and called as `anon`. That is not a substitute for the audit.
 
 ## 5. Routes and sign-in
 
@@ -268,8 +268,8 @@ If a switch cannot be read, it counts as off.
 | R30 | FatSecret offers its own diaries, favorites and profiles | Never used. They would tell it what a person eats | Confirm that no such function is in the code |
 | R31 | The account also has the barcode permission | Tokens are asked for without it | Confirm in code |
 | R32 | A hidden character, such as NUL, makes PostgreSQL refuse a call before our function starts, and write its text and a part of the server secret into its log. **The app of today has this too** | Refused in every text and in the address, cleaned in answers of a service, checked once more before every call of food code (C3) | **Today's app: correct it separately, together with RV-09, before a launch** |
-| R33 | A server that is frozen exactly between its last look at the clock and the first byte can send one request after "withdrawn" | A second look after connecting makes the gap far smaller than a thousandth of a second (C4). The promise names the limit | How the hosting service freezes servers has not been tried |
-| R34 | After deleting an account, a request can still be under way for up to about four seconds | FL-35: withdraw first, then delete | The founder decides |
+| R33 | A server that is frozen exactly between its last look at the clock and the first byte can send one request after "withdrawn" | A second look after connecting leaves usually about a tenth of a thousandth of a second (C4). The promise names the limit | How the hosting service freezes servers has not been tried |
+| R34 | After deleting an account, a request can still be under way for up to about four seconds. And a deletion can fail if a permission changes in the same instant | FL-35: withdraw first, then delete, and repeat a deletion that was ended | The founder decides |
 | R35 | The database compares FatSecret's exact name only within one meal | Own foods, favorites, saved meals and recipes are kept clean by the server alone (C1) | Test C-19 to C-21 in the code |
 
 ## 11. Open questions
@@ -284,7 +284,7 @@ If a switch cannot be read, it counts as off.
 ## 12. What we ask of you
 
 - **Done on 29 December, with conditions:** the six designs in [SECURITY-DESIGN.md](SECURITY-DESIGN.md), section 1, for isolated development.
-- **Now:** check the corrections C1 to C5, if you did not write them ([ACCEPTANCE.md](ACCEPTANCE.md), section 3).
+- **Done too:** the check of the corrections C1 to C5. **Left:** a look at N-1 before the end of milestone 1 ([ACCEPTANCE.md](ACCEPTANCE.md), section 3).
 - Then review the code before any preview, and close findings with evidence.
 - Backend fixes come to Claude Code. Screen fixes go to Astra.
 
@@ -324,7 +324,7 @@ hybrid tests in [QA-GATE.md](QA-GATE.md) were called H-01 to H-20 until 25 Decem
 |---|---|
 | State | The security agent only |
 | Design | "Ready": written and tried with made-up data by Claude Code. **"Accepted" can be written only by the security agent and the coordinator** |
-| Design accepted | For six findings: **the words of the independent review of 29 December,** which was made by a fresh Claude session. C1 to C5 are its conditions. The coordinator's acceptance is still open for all |
+| Design accepted | For six findings: **the words of the independent review of 29 December,** which was made by a fresh Claude session. C1 to C5 are its conditions, and are met in the plan. They have to be shown again on the built code. The coordinator's acceptance is still open for all |
 | Built, test passed, checked | Phase 2. "No" everywhere today |
 
 | ID | Finding | State | Needed before | Design | Design accepted | Built | Test passed | Checked independently |
