@@ -1,6 +1,6 @@
 # Food logging V1: final report of Phase 1
 
-26 December 2026, Prompt D, **updated on 29 December** after GPT Astra's conditional acceptance, a rehearsal on PostgreSQL 17, the author's own security review, and an independent review. For the technical coordinator, GPT Astra, the next reviewer and the founder.
+26 December 2026, Prompt D, **updated on 29 and 30 December** after GPT Astra's conditional acceptance, a rehearsal on PostgreSQL 17, the author's own security review, and an independent review. For the technical coordinator, GPT Astra, the next reviewer and the founder.
 
 **In a hurry?** What each reviewer still has to accept is in [ACCEPTANCE.md](ACCEPTANCE.md).
 
@@ -11,13 +11,13 @@
 | Question | Answer |
 |---|---|
 | Is anything built? | No. No app code, database, setting or service was changed |
-| Are the six mandatory security designs accepted? | **With conditions, for isolated development only.** An independent review of 29 December gave a conditional pass. Its five corrections are written, and wait for a check by somebody who did not write them |
+| Are the six mandatory security designs accepted? | **With conditions, for isolated development only.** An independent review of 29 December gave a conditional pass. **Its five corrections were checked, and are met in the plan.** They have to be shown again on the built code |
 | Are findings of the security review closed? | **None.** 13 open, 5 partial, as the review set them |
 | Is the contract settled? | Almost. Astra accepted `food-2` with four conditions. They are answered. The final yes of Astra and the coordinator is open |
 | Was the database plan tried on the right version? | Yes, on PostgreSQL 17 with 50 connections at once. **It found four mistakes, and all are corrected** ([LOCAL-REHEARSAL.md](LOCAL-REHEARSAL.md)) |
 | Has anybody attacked the design? | Yes, twice on 29 December. Its author found **16 faults**. Then a fresh session that had written none of it found **ten more points** ([SECURITY-DELTA.md](SECURITY-DELTA.md), sections 6 and 7). That session was a Claude model too |
 | May real people's food words go to USDA or FatSecret? | **No.** Neither clearance is given |
-| What is needed to start building? | The check of the corrections, the acceptances in section 10, then the founder's separate yes |
+| What is needed to start building? | The acceptance of the technical coordinator and of Astra (section 10), then the founder's separate yes |
 
 ## 2. What the founder approved
 
@@ -46,7 +46,7 @@ Exact solutions: [SECURITY-DESIGN.md](SECURITY-DESIGN.md).
 | sec H-01 Shared cache | No shared cache. USDA lists belong to one account. The list that everybody shares is written only by us. No artificial delay | After six searches of one person, the other's answer was the same, byte for byte |
 | sec H-02 Permission | A record for each person and service with purpose, notice, country, times and revision. The database says yes or no immediately before every request. A second service is only offered | 320 withdrawals with a request on its way: no word left after "withdrawn" was shown. A frozen server: 0 of 30 sent late. Old tabs, a year later, a move there and back: nothing left |
 | sec H-03 How long | A fixed end that cannot be moved, checked in every read. An hourly job in the database. Without it, outside requests stop | Clock moved past the ends |
-| sec H-06 Licence | A table of fields and destinations. FatSecret's text is in one table only, and neutral names stand everywhere else. The mark stays for life. "Retain" or "remove" when the licence ends | All tables searched: found in one only. Old screens and an older version of the app cannot show or lose it |
+| sec H-06 Licence | A table of fields and destinations. The server writes FatSecret's text into one table only, and neutral names into the meals. The database refuses the exact name in the other texts of the same meal, not in own foods, saved meals or recipes. The mark stays for life. "Retain" or "remove" when the licence ends | All tables searched: found in one only. Old screens and an older version of the app cannot show or lose it |
 | sec H-07 Logs, repeats | A receipt instead of the meal, for 24 hours. A repeat passes every check. One identity: account, address, key. No food names in the database's error log | A deleted meal did not come back |
 | sec M-01 Signed references | Bound to person, service, food, serving, purpose and permission. 24 hours. Keys can be changed | 20,000 changed copies: none accepted |
 
@@ -100,8 +100,8 @@ Exact files and milestones: [BUILD-SEQUENCE.md](BUILD-SEQUENCE.md).
 
 | Step | Blocked by |
 |---|---|
-| **Starting Phase 2** | The check of C1 and C2. Acceptance by the coordinator and Astra. The end of the planning freeze. The founder's separate yes |
-| **During the build** | The check of C3 and C5 before `food-2` is frozen, and of C4 before milestone 6. The same parallel tests on the local Supabase stack (milestone 1). FL-31, FL-35, FL-36. An existing test that would have to change |
+| **Starting Phase 2** | Acceptance by the coordinator and Astra. The end of the planning freeze. The founder's separate yes |
+| **During the build** | Astra's yes to `title_foods` before `food-2` is frozen. C1 to C5 shown again on the built code. An independent look at N-1 before the end of milestone 1. The same parallel tests on the local Supabase stack (milestone 1). FL-31, FL-35, FL-36. An existing test that would have to change |
 | **Real requests to a service, made-up accounts** | Milestones 1 to 8. For FatSecret: an allowed address (FL-27, question 4), its real limit (question 6) |
 | **Hosted database** | FL-34. `pg_trgm` and `pg_cron` there. Its log settings, not read yet: **with the normal setting, slow calls write searched words and the server secret into the log.** RV-09: a database role of its own for the server, as a separate security workstream. The Free plan has no backups |
 | **USDA for real people** | Its clearance, the findings that block it, a legal basis for each country, the notice's words, FL-23 |
@@ -112,13 +112,13 @@ Exact files and milestones: [BUILD-SEQUENCE.md](BUILD-SEQUENCE.md).
 
 | Check | Result |
 |---|---|
-| Commit with the content of this revision | `23f29471265779c64314055c23bd1e49c2d6fec8` |
+| Commit with the content of this revision | `fc0e3aba4197255ea0b464294db3bb24ce83a73d` |
 | This report and the tracker | The commit after it, as in the git history |
 | Base | `6a06657be5e1ae3be35084a671b4e89b11853f19` |
 | Difference to the base | **42 files, all in `docs/food-logging-v1/`. Nothing else was changed, added or removed** |
 | The two supplied originals | Unchanged |
 | `main`, `claude/bloat-software-build-uxzoru`, `claude/bloat-redesign-silver` | Unmoved: `244c80b`, `6a06657`, `6a06657` |
-| Workflow runs, deployments, pull requests from this branch | 0, 0 and 0. Read from GitHub after the push, on 29 December 2026 |
+| Workflow runs, deployments, pull requests from this branch | 0, 0 and 0. Read from GitHub after the push, on 30 December 2026 |
 | Requests to USDA or FatSecret for this revision | None |
 | Downloaded for the rehearsal, with the founder's yes | PostgreSQL 17.12 as a ZIP, free, into a scratch folder outside the repository. Nothing was installed |
 | Supabase and Vercel | Not opened |
@@ -130,8 +130,8 @@ Exact files and milestones: [BUILD-SEQUENCE.md](BUILD-SEQUENCE.md).
 | Trial | Passed |
 |---|---:|
 | Database, after the app's 12 real migrations, on PostgreSQL 17 and in memory | 235 of 235 on each |
-| The findings of the independent review, as tests | 78 of 78 |
-| Every way a name can come in, with thousands of random saves | 28 of 28 |
+| The findings of the independent review and its check, as tests | 85 of 85 |
+| Every way a name can come in, with thousands of random saves | 32 of 32 |
 | Hidden characters, with the log of PostgreSQL 17 | 15 of 15 |
 | A server process frozen 30 times | 0 sent late |
 | 50 connections at once, and a counter-check | 17 of 17, 2 of 2 |
@@ -156,7 +156,7 @@ tests were not run, because no app code changed.
 | Technical coordinator | Architecture, database, contract, migrations, milestones and files | Pending |
 | GPT Astra | `food-2` and the samples | **Accepted with conditions.** They are answered. Final yes pending |
 | Independent reviewer | The six mandatory designs, and the [delta](SECURITY-DELTA.md) | **Conditional pass for isolated Phase 2 development,** 29 December, by a fresh Claude session. No hosted change, no real people, no release |
-| Somebody who did not write them | The five corrections C1 to C5 | Pending. **Claude Code cannot accept its own corrections** |
+| The same reviewer, who did not write them | The five corrections C1 to C5 | **Met in the plan,** 29 December ([SECURITY-DELTA.md](SECURITY-DELTA.md), section 8) |
 | Founder | FL-35 and FL-36. After all of these: Phase 2, with its own yes | Pending |
 
 **Phase 1 ends here.** Claude Code stops and waits.
