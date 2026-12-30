@@ -20,15 +20,15 @@ Status definitions: DONE = verified evidence; READY = plan prepared, action not 
 | P10 | Thu 24–Fri 25 | Claude Code | 100-query provider coverage benchmark, including real US branded/chain results | DONE | USDA and FatSecret on the same 562 made-up searches ([BENCHMARK.md](BENCHMARK.md), Parts 1 to 4). |
 | P11 | Fri 25 | Founder / Claude Code | Resolve final core / restaurant source and fallback (barcodes deferred, FL-05) | DONE | Approved on 26 Dec: USDA main source (FL-03), FatSecret as a limited second one for the US (FL-26), Build a meal and typing (FL-04). Neither is cleared for real people. |
 | P12 | Fri 25 | GPT Astra | Complete UX flows and restaurant customization rules | DONE | GPT Astra's UI-3 design and flow, approved by the founder on 26 Dec. Its data follows `food-2`. Not built. |
-| P13 | Sat 26 | Claude Code | Final proposed data fields, APIs, storage boundaries, privacy/security, fallback | REVIEW | **Corrected twice on 29 Dec:** after Astra's review and the rehearsal, and after the author's own security review. [DATABASE.md](DATABASE.md) (235 checks), [API-CONTRACT.md](API-CONTRACT.md) (849 checks), [SECURITY-DESIGN.md](SECURITY-DESIGN.md). Waits for acceptance. |
-| P14 | Sat 26 | Claude Code | QA and regression/release checklist | REVIEW | [QA-GATE.md](QA-GATE.md) has 197 tests, with the 20 of the security review. None has been run on app code, because none exists. |
+| P13 | Sat 26 | Claude Code | Final proposed data fields, APIs, storage boundaries, privacy/security, fallback | REVIEW | **Corrected three times on 29 Dec:** after Astra's review and the rehearsal, after the author's own security review, and after the independent review. [DATABASE.md](DATABASE.md) (235 checks, and 78 for the independent review), [API-CONTRACT.md](API-CONTRACT.md) (888 checks), [SECURITY-DESIGN.md](SECURITY-DESIGN.md). Waits for acceptance. |
+| P14 | Sat 26 | Claude Code | QA and regression/release checklist | REVIEW | [QA-GATE.md](QA-GATE.md) has 202 tests, with the 20 of the security review. None has been run on app code, because none exists. |
 | P15 | Sun 27 | Claude Code | Verify branch diff is docs-only and no shared environment touched | DONE | Checked on 26 Dec after the push, and again after every push since: only files in this folder differ from the base. Numbers in [PHASE-1-REPORT.md](PHASE-1-REPORT.md), section 9. |
-| P16 | Sun 27 | Founder | Approve scope, licenses/source decision and next implementation sprint | OWNER | Scope and sources approved on 26 Dec. **Open: the separate yes for Phase 2,** after the coordinator, Astra and the security agent have accepted. |
+| P16 | Sun 27 | Founder | Approve scope, licenses/source decision and next implementation sprint | OWNER | Scope and sources approved on 26 Dec. **Open: the separate yes for Phase 2,** after the coordinator and Astra have accepted and the corrections C1 to C5 are checked. New questions: FL-35, FL-36. |
 | P17 | Added, C.1 | Claude Code | Record the nine founder decisions with their conditions | DONE | [DECISIONS.md](DECISIONS.md), "Approved by the founder". |
 | P18 | Added, C.1 | Claude Code | Hybrid food search: architecture and limits | REVIEW | [CATALOGUE.md](CATALOGUE.md), revised on 26 Dec: no shared cache, no silent second service. Waits for acceptance. |
 | P19 | Added, C.1 | Claude Code | Compare USDA direct, our copy only, and the hybrid | REVIEW | [BENCHMARK.md](BENCHMARK.md), Part 2. The order of results was tested again in Part 3 (P26). Accuracy and USDA speed measured. User numbers and cache hits are estimates. |
 | P20 | Added, C.1 | Claude Code, then GPT Astra | Frontend handoff | REVIEW | [FRONTEND-HANDOFF.md](FRONTEND-HANDOFF.md), fifth version. Astra accepted `food-2` with four conditions, answered in [ACCEPTANCE.md](ACCEPTANCE.md). |
-| P21 | Added, C.1 | Claude Code, then security agent | Security and privacy handoff | REVIEW | The security agent answered on 25 Dec: **conditional pass**, 18 findings. Six designs and a short delta wait for acceptance. **The agent is not available at the moment. That removes no condition.** |
+| P21 | Added, C.1 | Claude Code, then independent reviewer | Security and privacy handoff | REVIEW | 25 Dec: conditional pass, 18 findings. 29 Dec: a second independent review, **conditional pass for isolated Phase 2 development** (P44). The coordinator's acceptance is open. |
 | P22 | Added, 24 Dec | Claude Code, then technical coordinator | Answer the ten findings of the technical review | REVIEW | Table "The ten findings" below. Waits for the coordinator to accept each one. |
 | P23 | Added, 24 Dec | Claude Code, then technical coordinator | Modular backend architecture | REVIEW | [ARCHITECTURE.md](ARCHITECTURE.md) |
 | P24 | Added, 24 Dec | Claude Code, then GPT Astra | Stable contract and samples for the frontend | REVIEW | Replaced by `food-2` (P34). |
@@ -41,7 +41,7 @@ Status definitions: DONE = verified evidence; READY = plan prepared, action not 
 | P31 | Added, C.3 | Claude Code, then GPT Astra and technical coordinator | Contract additions and 13 samples for FatSecret | REVIEW | Replaced by `food-2` (P34). It was called "additions only". That was wrong. |
 | P32 | Added, D | Claude Code | Record the seventeen approvals and UI-3 with their conditions | DONE | [DECISIONS.md](DECISIONS.md), "Approved by the founder on 26 December 2026". |
 | P33 | Added, D | Claude Code, then security agent and coordinator | Six mandatory security designs | REVIEW | [SECURITY-DESIGN.md](SECURITY-DESIGN.md). Tried with made-up data. |
-| P34 | Added, D | Claude Code, then GPT Astra and coordinator | Contract `food-2`, versions, 123 samples | REVIEW | **Accepted by Astra with conditions B1 to B4,** answered on 29 Dec. **Three later changes are new to Astra** ([ACCEPTANCE.md](ACCEPTANCE.md), section 2). Now 157 samples. Final yes pending. |
+| P34 | Added, D | Claude Code, then GPT Astra and coordinator | Contract `food-2`, versions, 123 samples | REVIEW | **Accepted by Astra with conditions B1 to B4,** answered on 29 Dec. **The later changes are new to Astra, and the required `title_foods` needs a yes by name** ([ACCEPTANCE.md](ACCEPTANCE.md), section 2). Now 162 samples. Final yes pending. |
 | P35 | Added, D | Claude Code, then security agent | Register of the 18 findings, and the 20 tests | REVIEW | [SECURITY-HANDOFF.md](SECURITY-HANDOFF.md), section 15. [QA-GATE.md](QA-GATE.md), section 19. No state was changed. |
 | P36 | Added, D | Claude Code, then coordinator and founder | Branch proposal, ten milestones, exact files | REVIEW | [BUILD-SEQUENCE.md](BUILD-SEQUENCE.md). Files checked again on 29 Dec, required apart from optional. The branch was not created. |
 | P37 | Added, D | Claude Code, then all reviewers | Final report of Phase 1 | REVIEW | [PHASE-1-REPORT.md](PHASE-1-REPORT.md) |
@@ -50,10 +50,13 @@ Status definitions: DONE = verified evidence; READY = plan prepared, action not 
 | P40 | Added, 29 Dec | Claude Code | Rehearse the database plan on PostgreSQL 17, with many connections at once | DONE | [LOCAL-REHEARSAL.md](LOCAL-REHEARSAL.md). It found four mistakes in the plan, all corrected. It closes no finding. |
 | P41 | Added, 29 Dec | Claude Code, then security agent | Security delta | REVIEW | [SECURITY-DELTA.md](SECURITY-DELTA.md), one page. |
 | P42 | Added, 29 Dec | Claude Code | The author's own security review of `32a7c8b` | DONE | 16 faults found by new tests ([SECURITY-DELTA.md](SECURITY-DELTA.md), section 6). Verdict: blocked until corrected. **Not independent, so it accepts nothing.** The full report is with the founder. |
-| P43 | Added, 29 Dec | Claude Code, then independent reviewer and GPT Astra | Correct these faults in the plan | REVIEW | Seven needed before Phase 2, and nine more. 11 corrected and tried, 3 planned, 2 open (RV-09 hosted log, RV-15 scripts). |
+| P43 | Added, 29 Dec | Claude Code, then independent reviewer and GPT Astra | Correct these faults in the plan | REVIEW | The independent review accepted most of them. RV-08 was reopened and corrected again (C3). 11 corrected and tried, 3 planned, 2 open (RV-09 hosted log, RV-15 scripts). |
+| P44 | Added, 29 Dec | Independent reviewer (a fresh Claude session) | Independent review of `81153b6` | DONE | **Conditional pass for isolated Phase 2 development.** Ten points, five corrections ([SECURITY-DELTA.md](SECURITY-DELTA.md), section 7). The full report is with the founder. It closed no finding. |
+| P45 | Added, 29 Dec | Claude Code, then somebody who did not write them, and GPT Astra | The five corrections C1 to C5 | REVIEW | Written and tried ([LOCAL-REHEARSAL.md](LOCAL-REHEARSAL.md), section 6). **Their author cannot accept them.** C5 (c) needs Astra's yes. |
+| P46 | Added, 29 Dec | Founder | Decide FL-35 (deleting an account) and FL-36 (further files) | OWNER | [DECISIONS.md](DECISIONS.md), "Decisions still open". |
 
-**Verified completion on 29 Dec:** 18/43 tasks (42%): P01 to P08, P10 to P12, P15, P17, P28, P32, P38, P40 and P42. It was 15/37 on 26 Dec: six tasks were added, and three were closed with evidence (P38, P40, P42). **Twenty-three are written and wait for a
-reviewer:** P13, P14, P18 to P27, P29 to P31, P33 to P37, P39, P41 and P43. P09 waits for FatSecret. P16 waits for the founder.
+**Verified completion on 29 Dec:** 19/46 tasks (41%): P01 to P08, P10 to P12, P15, P17, P28, P32, P38, P40, P42 and P44. It was 15/37 on 26 Dec: nine tasks were added, and four were closed with evidence (P38, P40, P42, P44). **Twenty-four are written and wait for a
+reviewer:** P13, P14, P18 to P27, P29 to P31, P33 to P37, P39, P41, P43 and P45. P09 waits for FatSecret. P16 and P46 wait for the founder.
 
 ## Where things stand on 29 December
 
@@ -63,8 +66,8 @@ reviewer:** P13, P14, P18 to P27, P29 to P31, P33 to P37, P39, P41 and P43. P09 
 | Part | State | Evidence | Still missing |
 |---|---|---|---|
 | Screens | **Approved by the founder** (UI-3) | Astra's review, 25 Dec | Code. Devices, assistive technology |
-| Contract `food-2` | **Accepted by Astra with conditions.** They are answered | 849 of 849 checks, 157 samples in 11 files | The final yes of Astra and the coordinator, also to three later changes |
-| Six mandatory security designs | Written, attacked by their author, corrected, tried again | Database 235, 50 connections 17, 320 withdrawals, names 44, door 42, signed references 42, saving 40. All passed | **Acceptance by somebody who did not write them** |
+| Contract `food-2` | **Accepted by Astra with conditions.** They are answered | 888 of 888 checks, 162 samples in 11 files | The final yes of Astra and the coordinator, also to the later changes |
+| Six mandatory security designs | **Conditional pass for isolated development** by an independent review. Its five corrections are written | Database 235, the review's findings 78, names 28 and 46, 50 connections 17, 320 withdrawals, a frozen server 30 times, door 52, hidden characters 15, signed references 42, saving 40. All passed | **The check of C1 to C5 by somebody who did not write them.** The coordinator |
 | 18 security findings | **13 open, 5 partial, 0 closed** | [SECURITY-HANDOFF.md](SECURITY-HANDOFF.md), section 15 | Code, tests, independent check |
 | Database and migrations | Written, and rehearsed on PostgreSQL 17 | 235 of 235. Applied and undone, 11 of 11 | The local Supabase stack, `pg_cron` itself, hosted checks |
 | Backend and frontend code | **Not started** | [BUILD-SEQUENCE.md](BUILD-SEQUENCE.md) | The founder's yes for Phase 2 |
@@ -84,9 +87,13 @@ reviewer:** P13, P14, P18 to P27, P29 to P31, P33 to P37, P39, P41 and P43. P09 
 | Favorites, Today and the day could come without a credit | Every shape refuses that | Astra's B4 |
 | Saving a list could fail at random. The end of a licence could leave names behind | Corrected | Found on PostgreSQL 17 |
 | A permission came back after moving away and back | What has ended stays ended | RV-01 |
-| Words could leave after "withdrawn" | The app says it only when nothing more can leave | RV-02 |
+| Words could leave after "withdrawn" | The app says it only when no request of a running server is under way. The clock is looked at again after connecting | RV-02, IR-04 |
 | One added word made FatSecret's name the person's own | Origin counts, not looks | RV-03 |
 | The person's browser could read FatSecret's facts without the credit | Server only | RV-05 |
+| FatSecret's exact name could stand in other texts of a meal | Refused there too | IR-01 |
+| Any plain update of a permission counted as a yes | Only a clear yes counts | IR-02 |
+| A hidden character wrote text into the database's log | Refused before any call | IR-03 |
+| Four ways to lose a name's origin | Closed. `title_foods` is required with a food | IR-05 |
 
 ### What changed on 26 December
 
@@ -135,7 +142,7 @@ Recommendations and reasons are in [DECISIONS.md](DECISIONS.md).
 | When | Decisions |
 |---|---|
 | Before Phase 2 | The yes for Phase 2 itself (P16). FL-33: `food-2`, once accepted by Astra and the coordinator |
-| During the build | FL-31: saved answers in the app's other routes |
+| During the build | FL-31: saved answers in the app's other routes. **FL-35:** withdraw first when an account is deleted. **FL-36:** the further files of the independent review |
 | Before the migrations on the hosted project | FL-34: an hourly job in the database |
 | Before real people use USDA | The clearance `usda-clearance-1` |
 | Before real people use FatSecret | The clearance `fatsecret-clearance-1`. FL-32: what happens to logged foods if the licence ends |
@@ -146,8 +153,8 @@ Recommendations and reasons are in [DECISIONS.md](DECISIONS.md).
 |---|---|---|
 | Technical coordinator | Accepting architecture, database, contract, milestones and files | Phase 2 |
 | GPT Astra | The final yes to `food-2`, after B1 to B4 | Freezing it, milestone 2 |
-| A reviewer who did not write the design | Accepting the six designs and the delta. Later the code. The security agent is not available at the moment. **Claude Code cannot do it** | Phase 2, then real people |
-| Founder | The separate yes for Phase 2 | Phase 2 |
+| Somebody who did not write them | Checking the corrections C1 to C5 against the independent review. **Claude Code cannot accept its own work.** Later the audit of the code, by a reviewer who is not a Claude model | C1 and C2: milestone 1. C3 and C5: freezing `food-2`. C4: milestone 6. The audit: real people |
+| Founder | The separate yes for Phase 2. FL-35 and FL-36 | Phase 2. Milestones 4, 6 and 8 |
 | FatSecret | Nine answers. The founder has sent the questions | FatSecret for real people |
 | USDA | A higher limit. How it treats request logs | Growth beyond about 2,700 daily users. USDA's clearance |
 | Hosted project, read only | Are `pg_trgm` and `pg_cron` there? What is written to its logs? | Applying the migrations |
@@ -187,6 +194,7 @@ methods are in [BENCHMARK.md](BENCHMARK.md).
 | Fri Dec 25, first session | FatSecret Premier Free checked live. 562 made-up searches compared with USDA. Written permission recorded. Routing, storage matrix, credit and 13 samples planned | Coordinator, Astra, security audit; FL-15, FL-25 to FL-29; FatSecret's seven answers | Founder sends the questions and decides. Reviewers respond. Prompt D on Sunday |
 | Sat Dec 26 | Prompt D: seventeen decisions and UI-3 recorded. Six security designs written and tried. Contract `food-2` with 123 samples. Register of 18 findings. 20 security tests. Ten milestones with exact files. Final report | Acceptance by the coordinator, Astra and the security agent. No finding closed | Reviewers respond to [PHASE-1-REPORT.md](PHASE-1-REPORT.md). Then the founder's separate yes or no for Phase 2 |
 | Sun Dec 27 | — | — | Sunday gate below, by the founder |
+| Tue Dec 29, third session | An independent review of `81153b6` by a fresh session: conditional pass for isolated Phase 2 development, ten points. Its five corrections are written and tried. 162 samples, 202 tests | The check of the corrections by somebody else. Astra's yes, above all to `title_foods`. FL-35, FL-36 | That check. Then the founder's separate yes or no for Phase 2 |
 | Tue Dec 29, second session | The author's own security review of `32a7c8b`: 16 faults. All that can be corrected in the plan is corrected and tried. 320 withdrawals with real connections. 157 samples | Astra's yes to three changes. An independent reviewer. The hosted log settings | Astra and the reviewer read [ACCEPTANCE.md](ACCEPTANCE.md) |
 | Tue Dec 29 | FL-30 and the sent questions recorded. B1 to B4 solved, 149 samples. PostgreSQL 17 rehearsal with 50 connections, four mistakes found and corrected. Files for Phase 2 checked again. Security delta and acceptance handoff | Final yes of Astra and the coordinator. The security agent is not available. FatSecret's answers | Astra reads [ACCEPTANCE.md](ACCEPTANCE.md). The security agent reads two files when available. Then the founder's separate yes or no for Phase 2 |
 
@@ -267,7 +275,7 @@ For each query record date, expected product/variant, market, provider, permitte
 | Older open tabs could erase or mix up new meal details (added) | People lose amounts, brands or an answer, or get another product's | New rule in [API-CONTRACT.md](API-CONTRACT.md) section 9; tests D-05, D-06, D-12 and D-13 | READY |
 | Many people at once were never tried (added, 24 Dec) | Limits could behave differently under real load | One lock order for all. Rehearsed with 50 connections on 29 Dec. Tests SEC-07, SEC-08, SEC-11 and HY-10 again in milestone 1 | READY |
 | The hosted database's log could hold searched words and the server secret (added, 29 Dec) | Private words, and the key to all saves. Also in the app of today | Read its log settings before real use, [LOCAL-REHEARSAL.md](LOCAL-REHEARSAL.md), section 4 | OWNER |
-| The security agent is not available (added, 29 Dec) | Phase 2 waits | The review is prepared so that it needs two files. The condition stays | BLOCKED |
+| The security agent of 25 Dec is not available (added, 29 Dec) | Phase 2 waits | **A fresh session reviewed the design instead,** with a conditional pass for isolated development. It was a Claude model too, so the audit of the code needs somebody else | READY for isolated work |
 | The new Bloat interface is still changing (added, 24 Dec) | Screens may need other data | The contract does not depend on a design. Changes are discussed first | READY |
 | Two teams change the contract differently (added, 24 Dec) | Screens and server stop fitting | `food-2`, named in every call. Any change makes a new version, and needs Astra and the coordinator | READY |
 | The security register is public (added, D) | It names faults in today's code | No public launch yet. Fixed in milestone 4 and 8, before any launch | READY |
@@ -342,3 +350,7 @@ At each session start: read PLAN, TRACKER, DECISIONS and CLAUDE.md; confirm bran
 ### Session close, 29 Dec, second session
 
 `2026-12-29 00:55 CT | feature/food-logging-v1, content 11477d8 on top of 32a7c8b | P42 | SECURITY-DELTA.md section 6, ACCEPTANCE.md | Independent acceptance; Astra's final yes with three new changes; coordinator; FatSecret's nine answers; hosted log settings | An independent reviewer, then the founder's separate yes for Phase 2 | Only files in docs/food-logging-v1 | Costs: none | No provider requests | Nothing deployed`
+
+### Session close, 29 Dec, third session
+
+`2026-12-29 21:41 CT | feature/food-logging-v1, content 23f2947 on top of 81153b6 | P44 | SECURITY-DELTA.md section 7, LOCAL-REHEARSAL.md section 6, ACCEPTANCE.md section 3 | The check of C1 to C5 by somebody else; Astra's yes, above all to title_foods; coordinator; FL-35, FL-36; FatSecret's nine answers | That check, then the founder's separate yes for Phase 2 | Only files in docs/food-logging-v1 | Costs: none | No provider requests | Nothing deployed`
