@@ -8,9 +8,9 @@
 |---|---|
 | Does the database plan work on PostgreSQL 17? | Yes. All 235 database checks pass there too |
 | Do limits and locks hold with many connections at once? | Yes, with 50 real connections: 17 of 17 checks, no deadlock |
-| Does anything leave after "withdrawn"? | No, in 320 tries with real connections and delays |
+| Does anything leave after "withdrawn"? | No, in 320 tries with real connections and delays, and in 30 tries with a server that was frozen and woken again. **No test can show that it never happens** |
 | Can it be applied and undone? | Yes. After the undo script the schema is the same as before, line by line. Only the free extension `pg_trgm` stays installed |
-| Did the rehearsal find mistakes in the plan? | **Yes, four.** All are corrected (section 4). The author's own security review the same day found 16 more ([SECURITY-DELTA.md](SECURITY-DELTA.md), section 6) |
+| Did the rehearsal find mistakes in the plan? | **Yes, four.** All are corrected (section 4). The author's own security review the same day found 16 more, and an independent review ten more ([SECURITY-DELTA.md](SECURITY-DELTA.md), sections 6 and 7) |
 | What is still open? | The hosted project, its logs, `pg_cron` itself, real speed over the internet, and the app's own code |
 
 ## 2. The server
@@ -32,8 +32,12 @@
 |---|---:|---|
 | Meals, licence, access, undo | 149 of 149 | The same on the in-memory database and on PostgreSQL 17 |
 | Permission, limits, lists, clean-up | 86 of 86 | The same |
-| The door to outside services, with pretend services | 42 of 42 | The same |
-| Names, their origin, credits, withdrawing while switched off | 44 of 44 | B1 and B2, with the app's own function for quick picks |
+| The door to outside services, with pretend services | 52 of 52 | The same. Ten checks are new: the second look at the clock |
+| Names, their origin, credits, withdrawing while switched off | 46 of 46 | B1 and B2, with the app's own function for quick picks |
+| **The findings of the independent review** | 78 of 78 | Section 6 |
+| **Every way a name can come in** | 28 of 28 | Section 6 |
+| **Hidden characters and the log** | 15 of 15 | Section 6 |
+| **A frozen server** | 0 of 30 late | Section 6 |
 | **50 connections at once** | 17 of 17 | Below |
 | **Withdrawing while a request is on its way** | 5 of 5 | Below |
 | Counter-check | 2 of 2 | With the person's lock taken out on purpose, the limit was passed in 20 of 20 tries. So the test does notice |
@@ -65,8 +69,8 @@ words arrive. Delays were put in before the question, on the way back, before co
 | | Count |
 |---|---:|
 | Withdrawals | 320 |
-| Runs in which words left at all | 134 and 146, in two runs of the test |
-| Words arrived after the withdrawal was stored, before "withdrawn" was shown | 47, both times |
+| Runs in which words left at all | 119 to 146, in three runs of the test |
+| Words arrived after the withdrawal was stored, before "withdrawn" was shown | 41 to 47 |
 | **Words arrived after "withdrawn" was shown** | **0** |
 | Waiting | In the middle case 1 ms, at most 2 seconds with the short time limit of this test. With the real limits at most four |
 
@@ -75,7 +79,7 @@ words arrive. Delays were put in before the question, on the way back, before co
 | Step | Result |
 |---|---|
 | Applied while somebody holds the meal table | Gives up after 5 seconds. Nothing at all has changed |
-| Applied to 50,000 meals with 150,000 foods | 0.6 to 0.7 seconds. A reader waited half a second at most |
+| Applied to 50,000 meals with 150,000 foods | 0.4 to 0.7 seconds. A reader waited half a second at most |
 | Old records | Identical, by checksum |
 | Undone, then applied again | Works |
 
@@ -101,6 +105,24 @@ Also seen in the log: when a row is refused, the app's present `srv_tx` writes t
 ## 5. What this does not show
 
 - Nothing about the hosted project. It was not opened.
-- The author wrote both the plan and its tests.
+- The author wrote both the plan and its tests. The independent review wrote its own, and found what these had missed.
 - Nothing about the app's code, the browser, or real speed over a network.
 - Nothing that closes a finding. SEC-07, SEC-08 and SEC-11 have to be run again on the built code.
+
+## 6. After the independent review, 29 December
+
+The corrections C1 to C5, tried by their author. **This does not replace the check by somebody else.**
+
+| Tried | Result |
+|---|---|
+| The exact name in six texts of a meal, on saving and on changing | Refused each time. With the SQL of before, ten of these were accepted |
+| A permission that is touched or repaired by hand, in four states | Nothing is given back. With the SQL of before: expired, ended and withdrawn ones became good again |
+| "End every permission", services on and off, 40,000 rows | Works. The SQL of before failed, or ran out of memory for locks |
+| 240 times at the same moment: a move, a withdrawal, a yes, a send, an ending | None fails, no block. With the SQL of before: blocks, and withdrawals that failed |
+| Thousands of random saves and changes, with names of FatSecret in every field | The database accepts every one the server makes. No exact name outside its table, no mark lost |
+| NUL and half characters, called the way Supabase's gateway calls | Without the checks the text is in the log. With them the database is not called |
+| A hidden character in every text of every sample request, 7,740 tries | None gets through |
+| A whole server process frozen 30 times, at 10 moments, and woken after "withdrawn" | 0 sent late. With one look at the clock, as before: 12 |
+| The line to a service, against a real TLS server | If it is too late after connecting, not one byte of the request arrives |
+
+**The reviewer's own scripts were repeated in a copy,** on the corrected text: 216 of 234 checks held. The other 18: six are the limits that the plan now names (own foods, favorites, saved meals, recipes, brands, ingredients). Six call the database directly with a hidden character, past the checks that stand before it. Three are known and open: FL-35, RV-09, and the key of a receipt, which is free text of the person for 24 hours. In one, a request may leave the key of a logged food empty: the server looks the food up. Two are false alarms that the review had already cleared up. In the copy, four lines were fitted to the corrected plan: a yes sends `granted_at`, withdrawing reads the state, time is moved with the fixed receipts unlocked, and the texts are read from the corrected files.

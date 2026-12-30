@@ -1,6 +1,6 @@
 # Food logging V1: proposed database
 
-Fifth version, 29 December 2026, after the security review, Astra's review, a rehearsal on PostgreSQL 17, and the corrections RV-01 to RV-16 ([SECURITY-DELTA.md](SECURITY-DELTA.md)). **No database was changed, and this is not a migration.** It waits for
+Sixth version, 29 December 2026, after the security review, Astra's review, a rehearsal on PostgreSQL 17, the corrections RV-01 to RV-16, and the corrections C1 to C5 of an independent review ([SECURITY-DELTA.md](SECURITY-DELTA.md)). **No database was changed, and this is not a migration.** It waits for
 technical acceptance, the security audit and separate Phase 2 authorization. How it would be applied and undone is in
 [MIGRATION-PLAN.md](MIGRATION-PLAN.md). Why it looks like this is in [SECURITY-DESIGN.md](SECURITY-DESIGN.md). No barcode number is stored (FL-05).
 
@@ -11,7 +11,7 @@ technical acceptance, the security audit and separate Phase 2 authorization. How
 - **Search lists belong to one person,** end after 7 days at most, and hold USDA foods only.
 - **A permission for each service,** with a revision and a history.
 - **One function decides on every outside request,** immediately before it is sent.
-- **FatSecret's text is in one table only.** Everywhere else stands a neutral name, and the database refuses anything else.
+- **FatSecret's text is in one table only.** Everywhere else in the meal stands a neutral name. The database refuses the exact name in the texts of the same meal. **It does not compare own foods, favorites, saved meals or recipes** (section 10).
 - **The database cleans itself every hour,** whether or not anybody uses the app.
 - **A meal keeps its own copy** of what was eaten.
 
@@ -44,10 +44,21 @@ technical acceptance, the security audit and separate Phase 2 authorization. How
 | Refused lists and malformed searches wrote words into the log | Caught, and made impossible |
 | Unlimited changes of a permission, a switch without a name | 10 a day. The actor is required |
 
+**Corrected after the independent review, the same day** (IR numbers: [SECURITY-DELTA.md](SECURITY-DELTA.md), section 7):
+
+| Fault | Now |
+|---|---|
+| FatSecret's exact name was accepted in `dish_entry_text`, `group_name` and `left_out` (IR-01) | Refused there too. A meal named by FatSecret has no `dish_entry_text` at all |
+| Any plain update of a permission counted as a new yes (IR-02) | Only a new row, or an update that sends a new `granted_at`, is a yes. A touched row stays as it is. Anything else is refused |
+| A move and a withdrawal at the same moment could block each other (IR-06) | One order: the person's lock always comes before the rows |
+| A saved receipt could be changed. Moved facts could leave a food without any (IR-09) | A receipt can only be deleted. Both meals are checked |
+| A FatSecret food could be turned into own words in place (IR-05) | Refused. The mark goes with the item, or when another food is picked |
+| A saved meal could point to a logged food, and hide its source (IR-05) | Refused. The server looks the food up and writes down what it is. Marks are found at any depth |
+
 ## 2. What was tested
 
 Run on 29 December 2026 on a real **PostgreSQL 17.12** and again in memory, outside this repository, after this project's 12 real migrations.
-**235 checks passed on each, 0 failed** (149 on meals, licence and access, 86 on permission, limits, lists and clean-up). With 50 connections at once: 17 of 17. Withdrawing with real connections: 320 times, 5 of 5. Applying, undoing and logs: 11 of 11. More in
+**235 checks passed on each, 0 failed** (149 on meals, licence and access, 86 on permission, limits, lists and clean-up). The findings of the independent review as tests: 78 of 78. Every way a name can come in, with thousands of random saves: 28 of 28. With 50 connections at once: 17 of 17. Withdrawing with real connections: 320 times, 5 of 5. Applying, undoing and logs: 11 of 11. More in
 [LOCAL-REHEARSAL.md](LOCAL-REHEARSAL.md).
 
 | Area | Result |
@@ -55,6 +66,7 @@ Run on 29 December 2026 on a real **PostgreSQL 17.12** and again in memory, outs
 | Existing records | Identical after the change |
 | Old-style saves | Work before, after, and after the undo script |
 | A FatSecret name, number, restaurant or serving in a meal or an item | Refused |
+| The exact name in the first typed text, a group, a note, or a second typed food of the same meal | Refused, also in capitals and with spaces, on saving and on changing |
 | All tables searched for FatSecret's names after a save | Found in one table only |
 | An older version replaces the foods of such a meal | Refused, and nothing has changed. Changing the time, and deleting the meal, work |
 | A FatSecret food as a favorite, in a saved meal, in a search list or in the small list | Refused, however it is written |
@@ -65,6 +77,9 @@ Run on 29 December 2026 on a real **PostgreSQL 17.12** and again in memory, outs
 | After 6 searches of one person, quick search of another | The same answer, byte for byte. The small list and its words are unchanged |
 | Neither, one, or both services allowed, for 5 reasons to send | Nothing is sent without the right permission |
 | Withdrawn, allowed again, old tab, old notice, a year later, moved, no profile | Refused, each with its reason |
+| A permission row that is only touched, in each of four states | Stays the same, to the last letter. Nothing is given back or made longer |
+| "End every permission", with the services off and on, and with 40,000 rows | Works. Withdrawn and ended ones are unchanged. A second run does nothing |
+| 240 times a move, a withdrawal, a yes, a send and an ending at the same moment | None fails, no block. With the SQL of before: blocks, and lost withdrawals |
 | 31 searches in an hour, split between the two services | The 31st is refused. 59 minutes later still. 61 minutes later not |
 | A tight loop for more than 2 seconds | Never more than 5 requests inside any one second |
 | A clock moved past the end of a list, without any clean-up | The list is not found |
@@ -226,24 +241,32 @@ revoke all on public.food_permissions, public.food_permission_log from public, a
 grant select on public.food_permissions, public.food_permission_log to authenticated;
 
 -- Sets the times, the country and the revision itself, so that nobody can send them. Agreeing needs the present notice and an allowed country.
+-- A row is only given by a clear yes: a new row, or an update that sends a new granted_at. An update that changes nothing gives nothing back, and any other one is refused.
 -- Withdrawing always works: from an old tab, from another country, and while the feature is off.
 create function private.food_permission_before() returns trigger language plpgsql security definer set search_path = '' as $$
 declare p private.food_providers; home text; t timestamptz;
 begin
-  perform pg_advisory_xact_lock(hashtextextended('food-person:' || new.user_id::text, 0));      -- waits for a send that is being allowed
+  if tg_op = 'INSERT' then
+    if new.withdrawn_at is not null or new.ended_at is not null then raise exception 'PERMISSION_NEVER_GIVEN' using errcode = 'P0006'; end if;
+  elsif new.user_id is distinct from old.user_id or new.provider is distinct from old.provider or (new.withdrawn_at is not null and new.granted_at is distinct from old.granted_at) then
+    raise exception 'YES_REQUIRED' using errcode = 'P0006';                                     -- another person's row, or yes and no at once
+  elsif new.withdrawn_at is not null then                                                       -- taking it back
+    if old.withdrawn_at is not null then return old; end if;                                    -- already withdrawn: nothing changes
+    perform pg_advisory_xact_lock(hashtextextended('food-person:' || new.user_id::text, 0));    -- waits for a send that is being allowed. srv_food_tx holds it already
+    new := old; new.withdrawn_at := clock_timestamp(); new.revision := old.revision + 1;
+    return new;
+  elsif new.ended_at is not null and new.ended_at is distinct from old.ended_at then            -- a move, or a restored backup. Nobody has to be asked for this
+    if old.ended_at is not null or old.withdrawn_at is not null then return old; end if;        -- it has ended already
+    home := new.ended_reason; new := old; new.ended_at := clock_timestamp(); new.ended_reason := home; new.revision := old.revision + 1;
+    return new;
+  elsif new.granted_at is not distinct from old.granted_at then
+    if new is not distinct from old then return old; end if;                                    -- only touched: nothing changes
+    raise exception 'YES_REQUIRED' using errcode = 'P0006';
+  end if;
+  -- From here on it is a yes.
+  perform pg_advisory_xact_lock(hashtextextended('food-person:' || new.user_id::text, 0));
   t := clock_timestamp();
   select * into p from private.food_providers where provider = new.provider;
-  if tg_op = 'UPDATE' then new.revision := old.revision + 1; else new.revision := 1; end if;
-  if new.withdrawn_at is not null then
-    if tg_op = 'INSERT' then raise exception 'PERMISSION_NEVER_GIVEN' using errcode = 'P0006'; end if;
-    if old.withdrawn_at is not null then return old; end if;                                    -- already withdrawn: nothing changes
-    new := old; new.withdrawn_at := t; new.revision := old.revision + 1;
-    return new;
-  end if;
-  if tg_op = 'UPDATE' and new.ended_at is not null and old.ended_at is null and old.withdrawn_at is null then      -- a move. Nobody has to be asked for this
-    home := new.ended_reason; new := old; new.ended_at := t; new.ended_reason := home; new.revision := old.revision + 1;
-    return new;
-  end if;
   if (select count(*) from public.food_permission_log where user_id = new.user_id and provider = new.provider and action = 'granted' and at > t - interval '24 hours') >= 10 then
     raise exception 'TOO_MANY_CHANGES' using errcode = 'P0006';                                  -- agreeing is limited, withdrawing never
   end if;
@@ -251,6 +274,7 @@ begin
   select residence_country into home from public.profiles where user_id = new.user_id;
   if home is null or not (home = any (p.countries)) then raise exception 'NOT_IN_COUNTRY' using errcode = 'P0006'; end if;
   if new.notice_version is distinct from p.notice_version then raise exception 'NOTICE_CHANGED' using errcode = 'P0006'; end if;
+  if tg_op = 'UPDATE' then new.revision := old.revision + 1; else new.revision := 1; end if;
   new.country := home; new.granted_at := t; new.expires_at := t + interval '365 days'; new.withdrawn_at := null; new.ended_at := null; new.ended_reason := null;
   return new;
 end $$;
@@ -266,6 +290,7 @@ create trigger food_permissions_before before insert or update on public.food_pe
 create trigger food_permissions_after after insert or update on public.food_permissions for each row execute function private.food_permission_after();
 
 -- A move ends every permission at once, and moving back does not bring it back. Nothing else about profiles changes.
+-- The person's lock always comes before the rows of food_permissions: here, in srv_food_tx, and before every send. So a move and a withdrawal at the same moment wait for each other and never block each other.
 create function private.food_country_change() returns trigger language plpgsql security definer set search_path = '' as $$
 begin
   perform pg_advisory_xact_lock(hashtextextended('food-person:' || new.user_id::text, 0));
@@ -278,13 +303,16 @@ create trigger profiles_food_country after update of residence_country on public
 
 The app writes a permission with `srv_food_tx`, in one step with its save receipt. **Whatever the app sends, the database sets the times, the country and the revision itself.**
 
+**Only a clear yes gives a permission.** An update without a new `granted_at` never does, whoever writes it: a later migration, a repair by hand, a mistake in the code. The time that is sent is not used. It only says "this is a yes".
+
 **A move or a new notice ends a permission for good.** The trigger on `profiles` reacts only to a change of the country, and changes nothing there. No screen of today can change the country after sign-up; staff could.
 
 | The server writes | For |
 |---|---|
 | `insert` with service and notice | The first yes. Refused while the service is off |
-| `update` with `match: { provider, revision }` and `require: true` | A later yes. An old tab does not match |
-| `update` with `match: { provider }` and any `withdrawn_at` | Withdrawing. It always matches, whatever is switched off |
+| `update` with `match: { provider, revision }`, `require: true`, **a new `granted_at`** and `withdrawn_at: null` | A later yes. An old tab does not match. Without `granted_at`: refused, `YES_REQUIRED` |
+| `update` with `match: { provider }` and any `withdrawn_at` | Withdrawing. It always matches, whatever is switched off. If PostgreSQL ends it because of a mutual wait (`40P01`), the server tries again, up to three times |
+| Never `upsert` | It names no revision |
 
 ## 5. The yes or no before every request
 
@@ -413,9 +441,9 @@ begin
 end $$;
 ```
 
-**How a withdrawal can promise that nothing more leaves.** Each yes gets a row in `food_open_sends` with its last moment: one second to start, the time limit of the service, and half a second for slow timers. The gateway counts
-its second from before it asked, so its own end is never later than the row. The row goes when the answer is in. Withdrawing first stores the withdrawal, then asks `srv_food_open_ms` until it says 0. Switching a service off and the end of a licence
-use the same question for everybody.
+**How a withdrawal knows when to answer.** Each yes gets a row in `food_open_sends` with its last moment: one second to start, the time limit of the service, and half a second for slow timers. The gateway counts
+its second from before it asked, so for a running server its own end is never later than the row. The row goes when the answer is in. Withdrawing first stores the withdrawal, then reads `srv_food_state` until `settled` is true. **If the permission is no longer withdrawn, because the person has allowed it again in another tab, it
+stops waiting** and answers with the present state (IR-07). Switching a service off and the end of a licence ask `srv_food_open_ms` for everybody. What this can promise, and what not: [SECURITY-DESIGN.md](SECURITY-DESIGN.md), section 3.
 
 ## 6. One person's search lists
 
@@ -440,7 +468,7 @@ create table private.food_search_pages (
   page_no smallint not null check (page_no between 1 and 4),
   foods jsonb not null check (jsonb_typeof(foods) = 'array' and jsonb_array_length(foods) <= 100 and pg_column_size(foods) <= 65536),
   primary key (list_id, page_no),
-  constraint food_search_pages_no_restricted check (not (foods @? '$[*] ? (@.key starts with "fs-" || @.source == "fatsecret")'))
+  constraint food_search_pages_no_restricted check (not (foods @? '$.** ? (@.source == "fatsecret" || @.key like_regex "^fs-" flag "i")'))
 );
 -- The end of a list can never be moved.
 create function private.food_list_fixed() returns trigger language plpgsql set search_path = '' as $$ begin raise exception 'LIST_IS_FIXED'; end $$;
@@ -554,6 +582,8 @@ end $$;
 create function public.srv_food_tx(p_secret text, p_user uuid, p_ops jsonb) returns jsonb language plpgsql security definer set search_path = '' as $$
 declare rule text; code text; res jsonb;
 begin
+  perform private.assert_secret(p_secret);
+  if p_ops @> '[{"table":"food_permissions"}]' then perform pg_advisory_xact_lock(hashtextextended('food-person:' || p_user::text, 0)); end if;      -- before any row, see part 4
   perform set_config('bloat.food_writer', 'on', true);        -- this version keeps the details of items, so it may remove one
   set constraints public.meal_items_meal_id_position_key deferred;
   res := public.srv_tx(p_secret, p_user, p_ops);
@@ -637,7 +667,7 @@ create index custom_foods_user_idx on public.custom_foods (user_id, created_at d
 create table public.favorite_foods (
   id uuid primary key default gen_random_uuid(),
   user_id uuid not null references auth.users (id) on delete cascade,
-  catalogue_key text check (catalogue_key !~ '^fs-'),
+  catalogue_key text check (catalogue_key !~* '^fs-'),
   catalogue_version text,
   source text check (source in ('bloat','usda')),
   custom_food_id uuid,
@@ -666,7 +696,8 @@ create table public.saved_meals (
   revision integer not null default 1,
   created_at timestamptz not null default now(),
   constraint saved_meals_items_shape check (jsonb_typeof(items) = 'array' and jsonb_array_length(items) between 1 and 12 and pg_column_size(items) <= 32768),
-  constraint saved_meals_no_restricted check (not (items @? '$[*] ? (@.source == "fatsecret" || @.keep == "meals_only" || @.food.key starts with "fs-")'))
+  -- At any depth: no mark of FatSecret, and no pointer to a logged food. The server looks a logged food up and writes down what it is, so that this rule can see it.
+  constraint saved_meals_no_restricted check (not (items @? '$.** ? (@.source == "fatsecret" || @.keep == "meals_only" || @.from == "logged" || @.key like_regex "^fs-" flag "i")'))
 );
 create index saved_meals_user_idx on public.saved_meals (user_id, created_at desc, id);
 
@@ -695,6 +726,7 @@ grant select on public.custom_foods, public.favorite_foods, public.saved_meals t
 
 - Free (FL-10, FL-20). A saved meal's `items` are checked by the server on every save, and hold no ingredient answers.
 - Each saved item keeps its own copy of the food, so a saved meal can always be read and used in full.
+- **An item never points to a logged meal.** The server looks a food from the history up by its number, and stores what it is: a food of our list or USDA with its source, or typed words. FatSecret's is refused. A pointer would hide the source from the database's rule.
 - **Pro's saved recipes** (`saved_dishes`) are not changed. A meal named after a FatSecret food cannot become one: the server refuses it, and the meal's own name is neutral anyway.
 
 ## 10. The existing meal tables
@@ -730,7 +762,7 @@ alter table public.meal_items
   add constraint meal_items_source_facts check ((source is null) = (keep is null)),
   -- Nothing of FatSecret stands in this table. The item holds the mark, the person's own amounts and notes, and a neutral name.
   -- So everything that reads names without knowing about sources (an older tab, an older version, a shortcut, a check by AI) gets the neutral name.
-  add constraint meal_items_no_fatsecret_key check (catalogue_key is null or catalogue_key !~ '^fs-'),
+  add constraint meal_items_no_fatsecret_key check (catalogue_key is null or catalogue_key !~* '^fs-'),
   add constraint meal_items_fatsecret_neutral check (source is distinct from 'fatsecret' or (keep = 'meals_only' and catalogue_key is null
     and num_nonnulls(brand, place, package_text, serving_key, serving_text, serving_amount, serving_unit) = 0
     and (own_name or name = 'Food with a hidden name'))),
@@ -774,26 +806,37 @@ create index meal_source_facts_item_idx on public.meal_source_facts (item_id) wh
 alter table public.meal_source_facts enable row level security;
 revoke all on public.meal_source_facts from public, anon, authenticated;      -- no browser reads it, not even the owner's: a name must never come without its credit
 
--- Checked at the end of every save: facts belong to FatSecret foods, every FatSecret food has them, and the exact name stands nowhere else in the meal.
+-- Checked at the end of every save, for the meal as it is now and, if a row was moved, for the meal it came from:
+-- facts belong to FatSecret foods, every FatSecret food has them, and the exact name stands in no other text of the meal and its foods.
+-- Not compared: the name of a food of USDA or of our own list, which has its own source and credit; brands, restaurants and ingredients, which can rightly be the same word;
+-- and everything outside the meal (own foods, favorites, saved meals, recipes).
 -- The server sees to all of this. The rule is there for the day on which the server has a fault.
 create function private.food_facts_consistent() returns trigger language plpgsql security definer set search_path = '' as $$
-declare m uuid := case when tg_table_name = 'meals' then (to_jsonb(new)->>'id')::uuid when tg_op = 'DELETE' then (to_jsonb(old)->>'meal_id')::uuid else (to_jsonb(new)->>'meal_id')::uuid end;
+declare n jsonb := case when tg_op <> 'DELETE' then to_jsonb(new) end; o jsonb := case when tg_op <> 'INSERT' then to_jsonb(old) end; part text := case when tg_table_name = 'meals' then 'id' else 'meal_id' end; m uuid;
 begin
-  if not exists (select 1 from public.meals where id = m) then return null; end if;
-  if exists (select 1 from public.meal_source_facts f join public.meal_items i on i.id = f.item_id where f.meal_id = m and i.source is distinct from 'fatsecret')
-    or exists (select 1 from public.meal_items i where i.meal_id = m and i.source = 'fatsecret' and not exists (select 1 from public.meal_source_facts f where f.item_id = i.id)) then
-    raise exception 'FACTS_AND_FOOD_DIFFER' using errcode = 'P0008';
-  end if;
-  if exists (select 1 from public.meal_source_facts f where f.meal_id = m and f.record_state = 'kept' and (
-      exists (select 1 from public.meals x where x.id = m and lower(btrim(x.dish_text)) = lower(btrim(f.original_name)))
-      or exists (select 1 from public.meal_items i where i.meal_id = m and lower(btrim(i.name)) = lower(btrim(f.original_name))))) then
-    raise exception 'PROVIDER_NAME_OUTSIDE' using errcode = 'P0008';
-  end if;
+  for m in select x.id from public.meals x where x.id in ((n->>part)::uuid, (o->>part)::uuid) loop
+    if exists (select 1 from public.meal_source_facts f join public.meal_items i on i.id = f.item_id where f.meal_id = m and i.source is distinct from 'fatsecret')
+      or exists (select 1 from public.meal_items i where i.meal_id = m and i.source = 'fatsecret' and not exists (select 1 from public.meal_source_facts f where f.item_id = i.id)) then
+      raise exception 'FACTS_AND_FOOD_DIFFER' using errcode = 'P0008';
+    end if;
+    if exists (select 1 from public.meal_source_facts f where f.meal_id = m and f.record_state = 'kept' and lower(btrim(f.original_name)) in (
+        select lower(btrim(t.x)) from public.meals z, unnest(array[z.dish_text, z.dish_entry_text]) t (x) where z.id = m
+        union all select lower(btrim(t.x)) from public.meal_items i, unnest(array[case when i.source in ('bloat','usda') then null else i.name end, i.group_name] || i.left_out) t (x) where i.meal_id = m))
+      -- What the person first typed belongs to a name of their own or of our own list. A name taken from FatSecret has none.
+      or exists (select 1 from public.meals z join public.meal_source_facts f on f.meal_id = z.id and f.item_id is null where z.id = m and z.dish_entry_text is not null) then
+      raise exception 'PROVIDER_NAME_OUTSIDE' using errcode = 'P0008';
+    end if;
+  end loop;
   return null;
 end $$;
 create constraint trigger meal_source_facts_consistent after insert or update or delete on public.meal_source_facts deferrable initially deferred for each row execute function private.food_facts_consistent();
-create constraint trigger meal_items_consistent after insert or update of name, source on public.meal_items deferrable initially deferred for each row execute function private.food_facts_consistent();
-create constraint trigger meals_consistent after update of dish_text on public.meals deferrable initially deferred for each row execute function private.food_facts_consistent();
+create constraint trigger meal_items_consistent after insert or update of meal_id, name, source, group_name, left_out on public.meal_items deferrable initially deferred for each row execute function private.food_facts_consistent();
+create constraint trigger meals_consistent after update of dish_text, dish_entry_text on public.meals deferrable initially deferred for each row execute function private.food_facts_consistent();
+
+-- A FatSecret food never turns into the person's own words in place. Its mark goes with the item itself, or when another food is picked for it.
+create function private.food_mark_stays() returns trigger language plpgsql set search_path = '' as $$ begin raise exception 'MARK_STAYS' using errcode = 'P0008'; end $$;
+create trigger meal_items_mark before update of source on public.meal_items for each row
+  when (old.source = 'fatsecret' and new.source is null and new.custom_food_id is null) execute function private.food_mark_stays();
 
 -- An older version of the app replaces all items of a meal when one is changed, and would lose their sources, amounts, groups and notes without a word.
 -- It is stopped instead: nothing is saved, nothing is lost. Deleting a whole meal or an account still works.
@@ -818,12 +861,15 @@ alter table public.command_log
   add column resource_id uuid,
   -- A receipt can hold the kind of record, its number and its revision. Nothing else, and for 24 hours at most.
   add constraint command_log_receipt_only check (expires_at is null or (expires_at <= created_at + interval '24 hours' and (response is null or (jsonb_typeof(response) = 'object'
-    and response - 'type' - 'id' - 'revision' = '{}'::jsonb and response->>'type' in ('meal','custom_food','favorite','saved_meal','permission')
+    and response - 'type' - 'id' - 'revision' = '{}'::jsonb and coalesce(response->>'type', '') in ('meal','custom_food','favorite','saved_meal','permission')
     and coalesce(response->>'id', '') ~ '^([0-9a-f-]{36})?$' and coalesce(response->>'revision', '') ~ '^[0-9]{0,9}$'))));
 -- The database sets both times itself. The app only says that it is a receipt, by sending any end at all.
 create function private.food_receipt_times() returns trigger language plpgsql set search_path = '' as $$
 begin new.created_at := clock_timestamp(); new.expires_at := new.created_at + interval '24 hours'; return new; end $$;
 create trigger command_log_receipt before insert on public.command_log for each row when (new.expires_at is not null) execute function private.food_receipt_times();
+-- A saved receipt is never changed. It can only be deleted.
+create function private.food_receipt_fixed() returns trigger language plpgsql set search_path = '' as $$ begin raise exception 'RECEIPT_IS_FIXED'; end $$;
+create trigger command_log_receipt_fixed before update on public.command_log for each row when (old.expires_at is not null or new.expires_at is not null) execute function private.food_receipt_fixed();
 create index command_log_expiry_idx on public.command_log (expires_at) where expires_at is not null;
 ```
 
@@ -839,6 +885,7 @@ create index command_log_expiry_idx on public.command_log (expires_at) where exp
 | `amount_count`, `amount_unit` | What the person entered. Nothing is converted before saving |
 | `group_no`, `group_name` | Parts of one restaurant meal. There is no row for the bowl itself, so nothing is counted twice |
 | `part_amount`, `left_out` | Light to double. Notes such as "pickles", never read as "Didn't have" |
+| `meals.dish_entry_text` | Already there: what the person first typed, before picking one of our own dish names. **Empty if the meal's name comes from FatSecret.** It is in today's answers and in the export |
 | `custom_food_id` | Link to an own food, emptied if that food is deleted |
 | `source_label = 'on_label'` | The question came from a label. The answer is still the person's (FL-22) |
 | `command_log.expires_at`, `resource_id` | Set for the new receipts only. The app says that it is a receipt, and the database sets the end |
@@ -847,10 +894,21 @@ create index command_log_expiry_idx on public.command_log (expires_at) where exp
 
 1. Facts belong to a FatSecret food of the same meal and person.
 2. Every FatSecret food has its facts.
-3. FatSecret's exact name stands nowhere else in that meal.
+3. FatSecret's exact name stands in no other text of that meal: not in its name, not in `dish_entry_text`, and not in the name, group or notes of a typed food.
+4. A meal whose name was taken from FatSecret has no `dish_entry_text`.
 
-The server sees to all three itself, so a person never meets them. They are there for the day on which the server has a fault. A changed or longer form of a name cannot be caught here. That is the work of the origin
-([API-CONTRACT.md](API-CONTRACT.md), section 8).
+They are checked for the meal as it is, and for the one a row was moved from. Two more rules hold at once: a FatSecret food never becomes own words in place, and a saved receipt is never changed.
+
+**What the database does not compare, on purpose:**
+
+| Where the exact name could still stand | Why not compared | What stops it |
+|---|---|---|
+| A food of USDA or of our own list in the same meal | It can rightly have the same name. It has its own source and credit | |
+| Brand, restaurant, ingredient names | They can rightly be the same word, for example "Rice" | The server fills in brands only for USDA. Ingredients are the person's own words, or come from the check by AI, which never gets such a name |
+| **Own foods, favorites, saved meals, Pro's recipes** | A person may type any dish by hand. The database cannot know where words come from | No call turns a FatSecret food into one of these. The server refuses it (`NOT_KEEPABLE`) |
+| A changed or longer form of the name, anywhere | It cannot be recognized | The origin: [API-CONTRACT.md](API-CONTRACT.md), section 8 |
+
+The server sees to all rules itself, so a person never meets them. They are there for the day on which the server has a fault. **Tried with thousands of random saves:** the database accepted every one the server makes, and no exact name stood outside.
 
 ### Reading a meal
 
@@ -928,12 +986,14 @@ drop trigger profiles_food_country on public.profiles;
 drop table private.food_open_sends, private.food_notices, private.food_search_pages, private.food_search_lists, private.food_audit, private.food_retention_runs, private.food_denials,
   private.food_person_calls, private.food_provider_minutes, private.food_providers;
 drop trigger meal_items_history on public.meal_items;
+drop trigger meal_items_mark on public.meal_items;
 drop trigger meal_items_consistent on public.meal_items;
 drop trigger meals_consistent on public.meals;
 drop trigger command_log_receipt on public.command_log;
-drop function private.food_history_guard();
+drop trigger command_log_receipt_fixed on public.command_log;
+drop function private.food_history_guard(), private.food_mark_stays();
 drop table public.meal_source_facts;
-drop function private.food_facts_guard(), private.food_facts_consistent(), private.food_receipt_times(), private.food_country_change(), private.food_notice_new();
+drop function private.food_facts_guard(), private.food_facts_consistent(), private.food_receipt_times(), private.food_receipt_fixed(), private.food_country_change(), private.food_notice_new();
 drop table public.food_permissions, public.food_permission_log, public.saved_meals, public.favorite_foods;
 drop function private.food_retention_run(), private.food_list_fixed(), private.food_permission_state(uuid, text), private.food_permission_before(), private.food_permission_after();
 drop schema catalogue cascade;

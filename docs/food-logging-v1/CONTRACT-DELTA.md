@@ -6,7 +6,7 @@ the data behind it. Nothing is frozen until you and the technical coordinator sa
 ## 1. Why a new version
 
 Your review of UI-3 and the security review found that samples lacked source, credits and limits, and that "a service works" was taken for "this person allowed it". Fixing that adds required fields to strict
-shapes. A `food-1` reader accepts only 17 of the 84 new sample answers that have a shape in both. So it is a new version, not an addition. No server and no app screen has used `food-1`.
+shapes. A `food-1` reader accepts only 18 of the 85 new sample answers that have a shape in both. So it is a new version, not an addition. No server and no app screen has used `food-1`.
 
 ## 2. What to change in your code
 
@@ -40,12 +40,17 @@ shapes. A `food-1` reader accepts only 17 of the 84 new sample answers that have
 | 21 | `title_source`, `title_state`, and `title_foods` when saving | A meal's name can come from a service too. **Remember where it came from while it is edited** |
 | 21b | `own_name` of a food | Only when the person emptied the name and wrote anew |
 | 22 | Shapes for Today and the day: `todayFoodFields`, `dayFoodFields` | The credit belongs there |
-| 22b | `settled`, and an answer to a withdrawal that comes when nothing more can leave | "Stopping…", then "Withdrawn" |
+| 22b | `settled`, and an answer to a withdrawal that comes when no request of a running server is under way any more | "Stopping…", then "Withdrawn" |
 | 22c | `from_food` for the check by AI | Refused if true |
 | 23 | `replayed` in the answer of a save and of a permission | Take over the revision |
 | 24 | `credits` in favorites. Every shape refuses a name without its credit | |
 | 25 | `diaryName()` beside `allowed()` | The diary never hides a meal |
 | 26 | `CONTRACT_MISMATCH` also says `got` | |
+| 27 | **`title_foods` is required** with `dish_text` as soon as an item has a `food`. `[]` means own words | **You have to agree.** The screens look the same. Sample `meal-title-not-said` |
+| 28 | `food: null` never takes the mark off a FatSecret food | Do not offer it as a way to "unlink". Sample `meal-food-cleared` |
+| 29 | Hidden characters in a text are refused. Line breaks become spaces | Nothing to do for normal typing and pasting. Sample `hidden-character` |
+| 30 | Withdrawing can answer 409 `PERMISSION_CHANGED`, if the service was allowed again in another tab meanwhile | Show the state from the answer. Sample `permission-withdraw-allowed-again` |
+| 31 | A food from the history always has its number in `key` if it is FatSecret's | Send it back unchanged. Sample `saved-from-history-refused` |
 
 **Not changed:** foods, amounts, groups, left out, the builder, own foods, favorites, saved meals, paging by `more`, `not_listed`, `best`, 20 rows at a time, `kind: "dish"`, `record_date: null`, the newest 20 at home.
 

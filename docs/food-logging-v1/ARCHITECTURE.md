@@ -15,7 +15,7 @@ Other files hold the details: [SECURITY-DESIGN.md](SECURITY-DESIGN.md) (permissi
 - **One door to the outside.** Only one file may contact a food service. Every switch and privacy rule sits in that door.
 - **Saving a meal never contacts anyone outside.**
 - **FatSecret's text is in one table only.** Whatever reads meals as the app does today finds neutral names.
-- **Withdrawing a permission always works,** also while food logging is off. Nothing else does. **When the app says "withdrawn", nothing more leaves.**
+- **Withdrawing a permission always works,** also while food logging is off. Nothing else does. **After "withdrawn" no new request starts, and no request of a running server is still under way.**
 - **Searches of one account never help or reveal another.** Only our own small list is shared.
 - **Nobody is asked without a tap and a permission** for that one service.
 
@@ -113,11 +113,12 @@ All requests go through `gateway.ts`. The 17 paths, with what leaves and what is
 | 4 | The words pass the privacy filter, or the food number has the right form | words not sent |
 | 5 | For FatSecret: a valid sign-in token, fetched now if needed | unavailable |
 | 6 | **In the database, in one step:** switch, licence, clean-up, country, permission, revision, pause, the person's limit, the service's limits. A yes is written down with its last moment | the reason |
-| 7 | Is the yes younger than one second? | Asked again |
-| 8 | Immediately after: one fixed address, no redirects, 2.5 or 1.5 seconds | |
+| 7 | Is the yes younger than one second, on two clocks: running time and time of day? | Asked again |
+| 8 | Connecting: one fixed address, one new connection, no redirects, 2.5 or 1.5 seconds | |
+| 8b | **After connecting, directly before the words are written: is the yes still younger than one second?** | The line is closed. Nothing was sent. Asked again |
 | 9 | After the answer: the note of the open request goes. Is the permission still the same? | The answer is dropped |
 
-A repeat, a second try, a further page and a look-up start again at step 4 or 5. **Tried on 26 December 2026** against the trial database with pretend services: 42 of 42 checks passed.
+A repeat, a second try, a further page and a look-up start again at step 4 or 5. **Tried on 29 December 2026** against the trial database with pretend services: 52 of 52 checks passed. A frozen server: 0 of 30 sent late.
 
 `BLOAT_USDA_LIVE=1` is not enough by itself on purpose. The app already uses this pattern for AI: a second setting names the
 clearance. **Until the clearances are recorded, real people's words cannot leave, even by mistake.**
@@ -148,6 +149,7 @@ reads comes from one fixed list, so rows never move or repeat. If saving fails, 
 | Lists of one account | One cache for everybody | A shared cache tells one person what another searched (sec H-01). It costs more USDA requests |
 | No shared store of USDA records found by searches | Keeping them for 90 days | The same reason. Less to keep, less to delete |
 | The database decides on every request, in one step | Checks spread over the code | Permission, revision and limits cannot change between two checks |
+| The door writes only after a second look at the clock, over Node's own `https.request` | `fetch()` | Between connecting and writing a server can stand still. `fetch()` gives no moment to look there |
 | The other service is offered | Asked automatically | The person decides who gets the words (sec H-02) |
 | A job in the database deletes every hour | Deleting at the next search | Without searches nothing was deleted (sec H-03) |
 | A signed copy of the food travels with the row | Looking the food up again when saving | The meal keeps what the person saw. No outside request while saving |
@@ -167,13 +169,15 @@ It would need one adapter file, one row in `food_providers`, its own permission 
 |---|---|
 | The whole database design, after the app's 12 real migrations, on PostgreSQL 17 | 235 checks passed, 0 failed (29 December) |
 | 50 real connections at once | 17 of 17 (29 December) |
-| 320 withdrawals with a request on its way | No word after "withdrawn" (29 December) |
+| 320 withdrawals with a request under way | No word after "withdrawn" (29 December) |
+| A server process frozen 30 times while a request is under way | 0 sent late. The way of before: 12 (29 December) |
+| The findings of the independent review as tests. Every way a name can come in. Hidden characters | 78 of 78, 28 of 28, 15 of 15 (29 December) |
 | Applying, undoing, logs, hourly clean-up | 16 of 16 (29 December) |
-| Names, their origin, credits, withdrawing while switched off | 44 of 44 (29 December) |
-| The door to outside services, against that database | 42 of 42 (29 December) |
+| Names, their origin, credits, withdrawing while switched off | 46 of 46 (29 December) |
+| The door to outside services, against that database | 52 of 52 (29 December) |
 | Signed references | 42 of 42 (26 December) |
 | Saving, repeating, request checks, spreadsheet text | 40 of 40 (26 December) |
-| The contract and 157 samples | 849 of 849 (29 December) |
+| The contract and 162 samples | 888 of 888 (29 December) |
 | The FatSecret adapter, with made-up answers | 29 of 29 (again on 26 December) |
 | The rule for older tabs, 200,000 random edits | No item got another product's details (again on 26 December) |
 | The app's own analysis code on old-style and new-style meals | 56,000 results compared, 0 different (again on 26 December) |

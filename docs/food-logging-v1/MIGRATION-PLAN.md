@@ -7,7 +7,7 @@ Written on 24 December 2026, revised on 26 December after the security review an
 
 | | First: people and meals | Second: foods, permissions and limits | Third: the clock |
 |---|---|---|---|
-| Parts of [DATABASE.md](DATABASE.md) | 1 and 2 | 3 to 7 | 8 |
+| Sections of [DATABASE.md](DATABASE.md), in this order | **9, then 10** | 3, 4, 5, 6, 7 | 8 |
 | Adds | Own foods, favorites, saved meals, and one table for FatSecret's facts. Optional columns on `meals`, `meal_items` and `command_log`. One more allowed value on `meal_ingredients`. The rule "one food for each place" is checked at the end of a save. A guard against older versions | The closed area `catalogue`, permissions and their history, ten private tables, thirteen functions, a guard for the end of a licence, one trigger on `profiles` for a change of the country. Both services off | The hourly clean-up, started by the database itself (`pg_cron`) |
 | Touches existing tables | Yes, only by adding | Only the trigger on `profiles`. It changes nothing there | No |
 | Holds personal data | Yes | Yes: permissions, one person's own lists, times of searches | No |
@@ -27,7 +27,7 @@ They are separate, so the later ones can be removed, or built again, without tou
 | Step | Where | Done when |
 |---|---|---|
 | 1. Write the three files with the next free time stamps, exactly as in DATABASE.md | Branch | The files match DATABASE.md |
-| 2. `pnpm db:reset`, then all existing tests with the switch off | Local | Every test passes, unchanged |
+| 2. `pnpm db:reset`, then all existing tests with the switch off | Local | Every test passes, unchanged. The export keeps its version until milestone 8 |
 | 3. A comparison like `scripts/migration-compat.sh`: old data, checksums, change, checksums, old app's tests | Local | Checksums equal. The old app passes on the new database |
 | 4. The undo script on that copy | Local | The database matches step 1 again |
 | 5. The new database tests, with many connections at once | Local | [QA-GATE.md](QA-GATE.md) sections 5, 6, 15 and 19 |
@@ -72,14 +72,31 @@ founder would have to allow the loss on purpose, after an export. This follows t
 
 A backup is older than the last withdrawals. So nothing may be sent until this is done:
 
-1. Keep both services switched off.
-2. End every permission: all people are asked again.
-3. Run the clean-up, and check that nothing ended is left.
-4. If a licence has ended since: run `srv_food_licence_end` again.
-5. Change the server secret and the signing keys.
-6. Write down who did it and when. Only then switch the services on.
+1. Set `BLOAT_FOOD_LOGGING`, `BLOAT_USDA_LIVE` and `BLOAT_FATSECRET` to off, before the restored database is connected.
+2. Run this, in one step, as the owner of the database. **It ends every permission. All people are asked again.**
 
-The Free plan has no backups. This has to be tried once before a plan with backups is used.
+```sql
+begin;
+-- 1. Food logging and both services are off, whatever the backup says.
+update private.food_providers set enabled = false, config_revision = config_revision + 1 where enabled;
+-- 2. Every permission that is still open ends. Withdrawn and ended ones stay exactly as they are.
+update public.food_permissions set ended_at = clock_timestamp(), ended_reason = 'restored' where ended_at is null and withdrawn_at is null;
+-- 3. Working data of the time before the backup goes.
+delete from private.food_search_lists;
+delete from private.food_open_sends;
+-- 4. Must be 0. If not, nothing may be switched on.
+select count(*) as still_open from public.food_permissions where ended_at is null and withdrawn_at is null;
+commit;
+```
+
+3. The last line must say 0. Otherwise: stop, and switch nothing on.
+4. Run the clean-up, and check that nothing ended is left.
+5. If a licence has ended since: run `srv_food_licence_end` again.
+6. Change the server secret and the signing keys.
+7. Write down who did it and when. Only then switch the services on.
+
+**Tried on 29 December** with the services on and off, with permissions in four states, and with 40,000 rows (1.2 seconds): every open one ended, withdrawn and ended ones stayed as they were, nothing came back, a second run changed nothing, and withdrawing went on working. The independent
+review had found that the plain form failed with the SQL of before. The Free plan has no backups. This has to be tried once on a hosted project before a plan with backups is used.
 
 ### Do not go back by publishing an old build
 
@@ -93,7 +110,7 @@ On 29 December 2026, on a throwaway PostgreSQL 17.12, after the app's 12 real mi
 
 | Check | Result |
 |---|---|
-| Applied to 50,000 meals and 150,000 foods | 0.6 to 0.7 seconds. A reader waited half a second at most |
+| Applied to 50,000 meals and 150,000 foods | 0.4 to 0.7 seconds. A reader waited half a second at most |
 | Applied while the meal table is in use | Gives up after 5 seconds. Nothing has changed |
 | Records saved before the change | Identical after it |
 | Old-style saves after the change | Work |
@@ -101,6 +118,7 @@ On 29 December 2026, on a throwaway PostgreSQL 17.12, after the app's 12 real mi
 | Undo without them | The whole schema is the same as before, line by line, except that `pg_trgm` stays installed. It is left there on purpose, because it may have been there before |
 | Applied again after the undo | Works |
 | Deleting all lists, or closing a service | Saved meals unchanged |
+| "End every permission" after a restored backup | Works with the services on and off |
 
 **Not tested:** `pg_cron` itself (a stand-in accepted the third migration), the hosted database, real locks of the hosted project under load, and how long the change takes there. The tables on `bloat-test` are small, so
 it should take seconds. That is an expectation, not a measurement.

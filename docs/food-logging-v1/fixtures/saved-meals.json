@@ -188,6 +188,53 @@
    }
   },
   {
+   "id": "saved-from-history-refused",
+   "title": "A food picked from the history is one of FatSecret's. The server looks it up itself, whatever the pointer says. Nothing is saved",
+   "request": {
+    "method": "POST",
+    "path": "/v1/foods/saved-meals",
+    "headers": {
+     "Food-Contract": "food-2",
+     "Idempotency-Key": "sample-e5fab5262fa96489"
+    },
+    "body": {
+     "name": "Usual lunch",
+     "items": [
+      {
+       "name": "Smoky Chicken Bowl",
+       "food": {
+        "from": "logged",
+        "id": "00000000-0000-4000-8000-000000008061",
+        "key": null
+       }
+      }
+     ]
+    }
+   },
+   "response": {
+    "status": 422,
+    "headers": {},
+    "body": {
+     "error": {
+      "code": "NOT_KEEPABLE",
+      "message": "One of these foods can be added to a meal, but not to a saved meal.",
+      "details": {
+       "reason": "provider_licence",
+       "positions": [
+        1
+       ]
+      }
+     },
+     "request_id": "7a1c0e1e-5b7a-4f0e-8f0a-2b1d9c3e4f5a"
+    }
+   },
+   "schema": {
+    "request": "savedMealBody",
+    "response": "errorAnswer",
+    "details": "NOT_KEEPABLE"
+   }
+  },
+  {
    "id": "saved-read",
    "title": "The complete contents. Every item can be used, also when its food has left our copy or was deleted",
    "request": {

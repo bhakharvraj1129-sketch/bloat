@@ -1,6 +1,6 @@
 # Food logging V1: the security design
 
-Written on 26 December 2026 (Prompt D), updated on 29 December. **What changed since is on one page:** [SECURITY-DELTA.md](SECURITY-DELTA.md).
+Written on 26 December 2026 (Prompt D), updated on 29 December. **What changed since:** [SECURITY-DELTA.md](SECURITY-DELTA.md). **An independent review of 29 December gave a conditional pass for isolated Phase 2 development.** Its corrections C1 to C5 are written here and wait for a check by somebody else.
  It answers the independent security review of 25 December 2026, which looked at commit `422a978` and gave a
 **conditional pass**. **A design. Nothing is built, and no finding is closed by this file.** A finding closes only after the code exists, its test has
 passed, and the security agent has checked both.
@@ -60,6 +60,7 @@ another. That makes FL-23, the higher limit, more important. Lists need about 90
 | Country | Where the person lived then |
 | Granted, ends | Set by the database. A permission ends after 365 days, and has to be given again after a new notice or a move (FL-30, approved) |
 | Withdrawn | Set by the database |
+| **A yes** | **Only a clear one counts:** a new row, or a change that sends a new `granted_at`. A row that is only touched, by a repair or a later migration, stays as it is. Any other change is refused |
 | Ended | Set by the database after a move. **It never goes away by itself,** also not after moving back |
 | Revision | One higher after every change. The browser sends it with every wider search |
 
@@ -69,7 +70,7 @@ anything. **What has ended stays ended.** A move is stored. A notice's number is
 ### Immediately before every request
 
 `srv_food_send_take` answers yes or no in one database transaction. It checks, in this order: the service is on, its licence is active, the clean-up is working, the person
-may use it, the country, the permission, **the same revision**, the pause, the person's limit, the service's limits. **Its yes is good for one second,** counted from before the question. An older yes is given back, and the database is asked again.
+may use it, the country, the permission, **the same revision**, the pause, the person's limit, the service's limits. **Its yes is good for one second,** counted from before the question. An older yes is given back, and the database is asked again. It is looked at once more after connecting (below).
 
 | Situation | What happens |
 |---|---|
@@ -85,21 +86,32 @@ may use it, the country, the permission, **the same revision**, the pause, the p
 
 ### What "withdrawn" promises
 
-**When the app says "withdrawn", nothing more leaves.** That needs more than checking before each request, because a yes can be on its way when the person withdraws. The earlier text spoke of "a few thousandths of a second". That was wrong:
-words arrived up to 1.4 seconds after a confirmed withdrawal.
+**After "withdrawn" no new request starts, and no request of a running server is still under way.** That needs more than checking before each request, because a yes can be under way when the person withdraws. Two earlier texts were wrong: one
+spoke of a short moment, and words arrived up to 1.4 seconds after a confirmed withdrawal. The next one promised that nothing at all leaves after "withdrawn", whatever happens. A server that was frozen while it was connecting broke that promise in 10 of 10 tries of the independent review.
 
 | Step | What happens |
 |---:|---|
 | 1 | Each yes is written down with its last moment: one second to start, the time limit of the service (2.5 or 1.5 seconds), half a second for slow timers |
-| 2 | The person withdraws. It is stored. From now on no server gets a yes |
-| 3 | The withdrawing call waits until no request of this person to this service can be on its way. Usually that is at once, at most four seconds |
-| 4 | Only now it answers, and the screen says "withdrawn". Before that it says "Stopping…" |
-| 5 | An answer that still arrives is thrown away unread |
+| 2 | **The door looks at the age of the yes twice:** before connecting, and again after connecting, directly before the words are written. It uses two clocks, the running time and the time of day. Too old on either one, or the time of day set back: the line is closed, not one byte of the request has left, and the database is asked again |
+| 3 | The person withdraws. It is stored. From now on no server gets a yes |
+| 4 | The withdrawing call waits until no request of this person to this service can be under way on a running server. Usually that is at once, at most four seconds |
+| 5 | Only now it answers, and the screen says "withdrawn". Before that it says "Stopping…" |
+| 6 | An answer that still arrives is thrown away unread |
+| | If the person allows the service again in another tab while this call waits, it stops waiting and answers with the present state, never with "withdrawn" |
 
-Switching a service off and ending a licence use the same waiting, for everybody. **Tried 320 times** with real connections and delays before the question, on the way back, before connecting, and before a repeat: 47 times words arrived after the withdrawal was
-stored, and never after "withdrawn" was shown.
+Switching a service off and ending a licence use the same waiting, for everybody.
 
-**What is left:** a server that stands completely still between its last look at the clock and the first byte, for longer than the half second. It cannot be ruled out from inside a program. Then one request could leave late. Its answer is thrown away.
+**What is not promised:** that nothing can ever leave, whatever happens to a server. Between the second look and the first byte lies a moment far below a thousandth of a second. A server that is frozen exactly there, and wakes up later, sends that one
+request late. **No waiting time can rule that out.** A hosting service can really freeze a server. How Vercel does it has not been tried. The late answer is thrown away.
+
+| Tried with real connections | Result |
+|---|---|
+| 320 withdrawals, with delays before the question, on the way back, before connecting, and before a repeat | 41 to 47 times words arrived after the withdrawal was stored. Never after "withdrawn" was shown |
+| 30 times a whole server process frozen, at 10 moments from 0 to 300 thousandths of a second after its yes, woken after "withdrawn" | **0 sent late** |
+| The same 30, with one look at the clock before connecting, as the plan was | 12 sent late |
+
+**Technical note for the build.** `fetch()` gives no moment between connecting and writing, so the door uses Node's own `https.request`, with one new connection for each request, and writes only after the second look. Redirects are never followed.
+**Not covered:** deleting an account while a request is under way (FL-35).
 
 ### No silent second service
 
@@ -164,7 +176,7 @@ A name keeps its origin while it is changed. It becomes the person's own when th
 |---|---|
 | The screen says where a name came from (`title_foods`, `own_name`) | Changed names. **It has to be right, so it is tested** (C-18) |
 | The server looks for the names of the meal's FatSecret foods in every text | The very name, and names of several words inside a longer text, whatever the screen says |
-| The database refuses the exact name outside its table | A fault of the server |
+| The database refuses the exact name in the other texts of the same meal: its name, the first typed text, and the names, groups and notes of its foods | A fault of the server. **It does not compare own foods, favorites, saved meals and recipes** ([DATABASE.md](DATABASE.md), section 10) |
 
 **Not caught:** a screen that says "own words" for a changed name. And a person who picks nothing and types a dish's name by hand: those are their own words.
 
@@ -189,6 +201,9 @@ A name keeps its origin while it is changed. It becomes the person's own when th
 
 A food keeps its mark for life: when a meal is changed, copied from the history, saved after the copy has ended, or edited in an old tab. If the server cannot prove the facts any more,
 it keeps the name and the mark, and drops the rest. **It never becomes an ordinary typed food,** also not when food logging is switched off, on an old screen, or through an older version of the app. A service that this version does not know is treated even more strictly: not shown, not logged.
+
+**Four ways in which a mark could be lost were found by the independent review, and are closed (C5):** another key beside a FatSecret copy, `food: null`, a save that does not say where the meal's name is from, and a pointer to a logged food with an empty key. The rules are in
+[API-CONTRACT.md](API-CONTRACT.md), sections 8 and 9. In all four the food is FatSecret's, or the save is refused.
 
 ### When something ends
 
@@ -256,13 +271,16 @@ coordinator say yes to changing it (FL-31). **Until then sec H-07 cannot be clos
 
 - **PostgreSQL's own log is a risk.** When it refuses a row, it writes the whole row into its log. This was tried: the food's name was in the message. New saves therefore go through
   `srv_food_tx`, which catches the refusal and gives only the name of the broken rule. Lists do the same, and search words are cleaned inside the function, so that a malformed search cannot exist. Tried: no name came out.
+- **A hidden character reopens this door.** PostgreSQL refuses a whole call because of one NUL or half a character, before our function starts, and writes the text around it into its log, **with normal settings**. Part of the server secret stood in the same line (IR-03). So such a
+  character may never reach the database: the contract refuses it in every text, the server looks at the address too, the text of a service is cleaned, and one last check stands before every call of food code to the database. Tried on PostgreSQL 17: without the checks the text was in the log,
+  with them the database was not even called.
 - Slow calls can also be logged with their values. That is a setting of the hosted project. It must be read before real use: `log_min_duration_statement`, `log_parameter_max_length`,
   `log_statement`, `auto_explain`. **Not checked, because the hosted project was not opened.**
   Seen on PostgreSQL 17 on 29 December: with slow calls logged and the normal setting, the searched words **and the app's server secret** were in the log. With `log_parameter_max_length = 0` neither was.
 - **What has to be done before any hosted use,** in this order:
   1. A time limit for each call that is lower than the project's limit for "slow". A stopped call was logged without its values.
   2. `log_parameter_max_length = 0`, if the project allows it.
-  3. The server secret leaves the arguments. The clean way is a database role of its own for the server. It worked in the trial, and needs no secret in the call. It changes how today's app reaches the database, so it is a decision of its own, not part of food logging.
+  3. The server secret leaves the arguments. The clean way is a database role of its own for the server. It worked in the trial, and needs no secret in the call. It changes how today's app reaches the database, so it is **a security workstream of its own**, not part of food logging. The independent review strongly recommends it before real people use food logging. It hides the secret, not the food names: those need step 2.
   4. Until then, a written way to change the secret. The table can hold two at once.
 - **Backups.** The Free plan has none. If there are any later, a restored one brings back withdrawn permissions, ended lists and removed facts. The steps after a restore are in [MIGRATION-PLAN.md](MIGRATION-PLAN.md), section 4.
 - Test: a made-up marker word is put into every field. Then all logs, tables, events and error reports are searched for it (SEC-18).
@@ -368,14 +386,18 @@ Made-up data, on one computer, outside this repository, on 29 December 2026 ([LO
 | Trial | Result |
 |---|---|
 | Database: meals, licence, access, permission, limits, lists, undo. On PostgreSQL 17 and in memory | 235 of 235 on each |
+| The database findings of the independent review, as tests | 78 of 78 |
+| Every way a name can come in, with thousands of random saves | 28 of 28 |
+| Hidden characters: what stands in the log, and what the checks stop | 15 of 15 |
+| A frozen server, and the line to a service | 0 of 30 late, 8 of 8 |
 | 50 real connections at once, and a counter-check | 17 of 17, 2 of 2 |
-| 320 withdrawals with a request on its way, real connections | 5 of 5. No word after "withdrawn" |
+| 320 withdrawals with a request under way, real connections | 5 of 5. No word after "withdrawn" |
 | Applying, giving up, undoing, logs. Hourly clean-up | 11 of 11, 5 of 5 |
-| Names, their origin, credits, and withdrawing while food logging is off | 44 of 44 |
-| The door to outside services against that database, with pretend services | 42 of 42 |
+| Names, their origin, credits, and withdrawing while food logging is off | 46 of 46 |
+| The door to outside services against that database, with pretend services | 52 of 52 |
 | Signed references, with 20,000 changed copies | 42 of 42 |
 | Saving, repeating, "Did it save?", request checks, spreadsheet text | 40 of 40 |
-| The contract with 157 samples | 849 of 849 |
+| The contract with 162 samples | 888 of 888 |
 
 **Not tried:** the hosted project and its logs, `pg_cron` itself, a browser, and any app code, because none exists. No request was sent to USDA or FatSecret for
 this work.

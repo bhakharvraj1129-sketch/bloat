@@ -3225,6 +3225,45 @@
    }
   },
   {
+   "id": "hidden-character",
+   "title": "Made-up and wrong on purpose: a control character inside the words. Refused before our database is asked. A normal screen never sends one",
+   "request": {
+    "method": "POST",
+    "path": "/v1/foods/search",
+    "headers": {
+     "Food-Contract": "food-2"
+    },
+    "body": {
+     "q": "mi\u0000lk",
+     "kind": "all"
+    }
+   },
+   "response": {
+    "status": 422,
+    "headers": {},
+    "body": {
+     "error": {
+      "code": "VALIDATION",
+      "message": "Some answers were not valid.",
+      "details": {
+       "properties": {
+        "q": {
+         "errors": [
+          "a character that is not text"
+         ]
+        }
+       }
+      }
+     },
+     "request_id": "7a1c0e1e-5b7a-4f0e-8f0a-2b1d9c3e4f5a"
+    }
+   },
+   "schema": {
+    "invalidRequest": "searchBody",
+    "response": "errorAnswer"
+   }
+  },
+  {
    "id": "too-many-quick",
    "title": "More than 60 quick searches in a minute",
    "request": {

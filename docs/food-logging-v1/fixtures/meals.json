@@ -142,11 +142,14 @@
     "path": "/v1/meals",
     "headers": {
      "Food-Contract": "food-2",
-     "Idempotency-Key": "sample-3936b0678ed929ca"
+     "Idempotency-Key": "sample-ec6462e09f3d78bd"
     },
     "body": {
      "save_key": "sample-meal-0003",
      "dish_text": "Big Mac, no pickles",
+     "title_foods": [
+      1
+     ],
      "eaten": {
       "mode": "approximate",
       "local": "2026-12-24T12:30",
@@ -1254,6 +1257,126 @@
    }
   },
   {
+   "id": "meal-title-not-said",
+   "title": "Wrong on purpose: a meal with a food, and nobody says where its name is from. Nothing is saved. A screen always sends title_foods with a food, [] for own words",
+   "request": {
+    "method": "POST",
+    "path": "/v1/meals",
+    "headers": {
+     "Food-Contract": "food-2",
+     "Idempotency-Key": "sample-key-000016"
+    },
+    "body": {
+     "save_key": "sample-meal-0015",
+     "dish_text": "Smoky Chiken Bowl",
+     "eaten": {
+      "mode": "now",
+      "zone": "America/Chicago"
+     },
+     "origin": "restaurant_or_takeaway",
+     "label": "lunch",
+     "items": [
+      {
+       "name": "Smoky Chicken Bowl",
+       "food": {
+        "from": "catalogue",
+        "key": "fs-sample-1",
+        "copy": "fc2.s1.SAMPLE_fs-sample-1.NOT_A_REAL_SIGNATURE"
+       },
+       "amount": {
+        "count": 1,
+        "unit": "servings"
+       }
+      }
+     ]
+    }
+   },
+   "response": {
+    "status": 422,
+    "headers": {},
+    "body": {
+     "error": {
+      "code": "VALIDATION",
+      "message": "Some answers were not valid.",
+      "details": {
+       "errors": [
+        "title_foods: say which foods the meal's name was filled in from. []: none"
+       ]
+      }
+     },
+     "request_id": "7a1c0e1e-5b7a-4f0e-8f0a-2b1d9c3e4f5a"
+    }
+   },
+   "schema": {
+    "invalidRequest": "createMealBody",
+    "response": "errorAnswer"
+   }
+  },
+  {
+   "id": "meal-food-cleared",
+   "title": "The person cleared the food of an item. Restaurant and serving go. It stays a FatSecret food: only removing the item ends that",
+   "request": {
+    "method": "PATCH",
+    "path": "/v1/meals/00000000-0000-4000-8000-000000000806",
+    "headers": {
+     "Food-Contract": "food-2",
+     "Idempotency-Key": "sample-b919e5e298423ad8",
+     "If-Match": "1"
+    },
+    "body": {
+     "items": [
+      {
+       "id": "00000000-0000-4000-8000-000000008061",
+       "name": "Smoky Chicken Bowl",
+       "food": null,
+       "amount": {
+        "count": 1,
+        "unit": "servings"
+       }
+      }
+     ]
+    }
+   },
+   "response": {
+    "status": 200,
+    "headers": {},
+    "body": {
+     "meal": {
+      "id": "00000000-0000-4000-8000-000000000806",
+      "revision": 2,
+      "dish_text": "Smoky Chicken Bowl",
+      "title_source": "fatsecret",
+      "title_state": "kept"
+     },
+     "items": [
+      {
+       "id": "00000000-0000-4000-8000-000000008061",
+       "position": 1,
+       "name": "Smoky Chicken Bowl",
+       "portion": null,
+       "preparation": [],
+       "source": "fatsecret",
+       "keep": "meals_only",
+       "keep_reason": "provider_licence",
+       "record_state": "kept"
+      }
+     ],
+     "credits": [
+      {
+       "source": "fatsecret",
+       "text": "Powered by fatsecret Platform API",
+       "url": "https://platform.fatsecret.com"
+      }
+     ],
+     "replayed": false
+    }
+   },
+   "schema": {
+    "request": "editMealBody",
+    "response": "editMealAnswer"
+   }
+  },
+  {
    "id": "meal-own-food-name",
    "title": "The person emptied the food's name and wrote an own one. It is theirs, everywhere. The food keeps its mark, its credit and its limit",
    "request": {
@@ -1615,11 +1738,14 @@
     "path": "/v1/meals",
     "headers": {
      "Food-Contract": "food-2",
-     "Idempotency-Key": "sample-acf83fce672c103d"
+     "Idempotency-Key": "sample-d740360ee7b18261"
     },
     "body": {
      "save_key": "sample-meal-0005",
      "dish_text": "Old favorite",
+     "title_foods": [
+      1
+     ],
      "eaten": {
       "mode": "now"
      },

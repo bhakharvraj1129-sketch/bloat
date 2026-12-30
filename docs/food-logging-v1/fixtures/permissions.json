@@ -522,6 +522,49 @@
    }
   },
   {
+   "id": "permission-withdraw-allowed-again",
+   "title": "The person withdrew in this tab, and allowed the same service again in another one before the waiting was over. The answer is the present state, never \"withdrawn\"",
+   "request": {
+    "method": "PUT",
+    "path": "/v1/foods/permissions/usda",
+    "headers": {},
+    "body": {
+     "allow": false
+    }
+   },
+   "response": {
+    "status": 409,
+    "headers": {},
+    "body": {
+     "error": {
+      "code": "PERMISSION_CHANGED",
+      "message": "Your choice for this search has changed. Check it, then try again.",
+      "details": {
+       "provider": {
+        "source": "usda",
+        "permission": "granted",
+        "revision": 3,
+        "notice": "usda-food-1",
+        "granted_at": "2026-12-20T15:00:00Z",
+        "expires_at": "2027-12-20T15:00:00Z",
+        "service": "ready",
+        "blocked": null,
+        "may_withdraw": true,
+        "settled": true
+       }
+      }
+     },
+     "request_id": "7a1c0e1e-5b7a-4f0e-8f0a-2b1d9c3e4f5a"
+    }
+   },
+   "schema": {
+    "request": "permissionBody",
+    "response": "errorAnswer",
+    "details": "PERMISSION_CHANGED",
+    "free": true
+   }
+  },
+  {
    "id": "permission-too-many",
    "title": "The eleventh time to allow the same service within 24 hours. Withdrawing still works",
    "request": {

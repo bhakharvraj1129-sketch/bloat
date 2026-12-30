@@ -1,6 +1,6 @@
 # Food logging V1: milestones and files of Phase 2
 
-Fourth version, 29 December 2026. **A proposal. Phase 2 has not started, and the implementation branch does not exist.** The feature stays switched off through all ten milestones.
+Fifth version, 29 December 2026, after the independent review. **A proposal. Phase 2 has not started, and the implementation branch does not exist.** The feature stays switched off through all ten milestones.
 
 ## 1. Before the first line of code
 
@@ -8,7 +8,7 @@ Fourth version, 29 December 2026. **A proposal. Phase 2 has not started, and the
 |---|---|---|
 | Acceptance of the architecture, database and contract | Technical coordinator | Open |
 | Acceptance of `food-2` ([ACCEPTANCE.md](ACCEPTANCE.md)) | GPT Astra and the coordinator | Astra: **with conditions**, answered on 29 December. Final yes open |
-| Acceptance of the six security designs ([SECURITY-DESIGN.md](SECURITY-DESIGN.md)) and of the changes since ([SECURITY-DELTA.md](SECURITY-DELTA.md)) | Security agent | Open. **Not available at the moment, which changes nothing about the condition** |
+| Acceptance of the six security designs ([SECURITY-DESIGN.md](SECURITY-DESIGN.md)) and of the changes since ([SECURITY-DELTA.md](SECURITY-DELTA.md)) | Independent reviewer | **Conditional pass for isolated development,** 29 December. Its five corrections C1 to C5 are written. **Somebody who did not write them has to check them:** C1 and C2 before milestone 1, C3 and C5 before `food-2` is frozen (milestone 2), C4 before milestone 6 |
 | The end of the planning freeze (FL-01), and the yes for Phase 2 | Founder | Open |
 
 ## 2. The branch (a proposal)
@@ -30,16 +30,16 @@ Each ends with something that can be shown. The next one starts when the one bef
 
 | # | Milestone | Main work | Findings of the review it answers | Done when |
 |---:|---|---|---|---|
-| 1 | Local database foundation, migrations and access controls | FL-06, FL-07 and FL-13 copied into the root `DECISIONS.md`. The three migrations, locally. Real parallel connections | sec H-01, H-02, H-03, M-02, M-04, M-07 (database part) | All existing tests pass unchanged. The 235 trial checks pass on the local Supabase stack, as they did on a plain PostgreSQL 17 ([LOCAL-REHEARSAL.md](LOCAL-REHEARSAL.md)). Parallel tests SEC-07, SEC-08, SEC-11. Undo works |
-| 2 | Shared contract types and pure rules | `src/lib/food/`: contract, words, rank, units. Drafts and serializing with Astra | sec L-02 | 157 samples pass against the real shapes. The order of results is the same as in [BENCHMARK.md](BENCHMARK.md), Part 3 |
+| 1 | Local database foundation, migrations and access controls | FL-06, FL-07 and FL-13 copied into the root `DECISIONS.md`. The three migrations, locally. Real parallel connections | sec H-01, H-02, H-03, M-02, M-04, M-07 (database part) | **C1 and C2 checked.** All existing tests pass unchanged. The 235 trial checks, and the 78 of the independent review's findings, pass on the local Supabase stack, as they did on a plain PostgreSQL 17 ([LOCAL-REHEARSAL.md](LOCAL-REHEARSAL.md)). Parallel tests SEC-07, SEC-08, SEC-11, P-24. The steps after a restored backup (P-23). New functions run without superuser rights. Undo works |
+| 2 | Shared contract types and pure rules | `src/lib/food/`: contract, words, rank, units. Drafts and serializing with Astra | sec L-02 | **C3 and C5 checked, then `food-2` is frozen.** 162 samples pass against the real shapes. Hidden characters are refused in every text (P-22). The order of results is the same as in [BENCHMARK.md](BENCHMARK.md), Part 3 |
 | 3 | Local catalogue, own foods and saved meals | The small list, quick search, home, own foods, favorites, saved meals | sec H-01 (search part), M-07 | Two accounts cannot reach or influence each other. No outside request in any test |
-| 4 | Existing meal calls, revisions and ingredients | Saving, reading, changing, older tabs, receipts, "Did it save?", names and credits on old and new screens. The two faults in today's code | sec H-04, H-05, H-07, M-03, M-06, M-07 | Every existing meal test passes in both positions of the switch. SEC-10, SEC-11 |
+| 4 | Existing meal calls, revisions and ingredients | Saving, reading, changing, older tabs, receipts, "Did it save?", names and credits on old and new screens. The two faults in today's code | sec H-04, H-05, H-07, M-03, M-06, M-07 | Every existing meal test passes in both positions of the switch. SEC-10, SEC-11. Every way a name can come in (C-20, C-21) |
 | 5 | Restaurant meal builder | Parts, groups, amounts, left out | | The Chipotle example. A part not picked stays unknown. No double counting (FL-09) |
-| 6 | Permission, **pretend USDA and pretend FatSecret** | Permissions, also withdrawing while switched off, the door, both adapters, lists, paging, offers | sec H-02, H-06, M-01, M-02, M-08, L-01 | SEC-01 to SEC-09, SEC-12, SEC-13, SEC-16, and P-19 with two servers. Not one real request |
+| 6 | Permission, **pretend USDA and pretend FatSecret** | Permissions, also withdrawing while switched off, the door, both adapters, lists, paging, offers | sec H-02, H-06, M-01, M-02, M-08, L-01 | **C4 checked.** SEC-01 to SEC-09, SEC-12, SEC-13, SEC-16, and P-19 with two servers and a frozen one. No name goes to the AI service, over either route. Not one real request |
 | 7 | Reusable screens by GPT Astra | Section 5. Works in today's app and in the later design | sec H-02, H-06 (screen part), L-02 | The states of [FRONTEND-HANDOFF.md](FRONTEND-HANDOFF.md). SEC-15, SEC-19 |
-| 8 | How long, what is logged, and safe saving | Clean-up with a moved clock, marker search through all logs, export, spreadsheet text, account deletion | sec H-03, H-07, M-05, M-03 | SEC-06, SEC-10, SEC-14, SEC-17, SEC-18 |
+| 8 | How long, what is logged, and safe saving | Clean-up with a moved clock, marker search through all logs, export with its new version, spreadsheet text, account deletion | sec H-03, H-07, M-05, M-03 | SEC-06, SEC-10, SEC-14, SEC-17, SEC-18 |
 | 9 | The whole regression and accessibility test | Everything in [QA-GATE.md](QA-GATE.md), with the switch off and on | sec L-03 | Every "Must" that needs no real service passes. SEC-20 |
-| 10 | Independent security audit of the code | The security agent, not Claude Code | All 18 | They close findings one by one, with evidence. Nobody else can |
+| 10 | Independent security audit of the code | Not Claude Code. The independent reviewer of 29 December was a Claude model too, and recommends **a reviewer who is neither** | All 18 | They close findings one by one, with evidence. Nobody else can |
 
 ```mermaid
 flowchart LR
@@ -52,7 +52,7 @@ Astra can build against the [samples](fixtures/README.md) from milestone 2 on, a
 
 | Gate | Also needs |
 |---|---|
-| A. The migrations on `bloat-test`, with the hourly job | FL-34, the log settings read, and the steps for logs in [SECURITY-DESIGN.md](SECURITY-DESIGN.md), section 6 |
+| A. The migrations on `bloat-test`, with the hourly job | FL-34, the log settings read, and the steps for logs in [SECURITY-DESIGN.md](SECURITY-DESIGN.md), section 6. RV-09, as a security workstream of its own |
 | B. The small list there | |
 | C. A preview with the switch on, made-up accounts only | The settings check of the Preview workflow |
 | D. Real requests to USDA, made-up accounts | |
@@ -77,6 +77,7 @@ Astra can build against the [samples](fixtures/README.md) from milestone 2 on, a
 | `src/server/food/own-copy.ts`, `search.ts`, `detail.ts`, `personal.ts`, `builder.ts`, `offers.ts` | 3, 5 |
 | `src/server/food/meal-details.ts`, `present.ts` (names, credits, quick picks), `receipts.ts`, `keep.ts` | 4 |
 | `src/server/food/switches.ts`, `privacy.ts`, `permissions.ts`, `gateway.ts`, `lists.ts`, `signed.ts`, `label-groups.ts` | 6 |
+| `src/server/food/clean.ts`: hidden characters, and the last check before every call of food code to the database | 2 |
 | `src/server/food/providers/usda.ts`, `providers/fatsecret.ts` | 6 |
 | `src/app/v1/foods/search/route.ts`, `detail/route.ts`, `home/route.ts`, `custom/route.ts`, `custom/[id]/route.ts`, `favorites/route.ts`, `favorites/[id]/route.ts`, `saved-meals/route.ts`, `saved-meals/[id]/route.ts`, `builder/route.ts` | 3, 5 |
 | `src/app/v1/foods/search/live/route.ts`, `permissions/route.ts`, `permissions/[provider]/route.ts` | 6 |
@@ -89,10 +90,10 @@ Astra can build against the [samples](fixtures/README.md) from milestone 2 on, a
 
 | # | File | The smallest change | Why it cannot be avoided | Milestone | With the switch off |
 |---:|---|---|---|---:|---|
-| 1 | `src/server/http.ts` | New options for a route: size, origin and kind of a request, the contract's name, a receipt instead of a full answer. The receipt is read **after** plan, feature and country | sec H-07, M-03, M-06. All routes run through it | 4 | Only routes that ask for it change. **The others need FL-31** |
+| 1 | `src/server/http.ts` | New options for a route: size, origin and kind of a request, the contract's name, a receipt instead of a full answer. The receipt is read **after** plan, feature and country. Hidden characters in body, address and field names are refused for routes that ask for it | sec H-07, M-03, M-06. All routes run through it | 4 | Only routes that ask for it change. **The others need FL-31** |
 | 2 | `src/app/v1/commands/[key]/route.ts` | Reads `route`. Without it: today's answer only if one save has the key | sec H-07, B3 | 4 | As today, except with two saves under one key |
 | 3 | `src/server/meals.ts` | `mealItemInput` gets the optional fields. `mealItemRows` asks `meal-details` what to keep | The one place that writes items | 4 | The fields are refused, as today |
-| 4 | `src/app/v1/meals/route.ts` | The fields. **The ingredient state is decided before the write.** No saved recipe named by FatSecret | sec H-05, H-06 | 4 | **Changes:** the stored state becomes right |
+| 4 | `src/app/v1/meals/route.ts` | The fields. **The ingredient state is decided before the write.** No saved recipe named by FatSecret. `dish_entry_text` is emptied for such a meal | sec H-05, H-06 | 4 | **Changes:** the stored state becomes right |
 | 5 | `src/app/v1/meals/[id]/route.ts` | The fields. New `GET`. Foods are changed in place, and names that come back are matched | B2 | 4 | `GET` answers 404. **Matching stays active** |
 | 6 | `src/app/v1/meals/[id]/food-groups/route.ts` | Revision inside the save. Whole-meal answers by their own number. Reports marked | sec H-04 | 4 | **Changes:** no answer is lost any more |
 | 7 | `src/app/v1/meals/[id]/ingredients/route.ts` | No saved recipe from a meal named by FatSecret | sec H-06. Without it, a recipe with the neutral name could be made | 4 | Same |
@@ -110,6 +111,20 @@ Astra can build against the [samples](fixtures/README.md) from milestone 2 on, a
 |---|---|---|
 | `src/app/v1/meals/recalled-check/route.ts` | Leaves out meals with the neutral name | Nothing leaks. The person could be asked about "Meal with a hidden name" |
 
+### Files the independent review named (FL-36)
+
+**None of them is on the required list, and none may be touched without the founder's yes.** For each one: a yes, or a written "left out".
+
+| File | Why | Our recommendation | If it is left out |
+|---|---|---|---|
+| `src/app/v1/food-suggestions/ingredient/route.ts` | **A second way to the AI service.** It sends any typed name. Number 14 above covers only the first | **Yes,** milestone 6. The same small check | FatSecret's names could reach the AI service this way. Then FatSecret stays off for real people |
+| `tests/api/export-complete.test.ts`, `tests/api/slice-a-account.test.ts`, `tests/e2e/core.spec.ts` | They expect the export's version `bloat-export-2` | **Yes,** milestone 8: one value in each. Nothing else in them | The export keeps its version, although it has new tables. Or the export is not extended, and a person's data is missing in it |
+| `src/app/v1/dishes/route.ts` | Saves a recipe under any name, and does not ask where it is from. No screen of today uses this save | **Yes,** milestone 4. It refuses the name of a logged FatSecret food | A direct call could make a recipe with such a name. No screen does |
+| `src/app/v1/account/delete/route.ts` | A request under way can end up to about four seconds after "deleted" (IR-08) | **Yes, if FL-35 is a yes** | FL-35 |
+| `package.json` | A database package for tests with many connections | **No.** The rehearsal used a small helper of our own. It can live in `scripts/` | Nothing is missing |
+| `.github/workflows/preview.yml` | The publishing checks with food logging switched on | **Not now.** Only at gate C, with its own yes | The checks run with the switch off, as the preview does |
+| `src/server/supabase.ts`, `src/server/db.ts` | A database role of its own for the server (RV-09) | **Not in food logging.** A security workstream of its own, before real people | The secret stays an argument of every call |
+
 ### Looked at, and not changed
 
 | File | Why not |
@@ -120,7 +135,7 @@ Astra can build against the [samples](fixtures/README.md) from milestone 2 on, a
 | `src/server/reports.ts`, the PDF files, `meal-lag.ts`, `insights.ts` | They count and compare groups. They show no food names |
 | `src/server/ai/` | It gets only what a route or screen gives it, and that is neutral |
 
-**Records and tests:** `DECISIONS.md`, `PROGRESS.md`, `TEST_RESULTS.md` by the project's rules. `tests/api/privacy.test.ts` and `tests/api/export-complete.test.ts` get the new tables in the lists they check.
+**Records and tests:** `DECISIONS.md`, `PROGRESS.md`, `TEST_RESULTS.md` by the project's rules. `tests/api/privacy.test.ts` gets the new tables in the list it checks. **"All existing tests pass unchanged" holds up to milestone 7.** In milestone 8 the export gets its new version, and the three tests above change with it, if the founder says yes.
 
 **Three files behave a little differently with the switch off:** the stored ingredient state becomes right, no ingredient answer is lost any more, and the export has safe spreadsheet text and some empty tables.
 The first two correct faults of today. All three should be accepted by name before their milestone.
@@ -175,7 +190,7 @@ built as modules that work in today's app and in a later design. With the switch
 
 | Risk | Then |
 |---|---|
-| An existing test needs a change | Stop. Show it to the founder. Do not change the test quietly |
+| An existing test needs a change, other than the three named in section 4 | Stop. Show it to the founder. Do not change the test quietly |
 | `pg_trgm` or `pg_cron` is not available on the hosted project | Another way for "Did you mean…", or for the clock. Without a clock, no outside requests |
 | A parallel test shows a lost count or a deadlock | Milestone 1 is not done. The design comes back first |
 | FatSecret does not answer, or says no | It stays off. Restaurants use Build a meal and older items |
@@ -185,7 +200,7 @@ built as modules that work in today's app and in a later design. With the switch
 
 | Part | Ready? | Why |
 |---|---|---|
-| Milestones 1 to 6, with pretend services | **Once accepted and authorized** | Designed, and tried with made-up data |
+| Milestones 1 to 6, with pretend services | **Once accepted and authorized** | Designed, and tried with made-up data. The independent review passed them **with conditions** (C1 to C5) |
 | Milestone 7 | Once `food-2` is accepted by Astra | UI-3 is approved by the founder |
 | Either service for real people | **No** | Clearances, audit, FatSecret's answers |
 

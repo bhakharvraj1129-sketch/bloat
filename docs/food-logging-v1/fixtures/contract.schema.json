@@ -251,7 +251,9 @@
       },
       "notice": {
        "type": "string",
-       "maxLength": 40
+       "minLength": 0,
+       "maxLength": 40,
+       "pattern": "^[^\\p{Cc}\\p{Cs}]*$"
       },
       "revision": {
        "type": "integer",
@@ -332,12 +334,14 @@
     "save_key": {
      "type": "string",
      "minLength": 8,
-     "maxLength": 128
+     "maxLength": 128,
+     "pattern": "^[^\\p{Cc}\\p{Cs}]*$"
     },
     "dish_text": {
      "type": "string",
      "minLength": 1,
-     "maxLength": 300
+     "maxLength": 300,
+     "pattern": "^[^\\p{Cc}\\p{Cs}]*$"
     },
     "from_food": {
      "type": "boolean"
@@ -361,7 +365,8 @@
     "name": {
      "type": "string",
      "minLength": 1,
-     "maxLength": 120
+     "maxLength": 120,
+     "pattern": "^[^\\p{Cc}\\p{Cs}]*$"
     }
    },
    "required": [
@@ -467,7 +472,8 @@
     "name": {
      "type": "string",
      "minLength": 1,
-     "maxLength": 120
+     "maxLength": 120,
+     "pattern": "^[^\\p{Cc}\\p{Cs}]*$"
     },
     "portion": {
      "type": "string",
@@ -498,7 +504,9 @@
     },
     "catalogue_key": {
      "type": "string",
-     "maxLength": 60
+     "minLength": 0,
+     "maxLength": 60,
+     "pattern": "^[^\\p{Cc}\\p{Cs}]*$"
     },
     "manual_ingredients": {
      "maxItems": 30,
@@ -509,7 +517,8 @@
        "name": {
         "type": "string",
         "minLength": 1,
-        "maxLength": 60
+        "maxLength": 60,
+        "pattern": "^[^\\p{Cc}\\p{Cs}]*$"
        },
        "answer": {
         "type": "string",
@@ -560,7 +569,8 @@
       {
        "type": "string",
        "minLength": 1,
-       "maxLength": 80
+       "maxLength": 80,
+       "pattern": "^[^\\p{Cc}\\p{Cs}]*$"
       },
       {
        "type": "null"
@@ -601,7 +611,8 @@
      "items": {
       "type": "string",
       "minLength": 1,
-      "maxLength": 40
+      "maxLength": 40,
+      "pattern": "^[^\\p{Cc}\\p{Cs}]*$"
      }
     },
     "food_groups": {
@@ -626,12 +637,14 @@
     "save_key": {
      "type": "string",
      "minLength": 8,
-     "maxLength": 128
+     "maxLength": 128,
+     "pattern": "^[^\\p{Cc}\\p{Cs}]*$"
     },
     "dish_text": {
      "type": "string",
      "minLength": 1,
-     "maxLength": 300
+     "maxLength": 300,
+     "pattern": "^[^\\p{Cc}\\p{Cs}]*$"
     },
     "eaten": {
      "anyOf": [
@@ -644,7 +657,9 @@
         },
         "zone": {
          "type": "string",
-         "maxLength": 64
+         "minLength": 0,
+         "maxLength": 64,
+         "pattern": "^[^\\p{Cc}\\p{Cs}]*$"
         }
        },
        "required": [
@@ -673,7 +688,9 @@
         },
         "zone": {
          "type": "string",
-         "maxLength": 64
+         "minLength": 0,
+         "maxLength": 64,
+         "pattern": "^[^\\p{Cc}\\p{Cs}]*$"
         }
        },
        "required": [
@@ -691,7 +708,9 @@
         },
         "zone": {
          "type": "string",
-         "maxLength": 64
+         "minLength": 0,
+         "maxLength": 64,
+         "pattern": "^[^\\p{Cc}\\p{Cs}]*$"
         }
        },
        "required": [
@@ -725,6 +744,12 @@
       "minimum": 1,
       "maximum": 12
      }
+    },
+    "dish_entry_text": {
+     "type": "string",
+     "minLength": 1,
+     "maxLength": 300,
+     "pattern": "^[^\\p{Cc}\\p{Cs}]*$"
     },
     "portion": {
      "type": "string",
@@ -768,7 +793,8 @@
     "dish_text": {
      "type": "string",
      "minLength": 1,
-     "maxLength": 300
+     "maxLength": 300,
+     "pattern": "^[^\\p{Cc}\\p{Cs}]*$"
     },
     "title_foods": {
      "maxItems": 12,
@@ -790,7 +816,9 @@
         },
         "zone": {
          "type": "string",
-         "maxLength": 64
+         "minLength": 0,
+         "maxLength": 64,
+         "pattern": "^[^\\p{Cc}\\p{Cs}]*$"
         }
        },
        "required": [
@@ -819,7 +847,9 @@
         },
         "zone": {
          "type": "string",
-         "maxLength": 64
+         "minLength": 0,
+         "maxLength": 64,
+         "pattern": "^[^\\p{Cc}\\p{Cs}]*$"
         }
        },
        "required": [
@@ -837,7 +867,9 @@
         },
         "zone": {
          "type": "string",
-         "maxLength": 64
+         "minLength": 0,
+         "maxLength": 64,
+         "pattern": "^[^\\p{Cc}\\p{Cs}]*$"
         }
        },
        "required": [
@@ -903,7 +935,8 @@
     "q": {
      "type": "string",
      "minLength": 2,
-     "maxLength": 120
+     "maxLength": 120,
+     "pattern": "^[^\\p{Cc}\\p{Cs}]*$"
     },
     "kind": {
      "default": "all",
@@ -918,7 +951,8 @@
     "cursor": {
      "type": "string",
      "minLength": 1,
-     "maxLength": 700
+     "maxLength": 700,
+     "pattern": "^[^\\p{Cc}\\p{Cs}]*$"
     }
    },
    "required": [
@@ -932,7 +966,8 @@
     "q": {
      "type": "string",
      "minLength": 2,
-     "maxLength": 120
+     "maxLength": 120,
+     "pattern": "^[^\\p{Cc}\\p{Cs}]*$"
     },
     "kind": {
      "default": "all",
@@ -947,7 +982,8 @@
     "cursor": {
      "type": "string",
      "minLength": 1,
-     "maxLength": 700
+     "maxLength": 700,
+     "pattern": "^[^\\p{Cc}\\p{Cs}]*$"
     },
     "provider": {
      "type": "string",
@@ -1015,17 +1051,20 @@
     "name": {
      "type": "string",
      "minLength": 1,
-     "maxLength": 120
+     "maxLength": 120,
+     "pattern": "^[^\\p{Cc}\\p{Cs}]*$"
     },
     "brand": {
      "type": "string",
      "minLength": 1,
-     "maxLength": 120
+     "maxLength": 120,
+     "pattern": "^[^\\p{Cc}\\p{Cs}]*$"
     },
     "place": {
      "type": "string",
      "minLength": 1,
-     "maxLength": 80
+     "maxLength": 80,
+     "pattern": "^[^\\p{Cc}\\p{Cs}]*$"
     },
     "serving": {
      "type": "object",
@@ -1033,7 +1072,8 @@
       "text": {
        "type": "string",
        "minLength": 1,
-       "maxLength": 60
+       "maxLength": 60,
+       "pattern": "^[^\\p{Cc}\\p{Cs}]*$"
       },
       "amount": {
        "type": "number",
@@ -1062,14 +1102,16 @@
     "name": {
      "type": "string",
      "minLength": 1,
-     "maxLength": 120
+     "maxLength": 120,
+     "pattern": "^[^\\p{Cc}\\p{Cs}]*$"
     },
     "brand": {
      "anyOf": [
       {
        "type": "string",
        "minLength": 1,
-       "maxLength": 120
+       "maxLength": 120,
+       "pattern": "^[^\\p{Cc}\\p{Cs}]*$"
       },
       {
        "type": "null"
@@ -1081,7 +1123,8 @@
       {
        "type": "string",
        "minLength": 1,
-       "maxLength": 80
+       "maxLength": 80,
+       "pattern": "^[^\\p{Cc}\\p{Cs}]*$"
       },
       {
        "type": "null"
@@ -1096,7 +1139,8 @@
         "text": {
          "type": "string",
          "minLength": 1,
-         "maxLength": 60
+         "maxLength": 60,
+         "pattern": "^[^\\p{Cc}\\p{Cs}]*$"
         },
         "amount": {
          "type": "number",
@@ -1141,7 +1185,8 @@
       "name": {
        "type": "string",
        "minLength": 1,
-       "maxLength": 120
+       "maxLength": 120,
+       "pattern": "^[^\\p{Cc}\\p{Cs}]*$"
       },
       "items": {
        "minItems": 1,
@@ -1164,7 +1209,8 @@
       "name": {
        "type": "string",
        "minLength": 1,
-       "maxLength": 120
+       "maxLength": 120,
+       "pattern": "^[^\\p{Cc}\\p{Cs}]*$"
       },
       "from_meal": {
        "type": "string",
@@ -1186,7 +1232,8 @@
     "name": {
      "type": "string",
      "minLength": 1,
-     "maxLength": 120
+     "maxLength": 120,
+     "pattern": "^[^\\p{Cc}\\p{Cs}]*$"
     },
     "items": {
      "minItems": 1,
@@ -1754,7 +1801,8 @@
       {
        "type": "string",
        "minLength": 1,
-       "maxLength": 700
+       "maxLength": 700,
+       "pattern": "^[^\\p{Cc}\\p{Cs}]*$"
       },
       {
        "type": "null"
@@ -2158,7 +2206,8 @@
       {
        "type": "string",
        "minLength": 1,
-       "maxLength": 700
+       "maxLength": 700,
+       "pattern": "^[^\\p{Cc}\\p{Cs}]*$"
       },
       {
        "type": "null"

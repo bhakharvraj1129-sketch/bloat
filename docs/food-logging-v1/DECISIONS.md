@@ -5,12 +5,12 @@ Updated 29 December 2026, with the founder's message of that day.
 | State | Decisions |
 |---|---|
 | **Approved** | FL-01 to FL-30, and GPT Astra's UI-3. Many have conditions: see below |
-| **Still open** | FL-31, FL-32, FL-33, FL-34 |
+| **Still open** | FL-31, FL-32, FL-33, FL-34, FL-35, FL-36 |
 | **Clearances, not given** | USDA for real people. FatSecret for real people |
 
 **All approvals here are approvals of the plan. They do not authorize implementation, hosted operations, real-user provider processing, spending or release.** Each of those needs its own yes.
 
-- FL-01 to FL-12 come from the supplied tracker and keep its numbers. FL-13 to FL-34 were added here.
+- FL-01 to FL-12 come from the supplied tracker and keep its numbers. FL-13 to FL-36 were added here.
 - "FL" numbers belong to this folder. "D" numbers are in the root `DECISIONS.md`, which Phase 1 does not edit.
 
 ## Approved by the founder on 29 December 2026
@@ -19,7 +19,7 @@ Updated 29 December 2026, with the founder's message of that day.
 |---|---|---|---|
 | FL-30 | A person's permission for a service ends after 365 days | It has to be given again after a new notice that matters, and after a move to another country | Any clearance. Any use with real people |
 
-**Also confirmed that day:** the founder has sent all nine questions to FatSecret, and no answer has arrived yet. UI-3 stays approved. FL-31 to FL-34 stay open, each with its own conditions.
+**Also confirmed that day:** the founder has sent all nine questions to FatSecret, and no answer has arrived yet. UI-3 stays approved. FL-31 to FL-34 stay open, each with its own conditions. FL-35 and FL-36 came later that day, after the independent review. **They are questions, not approvals.**
 **No other approval was given.**
 
 ## Approved by the founder on 26 December 2026 (Prompt D)
@@ -124,8 +124,10 @@ step of Phase 2.** FL-07 also changes the Master Plan's rule on everyday units (
 |---|---|---|---|---|---|
 | FL-31 | May the app's other routes also stop keeping whole answers, and may old ones be deleted after 24 hours? | Yes, as its own step after milestone 4 | Today's `command_log` keeps complete answers of every save without an end, also of deleted meals. Changing only food logging leaves the rest | Only food logging and meals. **Then sec H-07 stays open** | Real people. Also the length for records of service changes: 400 days |
 | FL-32 | What happens to logged FatSecret foods if the licence ends? | "Remove" FatSecret's facts, unless FatSecret agrees in writing that they may stay. Time, amounts and answers always stay | The general terms ask for removal | "Retain", with written permission | FatSecret for real people. Needs question 1 and a qualified review |
-| FL-33 | Is `food-2` the contract? | Yes, once Astra and the coordinator accept it. Astra has accepted it **with conditions**, and these were answered on 29 December ([ACCEPTANCE.md](ACCEPTANCE.md)) | `food-1` cannot carry permissions, sources and limits | Changes that Astra asks for | Milestone 2 |
+| FL-33 | Is `food-2` the contract? | Yes, once Astra and the coordinator accept it. Astra has accepted it **with conditions**, and these were answered on 29 December ([ACCEPTANCE.md](ACCEPTANCE.md)). Later changes need its yes too, above all the required `title_foods` | `food-1` cannot carry permissions, sources and limits | Changes that Astra asks for | Milestone 2 |
 | FL-34 | May the hosted database run a job every hour (`pg_cron`)? | Yes, together with the migrations | Without a clock nothing is deleted while nobody searches | A scheduled call from outside | Gate A in [BUILD-SEQUENCE.md](BUILD-SEQUENCE.md) |
+| FL-35 | When a person deletes the account while a search is under way: withdraw first, wait up to four seconds, then delete? | Yes | Deleting also deletes the note of the open request, so words could still leave for up to about four seconds after "deleted" (IR-08). Usually the waiting is over at once | Delete at once, and accept these seconds. Then the text for deleting must not promise more | Milestone 6. It changes `src/app/v1/account/delete/route.ts` |
+| FL-36 | May Phase 2 also touch the files that the independent review named? | **Yes** for the second way to the AI service, for one value in each of the three export tests, and for the route that saves recipes. **No** for `package.json`, `preview.yml`, `supabase.ts` and `db.ts` | None of them is on the required list. Each file with its reason is in [BUILD-SEQUENCE.md](BUILD-SEQUENCE.md), section 4 | Leave out one or all. What happens then stands beside each file | Milestones 4, 6 and 8 |
 
 ### The two clearances
 
@@ -142,7 +144,7 @@ A clearance is a dated record in this file, with who gave it and for which notic
 |---|---|
 | FatSecret | **Answered 24 December:** account, storage of logged foods, symptom diary. **Sent:** nine questions. **No answer yet** (29 December) |
 | USDA | A higher request limit. How it treats API request logs |
-| Security agent, or another reviewer who did not write the design | Acceptance of the six designs in [SECURITY-DESIGN.md](SECURITY-DESIGN.md) and of [SECURITY-DELTA.md](SECURITY-DELTA.md). Not available at the moment. **Nobody else can give it.** Later the audit of the code |
+| An independent reviewer | **Given on 29 December, with conditions, for isolated development only** ([SECURITY-DELTA.md](SECURITY-DELTA.md), section 7). **Open:** the check of C1 to C5 by somebody who did not write them. Later the audit of the code, by a reviewer who is not a Claude model, as the reviewer recommends |
 | Technical coordinator | Acceptance of the architecture, the database and the contract |
 | GPT Astra | The final yes to `food-2`. The wording for FL-21, the notices and the two neutral names |
 | Legal advice | Sending food words outside. Brand names as plain text. Any European launch |
@@ -155,6 +157,7 @@ A clearance is a dated record in this file, with who gave it and for which notic
 | 23 Dec, Prompt C | FL-19 proposed up to 100,000 stored foods on the Free plan |
 | 23 Dec, Prompt C.1 | The founder chose the hybrid. FL-16 is now a real question again. FL-23 and FL-24 were added |
 | 25 Dec, FatSecret test | FL-04 and FL-15 have new recommendations, because access, coverage and the main permission are settled. FL-25 to FL-29 are new |
+| 29 Dec, independent review | **No decision changed.** FL-35 and FL-36 are new questions |
 | 29 Dec, later | **No decision changed.** The author's own security review found that the plan did not carry out FL-30 in full: a permission came back after moving away and back. Corrected |
 | 29 Dec | FL-30 approved. The nine questions are sent |
 | 26 Dec, Prompt D | Seventeen decisions and UI-3 approved. FL-16 and FL-25 became stricter: each person's own permission. FL-30 to FL-34 are new |

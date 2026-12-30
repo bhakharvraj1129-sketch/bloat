@@ -4,7 +4,7 @@ For **GPT Astra**, who owns UI and UX design, prototypes, frontend code, accessi
 Claude Code, who owns the backend. Fifth version, 29 December 2026.
 
 **Status: your UI-3 design and its flow are approved by the founder. The contract `food-2` is corrected after your conditional yes** ([ACCEPTANCE.md](ACCEPTANCE.md)). Start with [CONTRACT-DELTA.md](CONTRACT-DELTA.md): it says on
-one page what changes in your code. Nothing is built, and there is no server to call yet. You can work with [157 samples](fixtures/README.md) that cover every state below.
+one page what changes in your code. Nothing is built, and there is no server to call yet. You can work with [162 samples](fixtures/README.md) that cover every state below.
 
 ## 1. What is yours, and what this file is
 
@@ -141,6 +141,7 @@ Every state has a sample. The names are in the last column.
 | The choice for a service | `blocked: "not_allowed"` | Read the notice. Allow, or go on without | `neither-allowed`, `permission-allow` |
 | Allowed one, not the other | `providers` | Use the one. The other keeps its own choice | `state-usda-only`, `state-fatsecret-only` |
 | **Withdrawing** | Waiting for the answer, up to four seconds. Reading says `settled: false` | "Stopping…". Never "withdrawn" before the answer | `permission-withdraw`, `permissions-read-stopping` |
+| Allowed again in another tab meanwhile | 409 `PERMISSION_CHANGED` as the answer to withdrawing | The state from the answer. Never "withdrawn" | `permission-withdraw-allowed-again` |
 | Withdrawn | `withdrawn` | Allow again if wanted. Do not ask by yourself | `permission-withdraw`, `permission-withdraw-old-version` |
 | Allowed too often today | 429 `TOO_MANY_CHANGES` | Tomorrow again. Withdrawing still works | `permission-too-many` |
 | Has to be asked again | `ended` | A year passed, the notice changed, or the person moved, also if they moved back | `state-permission-ended`, `state-moved-country`, `permissions-moved-and-back` |
@@ -287,6 +288,7 @@ Samples: `builder` for the parts, `meal-built` for what a finished bowl sends.
 8. Search words, foods and copies must not go into page addresses, analytics, error reports or the browser's lasting storage.
 9. Never turn a limited food into an own food or a typed name, also not to get around a refusal. Never send such a name to the AI check.
 10. **Remember where a name came from.** If you filled in the meal's name from foods, send their places in `title_foods`, also after the person changed words in it. Send `[]` only when the person emptied the field and wrote anew.
+   **Always send `title_foods` with `dish_text` when an item has a `food`.** Without it the save is refused (`meal-title-not-said`). In the day's own editor: if you do not know, and `title_source` is "fatsecret", leave it out. If the name was the person's own and was changed by hand, send `[]`.
    The same for a food's name: `own_name: true` only then. Take over `title_source` from the answer: the server may decide for the food. Samples: `meal-title-changed`, `meal-title-said-typed`, `meal-own-food-name`.
 11. Never ask a second service without a second tap.
 
@@ -389,5 +391,5 @@ Your list of files is taken over in [BUILD-SEQUENCE.md](BUILD-SEQUENCE.md), sect
 | 23 Dec 2026 | First version |
 | 24 Dec 2026 | Samples added. Three separate signs for "not looked everywhere", "found" and "not listed". Further pages. Complete saved meals and meals. The signed `food`. Sizes with their labels. One contract for today's screens and the new design. The full list is in [API-CONTRACT.md](API-CONTRACT.md), section 13 |
 | 25 Dec 2026 | FatSecret: `source`, `credits`, `sources`, `servings`, `keep` and 13 samples. It was called "additions only". **That was wrong** |
-| 29 Dec 2026 | Corrections B1 to B4: withdrawing while switched off, neutral names on old screens, repeated saves, credits everywhere. Later that day: the origin of names, "Stopping…", and withdrawing with any version. 157 samples |
+| 29 Dec 2026 | Corrections B1 to B4: withdrawing while switched off, neutral names on old screens, repeated saves, credits everywhere. Later that day: the origin of names, "Stopping…", and withdrawing with any version. After the independent review: `title_foods` is required with a food, hidden characters, and 409 as an answer to withdrawing. 162 samples |
 | 26 Dec 2026 | `food-2`: a permission for each service, one named service for each search, offers instead of a silent second search, source and limits everywhere, copies that end. 123 samples |

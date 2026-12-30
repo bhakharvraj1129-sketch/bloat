@@ -1,8 +1,8 @@
 # Food logging V1: tests and release gate
 
-Written on 23 December 2026, revised on 24, 25 and **26 December, after the independent security review** (section 19), and on 29 December after Astra's review of `food-2`.
-**None of these tests has been run, because nothing is built.** Trials were run on the plans themselves, with made-up data: the database on PostgreSQL 17 (235 checks passed), 50 connections at once (17), 320 withdrawals with a request on its way, names, their origin and credits (44), the
-door to outside services (42), signed references (42), saving and repeating (40), the contract and samples (849), the FatSecret adapter (29), older tabs (200,000 random edits), and the search
+Written on 23 December 2026, revised on 24, 25 and **26 December, after the independent security review** (section 19), and on 29 December after Astra's review of `food-2` and after the independent review of the design.
+**None of these tests has been run, because nothing is built.** Trials were run on the plans themselves, with made-up data: the database on PostgreSQL 17 (235 checks passed), the findings of the independent review (78), every way a name can come in (28), hidden characters (15), 50 connections at once (17), 320 withdrawals with a request under way, a server frozen 30 times, names, their origin and credits (46), the
+door to outside services (52), signed references (42), saving and repeating (40), the contract and samples (888), the FatSecret adapter (29), older tabs (200,000 random edits), and the search
 methods on 472 new searches ([BENCHMARK.md](BENCHMARK.md), Parts 2 to 4). **A trial of a plan is not a passed test.**
 
 **Names.** `HY-01` to `HY-20` are the hybrid tests. They were called H-01 to H-20 until 25 December, and the security review uses the old names. `SEC-01` to `SEC-20` are the
@@ -130,9 +130,12 @@ been seen: 100 new ones, then 500 before launch. Pass rules are written before t
 | P-15 | Saving, changing, reading and deleting 200 meals with foods | No outside request at all | Yes |
 | P-16 | A changed, foreign or outdated signed copy | Never accepted. The meal still saves | Yes |
 | P-17 | A search of the code | Only the one door contacts an outside food service. The files that save meals do not use it | Yes |
-| P-19 | **Withdrawing with a request on its way.** Two server processes, a pretend service that notes the first byte, delays before the question, on the way back, before connecting, while connecting and before a repeat. For search, second try, repeat, page, look-up and sign-in. 1,000 runs. The same for switching a service off, and for the end of a licence | No byte of the words arrives after "withdrawn" was shown. It is shown after four seconds at most | Yes |
+| P-19 | **Withdrawing with a request under way.** Two server processes, a pretend service that notes the first byte, delays before the question, on the way back, before connecting, while connecting and before a repeat. For search, second try, repeat, page, look-up and sign-in. 1,000 runs. The same for switching a service off, and for the end of a licence. **Then a server process that the operating system freezes at 10 moments and wakes after "withdrawn", at least 100 times** | No byte of the words arrives after "withdrawn" was shown. It is shown after four seconds at most. A yes that is too old after connecting sends not one byte. **The limit is named, not hidden:** a server frozen exactly between the last look at the clock and the first byte cannot be ruled out by any test | Yes |
 | P-20 | Move away and back, a new notice, a year, and a restored backup. Also while the person agrees at the same moment | What has ended never comes back by itself. A notice's number cannot be used twice | Yes |
 | P-21 | The steps after a restored backup, on a copy | No permission from before, nothing ended is left, FatSecret's facts are treated as decided, and nothing was sent before the last step | Before a plan with backups |
+| P-22 | **Hidden characters.** NUL, every other control character and half characters, in every text of every request, in names of fields, in the address, and in the answers of the pretend services | Requests: 422, and our database is not called. Answers of a service: cleaned. A line break or tab in pasted text becomes a space. Emoji and every language work | Yes |
+| P-23 | "End every permission", exactly as in [MIGRATION-PLAN.md](MIGRATION-PLAN.md), section 4, with the services on and off, and with 50,000 rows. Then every row is touched by a plain update | Every open permission ends. Withdrawn and ended ones stay as they are. Touching gives nothing back and makes nothing longer | Yes |
+| P-24 | At the same moment, 1,000 times: a move, a withdrawal, a yes, a send, and deleting the account | No withdrawal fails for the person. No block that lasts. What was ended or withdrawn stays so | Yes |
 | P-18 | `BLOAT_USDA_LIVE=1` or `BLOAT_FATSECRET=1` without its own clearance setting, or with the other one's | No request for anyone | Yes |
 
 ## 7. Export and account deletion
@@ -150,7 +153,7 @@ Last full baseline, on the published build `2241b00` and the days before it, is 
 
 | ID | Test | Pass | Must |
 |---|---|---|---|
-| C-01 | All existing rule, API and browser tests, switch **off** | All pass, with no test changed | Yes |
+| C-01 | All existing rule, API and browser tests, switch **off** | All pass, with no test changed. **From milestone 8:** except the three that expect the export's old version, if the founder has said yes (FL-36) | Yes |
 | C-02 | The same, switch **on** | All pass. Any test that needs a change is listed and approved by the owner | Yes |
 | C-03 | Answers of every existing endpoint to a call that does not name the contract, switch off and on | Identical to before, field by field, also without an empty `meal_label`. Only a FatSecret name is replaced by the neutral one. The export is the one exception | Yes |
 | C-04 | Quick typed meal, switch on | The same number of taps as today: Meal, type, Save meal | Yes |
@@ -164,10 +167,12 @@ Last full baseline, on the published build `2241b00` and the days before it, is 
 | C-12 | The undo script on a copy with old records | Old records identical | Yes |
 | C-13 | The [samples](fixtures/README.md) against the real server | Every request is accepted or refused as in the sample. Every answer fits the contract | Yes |
 | C-14 | The same calls from today's screens and from the new design | The same answers. No call or field is for one of them only | Yes |
-| C-16 | Withdrawing with food logging off, with the service off, on Free, in a paused country, after a move, before onboarding is finished, and from an old tab | Works each time. Allowing is refused each time, and nothing is recorded. No request leaves. No other food call answers | Yes |
+| C-16 | Withdrawing with food logging off, with the service off, on Free, in a paused country, after a move, before onboarding is finished, and from an old tab. Also while the service is allowed again in another tab | Works each time. Allowing is refused each time, and nothing is recorded. No request leaves. No other food call answers. If it was allowed again meanwhile, the answer is that state, never "withdrawn" | Yes |
 | C-17 | A meal with a FatSecret food, read with the switch on and off, by a new screen, an open old tab, and the last published version of the app | New screen: real names with the credit. The other two: neutral names. Time, amount and answers are the same everywhere | Yes |
 | C-18 | The same meal is changed from each of the three, with neutral, real, changed and own names, and with two such foods. On the screens: add a word, change a letter, turn words round, empty the field and write anew, remove the food first | No FatSecret name, changed or not, ever becomes a typed name. Only a name written anew is the person's. Nothing is lost. The old version is stopped when it would lose something | Yes |
 | C-19 | Quick picks, saved recipes, the check by AI, and own foods, for a person with such meals | None of them holds or offers a FatSecret name. For a person without such meals the quick picks are the same as today | Yes |
+| C-20 | FatSecret's exact name in every text of a meal: its name, `dish_entry_text`, group, notes, a second typed food, an own name. On saving and on changing, 10,000 random times through the real API | Every save works. The name stands in one table only. A screen that names the contract sees it again, with the credit | Yes |
+| C-21 | Another key beside a FatSecret copy. `food: null`. A save without `title_foods`. A food from the history with an empty or false key, in a meal, a favorite and a saved meal | The food stays FatSecret's, or the save is refused with a clear reason. Never an ordinary typed food | Yes |
 | C-15 | Sign-in, Free and Pro, reminders, experiments, insights and the doctor report, before and after the database change | No difference | Yes |
 
 ## 9. When things go wrong
@@ -287,7 +292,7 @@ have", or a meal cannot be saved. Switch the feature off first, then look for th
 | Branded variants | S-02 to S-07 |
 | Portion conversions | A-01 to A-09 |
 | Restaurant customization, ingredient confirmation | R-01 to R-13 |
-| Database security, user isolation and what leaves our server | P-01 to P-21, SEC-01 to SEC-20 |
+| Database security, user isolation and what leaves our server | P-01 to P-24, SEC-01 to SEC-20 |
 | Duplicate entry prevention | D-01, D-02, D-07, S-07 |
 | Existing meal logging, Today, History, Patterns, Reports | C-01 to C-19, D-05, D-06 |
 | One contract for today's screens and the new design | C-13, C-14 |
@@ -360,13 +365,13 @@ isolated environment. **Every one is a "Must". Not one has been run:** the last 
 | SEC-09 | Authorization change across tabs | **Stale requests rejected** | Two tabs. Withdraw and allow again in one. The other sends a search, a page and a look-up with the old revision. Then move away and back (P-20) | sec H-02 | 6 | Yes |
 | SEC-10 | Replay following deletion | **Deleted content unavailable** | Save, delete, repeat with the same key, "did it save?", also after Pro has ended and with the feature off. Then the table is searched for the meal's words | sec H-07 | 4, 8 | Yes |
 | SEC-11 | Concurrent ingredient editing | **No lost or misplaced answers** | 1,000 pairs of edits of one meal over real connections: one accepted, one conflict. Whole-meal and item answers stay apart | sec H-04, M-07 | 1, 4 | Yes, 200 times |
-| SEC-12 | Provider provenance preservation | **Every restricted record remains identifiable** | Save, change, reorder, log again, save with an ended copy, edit in an old tab, 10,000 random steps. Every item that began at FatSecret still has its mark | sec H-06 | 6 | Part |
+| SEC-12 | Provider provenance preservation | **Every restricted record remains identifiable** | Save, change, reorder, log again, save with an ended copy, edit in an old tab, C-20 and C-21, 10,000 random steps. Every item that began at FatSecret still has its mark | sec H-06 | 6 | Yes, thousands of random saves |
 | SEC-13 | Restricted storage destinations | **No unauthorized persistent copies** | Try each forbidden place of the table in [SECURITY-DESIGN.md](SECURITY-DESIGN.md), section 5, through the screen, the API and the database | sec H-06 | 6, 8 | Part |
 | SEC-14 | Nutrition leakage | **Zero retained nutritional values** | Marker numbers in 200 pretend answers. Database, logs, errors, answers and export are searched for them | sec H-06, H-07 | 8 | Part |
 | SEC-15 | Attribution and outbound browser traffic | **Correct attribution with no automatic provider contact** | Every place that names such a food. The browser's network record holds no request to USDA or FatSecret. The link sends no referrer | sec H-06 | 7 | No |
 | SEC-16 | OAuth and credential isolation | **No credential exposure** | Browser, addresses, logs, errors, the build and the repository are searched for the credentials and tokens. Each goes to its own service only | sec M-08 | 6 | Part |
 | SEC-17 | Provider termination exercise | **Approved treatment of all affected records** | Both rules on a copy with 1,000 meals. Counted before and after. Reports and shared links as well | sec H-06 | 8 | Yes |
-| SEC-18 | Audit-log privacy | **No unnecessary sensitive content** | A marker word in every field. App, database, hosting, analytics and error records are searched, also after refused rows and slow calls | sec H-07 | 8 | Part. Not hosted |
+| SEC-18 | Audit-log privacy | **No unnecessary sensitive content** | A marker word in every field. App, database, hosting, analytics and error records are searched, also after refused rows, slow calls **and a hidden character in every field** (P-22) | sec H-07 | 8 | Part. Not hosted |
 | SEC-19 | Old and revised contract compatibility | **No silent data loss or unsafe rendering** | A tab of today, a `food-1` reader and a `food-2` reader against the server, with the switch off and on. Unknown service, missing credit, missing limit | sec L-02, L-03 | 7 | Part |
 | SEC-20 | Feature shutdown | **Local meal logging and historical access remain functional** | Switch off the feature, each service, the clean-up, and the permission table, one by one, during use | sec H-06, M-08 | 9 | Part |
 

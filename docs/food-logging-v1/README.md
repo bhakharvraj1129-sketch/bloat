@@ -16,15 +16,15 @@ Read `PLAN.md`, `TRACKER.md`, `DECISIONS.md` and the root `CLAUDE.md` at the sta
 |---|---|
 | [PLAN.md](PLAN.md) | The Phase 1 handoff: scope, sources, test targets and Prompts A to D |
 | [TRACKER.md](TRACKER.md) | The live tracker: tasks, test progress, risks, Sunday checklist and session log |
-| [ACCEPTANCE.md](ACCEPTANCE.md) | **What GPT Astra and the security agent still have to accept.** Two short lists, and Astra's four issues with their solutions |
+| [ACCEPTANCE.md](ACCEPTANCE.md) | **What GPT Astra and the next independent check still have to accept.** Two short lists, and Astra's four issues with their solutions |
 | [PHASE-1-REPORT.md](PHASE-1-REPORT.md) | **The final report of Phase 1,** with what was corrected on 29 December |
 | [DECISIONS.md](DECISIONS.md) | All approvals with their conditions, the scope freeze, the D56 conflict and the questions only the owner can answer |
 | [PROVIDERS.md](PROVIDERS.md) | USDA FoodData Central, FatSecret and Open Food Facts: what is known and what is not |
 | [FRONTEND-HANDOFF.md](FRONTEND-HANDOFF.md) | **For GPT Astra:** data, states and rules for the screens |
 | [CONTRACT-DELTA.md](CONTRACT-DELTA.md) | **For GPT Astra:** what changes from `food-1` to `food-2`, on one page |
-| [fixtures/](fixtures/README.md) | **For GPT Astra:** 157 made-up requests and answers, and the contract as JSON Schema |
+| [fixtures/](fixtures/README.md) | **For GPT Astra:** 162 made-up requests and answers, and the contract as JSON Schema |
 | [SECURITY-DESIGN.md](SECURITY-DESIGN.md) | **For the security agent:** the six mandatory designs, how long data stays, where it may go, every outside path |
-| [SECURITY-DELTA.md](SECURITY-DELTA.md) | **For the security agent:** what changed since 26 December, and the 16 faults the author found |
+| [SECURITY-DELTA.md](SECURITY-DELTA.md) | **For the next check:** what changed since 26 December, the 16 faults the author found, and the independent review with its five corrections |
 | [LOCAL-REHEARSAL.md](LOCAL-REHEARSAL.md) | The database plan tried on a real PostgreSQL 17, with 50 connections at once, and what that found |
 | [SECURITY-HANDOFF.md](SECURITY-HANDOFF.md) | **For the security agent:** data flows, tables, keys, switches, risks, and the register of the 18 findings |
 | [UX.md](UX.md) | An earlier draft of screens. Replaced by Astra's UI-3 for the layout |
@@ -52,7 +52,7 @@ Read `PLAN.md`, `TRACKER.md`, `DECISIONS.md` and the root `CLAUDE.md` at the sta
 |---|---|
 | GPT Astra | Screens, prototypes, frontend code, accessibility, visual tests |
 | Claude Code | Backend, database, providers, search, ingredient recognition, backend tests and security controls |
-| Security agent | The independent security and privacy audit |
+| Independent reviewer | The security and privacy review of the design, and later the audit of the code |
 | Technical coordinator | Acceptance of the architecture, the database and the contract |
 | Founder | Decisions, spending, and the yes for Phase 2 |
 
